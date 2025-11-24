@@ -889,7 +889,8 @@ export async function createUltravoxCall(callDetails) {
                             config: effectiveAgent,
                             context: contextualData,
                             greeting: null,
-                            organization_id: organization_id_for_prompt
+                            organization_id: organization_id_for_prompt,
+                            leadData: lead // Pass lead data for variable replacement
                         });
                         campaignLog('Built contextual prompt for receptionist call');
                     }
@@ -899,7 +900,8 @@ export async function createUltravoxCall(callDetails) {
                         config: effectiveAgent,
                         context: contextualData,
                         greeting: null,
-                        organization_id: organization_id_for_prompt
+                        organization_id: organization_id_for_prompt,
+                        leadData: lead // Pass lead data for variable replacement
                     });
                     campaignLog('Built contextual prompt for receptionist call (fallback)');
                 }
@@ -930,6 +932,13 @@ export async function createUltravoxCall(callDetails) {
                     }
                 } catch (injectionError) {
                     logWarn('Campaign prompt injection failed, using prompt without injection:', injectionError);
+                }
+                
+                // Process lead variables for campaign calls
+                if (lead) {
+                    campaignLog('🔄 Processing lead variables in campaign prompt');
+                    systemPromptTemplate = PromptBuilder.processLeadVariables(systemPromptTemplate, lead);
+                    campaignLog('✅ Lead variables processed');
                 }
             }
         } catch (error) {
@@ -1444,7 +1453,8 @@ export async function createReceptionistCall(receptionistCallDetails) {
             },
             context: contextualData,
             greeting: null,
-            organization_id: organization_id
+            organization_id: organization_id,
+            leadData: null // Inbound calls don't have lead data
         });
         
         // Prepare call details with receptionist-specific enhancements
