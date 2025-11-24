@@ -100,16 +100,22 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         if (response.ok) {
           const organizations = await response.json();
           
-          // Filter for only ACTIVE organizations
-          const activeOrganizations = Array.isArray(organizations) 
-            ? organizations.filter(org => org.status === 'active')
+          // Deduplicate organizations by ID (in case user has multiple roles in same org)
+          const uniqueOrgs = Array.isArray(organizations) 
+            ? organizations.filter((org, index, self) => 
+                index === self.findIndex(o => o.id === org.id)
+              )
             : [];
           
-          setOrganizationsCount(activeOrganizations.length);
+          // Filter for only ACTIVE organizations
+          const activeUniqueOrgs = uniqueOrgs.filter(org => org.status === 'active');
+          
+          setOrganizationsCount(activeUniqueOrgs.length);
           
           console.log('[DashboardLayout] Organizations count:', {
             total: organizations.length,
-            active: activeOrganizations.length
+            unique: uniqueOrgs.length,
+            activeUnique: activeUniqueOrgs.length
           });
         } else {
           console.warn('[DashboardLayout] Non-OK response when fetching organizations:', response.status);
