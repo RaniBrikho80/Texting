@@ -317,4 +317,169 @@ router.get('/webhook-logs', async (req, res) => {
   }
 });
 
+/**
+ * POST /api/v1/integrations/vicidial/test
+ * Send a test webhook to verify integration is working
+ * 
+ * Request body:
+ * - organization_id: string (required)
+ * - test_data: object (optional) - Custom test data to send
+ *   - first_name, last_name, phone_number, email, etc.
+ */
+router.post('/test', async (req, res) => {
+  try {
+    // User is already authenticated by authenticateToken middleware
+    if (!req.user) {
+      return res.status(401).json({ error: 'Unauthorized: User not authenticated' });
+    }
+
+    const { organization_id, test_data = {} } = req.body;
+
+    if (!organization_id) {
+      return res.status(400).json({ error: 'organization_id is required' });
+    }
+
+    // Verify user has admin access to this organization (system admins or org admins/owners)
+    const accessCheck = await verifyOrganizationAccess(req.user, organization_id, true);
+    if (!accessCheck.hasAccess) {
+      if (accessCheck.insufficientRole) {
+        return res.status(403).json({ error: 'Admin access required to run test webhook' });
+      }
+      return res.status(403).json({ error: 'Access denied to this organization' });
+    }
+
+    logInfo('VICIDIAL', `🧪 Test webhook requested by user ${req.user.id} for org ${organization_id.substring(0, 8)}...`);
+
+    // Import the service and run test
+    const { VicidialWebhookService } = await import('../services/VicidialWebhookService.js');
+    
+    const result = await VicidialWebhookService.testWebhookDelivery(organization_id, test_data);
+
+    if (result.success) {
+      logInfo('VICIDIAL', `✅ Test webhook succeeded for org ${organization_id.substring(0, 8)}...`);
+      return res.json({
+        success: true,
+        message: 'Test webhook delivered successfully',
+        httpStatus: result.httpStatus,
+        fieldsPopulated: result.fieldsPopulated,
+        totalFields: result.totalFields,
+        logId: result.logId
+      });
+    } else {
+      logInfo('VICIDIAL', `❌ Test webhook failed for org ${organization_id.substring(0, 8)}...: ${result.errorMessage || result.reason}`);
+      return res.json({
+        success: false,
+        message: result.errorMessage || result.message || 'Webhook delivery failed',
+        reason: result.reason,
+        httpStatus: result.httpStatus
+      });
+    }
+
+  } catch (error) {
+    logError('VICIDIAL', `Test webhook error: ${error.message}`);
+    return res.status(500).json({ 
+      success: false,
+      error: 'Internal server error',
+      details: error.message
+    });
+  }
+});
+
+/**
+ * POST /api/v1/integrations/vicidial/test-with-lead
+ * Send a test webhook using actual lead data from the database
+ * 
+ * Request body:
+ * - organization_id: string (required)
+ * - lead_id: string (required) - UUID of lead to use for test
+ * - ai_summary: string (optional) - Custom AI summary to send
+ */
+router.post('/test-with-lead', async (req, res) => {
+  try {
+    // User is already authenticated by authenticateToken middleware
+    if (!req.user) {
+      return res.status(401).json({ error: 'Unauthorized: User not authenticated' });
+    }
+
+    const { organization_id, lead_id, ai_summary } = req.body;
+
+    if (!organization_id || !lead_id) {
+      return res.status(400).json({ error: 'organization_id and lead_id are required' });
+    }
+
+    // Verify user has admin access to this organization
+    const accessCheck = await verifyOrganizationAccess(req.user, organization_id, true);
+    if (!accessCheck.hasAccess) {
+      if (accessCheck.insufficientRole) {
+        return res.status(403).json({ error: 'Admin access required to run test webhook' });
+      }
+      return res.status(403).json({ error: 'Access denied to this organization' });
+    }
+
+    logInfo('VICIDIAL', `🧪 Test webhook with lead ${lead_id} requested by user ${req.user.id}`);
+
+    // Fetch actual lead data
+    const { data: leadData, error: leadError } = await supabaseServiceRole
+      .from('leads')
+      .select('first_name, last_name, phone_number, email_address, property_address, city, state, postal_code, credit_score, ssn')
+      .eq('id', lead_id)
+      .eq('organization_id', organization_id)
+      .single();
+
+    if (leadError || !leadData) {
+      return res.status(404).json({ 
+        error: 'Lead not found',
+        details: leadError?.message 
+      });
+    }
+
+    // Import the service and send webhook
+    const { VicidialWebhookService } = await import('../services/VicidialWebhookService.js');
+    
+    const testSummary = ai_summary || `TEST WEBHOOK with real lead data - Lead ID: ${lead_id} - Timestamp: ${new Date().toISOString()}`;
+    
+    const result = await VicidialWebhookService.sendTransferWebhook({
+      organizationId: organization_id,
+      leadData: leadData,
+      phoneNumber: leadData.phone_number,
+      aiSummary: testSummary,
+      callId: null,
+      ultravoxCallId: 'test-lead-' + Date.now()
+    });
+
+    if (result.success) {
+      logInfo('VICIDIAL', `✅ Test webhook with lead succeeded`);
+      return res.json({
+        success: true,
+        message: 'Test webhook with real lead data delivered successfully',
+        httpStatus: result.httpStatus,
+        fieldsPopulated: result.fieldsPopulated,
+        totalFields: result.totalFields,
+        logId: result.logId,
+        leadUsed: {
+          id: lead_id,
+          name: `${leadData.first_name || ''} ${leadData.last_name || ''}`.trim() || '[no name]',
+          hasPhone: !!leadData.phone_number,
+          hasEmail: !!leadData.email_address
+        }
+      });
+    } else {
+      return res.json({
+        success: false,
+        message: result.errorMessage || result.message || 'Webhook delivery failed',
+        reason: result.reason,
+        httpStatus: result.httpStatus
+      });
+    }
+
+  } catch (error) {
+    logError('VICIDIAL', `Test webhook with lead error: ${error.message}`);
+    return res.status(500).json({ 
+      success: false,
+      error: 'Internal server error',
+      details: error.message
+    });
+  }
+});
+
 export default router;
