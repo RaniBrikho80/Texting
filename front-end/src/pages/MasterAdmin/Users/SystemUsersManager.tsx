@@ -10,7 +10,8 @@ import {
   Search,
   Shield,
   X,
-  Building2
+  Building2,
+  Pencil
 } from 'lucide-react';
 import { fetchWithAuth } from '../../../lib/fetchWithAuth';
 import { useNotifications } from '../../../components/NotificationSystem';
@@ -135,6 +136,170 @@ interface RoleManagementModalProps {
   onClose: () => void;
   onSave: () => void;
 }
+
+interface EmailEditModalProps {
+  user: User;
+  onClose: () => void;
+  onSave: () => void;
+}
+
+const EmailEditModal: React.FC<EmailEditModalProps> = ({ user, onClose, onSave }) => {
+  const { addNotification } = useNotifications();
+  const [newEmail, setNewEmail] = useState(user.email);
+  const [saving, setSaving] = useState(false);
+
+  const handleSave = async () => {
+    if (!newEmail || newEmail === user.email) {
+      onClose();
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(newEmail)) {
+      addNotification({
+        type: 'error',
+        title: 'Invalid Email',
+        message: 'Please enter a valid email address',
+        duration: 5000
+      });
+      return;
+    }
+
+    try {
+      setSaving(true);
+
+      const response = await fetchWithAuth(
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/users/${user.id}/email`,
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ email: newEmail })
+        }
+      );
+
+      if (response.ok) {
+        addNotification({
+          type: 'success',
+          title: 'Success',
+          message: 'Email updated successfully',
+          duration: 5000
+        });
+        onSave();
+        onClose();
+      } else {
+        const errorData = await response.json();
+        throw new Error(errorData.error || errorData.message || 'Failed to update email');
+      }
+    } catch (error) {
+      console.error('Error updating email:', error);
+      addNotification({
+        type: 'error',
+        title: 'Error',
+        message: error instanceof Error ? error.message : 'Failed to update email',
+        duration: 5000
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+      onClick={() => !saving && onClose()}
+    >
+      <motion.div
+        initial={{ scale: 0.9, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        exit={{ scale: 0.9, opacity: 0 }}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md bg-slate-900 rounded-2xl border border-slate-700 overflow-hidden"
+      >
+        <div className="p-6 border-b border-slate-700">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-2xl font-bold text-white flex items-center gap-3">
+                <div className="w-10 h-10 bg-emerald-500/20 rounded-lg flex items-center justify-center">
+                  <Mail className="w-6 h-6 text-emerald-400" />
+                </div>
+                Edit Email Address
+              </h3>
+              <p className="text-slate-400 mt-2">
+                {user.full_name}
+              </p>
+            </div>
+            <button
+              onClick={onClose}
+              disabled={saving}
+              className="p-2 hover:bg-slate-800 rounded-lg transition-colors"
+            >
+              <X className="w-5 h-5 text-slate-400" />
+            </button>
+          </div>
+        </div>
+
+        <div className="p-6">
+          <div>
+            <label className="block text-sm font-medium text-slate-300 mb-2">
+              Current Email
+            </label>
+            <p className="text-slate-500 text-sm mb-4">{user.email}</p>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-300 mb-2">
+              New Email Address
+            </label>
+            <input
+              type="email"
+              value={newEmail}
+              onChange={(e) => setNewEmail(e.target.value)}
+              placeholder="Enter new email address"
+              disabled={saving}
+              className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            />
+            <p className="text-xs text-slate-500 mt-2">
+              No email verification will be required.
+            </p>
+          </div>
+        </div>
+
+        <div className="p-6 border-t border-slate-700 flex gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={saving}
+            className="flex-1 px-4 py-3 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={saving || !newEmail || newEmail === user.email}
+            className="flex-1 px-4 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+          >
+            {saving ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin" />
+                Saving...
+              </>
+            ) : (
+              <>
+                <CheckCircle2 className="w-5 h-5" />
+                Save Email
+              </>
+            )}
+          </button>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+};
 
 const RoleManagementModal: React.FC<RoleManagementModalProps> = ({ user, onClose, onSave }) => {
   const { addNotification } = useNotifications();
@@ -358,6 +523,7 @@ const SystemUsersManager: React.FC = () => {
   const [managingOrgsUser, setManagingOrgsUser] = useState<User | null>(null);
   const [resettingUser, setResettingUser] = useState<User | null>(null);
   const [showPasswordResetModal, setShowPasswordResetModal] = useState(false);
+  const [editingEmailUser, setEditingEmailUser] = useState<User | null>(null);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -625,6 +791,13 @@ const SystemUsersManager: React.FC = () => {
                         <p className="text-sm text-slate-400 flex items-center gap-2 mt-1">
                           <Mail className="w-4 h-4" />
                           {user.email}
+                          <button
+                            onClick={() => setEditingEmailUser(user)}
+                            className="p-1 hover:bg-slate-700 rounded transition-colors ml-1"
+                            title="Edit Email"
+                          >
+                            <Pencil className="w-3 h-3 text-slate-500 hover:text-emerald-400" />
+                          </button>
                         </p>
                         
                         {/* System Roles */}
@@ -862,6 +1035,17 @@ const SystemUsersManager: React.FC = () => {
           userName={resettingUser.full_name || resettingUser.email}
         />
       )}
+
+      {/* Email Edit Modal */}
+      <AnimatePresence>
+        {editingEmailUser && (
+          <EmailEditModal
+            user={editingEmailUser}
+            onClose={() => setEditingEmailUser(null)}
+            onSave={loadUsers}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 };
