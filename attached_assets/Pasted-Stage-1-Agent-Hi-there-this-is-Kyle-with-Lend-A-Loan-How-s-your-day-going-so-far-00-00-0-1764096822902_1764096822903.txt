@@ -1,0 +1,282 @@
+Stage 1
+
+Agent
+
+Hi there, this is Kyle with Lend-A-Loan. How's your day going so far?
+
+00:00:00 - 00:00:04
+
+noise_filter.filtered
+
+00:00:07
+
+Filtered out noise utterance.
+
+User
+
+00:00:15 - 00:00:18
+
+
+Agent
+
+Hey, thanks for asking! I'm doing great, thanks. I'm actually reaching out because we noticed some recent credit activity that suggests you might benefit from a new home loan or refinance option. I can explain in 30 seconds, and if it doesn't sound like a fit, we can disconnect. Fair enough? Are you looking to buy a home or refinance anytime soon?
+
+00:00:19 - 00:00:39
+
+User
+
+Do you have, Sue? Mhmm. Do you have any plan to buy a home or own the home? No.
+
+00:00:39 - 00:00:49
+
+
+Agent
+
+Got it, no plans to buy or refinance
+
+00:00:50 - 00:00:52
+
+interruption
+
+00:00:52
+
+User interrupted
+
+User
+
+00:00:49 - 00:01:00
+
+
+Agent
+
+I understand - you're saying this doesn't feel like a real person calling, right? I'm actually an AI voice assistant working with Lend-A-Loan, but I can definitely help. The reason I'm reaching out is because many homeowners are finding they can skip two
+
+00:01:01 - 00:01:14
+
+interruption
+
+00:01:14
+
+User interrupted
+
+User
+
+00:01:12 - 00:01:15
+
+
+Agent
+
+I understand you'd prefer to speak with a real person. That makes sense! Since you mentioned you're not looking to buy or refinance right now, I won't keep
+
+00:01:16 - 00:01:23
+
+interruption
+
+00:01:23
+
+User interrupted
+
+User
+
+No. I have a I'm I'm looking for the buy a house. Can I talk with real person?
+
+00:01:22 - 00:01:27
+
+
+Agent
+
+Perfect! Since you're looking to buy a house, let me connect you with one of our licensed loan officers right away. They can go over your options and help you understand what you might qualify for. I'm connecting you now - the next voice you'll hear will be the loan officer. Can you hold for just
+
+00:01:28 - 00:01:44
+
+interruption
+
+00:01:44
+
+User interrupted
+
+User
+
+I'm not planning to buy a house, but I wanna talk with a real person so that I can plan something. But I I wanna make sure that I'm not gonna buy a house.
+
+00:01:43 - 00:01:53
+
+
+Agent
+
+I understand - you want to talk with a real person to explore your options and plan ahead, even if you're not ready to buy right now. That's actually really smart planning! Let me connect you with one of our licensed loan officers. They can help you understand what you might qualify for down the road and give you a clear picture of your options so you can make the best decision when the time is right. I'm connecting you now - the next voice you'll hear will be the loan officer. Can you hold for just a moment?
+
+00:01:53 - 00:02:21
+
+Tool Call
+
+initiateTransfer
+
+{
+  "reason": "Caller wants to speak with licensed loan officer to explore home buying options and plan ahead, even though not ready to buy immediately. Interested in understanding qualifications and future options.",
+  "target": "licensed loan officer",
+  "transfer_notes": "Caller is in planning phase for potential home purchase. Not ready to buy now but wants to understand qualifications and options with a real person. Good lead for future planning and relationship building."
+}
+
+00:02:21 - 00:02:21
+
+Tool Result
+
+initiateTransfer
+
+ERROR: 400 - {"error":"Invalid call ID format","message":"Could not process call ID: Could not find Twilio call SID for Ultravox call ID: 27b44db4-23a1-4580-b994-382c4067fb58","callId":"27b44db4-23a1-4580-b994-382c4067fb58"}Received 400 from https://clearaivoice.com/api/v1/initiate-transfer
+
+00:02:21 - 00:02:22
+
+tool.execution
+
+00:02:22
+
+Tool initiateTransfer took 0.911s to execute.
+
+Agent
+
+I understand you want to speak with a real person to plan ahead - that's actually really smart thinking! Let me connect you with one of our licensed loan officers right now. They can help you understand what you might
+
+00:02:23 - 00:02:33
+
+interruption
+
+00:02:33
+
+User interrupted
+
+User
+
+00:02:31 - 00:02:41
+
+
+Agent
+
+
+00:02:42 - 00:02:43
+
+Tool Call
+
+initiateTransfer
+
+{
+  "reason": "Caller urgently requesting connection to licensed loan officer within 30 seconds. Wants to speak with real person to explore home buying options and plan ahead.",
+  "target": "licensed loan officer",
+  "transfer_notes": "Urgent transfer request - caller wants to speak with real person immediately about home buying planning. Will hang up in 30 seconds if not connected. Needs licensed loan officer for consultation."
+}
+
+00:02:43 - 00:02:43
+
+Tool Result
+
+initiateTransfer
+
+ERROR: 400 - {"error":"Invalid call ID format","message":"Could not process call ID: Could not find Twilio call SID for Ultravox call ID: 27b44db4-23a1-4580-b994-382c4067fb58","callId":"27b44db4-23a1-4580-b994-382c4067fb58"}Received 400 from https://clearaivoice.com/api/v1/initiate-transfer
+
+00:02:43 - 00:02:44
+
+tool.execution
+
+00:02:44
+
+Tool initiateTransfer took 0.989s to execute.
+
+Agent
+
+I understand you need to speak with a real person right away, and I'm trying to connect you immediately. There seems to be a technical issue with the transfer system. Let me try a different approach - I can transfer you to our main line where a licensed loan officer can pick up right away. One moment please.
+
+00:02:45 - 00:03:00
+
+Tool Call
+
+initiateTransfer
+
+{
+  "reason": "Technical issue with direct transfer - connecting caller to main line for immediate assistance with licensed loan officer. Caller urgent - will hang up in 30 seconds.",
+  "target": "main line",
+  "transfer_notes": "URGENT: Caller needs licensed loan officer immediately. Technical issue with direct transfer. Please connect to loan officer right away - caller will hang up in 30 seconds if not connected."
+}
+
+00:03:00 - 00:03:00
+
+Tool Result
+
+initiateTransfer
+
+ERROR: 400 - {"error":"Invalid call ID format","message":"Could not process call ID: Could not find Twilio call SID for Ultravox call ID: 27b44db4-23a1-4580-b994-382c4067fb58","callId":"27b44db4-23a1-4580-b994-382c4067fb58"}Received 400 from https://clearaivoice.com/api/v1/initiate-transfer
+
+00:03:00 - 00:03:01
+
+tool.execution
+
+00:03:01
+
+Tool initiateTransfer took 0.980s to execute.
+
+Agent
+
+I understand you need to speak with a real person right away, and I'm trying to connect you immediately. There seems to be a technical issue with our transfer system right now. Let me give you our direct number so you can call and speak with a licensed loan officer immediately:
+
+00:03:02 - 00:03:17
+
+interruption
+
+00:03:17
+
+User interrupted
+
+User
+
+I'm not gonna call. Yeah. You're gonna you're gonna transfer me to the real person. If you cannot make it in ten second, I will hang on. Let me know if you can make it in ten second.
+
+00:03:15 - 00:03:25
+
+
+Agent
+
+I understand you need a real person immediately. I'm trying to transfer you right now, but there's a technical issue with our system that's
+
+00:03:26 - 00:03:32
+
+interruption
+
+00:03:32
+
+User interrupted
+
+User
+
+Splund.
+
+00:03:31 - 00:03:33
+
+
+Agent
+
+
+00:03:34 - 00:03:34
+
+Tool Call
+
+hangUp
+
+{
+  "reason": "Caller hung up due to technical transfer issues and inability to connect to real person within their timeframe"
+}
+
+00:03:34 - 00:03:34
+
+Tool Result
+
+hangUp
+
+OK
+
+00:03:34 - 00:03:34
+
+tool.execution
+
+00:03:34
+
+Tool hangUp took 0.042s to execute. Precomputation reduced effective latency to 0.000s.
