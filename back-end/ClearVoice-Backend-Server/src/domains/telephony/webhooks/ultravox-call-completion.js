@@ -446,6 +446,8 @@ export async function handleUltravoxCallCompletion(req, res) {
                     });
                     
                     // Run AI analysis with campaign-specific Meta-AI prompt
+                    logInfo('UltravoxWebhook', `[DEBUG] 🤖 Calling analyzeTranscriptWithAI for ${ultravoxCallId}...`);
+                    
                     const dealAnalysis = await analyzeTranscriptWithAI(
                         organizationId,
                         textToAnalyze,
@@ -453,6 +455,17 @@ export async function handleUltravoxCallCompletion(req, res) {
                         campaign?.prompt_id,
                         ultravoxCallId
                     );
+                    
+                    // Log the complete AI analysis result for debugging
+                    logInfo('UltravoxWebhook', `[DEBUG] 🤖 AI Analysis result for ${ultravoxCallId}:`, {
+                        potentialDeal: dealAnalysis.potentialDeal,
+                        confidence: dealAnalysis.confidence,
+                        dealValue: dealAnalysis.dealValue,
+                        urgency: dealAnalysis.urgency,
+                        reasoning: dealAnalysis.reasoning,
+                        painPoints: dealAnalysis.painPoints?.slice(0, 3),
+                        nextSteps: dealAnalysis.nextSteps?.slice(0, 3)
+                    });
                     
                     // If AI detected a potential deal, create record in database
                     if (dealAnalysis.potentialDeal) {
@@ -503,13 +516,14 @@ export async function handleUltravoxCallCompletion(req, res) {
                             );
                         }
                     } else {
-                        logDebug('UltravoxWebhook', 
-                            `No potential deal detected for call ${ultravoxCallId} ` +
+                        // Log at INFO level so we can see why deals are being rejected
+                        logInfo('UltravoxWebhook', 
+                            `[DEBUG] ❌ No potential deal detected for call ${ultravoxCallId} ` +
                             `(confidence: ${dealAnalysis.confidence}%, reasoning: ${dealAnalysis.reasoning})`
                         );
                     }
                 } else {
-                    logDebug('UltravoxWebhook', `No transcript/summary available for potential deal analysis on call ${ultravoxCallId}`);
+                    logInfo('UltravoxWebhook', `[DEBUG] ⚠️ No transcript/summary available for potential deal analysis on call ${ultravoxCallId}`);
                 }
             } catch (dealDetectionError) {
                 logError('UltravoxWebhook', `Failed to analyze potential deal for call ${ultravoxCallId}: ${dealDetectionError.message}`);

@@ -50,25 +50,59 @@ class CampaignTransfersService {
             logDebug('CampaignTransfersService', `Getting transfers for campaign ${campaignId}`, {
                 page,
                 pageSize,
-                filters: { transferStatus, transferMode }
+                filters: { transferStatus, transferMode, startDate, endDate }
             });
 
-            // Step 1: Get all call_sids for this campaign
-            let campaignCallsQuery = this.supabase
-                .from('calls')
-                .select('call_sid')
-                .eq('organization_id', organizationId)
-                .eq('campaign_id', campaignId)
-                .not('call_sid', 'is', null);
+            // Step 1: Get ALL call_sids for this campaign using pagination
+            // Supabase has a default 1000 row limit, so we paginate to get all calls
+            const CALLS_PAGE_SIZE = 1000;
+            let allCallSids = [];
+            let callsOffset = 0;
+            let hasMoreCalls = true;
+            
+            while (hasMoreCalls) {
+                let campaignCallsQuery = this.supabase
+                    .from('calls')
+                    .select('call_sid')
+                    .eq('organization_id', organizationId)
+                    .eq('campaign_id', campaignId)
+                    .not('call_sid', 'is', null);
+                
+                // Apply user-provided date filters to reduce dataset size
+                if (startDate) {
+                    campaignCallsQuery = campaignCallsQuery.gte('created_at', startDate);
+                }
+                if (endDate) {
+                    campaignCallsQuery = campaignCallsQuery.lte('created_at', endDate);
+                }
+                
+                // Paginate through calls table
+                campaignCallsQuery = campaignCallsQuery
+                    .order('created_at', { ascending: false })
+                    .range(callsOffset, callsOffset + CALLS_PAGE_SIZE - 1);
 
-            const { data: campaignCalls, error: callsError } = await campaignCallsQuery;
+                const { data: campaignCalls, error: callsError } = await campaignCallsQuery;
 
-            if (callsError) {
-                logError('CampaignTransfersService', 'Error fetching campaign calls:', callsError);
-                throw callsError;
+                if (callsError) {
+                    logError('CampaignTransfersService', 'Error fetching campaign calls:', callsError);
+                    throw callsError;
+                }
+
+                if (!campaignCalls || campaignCalls.length === 0) {
+                    hasMoreCalls = false;
+                } else {
+                    const batchSids = campaignCalls.map(c => c.call_sid);
+                    allCallSids.push(...batchSids);
+                    callsOffset += CALLS_PAGE_SIZE;
+                    
+                    // If we got fewer than the page size, we've reached the end
+                    if (campaignCalls.length < CALLS_PAGE_SIZE) {
+                        hasMoreCalls = false;
+                    }
+                }
             }
-
-            if (!campaignCalls || campaignCalls.length === 0) {
+            
+            if (allCallSids.length === 0) {
                 return {
                     transfers: [],
                     pagination: {
@@ -80,58 +114,53 @@ class CampaignTransfersService {
                 };
             }
 
-            const callSids = campaignCalls.map(c => c.call_sid);
+            const callSids = allCallSids;
+            
+            logDebug('CampaignTransfersService', `Found ${callSids.length} call_sids for campaign ${campaignId}`);
 
-            // Step 2: Query call_transfers with filters and pagination in single request
-            let query = this.supabase
-                .from('call_transfers')
-                .select(`
-                    id,
-                    call_sid,
-                    agent_id,
-                    transfer_timestamp,
-                    transfer_status,
-                    transfer_notes,
-                    transfer_type,
-                    disposition,
-                    organization_id,
-                    lead_id,
-                    transfer_duration,
-                    transfer_ended_at,
-                    created_at
-                `, { count: 'exact' })
-                .eq('organization_id', organizationId)
-                .in('call_sid', callSids);
+            // Step 2: Query call_transfers - batch if too many call_sids
+            // Supabase has a limit on IN clause size, so batch if needed
+            const BATCH_SIZE = 200; // Safe batch size for Supabase IN clause
+            let allTransfers = [];
+            let totalCount = 0;
 
-            // Apply filters
-            if (startDate) {
-                query = query.gte('transfer_timestamp', startDate);
-            }
-            if (endDate) {
-                query = query.lte('transfer_timestamp', endDate);
-            }
-            if (transferStatus) {
-                query = query.eq('transfer_status', transferStatus);
-            }
-            if (transferMode) {
-                query = query.eq('transfer_type', transferMode);
-            }
-
-            // Apply sorting and pagination
-            query = query
-                .order(sortBy, { ascending: sortOrder === 'asc' })
-                .range(offset, offset + pageSize - 1);
-
-            // Execute query once with count
-            const { data: transfers, count: totalCount, error: transfersError } = await query;
-
-            if (transfersError) {
-                logError('CampaignTransfersService', 'Error fetching transfers:', transfersError);
-                throw transfersError;
+            if (callSids.length <= BATCH_SIZE) {
+                // Single query if small enough
+                const result = await this._queryTransfers(organizationId, callSids, {
+                    startDate, endDate, transferStatus, transferMode, sortBy, sortOrder,
+                    offset, pageSize
+                });
+                allTransfers = result.transfers;
+                totalCount = result.count;
+            } else {
+                // Batch query for large campaigns
+                // First, get all transfers without pagination to count
+                const allTransferResults = [];
+                
+                for (let i = 0; i < callSids.length; i += BATCH_SIZE) {
+                    const batchSids = callSids.slice(i, i + BATCH_SIZE);
+                    const result = await this._queryTransfersBatch(organizationId, batchSids, {
+                        startDate, endDate, transferStatus, transferMode
+                    });
+                    allTransferResults.push(...result);
+                }
+                
+                // Sort all results
+                allTransferResults.sort((a, b) => {
+                    const aVal = a[sortBy];
+                    const bVal = b[sortBy];
+                    if (sortOrder === 'asc') {
+                        return aVal > bVal ? 1 : -1;
+                    }
+                    return aVal < bVal ? 1 : -1;
+                });
+                
+                totalCount = allTransferResults.length;
+                allTransfers = allTransferResults.slice(offset, offset + pageSize);
             }
 
             // Step 3: Enrich transfers with call details
-            const enrichedTransfers = await this.enrichTransfersWithCallData(transfers);
+            const enrichedTransfers = await this.enrichTransfersWithCallData(allTransfers);
 
             const totalPages = Math.ceil(totalCount / pageSize);
 
@@ -149,6 +178,92 @@ class CampaignTransfersService {
             logError('CampaignTransfersService', 'Error in getCampaignTransfers:', error);
             throw error;
         }
+    }
+    
+    /**
+     * Query transfers with pagination (for small datasets)
+     */
+    async _queryTransfers(organizationId, callSids, options) {
+        const { startDate, endDate, transferStatus, transferMode, sortBy, sortOrder, offset, pageSize } = options;
+        
+        let query = this.supabase
+            .from('call_transfers')
+            .select(`
+                id,
+                call_sid,
+                agent_id,
+                transfer_timestamp,
+                transfer_status,
+                transfer_notes,
+                transfer_type,
+                disposition,
+                organization_id,
+                lead_id,
+                transfer_duration,
+                transfer_ended_at,
+                created_at
+            `, { count: 'exact' })
+            .eq('organization_id', organizationId)
+            .in('call_sid', callSids);
+
+        if (startDate) query = query.gte('transfer_timestamp', startDate);
+        if (endDate) query = query.lte('transfer_timestamp', endDate);
+        if (transferStatus) query = query.eq('transfer_status', transferStatus);
+        if (transferMode) query = query.eq('transfer_type', transferMode);
+
+        query = query
+            .order(sortBy, { ascending: sortOrder === 'asc' })
+            .range(offset, offset + pageSize - 1);
+
+        const { data: transfers, count, error } = await query;
+
+        if (error) {
+            logError('CampaignTransfersService', 'Error in _queryTransfers:', error);
+            throw error;
+        }
+
+        return { transfers: transfers || [], count: count || 0 };
+    }
+    
+    /**
+     * Query transfers batch (for large datasets, no pagination)
+     */
+    async _queryTransfersBatch(organizationId, callSids, options) {
+        const { startDate, endDate, transferStatus, transferMode } = options;
+        
+        let query = this.supabase
+            .from('call_transfers')
+            .select(`
+                id,
+                call_sid,
+                agent_id,
+                transfer_timestamp,
+                transfer_status,
+                transfer_notes,
+                transfer_type,
+                disposition,
+                organization_id,
+                lead_id,
+                transfer_duration,
+                transfer_ended_at,
+                created_at
+            `)
+            .eq('organization_id', organizationId)
+            .in('call_sid', callSids);
+
+        if (startDate) query = query.gte('transfer_timestamp', startDate);
+        if (endDate) query = query.lte('transfer_timestamp', endDate);
+        if (transferStatus) query = query.eq('transfer_status', transferStatus);
+        if (transferMode) query = query.eq('transfer_type', transferMode);
+
+        const { data: transfers, error } = await query;
+
+        if (error) {
+            logError('CampaignTransfersService', 'Error in _queryTransfersBatch:', error);
+            throw error;
+        }
+
+        return transfers || [];
     }
 
     /**
