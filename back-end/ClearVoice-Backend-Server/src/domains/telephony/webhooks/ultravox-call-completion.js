@@ -456,13 +456,17 @@ export async function handleUltravoxCallCompletion(req, res) {
                     
                     // If AI detected a potential deal, create record in database
                     if (dealAnalysis.potentialDeal) {
+                        // FIX: For campaign calls (outbound), use called_number (to_number) which is the lead's phone
+                        // not phone_number (from_number) which is Lojiq's outbound DID
+                        const leadPhoneNumber = called_number || metadata.phone_number || phone_number;
+                        
                         const dealRecord = {
                             organization_id: organizationId,
                             campaign_id: campaignId,
                             campaign_name: campaign?.name || metadata.campaign_name || 'Unknown Campaign',
                             ultravox_call_id: ultravoxCallId,
                             call_datetime: callStartTime || new Date().toISOString(),
-                            phone_number: phone_number || metadata.phone_number,
+                            phone_number: leadPhoneNumber,
                             lead_name: metadata.lead_name || metadata.contact_name || 'Valued Customer',
                             call_length_seconds: durationSeconds,
                             transcript: textToAnalyze,
@@ -490,7 +494,7 @@ export async function handleUltravoxCallCompletion(req, res) {
                             logInfo('UltravoxWebhook', 
                                 `✅ POTENTIAL DEAL DETECTED for call ${ultravoxCallId}:\n` +
                                 `   Campaign: ${campaign?.name || 'Unknown'}\n` +
-                                `   Phone: ${phone_number}\n` +
+                                `   Phone: ${leadPhoneNumber}\n` +
                                 `   Confidence: ${dealAnalysis.confidence}%\n` +
                                 `   Deal Value: ${dealAnalysis.dealValue}\n` +
                                 `   Urgency: ${dealAnalysis.urgency}\n` +
