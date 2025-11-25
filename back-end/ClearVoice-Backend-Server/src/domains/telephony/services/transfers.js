@@ -2780,8 +2780,9 @@ class CallTracker {
                         // Import and trigger Vicidial webhook service
                         const { VicidialWebhookService } = await import('../../integrations/services/VicidialWebhookService.js');
                         
-                        // Get AI summary from transfer notes or call metadata
-                        const aiSummary = transferNotes || call.metadata?.ai_summary || 'Campaign call transfer - AI summary pending';
+                        // Get AI summary from transfer notes or call metadata (optional - may not be available yet during transfer)
+                        // Pass null if no summary available - VicidialWebhookService will handle it gracefully
+                        const aiSummary = transferNotes || call.metadata?.ai_summary || null;
 
                         const vicidialResult = await VicidialWebhookService.sendTransferWebhook({
                             organizationId: organization_id,
