@@ -6396,7 +6396,8 @@ app.post('/api/v1/amd-result', async (req, res) => {
             
             try {
                 // Check if call record already exists (for campaign calls)
-                const { data: existingCall, error: checkError } = await supabase
+                // 🔧 RLS FIX: Use supabaseServiceRole to bypass RLS in webhook context (no user auth)
+                const { data: existingCall, error: checkError } = await supabaseServiceRole
                     .from('calls')
                     .select('id, amd_pending')
                     .eq('call_sid', callSid)
@@ -6555,7 +6556,8 @@ app.post('/api/v1/amd-result', async (req, res) => {
                         timestamp: new Date().toISOString()
                     });
                     
-                    const { error: updateError } = await supabase
+                    // 🔧 RLS FIX: Use supabaseServiceRole to bypass RLS in webhook context (no user auth)
+                    const { error: updateError } = await supabaseServiceRole
                         .from('calls')
                         .update(updateData)
                         .eq('call_sid', callSid)
@@ -6575,7 +6577,8 @@ app.post('/api/v1/amd-result', async (req, res) => {
                         console.log(`[AMD] ✅ Database update successful for ${callSid}`);
                         
                         // VERIFY the update worked by reading it back
-                        const { data: verifyRecord, error: verifyError } = await supabase
+                        // 🔧 RLS FIX: Use supabaseServiceRole for verification read as well
+                        const { data: verifyRecord, error: verifyError } = await supabaseServiceRole
                             .from('calls')
                             .select('ultravox_call_id, status, call_sid')
                             .eq('call_sid', callSid)
