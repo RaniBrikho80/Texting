@@ -1167,7 +1167,12 @@ export function PotentialDeals() {
                                   const text = message.replace(/^(User|Agent):\s*/i, '');
                                   
                                   return (
-                                    <div key={index} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
+                                    <div key={index} className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}>
+                                      <span className={`text-xs font-medium mb-1 px-1 ${
+                                        isUser ? 'text-blue-400' : 'text-slate-500'
+                                      }`}>
+                                        {isUser ? 'Customer' : 'AI Agent'}
+                                      </span>
                                       <div className={`max-w-[70%] rounded-2xl px-4 py-2.5 shadow-sm ${
                                         isUser 
                                           ? 'bg-blue-600 text-white rounded-br-sm' 
