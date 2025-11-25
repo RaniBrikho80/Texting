@@ -78,7 +78,7 @@ export async function handleUltravoxCallCompletion(req, res) {
         // Look up the call in our database to get organization_id and other metadata
         const { data: existingCall, error: callLookupError } = await supabase
             .from('calls')
-            .select('id, metadata, organization_id, call_sid, campaign_id, from_number, to_number')
+            .select('id, metadata, organization_id, call_sid, campaign_id, lead_id, from_number, to_number')
             .eq('ultravox_call_id', ultravoxCallId)
             .single();
         
@@ -677,7 +677,7 @@ export async function handleUltravoxCallCompletion(req, res) {
         }
 
         // === VICIDIAL INTEGRATION: Send transfer data to configured endpoint ===
-        // Send phone_number and ai_summary to Vicidial when call involves a transfer
+        // Send phone_number, lead data, and ai_summary to Vicidial when call involves a transfer
         if (metadata?.transfer_phone_number && (shortSummary || fullTranscript)) {
             try {
                 const { VicidialWebhookService } = await import('../../integrations/services/VicidialWebhookService.js');
@@ -685,17 +685,43 @@ export async function handleUltravoxCallCompletion(req, res) {
                 // Use full transcript if available, otherwise use short summary
                 const aiSummary = fullTranscript || shortSummary || 'No summary available';
                 
-                await VicidialWebhookService.sendTransferWebhook({
+                // Fetch lead data if we have a lead_id (for campaign calls)
+                let leadData = null;
+                if (existingCall.lead_id) {
+                    logInfo('VICIDIAL', `Fetching lead data for call completion webhook (lead_id: ${existingCall.lead_id})`);
+                    const { data: fetchedLead, error: leadError } = await supabase
+                        .from('leads')
+                        .select('first_name, last_name, phone_number, email_address, property_address, city, state, postal_code, credit_score, ssn')
+                        .eq('id', existingCall.lead_id)
+                        .eq('organization_id', organizationId)
+                        .single();
+                    
+                    if (leadError) {
+                        logWarn('VICIDIAL', `Could not fetch lead data for Vicidial webhook: ${leadError.message}`);
+                    } else {
+                        leadData = fetchedLead;
+                        logInfo('VICIDIAL', `Lead data fetched successfully for call completion webhook`);
+                    }
+                } else {
+                    logDebug('VICIDIAL', `No lead_id found for call ${ultravoxCallId} - will send webhook without lead data`);
+                }
+                
+                const vicidialResult = await VicidialWebhookService.sendTransferWebhook({
                     organizationId,
+                    leadData,
                     phoneNumber: metadata.transfer_phone_number,
                     aiSummary,
                     callId: existingCall.id,
                     ultravoxCallId
                 });
                 
-                logInfo('UltravoxWebhook', `✅ Vicidial webhook sent for transfer to ${metadata.transfer_phone_number.substring(0, 6)}...`);
+                if (vicidialResult.success) {
+                    logInfo('VICIDIAL', `✅ Vicidial webhook sent for transfer to ${metadata.transfer_phone_number.substring(0, 6)}... (${vicidialResult.fieldsPopulated}/${vicidialResult.totalFields} fields)`);
+                } else {
+                    logWarn('VICIDIAL', `Vicidial webhook delivery issue: ${vicidialResult.errorMessage || vicidialResult.reason}`);
+                }
             } catch (vicidialError) {
-                logError('UltravoxWebhook', `Failed to send Vicidial webhook: ${vicidialError.message}`);
+                logError('VICIDIAL', `Failed to send Vicidial webhook: ${vicidialError.message}`);
                 // Don't fail the entire webhook if Vicidial delivery fails
             }
         }

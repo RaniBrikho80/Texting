@@ -5,16 +5,35 @@
  * Features:
  * - Automatic webhook delivery on call transfer
  * - Complete delivery tracking and audit logging
+ * - Enhanced logging for debugging transfer issues
  * - Error handling and status updates
  */
 
 import { createClient } from '@supabase/supabase-js';
-import { logInfo, logError, logDebug } from '../../../../logger.js';
+import { logInfo, logError, logDebug, logWarn } from '../../../../logger.js';
 
 const supabaseServiceRole = createClient(
   process.env.SUPABASE_URL,
   process.env.SUPABASE_SERVICE_ROLE_KEY
 );
+
+/**
+ * Mask sensitive data for logging (show first 2 and last 2 chars)
+ */
+function maskSensitive(value, showChars = 2) {
+  if (!value || typeof value !== 'string') return '[empty]';
+  if (value.length <= showChars * 2) return '***';
+  return value.substring(0, showChars) + '***' + value.substring(value.length - showChars);
+}
+
+/**
+ * Mask phone number for logging (show last 4 digits)
+ */
+function maskPhone(phone) {
+  if (!phone || typeof phone !== 'string') return '[empty]';
+  if (phone.length < 4) return '***';
+  return '***' + phone.substring(phone.length - 4);
+}
 
 export class VicidialWebhookService {
   /**
@@ -36,10 +55,10 @@ export class VicidialWebhookService {
     callId = null,
     ultravoxCallId = null
   }) {
-    logInfo('[VicidialWebhook] Starting webhook delivery', {
-      organizationId,
+    logInfo('VICIDIAL', `🚀 Starting webhook delivery for org ${organizationId?.substring(0, 8)}...`, {
       hasLeadData: !!leadData,
-      phoneNumber: phoneNumber?.substring(0, 6) + '...',
+      leadDataKeys: leadData ? Object.keys(leadData) : [],
+      phoneNumber: maskPhone(phoneNumber),
       summaryLength: aiSummary?.length || 0,
       callId,
       ultravoxCallId
@@ -49,13 +68,15 @@ export class VicidialWebhookService {
       // 1. Get Vicidial integration configuration for organization
       const integration = await this.getIntegrationConfig(organizationId);
       if (!integration || !integration.is_active) {
-        logDebug('[VicidialWebhook] Vicidial integration not configured or inactive - skipping');
+        logDebug('VICIDIAL', `Integration not configured or inactive for org ${organizationId?.substring(0, 8)}... - skipping webhook`);
         return {
           success: false,
           reason: 'integration_not_active',
           message: 'Vicidial integration not configured or inactive'
         };
       }
+
+      logInfo('VICIDIAL', `✅ Found active integration: ${integration.endpoint_url}`);
 
       // 2. Build webhook payload with all 11 required Vicidial fields
       // Format matches the test payload: first_name, last_name, phone_number, email,
@@ -74,11 +95,41 @@ export class VicidialWebhookService {
         ai_summary: aiSummary || ''
       };
 
-      logInfo('[VicidialWebhook] Sending webhook to endpoint', {
-        endpoint: integration.endpoint_url,
-        payloadKeys: Object.keys(payload),
-        hasAllFields: Object.values(payload).every(val => val !== '')
+      // Count populated vs empty fields for debugging
+      const fieldStatus = {
+        first_name: payload.first_name ? '✅' : '❌',
+        last_name: payload.last_name ? '✅' : '❌',
+        phone_number: payload.phone_number ? '✅' : '❌',
+        email: payload.email ? '✅' : '❌',
+        property_address: payload.property_address ? '✅' : '❌',
+        city: payload.city ? '✅' : '❌',
+        state: payload.state ? '✅' : '❌',
+        postal_code: payload.postal_code ? '✅' : '❌',
+        credit_score: payload.credit_score ? '✅' : '❌',
+        ssn: payload.ssn ? '✅' : '❌',
+        ai_summary: payload.ai_summary ? '✅' : '❌'
+      };
+
+      const populatedCount = Object.values(payload).filter(v => v !== '').length;
+      const totalFields = Object.keys(payload).length;
+
+      logInfo('VICIDIAL', `📋 Payload field status (${populatedCount}/${totalFields} populated):`, {
+        fieldStatus: Object.entries(fieldStatus).map(([k, v]) => `${k}: ${v}`).join(', '),
+        first_name: maskSensitive(payload.first_name),
+        last_name: maskSensitive(payload.last_name),
+        phone_number: maskPhone(payload.phone_number),
+        email: maskSensitive(payload.email, 3),
+        city: payload.city || '[empty]',
+        state: payload.state || '[empty]',
+        postal_code: payload.postal_code || '[empty]',
+        credit_score: payload.credit_score ? 'provided' : '[empty]',
+        ssn: payload.ssn ? 'provided (masked)' : '[empty]',
+        ai_summary_length: payload.ai_summary?.length || 0
       });
+
+      if (populatedCount < 3) {
+        logWarn('VICIDIAL', `⚠️ Only ${populatedCount} fields populated - webhook may have incomplete data`);
+      }
 
       // 3. Create webhook log entry (pending)
       const logEntry = await this.createWebhookLog({
@@ -90,12 +141,16 @@ export class VicidialWebhookService {
         payload
       });
 
+      logInfo('VICIDIAL', `📝 Created webhook log entry: ${logEntry.id}`);
+
       // 4. Send POST request to Vicidial endpoint
       const startTime = Date.now();
       let httpStatus = null;
       let responseBody = null;
       let deliveryStatus = 'failed';
       let errorMessage = null;
+
+      logInfo('VICIDIAL', `📤 Sending POST to: ${integration.endpoint_url}`);
 
       try {
         const response = await fetch(integration.endpoint_url, {
@@ -114,26 +169,24 @@ export class VicidialWebhookService {
 
         if (response.ok) {
           deliveryStatus = 'success';
-          logInfo('[VicidialWebhook] Webhook delivered successfully', {
+          logInfo('VICIDIAL', `✅ Webhook delivered successfully - HTTP ${httpStatus} in ${responseTime}ms`, {
             endpoint: integration.endpoint_url,
-            httpStatus,
-            responseTime: `${responseTime}ms`
+            responsePreview: responseBody?.substring(0, 100) || '[empty response]'
           });
         } else {
           deliveryStatus = 'failed';
           errorMessage = `HTTP ${httpStatus}: ${responseBody.substring(0, 200)}`;
-          logError('[VicidialWebhook] Webhook delivery failed with non-200 status', {
+          logError('VICIDIAL', `❌ Webhook delivery failed - HTTP ${httpStatus}`, {
             endpoint: integration.endpoint_url,
-            httpStatus,
             responseBody: responseBody.substring(0, 200)
           });
         }
       } catch (fetchError) {
         deliveryStatus = 'failed';
         errorMessage = fetchError.message;
-        logError('[VicidialWebhook] Webhook delivery failed with error', {
+        logError('VICIDIAL', `❌ Webhook delivery error: ${fetchError.message}`, {
           endpoint: integration.endpoint_url,
-          error: fetchError.message
+          errorType: fetchError.name
         });
       }
 
@@ -153,18 +206,27 @@ export class VicidialWebhookService {
         last_webhook_error: errorMessage
       });
 
+      logInfo('VICIDIAL', `🏁 Webhook delivery complete - Status: ${deliveryStatus.toUpperCase()}`, {
+        logId: logEntry.id,
+        httpStatus,
+        fieldsPopulated: populatedCount,
+        totalFields
+      });
+
       return {
         success: deliveryStatus === 'success',
         httpStatus,
         deliveryStatus,
         errorMessage,
-        logId: logEntry.id
+        logId: logEntry.id,
+        fieldsPopulated: populatedCount,
+        totalFields
       };
 
     } catch (error) {
-      logError('[VicidialWebhook] Unexpected error in webhook service', {
-        error: error.message,
-        organizationId
+      logError('VICIDIAL', `💥 Unexpected error in webhook service: ${error.message}`, {
+        organizationId,
+        stack: error.stack?.split('\n').slice(0, 3).join(' | ')
       });
 
       return {
@@ -188,9 +250,10 @@ export class VicidialWebhookService {
     if (error) {
       if (error.code === 'PGRST116') {
         // No rows returned - integration not configured
+        logDebug('VICIDIAL', `No active integration found for org ${organizationId?.substring(0, 8)}...`);
         return null;
       }
-      logError('[VicidialWebhook] Error fetching integration config', { error: error.message });
+      logError('VICIDIAL', `Error fetching integration config: ${error.message}`);
       return null;
     }
 
@@ -216,7 +279,7 @@ export class VicidialWebhookService {
       .single();
 
     if (error) {
-      logError('[VicidialWebhook] Error creating webhook log', { error: error.message });
+      logError('VICIDIAL', `Error creating webhook log: ${error.message}`);
       throw error;
     }
 
@@ -233,7 +296,7 @@ export class VicidialWebhookService {
       .eq('id', logId);
 
     if (error) {
-      logError('[VicidialWebhook] Error updating webhook log', { error: error.message });
+      logError('VICIDIAL', `Error updating webhook log ${logId}: ${error.message}`);
     }
   }
 
@@ -247,7 +310,63 @@ export class VicidialWebhookService {
       .eq('id', integrationId);
 
     if (error) {
-      logError('[VicidialWebhook] Error updating integration status', { error: error.message });
+      logError('VICIDIAL', `Error updating integration status: ${error.message}`);
     }
+  }
+
+  /**
+   * Test webhook delivery with sample data (for debugging)
+   * @param {string} organizationId - Organization UUID
+   * @param {Object} testData - Optional test data to override defaults
+   * @returns {Promise<Object>} Test result
+   */
+  static async testWebhookDelivery(organizationId, testData = {}) {
+    logInfo('VICIDIAL', `🧪 Starting TEST webhook delivery for org ${organizationId?.substring(0, 8)}...`);
+
+    const sampleLeadData = {
+      first_name: testData.first_name || 'Test',
+      last_name: testData.last_name || 'User',
+      phone_number: testData.phone_number || '+15551234567',
+      email_address: testData.email || 'test@example.com',
+      property_address: testData.property_address || '123 Test Street',
+      city: testData.city || 'Test City',
+      state: testData.state || 'MI',
+      postal_code: testData.postal_code || '48000',
+      credit_score: testData.credit_score || '750',
+      ssn: testData.ssn || ''
+    };
+
+    const sampleSummary = testData.ai_summary || 'TEST WEBHOOK - This is a test delivery to verify Vicidial integration is working correctly. Timestamp: ' + new Date().toISOString();
+
+    return this.sendTransferWebhook({
+      organizationId,
+      leadData: sampleLeadData,
+      phoneNumber: sampleLeadData.phone_number,
+      aiSummary: sampleSummary,
+      callId: testData.callId || null,
+      ultravoxCallId: testData.ultravoxCallId || 'test-' + Date.now()
+    });
+  }
+
+  /**
+   * Get recent webhook logs for an organization
+   * @param {string} organizationId - Organization UUID
+   * @param {number} limit - Number of logs to return (default 10)
+   * @returns {Promise<Array>} Recent webhook logs
+   */
+  static async getRecentWebhookLogs(organizationId, limit = 10) {
+    const { data, error } = await supabaseServiceRole
+      .from('vicidial_webhook_log')
+      .select('id, delivery_status, http_status, created_at, error_message, payload')
+      .eq('organization_id', organizationId)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+
+    if (error) {
+      logError('VICIDIAL', `Error fetching webhook logs: ${error.message}`);
+      return [];
+    }
+
+    return data || [];
   }
 }
