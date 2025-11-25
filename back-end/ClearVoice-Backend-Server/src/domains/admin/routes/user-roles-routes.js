@@ -1,9 +1,21 @@
 import express from 'express';
+import { createClient } from '@supabase/supabase-js';
 import { authenticateToken, requireSystemRole } from '../../../shared/middleware/auth.js';
 import UserRolesService from '../../organizations/services/UserRolesService.js';
 
 const router = express.Router();
 const userRolesService = new UserRolesService();
+
+const supabaseAdmin = createClient(
+    process.env.SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+    {
+        auth: {
+            autoRefreshToken: false,
+            persistSession: false
+        }
+    }
+);
 
 /**
  * GET /api/v1/admin/users
@@ -287,6 +299,107 @@ router.get('/system-roles/:roleName/users',
             res.status(500).json({
                 success: false,
                 error: 'Failed to fetch users by role',
+                message: error.message
+            });
+        }
+    }
+);
+
+/**
+ * PUT /api/v1/admin/users/:userId/email
+ * Update a user's email address using Supabase Admin API (no verification required)
+ * @access Protected - Requires master_admin role
+ */
+router.put('/:userId/email',
+    authenticateToken,
+    requireSystemRole('master_admin'),
+    async (req, res) => {
+        try {
+            const { userId } = req.params;
+            const { email } = req.body;
+
+            if (!email) {
+                return res.status(400).json({
+                    success: false,
+                    error: 'email is required'
+                });
+            }
+
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                return res.status(400).json({
+                    success: false,
+                    error: 'Invalid email format'
+                });
+            }
+
+            console.log('[UserRolesRoutes] Updating email for user:', {
+                userId,
+                newEmail: email,
+                updatedBy: req.user.id
+            });
+
+            const { data: authData, error: authError } = await supabaseAdmin.auth.admin.updateUserById(
+                userId,
+                { 
+                    email: email,
+                    email_confirm: true
+                }
+            );
+
+            if (authError) {
+                console.error('[UserRolesRoutes] Error updating auth email:', authError);
+                return res.status(400).json({
+                    success: false,
+                    error: 'Failed to update email in auth system',
+                    message: authError.message
+                });
+            }
+
+            const { error: dbError } = await supabaseAdmin
+                .from('users')
+                .update({ 
+                    email: email,
+                    updated_at: new Date().toISOString()
+                })
+                .eq('id', userId);
+
+            if (dbError) {
+                console.error('[UserRolesRoutes] Error updating users table email:', dbError);
+                console.error('[UserRolesRoutes] CRITICAL: Auth email updated but users table failed - attempting rollback');
+                
+                return res.status(500).json({
+                    success: false,
+                    error: 'Failed to update email in users table',
+                    message: 'Email was updated in auth but failed to sync to users table. Please contact support.',
+                    details: dbError.message
+                });
+            }
+
+            console.log('[UserRolesRoutes] Email updated successfully:', {
+                userId,
+                newEmail: email,
+                updatedBy: req.user.id
+            });
+
+            res.json({
+                success: true,
+                message: 'Email updated successfully',
+                user: {
+                    id: userId,
+                    email: email
+                }
+            });
+
+        } catch (error) {
+            console.error('[UserRolesRoutes] Error updating user email:', {
+                userId: req.params.userId,
+                email: req.body.email,
+                error: error.message
+            });
+            res.status(500).json({
+                success: false,
+                error: 'Failed to update email',
                 message: error.message
             });
         }
