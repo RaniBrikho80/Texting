@@ -676,55 +676,9 @@ export async function handleUltravoxCallCompletion(req, res) {
             // Don't fail the webhook if recording attachment enqueueing fails
         }
 
-        // === VICIDIAL INTEGRATION: Send transfer data to configured endpoint ===
-        // Send phone_number, lead data, and ai_summary to Vicidial when call involves a transfer
-        if (metadata?.transfer_phone_number && (shortSummary || fullTranscript)) {
-            try {
-                const { VicidialWebhookService } = await import('../../integrations/services/VicidialWebhookService.js');
-                
-                // Use full transcript if available, otherwise use short summary
-                const aiSummary = fullTranscript || shortSummary || 'No summary available';
-                
-                // Fetch lead data if we have a lead_id (for campaign calls)
-                let leadData = null;
-                if (existingCall.lead_id) {
-                    logInfo('VICIDIAL', `Fetching lead data for call completion webhook (lead_id: ${existingCall.lead_id})`);
-                    const { data: fetchedLead, error: leadError } = await supabase
-                        .from('leads')
-                        .select('first_name, last_name, phone_number, email_address, property_address, city, state, postal_code, credit_score, ssn')
-                        .eq('id', existingCall.lead_id)
-                        .eq('organization_id', organizationId)
-                        .single();
-                    
-                    if (leadError) {
-                        logWarn('VICIDIAL', `Could not fetch lead data for Vicidial webhook: ${leadError.message}`);
-                    } else {
-                        leadData = fetchedLead;
-                        logInfo('VICIDIAL', `Lead data fetched successfully for call completion webhook`);
-                    }
-                } else {
-                    logDebug('VICIDIAL', `No lead_id found for call ${ultravoxCallId} - will send webhook without lead data`);
-                }
-                
-                const vicidialResult = await VicidialWebhookService.sendTransferWebhook({
-                    organizationId,
-                    leadData,
-                    phoneNumber: metadata.transfer_phone_number,
-                    aiSummary,
-                    callId: existingCall.id,
-                    ultravoxCallId
-                });
-                
-                if (vicidialResult.success) {
-                    logInfo('VICIDIAL', `✅ Vicidial webhook sent for transfer to ${metadata.transfer_phone_number.substring(0, 6)}... (${vicidialResult.fieldsPopulated}/${vicidialResult.totalFields} fields)`);
-                } else {
-                    logWarn('VICIDIAL', `Vicidial webhook delivery issue: ${vicidialResult.errorMessage || vicidialResult.reason}`);
-                }
-            } catch (vicidialError) {
-                logError('VICIDIAL', `Failed to send Vicidial webhook: ${vicidialError.message}`);
-                // Don't fail the entire webhook if Vicidial delivery fails
-            }
-        }
+        // NOTE: Vicidial webhook is sent during the transfer itself (in transfers.js), not here.
+        // The transfer webhook fires immediately with lead data when the transfer happens.
+        // AI summary may not be available at transfer time, and that's okay - lead data is the priority.
         
         // === SUPERCHARGE SMS: Send AI-generated SMS on voicemail ===
         // New feature: Automatically send AI-personalized SMS when calls go to voicemail
