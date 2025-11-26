@@ -219,10 +219,28 @@ class Autodialer {
 
         const orgDids = phoneNumbers ? phoneNumbers.map(pn => pn.phone_number) : [];
 
+        // Auto-fix: Ensure maxConcurrentCalls is at least 10 (prevents slow dialing issues)
+        let maxConcurrent = orgData.autodialer_max_concurrent_calls !== null ? orgData.autodialer_max_concurrent_calls : DEFAULT_MAX_CONCURRENT_CALLS;
+        if (maxConcurrent < 10) {
+            logInfo('Autodialer', `[AUTO-FIX] Organization ${organization_id} has low maxConcurrentCalls (${maxConcurrent}). Updating to 20.`);
+            maxConcurrent = 20;
+            // Update database to persist the fix
+            supabase.from('organizations')
+                .update({ autodialer_max_concurrent_calls: 20 })
+                .eq('id', organization_id)
+                .then(({ error }) => {
+                    if (error) {
+                        logError('Autodialer', `[AUTO-FIX] Failed to update maxConcurrentCalls for org ${organization_id}:`, error);
+                    } else {
+                        logInfo('Autodialer', `[AUTO-FIX] Successfully updated maxConcurrentCalls to 20 for org ${organization_id}`);
+                    }
+                });
+        }
+
         const newConfig = {
             isActive: orgData.autodialer_is_active !== null ? orgData.autodialer_is_active : DEFAULT_IS_ACTIVE,
             dialingRate: orgData.autodialer_dial_rate !== null ? orgData.autodialer_dial_rate : DEFAULT_DIALING_RATE,
-            maxConcurrentCalls: orgData.autodialer_max_concurrent_calls !== null ? orgData.autodialer_max_concurrent_calls : DEFAULT_MAX_CONCURRENT_CALLS,
+            maxConcurrentCalls: maxConcurrent,
             twilio_twiml_app_sid: orgData.twilio_twiml_app_sid || null, // Added
             callQueue: [],
             lastDialTime: 0,
@@ -791,6 +809,11 @@ class Autodialer {
             try {
                 const activeCallsForOrg = await callTracker.getActiveCalls(organization_id);
                 config.metrics.activeCalls = activeCallsForOrg.length;
+
+                // Debug logging to diagnose slow dialing
+                if (config.callQueue.length > 0) {
+                    logInfo('Autodialer', `[CONCURRENCY CHECK] org=${organization_id.substring(0,8)}... active=${activeCallsForOrg.length} max=${config.maxConcurrentCalls} queue=${config.callQueue.length} rate=${config.dialingRate}/s`);
+                }
 
                 if (activeCallsForOrg.length >= config.maxConcurrentCalls) {
                     CampaignLogger.logRateLimit(organization_id, `Max concurrent calls reached (${activeCallsForOrg.length}/${config.maxConcurrentCalls})`);
