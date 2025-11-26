@@ -1,0 +1,990 @@
+  {
+    id: '095f1c9b-5f88-45e3-89a8-6228e08f1e2b',
+    status: 'no_answer',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:24:56.872+00:00',
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  {
+    id: '7c94c252-b231-4258-899d-0f32f0adc8af',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:25:23.55+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '73f89b59-078b-4308-9d4a-1988722eb1d8',
+    status: 'no_answer',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:25:09.683+00:00',
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  {
+    id: 'f21022ba-3172-44f5-b048-ee81455d93b8',
+    status: 'no_answer',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:25:21.578+00:00',
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  {
+    id: '5ba6ffd4-deb9-4563-9e00-7da719c71000',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:25:51.486+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: 'eba9c2fe-48a7-4ef5-8bc6-5cdf0e301bb6',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:25:56.511+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '1b70b2b7-db4a-4f7b-8205-4c81a1b61f87',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:25:55.352+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: 'dc3d723a-f5f1-498d-9783-5bc322f90ecd',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:25:53.451+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '279031be-27c6-43bd-ae4d-248157965017',
+    status: 'completed',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:26:10.439+00:00',
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  {
+    id: '7c386f16-a899-446d-ac90-039063621d04',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:26:12.348+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '16dbdcdc-001a-47f3-9f5a-42e2ae2a2ddc',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:25:58.5+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: 'a23e41fd-06ab-402c-8b1b-e07c33798400',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:26:09.285+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '04424159-1e32-4cc0-8a32-3452fa196647',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:31:50.823+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '0ac5f363-99f8-474e-b0aa-af3bdcebbe6a',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:31:52.669+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '1050ae04-d121-45d0-a478-c24bf75d6683',
+    status: 'no_answer',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:27:14.606+00:00',
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  {
+    id: 'd1e303e4-e32e-4d51-9aaa-2b68b6309915',
+    status: 'completed',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:27:26.573+00:00',
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  {
+    id: '4866b8d5-0902-4be1-82f9-78e153e2f6e7',
+    status: 'completed',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:27:31.504+00:00',
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  {
+    id: '541df978-6816-4bc2-8d13-5120c9684326',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:27:33.458+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '892d34ac-a871-44b4-be65-4e5f3e88f572',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:27:24.642+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: 'bb000484-4f61-40d6-9e80-1480171e7c39',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:27:29.485+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '1155c44c-49b2-45d7-9ad2-d85530be361c',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:27:28.504+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '2675c424-5c46-4765-9aa0-479e432760b5',
+    status: 'no_answer',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:27:34.476+00:00',
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  {
+    id: 'd7167f7e-1ec9-439c-b74c-87e8d5d68871',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:27:44.613+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: 'a795a5c6-80dc-4a21-a958-71390d443b5a',
+    status: 'completed',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:27:41.474+00:00',
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  {
+    id: '83af6e34-aa89-44e7-b0bd-ebcaaa0fb113',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:27:39.678+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '54491e26-6ecd-4c7b-a10e-24023b4c896f',
+    status: 'completed',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:27:50.605+00:00',
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  {
+    id: 'a8498bf0-4bd5-4155-986b-081faa78b881',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:27:37.643+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '625c9b2a-a11e-4eb6-b6ba-7c6598973c4a',
+    status: 'completed',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:27:52.493+00:00',
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  {
+    id: 'b6a57f7c-e0ab-4936-a3e1-fa85d606c082',
+    status: 'completed',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:28:04.554+00:00',
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  {
+    id: '52ed1c6e-d831-4b7c-af1d-80e82c61287f',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:27:59.651+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: 'e00c5db9-c1c9-4173-895f-5a8e3f1b7e3c',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:28:03.534+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '2ee16021-fdd7-427e-9096-f86a68d668bf',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:27:54.488+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: 'a21c69e1-09cd-4ebd-aa3e-2e4d5c072cf0',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:28:01.588+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: 'aed98a0c-627f-4024-b821-cb6625ffd71c',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:27:55.443+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '866e472e-023e-46be-b86f-dfd8de257fdd',
+    status: 'completed',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:28:14.628+00:00',
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  {
+    id: '2a9afb0c-e36a-403b-80bc-056f4497c7bc',
+    status: 'call_failed',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:28:20.575+00:00',
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  {
+    id: '4ef92c1e-09e9-4393-bc05-a3fdc19e2d14',
+    status: 'completed',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:28:22.522+00:00',
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  {
+    id: '72b61ac7-e3c1-487d-8e99-534824e602a1',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:28:28.612+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '593a35ab-beae-495d-931b-e3839e9137c8',
+    status: 'completed',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:28:36.701+00:00',
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  {
+    id: '6fcc94e6-a4f8-45e4-b651-6de52a866375',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:28:21.582+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '8f441f89-d7ca-4d15-b0e5-0fed83515c9d',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:28:29.545+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: 'dcb8f875-946a-486d-b43a-548b24276fc7',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:28:30.678+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '1e176884-9775-4257-a3af-8333c1b6cdc7',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:28:46.767+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '6e8e271e-730c-4691-a5c9-4eff666c5671',
+    status: 'completed',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:28:44.685+00:00',
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  {
+    id: '1ccd0934-0397-4598-9388-238ecafe0e39',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:28:48.709+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '8e049268-6b2e-4f4e-875a-1bfd3cf5aa12',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:28:32.588+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '6cd1595b-7731-4857-9f0d-6a936ace55d8',
+    status: 'busy',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:29:09.602+00:00',
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  ... 900 more items
+]
+[2025-11-26T21:20:00.568Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 200 leads from campaign Battle Creek 11/25-11/28 Green Wednesday Black Friday Campaign
+[2025-11-26T21:20:00.602Z] 🔵 INFO [Campaign] ✅ Pre-flight checks passed for lead 040fec06-a8d4-4e65-aa83-712a0df58bdd. Initiating call with DID: +12243951252
+[2025-11-26T21:20:00.662Z] 🔵 INFO [Campaign] ✅ [BUG FIX #9] Refreshed campaign settings for 90843a9e-9d15-4848-9c46-102e76109978: {
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292',
+  caller_id_mode: 'customer_number'
+}
+  📞 ⚡ Fast DID selected: +12243951252 for area 224 (168ms, exact match)
+🔍 [CAMPAIGN PROMPT] Loading approved prompt for campaign 90843a9e-9d15-4848-9c46-102e76109978: {
+  expectedPromptName: 'campaign_90843a9e-9d15-4848-9c46-102e76109978',
+  organizationId: '39f2c6df-be0a-4bd3-af25-0ea3683bafde'
+}
+✅ [CAMPAIGN PROMPT] Using approved campaign prompt: {
+  promptName: 'campaign_90843a9e-9d15-4848-9c46-102e76109978',
+  campaignId: '90843a9e-9d15-4848-9c46-102e76109978',
+  hasContent: true
+}
+[2025-11-26T21:20:00.973Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 2: _initiateCallForCampaign EXECUTING for lead 040fec06-a8d4-4e65-aa83-712a0df58bdd {
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  lead_id: '040fec06-a8d4-4e65-aa83-712a0df58bdd',
+  campaign_id: '90843a9e-9d15-4848-9c46-102e76109978',
+  timestamp: '2025-11-26T21:20:00.973Z'
+}
+[2025-11-26T21:20:00.973Z] 🔵 INFO [Campaign] [AMD PATH] Using campaign transfer settings from lead: {
+  leadId: '040fec06-a8d4-4e65-aa83-712a0df58bdd',
+  campaignId: '90843a9e-9d15-4848-9c46-102e76109978',
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292',
+  lead_name: 'CARLOS SERMENO'
+}
+✅ [CAMPAIGN CALL] Call details prepared: {
+  leadId: '040fec06-a8d4-4e65-aa83-712a0df58bdd',
+  campaignId: '90843a9e-9d15-4848-9c46-102e76109978',
+  hasPrompt: true,
+  hasVoiceConfig: true,
+  voiceConfig: { voice_id: 'Conversationalist-English', voice_name: 'Kyle' }
+}
+[2025-11-26T21:20:00.973Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 3: About to create temp_call_details record for lead 040fec06-a8d4-4e65-aa83-712a0df58bdd {
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  lead_id: '040fec06-a8d4-4e65-aa83-712a0df58bdd',
+  campaign_id: '90843a9e-9d15-4848-9c46-102e76109978',
+  lead_phone: '+12243602096',
+  timestamp: '2025-11-26T21:20:00.973Z'
+}
+🔍 AUTODIALER: Database insert result: {
+  hasData: true,
+  hasError: false,
+  temp_id: 'e47d99c3-be7b-4204-84bf-fe6ac63c4f16',
+  errorCode: undefined,
+  errorMessage: undefined,
+  errorDetails: undefined
+}
+✅ AUTODIALER: temp_call_details record created successfully: {
+  temp_id: 'e47d99c3-be7b-4204-84bf-fe6ac63c4f16',
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  lead_id: '040fec06-a8d4-4e65-aa83-712a0df58bdd',
+  campaign_id: '90843a9e-9d15-4848-9c46-102e76109978',
+  expires_at: '2025-11-26T21:50:01.022Z',
+  timestamp: '2025-11-26T21:20:01.022Z'
+}
+[2025-11-26T21:20:01.022Z] 🔵 INFO [Campaign] ✅ temp_call_details record created successfully: {
+  temp_id: 'e47d99c3-be7b-4204-84bf-fe6ac63c4f16',
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  lead_id: '040fec06-a8d4-4e65-aa83-712a0df58bdd',
+  campaign_id: '90843a9e-9d15-4848-9c46-102e76109978',
+  expires_at: '2025-11-26T21:50:01.022Z',
+  timestamp: '2025-11-26T21:20:01.022Z'
+}
+[2025-11-26T21:20:01.022Z] 🔵 INFO [Campaign] 🔒 Verifying temp_call_details record e47d99c3-be7b-4204-84bf-fe6ac63c4f16 is readable before Twilio call...
+[2025-11-26T21:20:01.059Z] 🔵 INFO [Campaign] ✅ Verified temp_call_details record e47d99c3-be7b-4204-84bf-fe6ac63c4f16 is readable - safe to create Twilio call
+[2025-11-26T21:20:01.059Z] 🔵 INFO [Campaign] 🌍 Webhook routing configured: {
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  isDevOrg: false,
+  webhookBaseUrl: 'https://clearaivoice.com',
+  hasDevBackendUrl: true
+}
+[2025-11-26T21:20:01.059Z] 🔵 INFO [Campaign] 📞 Twilio call URLs configured: {
+  temp_id: 'e47d99c3-be7b-4204-84bf-fe6ac63c4f16',
+  statusCallback: 'https://clearaivoice.com/api/v1/call-status?temp_id=e47d99c3-be7b-4204-84bf-fe6ac63c4f16',
+  amdResultUrl: 'https://clearaivoice.com/api/v1/amd-result?temp_id=e47d99c3-be7b-4204-84bf-fe6ac63c4f16&type=campaign',
+  lead_id: '040fec06-a8d4-4e65-aa83-712a0df58bdd',
+  phone: '+12243602096',
+  isDevOrg: false,
+  routingTo: 'PRODUCTION'
+}
+[2025-11-26T21:20:01.059Z] 🔵 INFO [Campaign] Sync AMD enabled for campaign Credit Triggers 11/21 - call will be screened for voicemail
+[2025-11-26T21:20:01.221Z] 🔵 INFO [Campaign] Call limit check passed for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: 60514/1000000 calls used this month
+[2025-11-26T21:20:01.221Z] 🔵 INFO [Campaign] Creating call record with temp_id AND transfer settings BEFORE Twilio call to prevent AMD race condition
+[2025-11-26T21:20:01.221Z] 🔵 INFO [Campaign] 🔒 AMD RACE FIX: Call record includes transfer settings: {
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292',
+  caller_id_mode: 'customer_number',
+  leadId: '040fec06-a8d4-4e65-aa83-712a0df58bdd',
+  campaignId: '90843a9e-9d15-4848-9c46-102e76109978'
+}
+[2025-11-26T21:20:01.276Z] 🔵 INFO [Campaign] Call record created with id 643237 and temp_id e47d99c3-be7b-4204-84bf-fe6ac63c4f16
+[2025-11-26T21:20:01.380Z] 🔵 INFO [Campaign] Twilio call created for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: {
+  leadId: '040fec06-a8d4-4e65-aa83-712a0df58bdd',
+  twilioCallSid: 'CAddc18bed1f9e23987aae6badea1c5d9b',
+  tempId: 'e47d99c3-be7b-4204-84bf-fe6ac63c4f16',
+  amdEnabled: true,
+  campaignName: 'Credit Triggers 11/21'
+}
+[2025-11-26T21:20:01.380Z] 🔵 INFO [Campaign] Updating call record with call_sid CAddc18bed1f9e23987aae6badea1c5d9b
+[2025-11-26T21:20:01.428Z] 🔵 INFO [Campaign] Call record updated successfully with call_sid CAddc18bed1f9e23987aae6badea1c5d9b
+[2025-11-26T21:20:01.428Z] 🔵 INFO [Campaign] Adding call to in-memory tracker
+[2025-11-26T21:20:01.428Z] 🔵 INFO [Campaign] [AMD PATH] Adding call to tracker with transfer settings: {
+  callSid: 'CAddc18bed1f9e23987aae6badea1c5d9b',
+  leadId: '040fec06-a8d4-4e65-aa83-712a0df58bdd',
+  campaignId: '90843a9e-9d15-4848-9c46-102e76109978',
+  transferSettings: { transfer_mode: 'phone', transfer_number: '+12482304292' }
+}
+
+=== Adding Call to Tracker ===
+Call details: {
+  callSid: 'CAddc18bed1f9e23987aae6badea1c5d9b',
+  phoneNumber: '+12243602096',
+  leadId: '040fec06-a8d4-4e65-aa83-712a0df58bdd',
+  ultravoxCallId: undefined,
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  transferMode: 'phone',
+  transferNumber: '+12482304292',
+  timestamp: '2025-11-26T21:20:01.428Z'
+}
+Webhook OrgID Lookup: Found organization_id '39f2c6df-be0a-4bd3-af25-0ea3683bafde' via CallSid CAddc18bed1f9e23987aae6badea1c5d9b in 'calls' table for path /api/v1/call-status.
+[2025-11-26T21:20:01.551Z] 🔵 INFO [ADD_CALL] Call CAddc18bed1f9e23987aae6badea1c5d9b already exists, updating with Ultravox call ID: undefined
+Successfully updated call status in Supabase: {
+  callSid: 'CAddc18bed1f9e23987aae6badea1c5d9b',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-11-26T21:20:01.626Z'
+}
+[Socket.IO] Emitted call:status-updated to org:39f2c6df-be0a-4bd3-af25-0ea3683bafde: { callSid: 'CAddc18bed1f9e23987aae6badea1c5d9b', status: 'initiated' }
+[TwilioWebhook] Skipping billing - Status: initiated, Duration: undefined, Terminal: false
+[2025-11-26T21:20:01.669Z] 🔵 INFO [ADD_CALL] Call CAddc18bed1f9e23987aae6badea1c5d9b (org: 39f2c6df-be0a-4bd3-af25-0ea3683bafde) successfully stored in Supabase. {
+  phoneNumber: '+12243602096',
+  leadId: '040fec06-a8d4-4e65-aa83-712a0df58bdd'
+}
+[2025-11-26T21:20:01.670Z] 🔵 INFO [ADD_CALL] Call CAddc18bed1f9e23987aae6badea1c5d9b (org: 39f2c6df-be0a-4bd3-af25-0ea3683bafde) processing complete. Status: initiated.
+[2025-11-26T21:20:01.670Z] 🔵 INFO [Campaign] [LEAD PROCESSING COMPLETE] lead=040fec06-a8d4-4e65-aa83-712a0df58bdd total=1997ms {
+  timings: {
+    campaignStatusCheck: 43,
+    availabilityCheck: 212,
+    slotReservation: 79,
+    dncCheck: 134,
+    didCheck: 461,
+    callInitiation: 1068
+  },
+  success: true
+}
+[2025-11-26T21:20:01.670Z] 🟠 IMPORTANT [Autodialer] [SLOW LEAD PROCESSING] lead=040fec06-a8d4-4e65-aa83-712a0df58bdd took 1997ms {
+  campaignStatusCheck: 43,
+  availabilityCheck: 212,
+  slotReservation: 79,
+  dncCheck: 134,
+  didCheck: 461,
+  callInitiation: 1068
+}
+[2025-11-26T21:20:01.670Z] 🔵 INFO [Campaign] Call initiated with AMD-first approach for lead 040fec06-a8d4-4e65-aa83-712a0df58bdd
+[2025-11-26T21:20:01.670Z] 🔵 INFO [Campaign] Twilio call created: CAddc18bed1f9e23987aae6badea1c5d9b, temp_id: e47d99c3-be7b-4204-84bf-fe6ac63c4f16
+Call status updated successfully: {
+  callSid: 'CAddc18bed1f9e23987aae6badea1c5d9b',
+  status: 'initiated',
+  timestamp: '2025-11-26T21:20:01.672Z'
+}
+=== Call Status Webhook Complete ===
+
+[2025-11-26T21:20:01.748Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] 📋 Batching active calls update for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: 1 calls (will emit in 400ms)
+[2025-11-26T21:20:01.770Z] 🔵 INFO [CALL_CHECK_QUEUE] Call CAddc18bed1f9e23987aae6badea1c5d9b added to check queue for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[2025-11-26T21:20:01.853Z] 🔵 INFO [Campaign] ✅ Call record created: attempt #1 for lead 040fec06-a8d4-4e65-aa83-712a0df58bdd
+[2025-11-26T21:20:01.853Z] 🔵 INFO [Autodialer] [CALL INITIATED] lead=040fec06-a8d4-4e65-aa83-712a0df58bdd duration=2181ms org=39f2c6df
+[2025-11-26T21:20:02.159Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] ✅ Socket.IO emitted active-calls:update to room org:39f2c6df-be0a-4bd3-af25-0ea3683bafde: 1 calls
+Webhook OrgID Lookup: Found organization_id '39f2c6df-be0a-4bd3-af25-0ea3683bafde' via CallSid CAddc18bed1f9e23987aae6badea1c5d9b in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CAddc18bed1f9e23987aae6badea1c5d9b',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-11-26T21:20:03.307Z'
+}
+[Socket.IO] Emitted call:status-updated to org:39f2c6df-be0a-4bd3-af25-0ea3683bafde: { callSid: 'CAddc18bed1f9e23987aae6badea1c5d9b', status: 'ringing' }
+[TwilioWebhook] Skipping billing - Status: ringing, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CAddc18bed1f9e23987aae6badea1c5d9b',
+  status: 'ringing',
+  timestamp: '2025-11-26T21:20:03.352Z'
+}
+=== Call Status Webhook Complete ===
+
+Webhook OrgID Lookup: Found organization_id '39f2c6df-be0a-4bd3-af25-0ea3683bafde' via CallSid CAddc18bed1f9e23987aae6badea1c5d9b in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CAddc18bed1f9e23987aae6badea1c5d9b',
+  status: 'in-progress',
+  duration: undefined,
+  timestamp: '2025-11-26T21:20:03.876Z'
+}
+[Socket.IO] Emitted call:status-updated to org:39f2c6df-be0a-4bd3-af25-0ea3683bafde: {
+  callSid: 'CAddc18bed1f9e23987aae6badea1c5d9b',
+  status: 'in-progress'
+}
+[TwilioWebhook] Skipping billing - Status: in-progress, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CAddc18bed1f9e23987aae6badea1c5d9b',
+  status: 'in-progress',
+  timestamp: '2025-11-26T21:20:03.919Z'
+}
+=== Call Status Webhook Complete ===
+
+✅ Sync #3 completed in 34570ms
+[2025-11-26T21:20:06.128Z] 🔵 INFO [CALL_CHECK_QUEUE] Call CAddc18bed1f9e23987aae6badea1c5d9b (org: 39f2c6df-be0a-4bd3-af25-0ea3683bafde) is in-progress - keeping alive for transfers
+[2025-11-26T21:20:06.280Z] 🔵 INFO [MONITOR_CALLS] Monitoring 1 active calls from Supabase.
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+12243602096',
+  ToState: 'IL',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'IL',
+  ToZip: '60605',
+  StirStatus: 'A',
+  CallSid: 'CAddc18bed1f9e23987aae6badea1c5d9b',
+  To: '+12243602096',
+  CallerZip: '',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-A',
+  CalledZip: '60605',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '2806',
+  CalledCity: 'CHICAGO',
+  CallStatus: 'in-progress',
+  From: '+12243951252',
+  AccountSid: 'AC25fc81307b680c9c165c9b44e1cceaba',
+  CalledCountry: 'US',
+  CallerCity: '',
+  ToCity: 'CHICAGO',
+  FromCountry: 'US',
+  Caller: '+12243951252',
+  FromCity: '',
+  CalledState: 'IL',
+  FromZip: '',
+  AnsweredBy: 'machine_start',
+  FromState: 'IL'
+}
+Request query: { temp_id: 'e47d99c3-be7b-4204-84bf-fe6ac63c4f16', type: 'campaign' }
+🔍 AMD Webhook: Querying temp_call_details for temp_id: e47d99c3-be7b-4204-84bf-fe6ac63c4f16
+[DB Query] Starting query with 3000ms timeout {
+  operation: 'temp_call_details_query',
+  tempId: 'e47d99c3-be7b-4204-84bf-fe6ac63c4f16',
+  callSid: 'CAddc18bed1f9e23987aae6badea1c5d9b',
+  timestamp: '2025-11-26T21:20:06.575Z'
+}
+✅ [DB Query] Completed in 43ms {
+  operation: 'temp_call_details_query',
+  tempId: 'e47d99c3-be7b-4204-84bf-fe6ac63c4f16',
+  callSid: 'CAddc18bed1f9e23987aae6badea1c5d9b',
+  duration: 43,
+  timestamp: '2025-11-26T21:20:06.619Z'
+}
+🔍 AMD Webhook: Query result for temp_id e47d99c3-be7b-4204-84bf-fe6ac63c4f16: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  created_at: '2025-11-26T21:20:01.002061+00:00',
+  expires_at: '2025-11-26T21:50:00.973+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292',
+  caller_id_mode: 'customer_number'
+}
+🔒 AMD RACE FIX: Using transfer settings from calls table (primary source): {
+  callSid: 'CAddc18bed1f9e23987aae6badea1c5d9b',
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292',
+  caller_id_mode: 'customer_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: 'e47d99c3-be7b-4204-84bf-fe6ac63c4f16',
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292',
+  caller_id_mode: 'customer_number',
+  age_seconds: 5
+}
+✅ AMD Webhook: Campaign "Credit Triggers 11/21" is active - proceeding with AMD result
+✅ AMD Webhook: Keeping temp_call_details record e47d99c3-be7b-4204-84bf-fe6ac63c4f16 for billing webhook
+AMD result for call CAddc18bed1f9e23987aae6badea1c5d9b: {
+  answeredBy: 'machine_start',
+  status: 'in-progress',
+  machineDetectionDuration: '2806',
+  direction: 'outbound-api',
+  from: '+12243951252',
+  to: '+12243602096',
+  hasCallDetails: true,
+  organizationId: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  callType: 'campaign',
+  tempId: 'e47d99c3-be7b-4204-84bf-fe6ac63c4f16',
+  timestamp: '2025-11-26T21:20:06.704Z'
+}
+Voicemail detected for call CAddc18bed1f9e23987aae6badea1c5d9b - playing message and hanging up
+[AMD] Voicemail detected for campaign call CAddc18bed1f9e23987aae6badea1c5d9b
+[AMD] Campaign call CAddc18bed1f9e23987aae6badea1c5d9b should have existing record - this may indicate a race condition
+[AMD] Voicemail call record processing completed for CAddc18bed1f9e23987aae6badea1c5d9b
+[Campaign AMD] Voicemail - updating lead 040fec06-a8d4-4e65-aa83-712a0df58bdd status for retry eligibility
+[Campaign AMD] Lead status updated to voicemail for retry eligibility - lead 040fec06-a8d4-4e65-aa83-712a0df58bdd
+[2025-11-26T21:20:09.995Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-11-26T21:20:09.997Z] Starting Twilio sync #4...
+📋 Found 39 organizations with Twilio credentials (1 blacklisted)
+[2025-11-26T21:20:10.857Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP SUMMARY] {
+  activeOrgs: 4,
+  totalOrgs: 67,
+  orgsWithLeads: 1,
+  callsPerSecond: 0,
+  totalCallsInitiated: 1,
+  avgLoopTimeMs: 0,
+  blockedReasons: {}
+}
