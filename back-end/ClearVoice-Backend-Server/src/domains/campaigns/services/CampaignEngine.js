@@ -126,33 +126,6 @@ class CampaignEngine {
                 });
             }
             
-            // Debug: Also check all leads for this campaign to see why they might be filtered
-            const { data: allLeads, error: allError } = await this.supabase
-                .from('leads')
-                .select('id, status, campaign_attempts, last_campaign_attempt_at, is_suppressed')
-                .eq('organization_id', organizationId)
-                .eq('campaign_id', campaignId);
-                
-            if (!allError && allLeads?.length > 0) {
-                logInfo('CampaignEngine', `All leads for campaign ${campaignId}:`, allLeads.map(lead => ({
-                    id: lead.id,
-                    status: lead.status,
-                    attempts: lead.campaign_attempts,
-                    lastAttempt: lead.last_campaign_attempt_at,
-                    suppressed: lead.is_suppressed,
-                    eligible: lead.campaign_attempts < campaign.max_attempts &&
-                             !lead.is_suppressed &&
-                             lead.status !== 'contacted' &&
-                             (!lead.last_campaign_attempt_at || lead.last_campaign_attempt_at < minNextAttemptTime),
-                    reasons: {
-                        attempts_ok: lead.campaign_attempts < campaign.max_attempts,
-                        not_suppressed: !lead.is_suppressed,
-                        status_ok: lead.status !== 'contacted',
-                        timing_ok: !lead.last_campaign_attempt_at || lead.last_campaign_attempt_at < minNextAttemptTime
-                    }
-                })));
-            }
-            
             return leads || [];
         } catch (error) {
             logError('CampaignEngine', `Failed to get next leads for campaign ${campaignId}`, error);
