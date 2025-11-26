@@ -680,6 +680,8 @@ class UnifiedConcurrencyManager {
      * @private
      */
     async _getActiveCounts() {
+        const queryStartTime = Date.now();
+        
         // Check cache
         if (this.cache.activeCalls && Date.now() - this.cache.lastUpdate < this.cache.TTL) {
             return this.cache.activeCalls;
@@ -690,6 +692,13 @@ class UnifiedConcurrencyManager {
                 .from('calls')
                 .select('id, organization_id, campaign_id, ultravox_call_id, status')
                 .in('status', ['initiated', 'ringing', 'in-progress']);
+            
+            const queryDuration = Date.now() - queryStartTime;
+            
+            // Log slow queries (>100ms) for debugging
+            if (queryDuration > 100) {
+                logWarn('UnifiedConcurrencyManager', `[SLOW QUERY] _getActiveCounts took ${queryDuration}ms`);
+            }
                 
             if (error) throw error;
             
