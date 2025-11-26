@@ -12,7 +12,9 @@ import {
   X,
   AlertTriangle,
   CheckSquare,
-  Square
+  Square,
+  RotateCcw,
+  CheckCircle
 } from 'lucide-react';
 
 interface DID {
@@ -75,6 +77,27 @@ export default function DIDManager() {
 
   const [bulkReleaseModal, setBulkReleaseModal] = useState(false);
   const [bulkReleaseLoading, setBulkReleaseLoading] = useState(false);
+
+  // Reset limits modal states
+  const [resetLimitsModal, setResetLimitsModal] = useState(false);
+  const [resetLimitsLoading, setResetLimitsLoading] = useState(false);
+  const [resetLimitsResult, setResetLimitsResult] = useState<{
+    success: boolean;
+    message: string;
+    details?: {
+      organizationName: string;
+      recordsCleared: number;
+      callsReset: number;
+      didsAvailable: number;
+      date?: string;
+    };
+  } | null>(null);
+
+  // DID usage stats
+  const [usageStats, setUsageStats] = useState<{
+    organization: { id: string; name: string; dailyLimit: number; limitEnabled: boolean } | null;
+    summary: { totalDIDs: number; availableDIDs: number; exhaustedDIDs: number; totalCallsToday: number; date: string } | null;
+  }>({ organization: null, summary: null });
 
   useEffect(() => {
     fetchDIDs();
@@ -297,6 +320,87 @@ export default function DIDManager() {
     }
   };
 
+  const fetchDIDUsageStats = async (orgId: string) => {
+    if (!orgId || orgId === 'master') {
+      setUsageStats({ organization: null, summary: null });
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/v1/admin/dids/usage/${orgId}`, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('jwt_token')}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        console.error('Failed to fetch DID usage stats');
+        return;
+      }
+
+      const data = await response.json();
+      setUsageStats({
+        organization: data.organization,
+        summary: data.summary
+      });
+    } catch (error) {
+      console.error('Error fetching DID usage stats:', error);
+    }
+  };
+
+  const handleResetLimits = async () => {
+    if (!selectedOrg || selectedOrg === 'master') return;
+
+    try {
+      setResetLimitsLoading(true);
+      setResetLimitsResult(null);
+
+      const response = await fetch('/api/v1/admin/dids/reset-limits', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('jwt_token')}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          organizationId: selectedOrg
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to reset DID limits');
+      }
+
+      setResetLimitsResult({
+        success: true,
+        message: data.message,
+        details: data.details
+      });
+
+      // Refresh usage stats after reset
+      await fetchDIDUsageStats(selectedOrg);
+    } catch (error: any) {
+      console.error('Error resetting DID limits:', error);
+      setResetLimitsResult({
+        success: false,
+        message: error.message || 'Failed to reset DID limits'
+      });
+    } finally {
+      setResetLimitsLoading(false);
+    }
+  };
+
+  // Fetch usage stats when organization changes
+  useEffect(() => {
+    if (selectedOrg && selectedOrg !== 'master') {
+      fetchDIDUsageStats(selectedOrg);
+    } else {
+      setUsageStats({ organization: null, summary: null });
+    }
+  }, [selectedOrg]);
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-4 sm:p-6 lg:p-8">
       <div className="max-w-7xl mx-auto">
@@ -331,6 +435,55 @@ export default function DIDManager() {
               <div className="text-2xl font-bold text-emerald-400">{summary.organizationCount}</div>
             </div>
           </div>
+
+          {/* DID Usage Stats - Only shown when an organization is selected */}
+          {selectedOrg && selectedOrg !== 'master' && usageStats.summary && (
+            <div className="mt-6 bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/30 rounded-xl p-4">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-amber-500/20 rounded-lg">
+                    <Phone className="w-5 h-5 text-amber-400" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-white">DID Usage Limits</h3>
+                    <p className="text-sm text-slate-400">{usageStats.organization?.name} - {usageStats.summary.date}</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setResetLimitsModal(true)}
+                  disabled={resetLimitsLoading}
+                  className="flex items-center gap-2 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
+                >
+                  <RotateCcw className={`w-4 h-4 ${resetLimitsLoading ? 'animate-spin' : ''}`} />
+                  Reset Limits
+                </button>
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="bg-slate-800/50 rounded-lg p-3">
+                  <div className="text-slate-400 text-xs mb-1">Total DIDs</div>
+                  <div className="text-xl font-bold text-white">{usageStats.summary.totalDIDs}</div>
+                </div>
+                <div className="bg-slate-800/50 rounded-lg p-3">
+                  <div className="text-slate-400 text-xs mb-1">Available</div>
+                  <div className="text-xl font-bold text-emerald-400">{usageStats.summary.availableDIDs}</div>
+                </div>
+                <div className="bg-slate-800/50 rounded-lg p-3">
+                  <div className="text-slate-400 text-xs mb-1">Exhausted</div>
+                  <div className="text-xl font-bold text-red-400">{usageStats.summary.exhaustedDIDs}</div>
+                </div>
+                <div className="bg-slate-800/50 rounded-lg p-3">
+                  <div className="text-slate-400 text-xs mb-1">Calls Today</div>
+                  <div className="text-xl font-bold text-blue-400">{usageStats.summary.totalCallsToday}</div>
+                </div>
+              </div>
+              {usageStats.summary.exhaustedDIDs > 0 && (
+                <div className="mt-3 flex items-center gap-2 text-amber-400 text-sm">
+                  <AlertTriangle className="w-4 h-4" />
+                  <span>{usageStats.summary.exhaustedDIDs} DID(s) have reached their daily limit of {usageStats.organization?.dailyLimit} calls</span>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Filters & Bulk Actions */}
@@ -838,6 +991,144 @@ export default function DIDManager() {
                   </button>
                 </div>
               </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Reset DID Limits Modal */}
+      <AnimatePresence>
+        {resetLimitsModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => !resetLimitsLoading && !resetLimitsResult && setResetLimitsModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-slate-800 rounded-xl p-6 max-w-md w-full border border-slate-700 shadow-2xl"
+            >
+              {resetLimitsResult ? (
+                <>
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className={`p-2 rounded-lg ${resetLimitsResult.success ? 'bg-emerald-500/20' : 'bg-red-500/20'}`}>
+                      {resetLimitsResult.success ? (
+                        <CheckCircle className="w-6 h-6 text-emerald-500" />
+                      ) : (
+                        <AlertTriangle className="w-6 h-6 text-red-500" />
+                      )}
+                    </div>
+                    <h3 className="text-xl font-bold text-white">
+                      {resetLimitsResult.success ? 'Limits Reset Successfully' : 'Reset Failed'}
+                    </h3>
+                  </div>
+
+                  <div className="space-y-4">
+                    <p className="text-slate-300">{resetLimitsResult.message}</p>
+
+                    {resetLimitsResult.success && resetLimitsResult.details && (
+                      <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-4 space-y-2">
+                        <div className="flex justify-between text-sm">
+                          <span className="text-slate-400">Organization:</span>
+                          <span className="text-white font-medium">{resetLimitsResult.details.organizationName}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-slate-400">Date:</span>
+                          <span className="text-white font-medium">{resetLimitsResult.details.date || 'Today'}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-slate-400">Records Cleared:</span>
+                          <span className="text-white font-medium">{resetLimitsResult.details.recordsCleared}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-slate-400">Calls Reset:</span>
+                          <span className="text-white font-medium">{resetLimitsResult.details.callsReset}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-slate-400">DIDs Available:</span>
+                          <span className="text-emerald-400 font-medium">{resetLimitsResult.details.didsAvailable}</span>
+                        </div>
+                      </div>
+                    )}
+
+                    <button
+                      onClick={() => {
+                        setResetLimitsModal(false);
+                        setResetLimitsResult(null);
+                      }}
+                      className="w-full px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg font-medium transition-colors"
+                    >
+                      Close
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="p-2 bg-amber-500/20 rounded-lg">
+                      <RotateCcw className="w-6 h-6 text-amber-500" />
+                    </div>
+                    <h3 className="text-xl font-bold text-white">Reset DID Usage Limits</h3>
+                  </div>
+
+                  <div className="space-y-4">
+                    <p className="text-slate-300">
+                      This will reset all daily call limits for DIDs in <span className="font-semibold text-white">{usageStats.organization?.name || 'this organization'}</span>.
+                    </p>
+
+                    <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-4 space-y-2">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-slate-400">Total DIDs:</span>
+                        <span className="text-white font-medium">{usageStats.summary?.totalDIDs || 0}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-slate-400">Exhausted DIDs:</span>
+                        <span className="text-red-400 font-medium">{usageStats.summary?.exhaustedDIDs || 0}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-slate-400">Calls Made Today:</span>
+                        <span className="text-white font-medium">{usageStats.summary?.totalCallsToday || 0}</span>
+                      </div>
+                    </div>
+
+                    <p className="text-sm text-slate-400">
+                      After reset, all DIDs will be available for calling again with 0 calls counted.
+                    </p>
+
+                    <div className="flex gap-3 pt-4">
+                      <button
+                        onClick={handleResetLimits}
+                        disabled={resetLimitsLoading}
+                        className="flex-1 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                      >
+                        {resetLimitsLoading ? (
+                          <>
+                            <RotateCcw className="w-4 h-4 animate-spin" />
+                            Resetting...
+                          </>
+                        ) : (
+                          <>
+                            <RotateCcw className="w-4 h-4" />
+                            Reset Limits
+                          </>
+                        )}
+                      </button>
+                      <button
+                        onClick={() => setResetLimitsModal(false)}
+                        disabled={resetLimitsLoading}
+                        className="flex-1 px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
             </motion.div>
           </motion.div>
         )}
