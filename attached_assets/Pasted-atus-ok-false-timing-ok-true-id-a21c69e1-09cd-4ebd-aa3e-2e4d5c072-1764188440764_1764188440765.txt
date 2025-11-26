@@ -1,0 +1,435 @@
+atus_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: 'a21c69e1-09cd-4ebd-aa3e-2e4d5c072cf0',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:28:01.588+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: 'aed98a0c-627f-4024-b821-cb6625ffd71c',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:27:55.443+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '866e472e-023e-46be-b86f-dfd8de257fdd',
+    status: 'completed',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:28:14.628+00:00',
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  {
+    id: '2a9afb0c-e36a-403b-80bc-056f4497c7bc',
+    status: 'call_failed',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:28:20.575+00:00',
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  {
+    id: '4ef92c1e-09e9-4393-bc05-a3fdc19e2d14',
+    status: 'completed',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:28:22.522+00:00',
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  {
+    id: '72b61ac7-e3c1-487d-8e99-534824e602a1',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:28:28.612+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '593a35ab-beae-495d-931b-e3839e9137c8',
+    status: 'completed',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:28:36.701+00:00',
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  {
+    id: '6fcc94e6-a4f8-45e4-b651-6de52a866375',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:28:21.582+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '8f441f89-d7ca-4d15-b0e5-0fed83515c9d',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:28:29.545+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: 'dcb8f875-946a-486d-b43a-548b24276fc7',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:28:30.678+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '1e176884-9775-4257-a3af-8333c1b6cdc7',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:28:46.767+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '6e8e271e-730c-4691-a5c9-4eff666c5671',
+    status: 'completed',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:28:44.685+00:00',
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  {
+    id: '1ccd0934-0397-4598-9388-238ecafe0e39',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:28:48.709+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '8e049268-6b2e-4f4e-875a-1bfd3cf5aa12',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:28:32.588+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '6cd1595b-7731-4857-9f0d-6a936ace55d8',
+    status: 'busy',
+    attempts: 1,
+    lastAttempt: '2025-11-26T00:29:09.602+00:00',
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  ... 900 more items
+]
+[2025-11-26T20:19:55.588Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 200 leads from campaign Battle Creek 11/25-11/28 Green Wednesday Black Friday Campaign
+[2025-11-26T20:19:55.608Z] 🔵 INFO [ADD_CALL] Call CA6215b6dc5c8eef0b1e2e584f18ceee03 (org: 39f2c6df-be0a-4bd3-af25-0ea3683bafde) successfully stored in Supabase. {
+  phoneNumber: '+12063496457',
+  leadId: '01721cd5-ae96-4476-817b-48906f69b80b'
+}
+[2025-11-26T20:19:55.609Z] 🔵 INFO [ADD_CALL] Call CA6215b6dc5c8eef0b1e2e584f18ceee03 (org: 39f2c6df-be0a-4bd3-af25-0ea3683bafde) processing complete. Status: initiated.
+[2025-11-26T20:19:55.609Z] 🔵 INFO [Campaign] Call initiated with AMD-first approach for lead 01721cd5-ae96-4476-817b-48906f69b80b
+[2025-11-26T20:19:55.609Z] 🔵 INFO [Campaign] Twilio call created: CA6215b6dc5c8eef0b1e2e584f18ceee03, temp_id: 46587f62-3159-4683-bb71-c67f6a5f64db
+Successfully updated call status in Supabase: {
+  callSid: 'CA6215b6dc5c8eef0b1e2e584f18ceee03',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-11-26T20:19:55.641Z'
+}
+[Socket.IO] Emitted call:status-updated to org:39f2c6df-be0a-4bd3-af25-0ea3683bafde: { callSid: 'CA6215b6dc5c8eef0b1e2e584f18ceee03', status: 'initiated' }
+[TwilioWebhook] Skipping billing - Status: initiated, Duration: undefined, Terminal: false
+[2025-11-26T20:19:55.660Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] 📋 Batching active calls update for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: 1 calls (will emit in 400ms)
+Call status updated successfully: {
+  callSid: 'CA6215b6dc5c8eef0b1e2e584f18ceee03',
+  status: 'initiated',
+  timestamp: '2025-11-26T20:19:55.688Z'
+}
+=== Call Status Webhook Complete ===
+
+[2025-11-26T20:19:55.709Z] 🔵 INFO [CALL_CHECK_QUEUE] Call CA6215b6dc5c8eef0b1e2e584f18ceee03 added to check queue for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[2025-11-26T20:19:55.783Z] 🔵 INFO [Campaign] ✅ Call record created: attempt #1 for lead 01721cd5-ae96-4476-817b-48906f69b80b
+[2025-11-26T20:19:56.061Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] ✅ Socket.IO emitted active-calls:update to room org:39f2c6df-be0a-4bd3-af25-0ea3683bafde: 1 calls
+Webhook OrgID Lookup: Found organization_id '39f2c6df-be0a-4bd3-af25-0ea3683bafde' via CallSid CA6215b6dc5c8eef0b1e2e584f18ceee03 in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CA6215b6dc5c8eef0b1e2e584f18ceee03',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-11-26T20:19:56.471Z'
+}
+[Socket.IO] Emitted call:status-updated to org:39f2c6df-be0a-4bd3-af25-0ea3683bafde: { callSid: 'CA6215b6dc5c8eef0b1e2e584f18ceee03', status: 'ringing' }
+[TwilioWebhook] Skipping billing - Status: ringing, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CA6215b6dc5c8eef0b1e2e584f18ceee03',
+  status: 'ringing',
+  timestamp: '2025-11-26T20:19:56.523Z'
+}
+=== Call Status Webhook Complete ===
+
+[2025-11-26T20:19:58.041Z] 🔵 INFO [CALL_CHECK_QUEUE] Re-scheduling check for CA6215b6dc5c8eef0b1e2e584f18ceee03 (org: 39f2c6df-be0a-4bd3-af25-0ea3683bafde), attempts left: 24, current Twilio status: ringing
+[2025-11-26T20:19:58.077Z] 🔵 INFO [MONITOR_CALLS] Monitoring 1 active calls from Supabase.
+[2025-11-26T20:19:58.082Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] 📋 Batching active calls update for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: 1 calls (will emit in 400ms)
+[2025-11-26T20:19:58.483Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] ✅ Socket.IO emitted active-calls:update to room org:39f2c6df-be0a-4bd3-af25-0ea3683bafde: 1 calls
+[2025-11-26T20:20:03.010Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 3/67 active orgs
+[2025-11-26T20:20:03.067Z] 🔵 INFO [CALL_CHECK_QUEUE] Re-scheduling check for CA6215b6dc5c8eef0b1e2e584f18ceee03 (org: 39f2c6df-be0a-4bd3-af25-0ea3683bafde), attempts left: 23, current Twilio status: ringing
+[2025-11-26T20:20:03.145Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] 📋 Batching active calls update for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: 1 calls (will emit in 400ms)
+[2025-11-26T20:20:03.546Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] ✅ Socket.IO emitted active-calls:update to room org:39f2c6df-be0a-4bd3-af25-0ea3683bafde: 1 calls
+[2025-11-26T20:20:08.004Z] 🔵 INFO [CALL_CHECK_QUEUE] Re-scheduling check for CA6215b6dc5c8eef0b1e2e584f18ceee03 (org: 39f2c6df-be0a-4bd3-af25-0ea3683bafde), attempts left: 22, current Twilio status: ringing
+[2025-11-26T20:20:08.044Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] 📋 Batching active calls update for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: 1 calls (will emit in 400ms)
+[2025-11-26T20:20:08.445Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] ✅ Socket.IO emitted active-calls:update to room org:39f2c6df-be0a-4bd3-af25-0ea3683bafde: 1 calls
+[2025-11-26T20:20:13.006Z] 🔵 INFO [CALL_CHECK_QUEUE] Re-scheduling check for CA6215b6dc5c8eef0b1e2e584f18ceee03 (org: 39f2c6df-be0a-4bd3-af25-0ea3683bafde), attempts left: 21, current Twilio status: ringing
+[2025-11-26T20:20:13.041Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] 📋 Batching active calls update for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: 1 calls (will emit in 400ms)
+[2025-11-26T20:20:13.442Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] ✅ Socket.IO emitted active-calls:update to room org:39f2c6df-be0a-4bd3-af25-0ea3683bafde: 1 calls
+[2025-11-26T20:20:18.002Z] 🔵 INFO [CALL_CHECK_QUEUE] Re-scheduling check for CA6215b6dc5c8eef0b1e2e584f18ceee03 (org: 39f2c6df-be0a-4bd3-af25-0ea3683bafde), attempts left: 20, current Twilio status: ringing
+[2025-11-26T20:20:18.069Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] 📋 Batching active calls update for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: 1 calls (will emit in 400ms)
+[2025-11-26T20:20:18.470Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] ✅ Socket.IO emitted active-calls:update to room org:39f2c6df-be0a-4bd3-af25-0ea3683bafde: 1 calls
+✅ Sync #5 completed in 40478ms
+[2025-11-26T20:20:22.975Z] 🔵 INFO [CALL_CHECK_QUEUE] Re-scheduling check for CA6215b6dc5c8eef0b1e2e584f18ceee03 (org: 39f2c6df-be0a-4bd3-af25-0ea3683bafde), attempts left: 19, current Twilio status: ringing
+[2025-11-26T20:20:23.031Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] 📋 Batching active calls update for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: 1 calls (will emit in 400ms)
+Webhook OrgID Lookup: Found organization_id '39f2c6df-be0a-4bd3-af25-0ea3683bafde' via CallSid CA6215b6dc5c8eef0b1e2e584f18ceee03 in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CA6215b6dc5c8eef0b1e2e584f18ceee03',
+  status: 'in-progress',
+  duration: undefined,
+  timestamp: '2025-11-26T20:20:23.182Z'
+}
+[Socket.IO] Emitted call:status-updated to org:39f2c6df-be0a-4bd3-af25-0ea3683bafde: {
+  callSid: 'CA6215b6dc5c8eef0b1e2e584f18ceee03',
+  status: 'in-progress'
+}
+[TwilioWebhook] Skipping billing - Status: in-progress, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CA6215b6dc5c8eef0b1e2e584f18ceee03',
+  status: 'in-progress',
+  timestamp: '2025-11-26T20:20:23.218Z'
+}
+=== Call Status Webhook Complete ===
+
+[2025-11-26T20:20:23.432Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] ✅ Socket.IO emitted active-calls:update to room org:39f2c6df-be0a-4bd3-af25-0ea3683bafde: 1 calls
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+12063496457',
+  ToState: 'WA',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'WA',
+  ToZip: '98154',
+  StirStatus: 'A',
+  CallSid: 'CA6215b6dc5c8eef0b1e2e584f18ceee03',
+  To: '+12063496457',
+  CallerZip: '',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-A',
+  CalledZip: '98154',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '2920',
+  CalledCity: 'SEATTLE',
+  CallStatus: 'in-progress',
+  From: '+12064601772',
+  AccountSid: 'AC25fc81307b680c9c165c9b44e1cceaba',
+  CalledCountry: 'US',
+  CallerCity: '',
+  ToCity: 'SEATTLE',
+  FromCountry: 'US',
+  Caller: '+12064601772',
+  FromCity: '',
+  CalledState: 'WA',
+  FromZip: '',
+  AnsweredBy: 'machine_start',
+  FromState: 'WA'
+}
+Request query: { temp_id: '46587f62-3159-4683-bb71-c67f6a5f64db', type: 'campaign' }
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 46587f62-3159-4683-bb71-c67f6a5f64db
+[DB Query] Starting query with 3000ms timeout {
+  operation: 'temp_call_details_query',
+  tempId: '46587f62-3159-4683-bb71-c67f6a5f64db',
+  callSid: 'CA6215b6dc5c8eef0b1e2e584f18ceee03',
+  timestamp: '2025-11-26T20:20:26.041Z'
+}
+✅ [DB Query] Completed in 50ms {
+  operation: 'temp_call_details_query',
+  tempId: '46587f62-3159-4683-bb71-c67f6a5f64db',
+  callSid: 'CA6215b6dc5c8eef0b1e2e584f18ceee03',
+  duration: 50,
+  timestamp: '2025-11-26T20:20:26.091Z'
+}
+🔍 AMD Webhook: Query result for temp_id 46587f62-3159-4683-bb71-c67f6a5f64db: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  created_at: '2025-11-26T20:19:55.061173+00:00',
+  expires_at: '2025-11-26T20:49:55.029+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292',
+  caller_id_mode: 'customer_number'
+}
+🔒 AMD RACE FIX: Using transfer settings from calls table (primary source): {
+  callSid: 'CA6215b6dc5c8eef0b1e2e584f18ceee03',
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292',
+  caller_id_mode: 'customer_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '46587f62-3159-4683-bb71-c67f6a5f64db',
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292',
+  caller_id_mode: 'customer_number',
+  age_seconds: 31
+}
+✅ AMD Webhook: Campaign "Credit Triggers 11/21" is active - proceeding with AMD result
+✅ AMD Webhook: Keeping temp_call_details record 46587f62-3159-4683-bb71-c67f6a5f64db for billing webhook
+AMD result for call CA6215b6dc5c8eef0b1e2e584f18ceee03: {
+  answeredBy: 'machine_start',
+  status: 'in-progress',
+  machineDetectionDuration: '2920',
+  direction: 'outbound-api',
+  from: '+12064601772',
+  to: '+12063496457',
+  hasCallDetails: true,
+  organizationId: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  callType: 'campaign',
+  tempId: '46587f62-3159-4683-bb71-c67f6a5f64db',
+  timestamp: '2025-11-26T20:20:26.196Z'
+}
+Voicemail detected for call CA6215b6dc5c8eef0b1e2e584f18ceee03 - playing message and hanging up
+[AMD] Voicemail detected for campaign call CA6215b6dc5c8eef0b1e2e584f18ceee03
+[AMD] Campaign call CA6215b6dc5c8eef0b1e2e584f18ceee03 should have existing record - this may indicate a race condition
+[AMD] Voicemail call record processing completed for CA6215b6dc5c8eef0b1e2e584f18ceee03
+[Campaign AMD] Voicemail - updating lead 01721cd5-ae96-4476-817b-48906f69b80b status for retry eligibility
+[Campaign AMD] Lead status updated to voicemail for retry eligibility - lead 01721cd5-ae96-4476-817b-48906f69b80b
+[2025-11-26T20:20:27.877Z] 🔵 INFO [CALL_CHECK_QUEUE] Call CA6215b6dc5c8eef0b1e2e584f18ceee03 (org: 39f2c6df-be0a-4bd3-af25-0ea3683bafde) is in-progress - keeping alive for transfers
+[2025-11-26T20:20:28.038Z] 🔵 INFO [MONITOR_CALLS] Monitoring 1 active calls from Supabase.
+[2025-11-26T20:20:32.090Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-11-26T20:20:32.099Z] Starting Twilio sync #6...
+📋 Found 39 organizations with Twilio credentials (1 blacklisted)
+Webhook OrgID Lookup: Found organization_id '39f2c6df-be0a-4bd3-af25-0ea3683bafde' via CallSid CA6215b6dc5c8eef0b1e2e584f18ceee03 in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CA6215b6dc5c8eef0b1e2e584f18ceee03',
+  status: 'completed',
+  duration: 9,
+  timestamp: '2025-11-26T20:20:32.812Z'
+}
+[Socket.IO] Emitted call:status-updated to org:39f2c6df-be0a-4bd3-af25-0ea3683bafde: { callSid: 'CA6215b6dc5c8eef0b1e2e584f18ceee03', status: 'completed' }
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+[TwilioWebhook] AMD/Voicemail scenario - billing Twilio only for CA6215b6dc5c8eef0b1e2e584f18ceee03
+Updated lead 01721cd5-ae96-4476-817b-48906f69b80b status to 'contacted'
+Call status updated successfully: {
+  callSid: 'CA6215b6dc5c8eef0b1e2e584f18ceee03',
+  status: 'completed',
+  timestamp: '2025-11-26T20:20:32.895Z'
+}
+=== Call Status Webhook Complete ===
+
+Debited $0.03 from organization 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[2025-11-26T20:20:33.024Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 3/67 active orgs
+[BillingService] ✅ Auto-deducted $0.0300 from org 39f2c6df-be0a-4bd3-af25-0ea3683bafde balance for twilio_call
+[TwilioWebhook] ✅ Billed Twilio only: 9s = $0.0300
+[MeteringService] ✅ Call metered successfully: twilio call CA
