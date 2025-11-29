@@ -940,6 +940,40 @@ class Autodialer {
                     });
                 }
 
+                // 💰 BALANCE CHECK: Verify organization has sufficient balance before placing call
+                // Estimated cost per call: Ultravox min 30s ($0.125) + Twilio ($0.05) + connection fee ($0.02) ≈ $0.20
+                const ESTIMATED_CALL_COST_DOLLARS = 0.20;
+                try {
+                    const balanceCheck = await this.billingService.checkSufficientBalance(
+                        organization_id,
+                        ESTIMATED_CALL_COST_DOLLARS,
+                        0.10 // 10% buffer
+                    );
+                    
+                    if (!balanceCheck.hasSufficientBalance) {
+                        const blockReason = `insufficient_balance ($${balanceCheck.currentBalance.toFixed(2)} < $${balanceCheck.requiredAmount.toFixed(2)})`;
+                        blocksThisLoop[blockReason] = (blocksThisLoop['insufficient_balance'] || 0) + 1;
+                        this.dialerMetrics.blockedReasons['insufficient_balance'] = (this.dialerMetrics.blockedReasons['insufficient_balance'] || 0) + 1;
+                        
+                        logWarn('Autodialer', `💰 INSUFFICIENT BALANCE: Blocking call for org ${organization_id.substring(0,8)}... balance=$${balanceCheck.currentBalance.toFixed(2)} required=$${balanceCheck.requiredAmount.toFixed(2)}`, {
+                            lead_id: lead.id,
+                            campaign_id: lead._campaign_id,
+                            current_balance: balanceCheck.currentBalance,
+                            required_amount: balanceCheck.requiredAmount,
+                            shortfall: balanceCheck.shortfall
+                        });
+                        
+                        // Put lead back at the front of the queue so it can be processed when balance is topped up
+                        config.callQueue.unshift(lead);
+                        config.metrics.leadsInQueue = config.callQueue.length;
+                        
+                        continue; // Skip this call until balance is topped up
+                    }
+                } catch (balanceError) {
+                    logError('Autodialer', `Error checking balance for org ${organization_id}:`, balanceError);
+                    // Continue with call anyway - don't block on billing errors
+                }
+
                 // Mark lead as being processed to prevent duplicate processing
                 if (!config.processingLeadIds) {
                     config.processingLeadIds = new Set();
