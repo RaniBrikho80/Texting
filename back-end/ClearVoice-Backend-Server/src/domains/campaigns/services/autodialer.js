@@ -107,6 +107,34 @@ class Autodialer {
 
     async initialize() { // RENAMED from _initializeAutodialer and made public
         logInfo('Autodialer', 'Autodialer instance explicit initialization started...');
+        
+        // DEVELOPMENT MODE SAFETY: Disable dialer in development environment
+        const appEnvironment = process.env.APP_ENVIRONMENT || 'development';
+        const isDevelopment = appEnvironment === 'development';
+        
+        if (isDevelopment) {
+            console.log('');
+            console.log('╔══════════════════════════════════════════════════════════════════╗');
+            console.log('║  🛡️  DEVELOPMENT MODE - AUTODIALER DISABLED FOR SAFETY           ║');
+            console.log('║                                                                  ║');
+            console.log('║  The following features are DISABLED to prevent duplicate calls: ║');
+            console.log('║  • Master dial loop (no outbound calls will be initiated)        ║');
+            console.log('║  • Lead queue processing                                         ║');
+            console.log('║  • Scheduled campaign operations                                 ║');
+            console.log('║                                                                  ║');
+            console.log('║  Webhooks, APIs, and UI remain fully functional for testing.     ║');
+            console.log('║                                                                  ║');
+            console.log('║  To enable dialing, set APP_ENVIRONMENT=production               ║');
+            console.log('╚══════════════════════════════════════════════════════════════════╝');
+            console.log('');
+            logInfo('Autodialer', '🛡️ DEVELOPMENT MODE: Autodialer initialization skipped - no calls will be made');
+            this.isDevelopmentMode = true;
+            return; // Exit early - do not start any dialing loops
+        }
+        
+        this.isDevelopmentMode = false;
+        logInfo('Autodialer', '🚀 PRODUCTION MODE: Full autodialer functionality enabled');
+        
         await this._loadAllOrganizationConfigs();
 
         // Start master dial loop and cleanup interval

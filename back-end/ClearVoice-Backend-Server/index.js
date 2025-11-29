@@ -9976,14 +9976,45 @@ async function startServer() {
                 console.error('[Server] Warning: TwilioSyncService failed to start:', syncError.message);
             }
 
-            // Initialize and start the AI Scheduler Processor
-            try {
-                initializeSchedulerProcessor();
-            } catch (schedulerError) {
-                console.error('[Server] Warning: AI Scheduler Processor failed to start:', schedulerError.message);
+            // DEVELOPMENT MODE SAFETY: Check environment before starting potentially harmful services
+            const appEnvironment = process.env.APP_ENVIRONMENT || 'development';
+            const isDevelopmentMode = appEnvironment === 'development';
+            
+            if (isDevelopmentMode) {
+                console.log('');
+                console.log('╔══════════════════════════════════════════════════════════════════╗');
+                console.log('║  🛡️  DEVELOPMENT MODE - OUTBOUND SERVICES DISABLED               ║');
+                console.log('║                                                                  ║');
+                console.log('║  The following background services are DISABLED:                 ║');
+                console.log('║  • AI Scheduler Processor (no scheduled calls)                   ║');
+                console.log('║  • Campaign Auto-Launch Service (no auto-starting campaigns)     ║');
+                console.log('║  • Drip Campaign Scheduler (no SMS drip campaigns)               ║');
+                console.log('║  • SMS Inactivity Monitor (no inactivity-triggered SMS)          ║');
+                console.log('║                                                                  ║');
+                console.log('║  ENABLED services (safe for dev):                                ║');
+                console.log('║  • TwilioSyncService (DID sync only)                             ║');
+                console.log('║  • DID Daily Reset Service (counter resets)                      ║');
+                console.log('║  • Billing Monitor Service (monitoring only)                     ║');
+                console.log('║  • Salesforce Retry Processor (data sync only)                   ║');
+                console.log('║                                                                  ║');
+                console.log('║  To enable all services, set APP_ENVIRONMENT=production          ║');
+                console.log('╚══════════════════════════════════════════════════════════════════╝');
+                console.log('');
+            }
+            
+            // AI Scheduler Processor - DISABLED in development (triggers scheduled outbound calls)
+            if (!isDevelopmentMode) {
+                try {
+                    initializeSchedulerProcessor();
+                    console.log('[Server] ✅ AI Scheduler Processor started successfully');
+                } catch (schedulerError) {
+                    console.error('[Server] Warning: AI Scheduler Processor failed to start:', schedulerError.message);
+                }
+            } else {
+                console.log('[Server] ⏸️  AI Scheduler Processor SKIPPED (development mode)');
             }
 
-            // Initialize and start the DID Daily Reset Service
+            // Initialize and start the DID Daily Reset Service (SAFE - just resets counters)
             try {
                 const didResetService = new DIDDailyResetService();
                 didResetService.start();
@@ -9993,15 +10024,19 @@ async function startServer() {
                 console.error('[Server] Warning: DID Daily Reset Service failed to start:', resetError.message);
             }
 
-            // Initialize and start the Campaign Auto-Launch Service
-            try {
-                initializeCampaignAutoLaunch();
-                console.log('[Server] ✅ Campaign Auto-Launch Service started successfully');
-            } catch (autoLaunchError) {
-                console.error('[Server] Warning: Campaign Auto-Launch Service failed to start:', autoLaunchError.message);
+            // Campaign Auto-Launch Service - DISABLED in development (auto-starts campaigns)
+            if (!isDevelopmentMode) {
+                try {
+                    initializeCampaignAutoLaunch();
+                    console.log('[Server] ✅ Campaign Auto-Launch Service started successfully');
+                } catch (autoLaunchError) {
+                    console.error('[Server] Warning: Campaign Auto-Launch Service failed to start:', autoLaunchError.message);
+                }
+            } else {
+                console.log('[Server] ⏸️  Campaign Auto-Launch Service SKIPPED (development mode)');
             }
 
-            // Initialize and start the Billing Monitor Service
+            // Billing Monitor Service (SAFE - monitoring only, no outbound actions)
             try {
                 await billingMonitor.start();
                 console.log('[Server] ✅ Billing Monitor Service started successfully (checks every 5 minutes)');
@@ -10010,31 +10045,39 @@ async function startServer() {
                 console.error('[Server] Warning: Billing Monitor Service failed to start:', billingMonitorError.message);
             }
 
-            // Initialize and start the Salesforce Retry Processor
+            // Salesforce Retry Processor (SAFE - data sync only, no outbound calls/SMS)
             try {
                 await salesforceRetryProcessor.start();
                 console.log('[Server] ✅ Salesforce Retry Processor started successfully (checks every 5 minutes)');
+                global.salesforceRetryProcessor = salesforceRetryProcessor;
             } catch (salesforceError) {
                 console.error('[Server] Warning: Salesforce Retry Processor failed to start:', salesforceError.message);
             }
 
-            // Initialize and start the Drip Campaign Scheduler
-            try {
-                DripCampaignSchedulerService.start();
-                console.log('[Server] ✅ Drip Campaign Scheduler started successfully (polls every 60 seconds)');
-                global.dripCampaignScheduler = DripCampaignSchedulerService;
-                global.salesforceRetryProcessor = salesforceRetryProcessor;
-            } catch (salesforceRetryError) {
-                console.error('[Server] Warning: Salesforce Retry Processor failed to start:', salesforceRetryError.message);
+            // Drip Campaign Scheduler - DISABLED in development (sends SMS drip campaigns)
+            if (!isDevelopmentMode) {
+                try {
+                    DripCampaignSchedulerService.start();
+                    console.log('[Server] ✅ Drip Campaign Scheduler started successfully (polls every 60 seconds)');
+                    global.dripCampaignScheduler = DripCampaignSchedulerService;
+                } catch (dripError) {
+                    console.error('[Server] Warning: Drip Campaign Scheduler failed to start:', dripError.message);
+                }
+            } else {
+                console.log('[Server] ⏸️  Drip Campaign Scheduler SKIPPED (development mode)');
             }
 
-            // Initialize and start the SMS Inactivity Monitor for orchestration
-            try {
-                SMSInactivityMonitor.start();
-                console.log('[Server] ✅ SMS Inactivity Monitor started successfully (checks every 60 seconds for 5min inactivity)');
-                global.smsInactivityMonitor = SMSInactivityMonitor;
-            } catch (smsMonitorError) {
-                console.error('[Server] Warning: SMS Inactivity Monitor failed to start:', smsMonitorError.message);
+            // SMS Inactivity Monitor - DISABLED in development (triggers outbound SMS)
+            if (!isDevelopmentMode) {
+                try {
+                    SMSInactivityMonitor.start();
+                    console.log('[Server] ✅ SMS Inactivity Monitor started successfully (checks every 60 seconds for 5min inactivity)');
+                    global.smsInactivityMonitor = SMSInactivityMonitor;
+                } catch (smsMonitorError) {
+                    console.error('[Server] Warning: SMS Inactivity Monitor failed to start:', smsMonitorError.message);
+                }
+            } else {
+                console.log('[Server] ⏸️  SMS Inactivity Monitor SKIPPED (development mode)');
             }
             
             console.log('[Server] Background service initialization complete');
