@@ -36,7 +36,7 @@ I prefer simple language and clear, concise explanations. I want iterative devel
 - **Campaign Management:** 3-step draft workflow, reusable agent library, KPI tracking.
 - **Prompt Engineering:** Messaging system via `prompt_engineering_messages` table and unified interface.
 - **Receptionist Workflow:** Four-stage lifecycle (`draft`, `pending_review`, `published`, `approved`).
-- **Isolated Dev Environment:** Organization-aware webhook routing to Replit backends.
+- **Isolated Dev Environment:** Organization-aware webhook routing to Replit backends. Development mode (`APP_ENVIRONMENT=development`) disables all outbound services (autodialer, scheduler, drip campaigns, SMS monitors) to prevent duplicate calls when running alongside production.
 - **Potential Deals Meta-AI:** Campaign-specific deal detection with confidence scores.
 - **Call Transfer Reliability:** Fallback systems, AMD webhook integration, error handling.
 - **AI Tool Call Reliability:** Database fallback for Ultravox tool calls (`initiateTransfer`, `DoNotCallListAdd`) with retry mechanisms and cache repair for server restarts.
