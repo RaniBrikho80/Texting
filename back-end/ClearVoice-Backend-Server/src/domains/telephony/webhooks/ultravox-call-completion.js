@@ -932,6 +932,7 @@ async function handleComprehensiveBilling(call, ultravoxDurationSeconds, organiz
         const twilioDurationSeconds = currentCall.duration || 0;
         
         let twilioChargeCents = 0;
+        let connectionFeeCents = 0;
         let ultravoxChargeCents = 0;
         let totalChargeCents = 0;
         
@@ -956,6 +957,21 @@ async function handleComprehensiveBilling(call, ultravoxDurationSeconds, organiz
             
             twilioChargeCents = twilioResult.totalCostCents;
             logInfo('ComprehensiveBilling', `Twilio charge: $${(twilioChargeCents / 100).toFixed(4)}`);
+            
+            // Bill connection fee (once per call, not per session)
+            const connectionResult = await billingService.recordTwilioConnectionFee(
+                organizationId,
+                {
+                    call_id: call.id,
+                    call_sid: currentCall.call_sid,
+                    campaign_id: currentCall.campaign_id,
+                    ultravox_call_id: ultravoxCallId,
+                    description: 'Twilio connection fee (AMD + overhead)'
+                }
+            );
+            
+            connectionFeeCents = connectionResult.totalCostCents;
+            logInfo('ComprehensiveBilling', `Connection fee: $${(connectionFeeCents / 100).toFixed(4)}`);
         } else if (twilioAlreadyBilled) {
             twilioChargeCents = currentCall.twilio_cost_cents || 0;
             logInfo('ComprehensiveBilling', `Twilio already billed: $${(twilioChargeCents / 100).toFixed(4)}`);
@@ -983,8 +999,8 @@ async function handleComprehensiveBilling(call, ultravoxDurationSeconds, organiz
         ultravoxChargeCents = ultravoxResult.totalCostCents;
         logInfo('ComprehensiveBilling', `Ultravox charge: $${(ultravoxChargeCents / 100).toFixed(4)}`);
         
-        // Calculate total
-        totalChargeCents = twilioChargeCents + ultravoxChargeCents;
+        // Calculate total (includes connection fee)
+        totalChargeCents = twilioChargeCents + connectionFeeCents + ultravoxChargeCents;
         
         // Determine final billing status
         // If there could be more AI transfers, mark as 'ultravox_billed'
@@ -998,13 +1014,14 @@ async function handleComprehensiveBilling(call, ultravoxDurationSeconds, organiz
             .update({
                 billing_status: newBillingStatus,
                 twilio_billed_at: twilioAlreadyBilled ? currentCall.twilio_billed_at : new Date().toISOString(),
-                twilio_cost_cents: twilioChargeCents,
+                twilio_cost_cents: twilioChargeCents + connectionFeeCents, // Include connection fee in Twilio costs
                 ultravox_sessions_billed: ultravoxSessionsAlreadyBilled + 1,
                 total_billed_cost_cents: totalChargeCents,
                 billing_metadata: {
                     ...billingMetadata,
                     twilio_duration_seconds: twilioDurationSeconds,
                     twilio_charge_cents: twilioChargeCents,
+                    connection_fee_cents: connectionFeeCents,
                     ultravox_sessions: [
                         ...(billingMetadata.ultravox_sessions || []),
                         {
@@ -1022,6 +1039,7 @@ async function handleComprehensiveBilling(call, ultravoxDurationSeconds, organiz
         
         logInfo('ComprehensiveBilling', 
             `✅ Billing complete: Twilio $${(twilioChargeCents / 100).toFixed(4)} + ` +
+            `Connection $${(connectionFeeCents / 100).toFixed(4)} + ` +
             `Ultravox $${(ultravoxChargeCents / 100).toFixed(4)} = ` +
             `Total $${(totalChargeCents / 100).toFixed(4)} (${ultravoxSessionsAlreadyBilled + 1} Ultravox sessions)`
         );

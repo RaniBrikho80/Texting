@@ -267,7 +267,7 @@ async function getEnterpriseUsageOverview(req, res) {
         };
 
         // Calculate totals from ACTUAL usage records (source of truth)
-        // This includes both Ultravox ($0.25/min) and Twilio ($0.02/min) charges
+        // This includes Ultravox ($0.25/min) + Twilio ($0.05/min) + connection fee ($0.02/call)
         const totals = usageRecords.reduce((acc, record) => {
             const costCents = parseInt(record.total_cost_cents) || 0;
             const minutes = parseFloat(record.quantity) || 0;

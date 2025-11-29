@@ -242,8 +242,8 @@ class BillingService {
      */
     async recordTwilioUsage(organizationId, durationSeconds, metadata = {}) {
         try {
-            // Twilio pricing: $0.02/minute = 2 cents/minute
-            const unitPriceCents = 2;
+            // Twilio pricing: $0.05/minute = 5 cents/minute (updated from $0.02 to cover actual costs including AMD)
+            const unitPriceCents = 5;
             
             return await this.recordUsage(
                 organizationId,
@@ -257,6 +257,34 @@ class BillingService {
             );
         } catch (error) {
             console.error(`Failed to record Twilio usage for organization ${organizationId}:`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Record Twilio connection fee (charged once per call attempt)
+     * This covers AMD detection, connection overhead, and per-call infrastructure costs
+     * @param {string} organizationId - Organization ID
+     * @param {Object} metadata - Additional metadata (call_id, call_sid, etc.)
+     * @returns {Promise<Object>} Usage record result
+     */
+    async recordTwilioConnectionFee(organizationId, metadata = {}) {
+        try {
+            // Connection fee: $0.02 per call = 2 cents per call
+            const connectionFeeCents = 2;
+            
+            return await this.recordUsage(
+                organizationId,
+                'twilio_connection_fee',
+                1, // 1 unit = 1 call
+                connectionFeeCents,
+                {
+                    ...metadata,
+                    description: 'Twilio call connection fee (AMD + overhead)'
+                }
+            );
+        } catch (error) {
+            console.error(`Failed to record Twilio connection fee for organization ${organizationId}:`, error);
             throw error;
         }
     }
@@ -284,6 +312,11 @@ class BillingService {
                 billableDuration = durationSeconds;
                 quantity = durationSeconds / 60;
                 break;
+            case 'twilio_connection_fee':
+                // Fixed per-call fee - no duration-based calculation
+                billableDuration = 1; // 1 unit = 1 call
+                quantity = 1;
+                break;
             default:
                 // Default: per-second accuracy
                 billableDuration = durationSeconds;
@@ -295,8 +328,11 @@ class BillingService {
         let totalCostCents;
         
         if (usageType === 'twilio_call') {
-            // For Twilio: minimum 3 cents for any call duration > 0 (covers voicemail beeps + connection overhead)
-            totalCostCents = durationSeconds > 0 ? Math.max(3, Math.round(exactCostCents)) : 0;
+            // For Twilio calls: minimum 5 cents for any call duration > 0 (matches $0.05/min rate floor)
+            totalCostCents = durationSeconds > 0 ? Math.max(5, Math.round(exactCostCents)) : 0;
+        } else if (usageType === 'twilio_connection_fee') {
+            // For connection fee: exact amount, no rounding needed
+            totalCostCents = unitPriceCents;
         } else {
             // For other types: round normally
             totalCostCents = Math.round(exactCostCents);
@@ -836,8 +872,10 @@ class BillingService {
      * @returns {Object} Call-based pricing structure
      */
     getCallBasedPricing() {
-        // Combined pricing (Ultravox $0.15/min + Twilio $0.02/min = $0.17/min)
-        const combinedPricePerMinute = 0.17;
+        // Per-minute rates: Ultravox $0.25/min + Twilio $0.05/min = $0.30/min
+        // Plus connection fee: $0.02 per call (covers AMD detection + connection overhead)
+        const combinedPricePerMinute = 0.30;
+        const connectionFeePerCall = 0.02;
         
         return {
             connectedCalls: {
@@ -852,7 +890,17 @@ class BillingService {
                 description: "Calls that go to voicemail",
                 minimumBilling: "1 minute minimum"
             },
-            currency: "USD"
+            connectionFee: {
+                pricePerCall: connectionFeePerCall,
+                pricePerCallCents: Math.round(connectionFeePerCall * 100),
+                description: "Connection fee per call (AMD detection + overhead)"
+            },
+            currency: "USD",
+            breakdown: {
+                ultravoxPerMinute: 0.25,
+                twilioPerMinute: 0.05,
+                connectionPerCall: connectionFeePerCall
+            }
         };
     }
 
