@@ -2170,11 +2170,12 @@ app.post('/api/v1/call-status', async (req, res) => {
                         
                         if (!ultravoxCallId) {
                             // SCENARIO 1: AMD detected voicemail (no Ultravox connected)
-                            // Bill Twilio only
+                            // Bill Twilio per-minute + connection fee (covers AMD cost + overhead)
                             if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
-                                console.log(`[TwilioWebhook] AMD/Voicemail scenario - billing Twilio only for ${CallSid}`);
+                                console.log(`[TwilioWebhook] AMD/Voicemail scenario - billing Twilio + connection fee for ${CallSid}`);
                             }
                             
+                            // Step 1: Bill Twilio per-minute usage
                             const usageResult = await billingService.recordTwilioUsage(
                                 organization_id,
                                 parseInt(CallDuration),
@@ -2192,28 +2193,86 @@ app.post('/api/v1/call-status', async (req, res) => {
                             );
 
                             if (usageResult.success) {
-                                // Update billing status to 'twilio_only'
-                                await supabaseServiceRole
-                                    .from('calls')
-                                    .update({
-                                        billing_status: 'twilio_only',
-                                        twilio_billed_at: new Date().toISOString(),
-                                        twilio_cost_cents: usageResult.totalCostCents,
-                                        ultravox_sessions_billed: 0,
-                                        total_billed_cost_cents: usageResult.totalCostCents,
-                                        billing_metadata: {
-                                            twilio_duration_seconds: parseInt(CallDuration),
-                                            twilio_charge_cents: usageResult.totalCostCents,
-                                            scenario: 'amd_voicemail',
-                                            billing_completed_at: new Date().toISOString()
-                                        }
-                                    })
-                                    .eq('id', call.id);
+                                // Step 2: Bill connection fee (covers AMD $0.01 + connection overhead)
+                                // Only proceed if Twilio usage billing succeeded
+                                const connectionResult = await billingService.recordTwilioConnectionFee(
+                                    organization_id,
+                                    {
+                                        call_id: call.id,
+                                        call_sid: CallSid,
+                                        campaign_id: call.campaign_id,
+                                        scenario: 'amd_voicemail',
+                                        description: 'Twilio connection fee (AMD + overhead) - voicemail detected'
+                                    }
+                                );
                                 
-                                if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
-                                    console.log(`[TwilioWebhook] ✅ Billed Twilio only: ${CallDuration}s = $${usageResult.totalCostDollars.toFixed(4)}`);
+                                const billingTimestamp = new Date().toISOString();
+                                
+                                if (connectionResult.success) {
+                                    // Both charges succeeded - update with full billing
+                                    const connectionFeeCents = connectionResult.totalCostCents;
+                                    const totalBilledCents = usageResult.totalCostCents + connectionFeeCents;
+                                    
+                                    await supabaseServiceRole
+                                        .from('calls')
+                                        .update({
+                                            billing_status: 'twilio_only',
+                                            twilio_billed_at: billingTimestamp,
+                                            twilio_cost_cents: usageResult.totalCostCents,
+                                            ultravox_sessions_billed: 0,
+                                            total_billed_cost_cents: totalBilledCents,
+                                            billing_metadata: {
+                                                twilio_duration_seconds: parseInt(CallDuration),
+                                                twilio_charge_cents: usageResult.totalCostCents,
+                                                connection_fee_cents: connectionFeeCents,
+                                                connection_fee_billed_at: billingTimestamp,
+                                                scenario: 'amd_voicemail',
+                                                billing_completed_at: billingTimestamp
+                                            }
+                                        })
+                                        .eq('id', call.id);
+                                    
+                                    console.log(`[TwilioWebhook] ✅ AMD/Voicemail billing complete: ${CallDuration}s Twilio=$${usageResult.totalCostDollars.toFixed(4)} + Connection=$${(connectionFeeCents / 100).toFixed(4)} = Total=$${(totalBilledCents / 100).toFixed(4)}`);
+                                    meteringService.recordMeteringSuccess('twilio', CallSid, parseInt(CallDuration), totalBilledCents / 100);
+                                } else {
+                                    // Connection fee failed - log warning but still record Twilio usage
+                                    console.error(`[TwilioWebhook] ⚠️ CONNECTION FEE FAILED for AMD/Voicemail call ${CallSid}:`, connectionResult.error || 'Unknown error');
+                                    console.error(`[TwilioWebhook] 🚨 BILLING ALERT: Connection fee not charged for call ${CallSid} - $0.02 revenue loss`);
+                                    
+                                    // Still update with Twilio-only billing
+                                    await supabaseServiceRole
+                                        .from('calls')
+                                        .update({
+                                            billing_status: 'twilio_only',
+                                            twilio_billed_at: billingTimestamp,
+                                            twilio_cost_cents: usageResult.totalCostCents,
+                                            ultravox_sessions_billed: 0,
+                                            total_billed_cost_cents: usageResult.totalCostCents,
+                                            billing_metadata: {
+                                                twilio_duration_seconds: parseInt(CallDuration),
+                                                twilio_charge_cents: usageResult.totalCostCents,
+                                                connection_fee_cents: 0,
+                                                connection_fee_failed: true,
+                                                connection_fee_error: connectionResult.error || 'Unknown error',
+                                                scenario: 'amd_voicemail',
+                                                billing_completed_at: billingTimestamp
+                                            }
+                                        })
+                                        .eq('id', call.id);
+                                    
+                                    meteringService.recordMeteringSuccess('twilio', CallSid, parseInt(CallDuration), usageResult.totalCostDollars);
                                 }
-                                meteringService.recordMeteringSuccess('twilio', CallSid, parseInt(CallDuration), usageResult.totalCostDollars);
+                            } else {
+                                // Twilio usage billing failed - log critical error
+                                console.error(`[TwilioWebhook] 💥 TWILIO USAGE BILLING FAILED for AMD/Voicemail call ${CallSid}:`, usageResult.error || 'Unknown error');
+                                console.error(`[TwilioWebhook] 🚨 BILLING ALERT: No charges recorded for call ${CallSid} - manual intervention required`);
+                                
+                                meteringService.recordMeteringFailure('twilio', CallSid, usageResult.error, {
+                                    organization_id,
+                                    duration: CallDuration,
+                                    call_id: call.id,
+                                    scenario: 'amd_voicemail'
+                                });
                             }
                         } else {
                             // SCENARIO 2-4: Ultravox connected (human answered, receptionist, or AI transfer)
