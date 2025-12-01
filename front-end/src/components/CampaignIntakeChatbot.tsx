@@ -95,17 +95,38 @@ const PulsingAIAvatar: React.FC<{ isActive?: boolean; size?: 'sm' | 'md' }> = ({
   
   return (
     <div className="relative flex items-center justify-center">
+      <motion.div
+        className={`absolute ${dimensions} rounded-full`}
+        style={{
+          background: isActive 
+            ? 'radial-gradient(circle, rgba(251, 146, 60, 0.4) 0%, transparent 70%)'
+            : 'radial-gradient(circle, rgba(251, 146, 60, 0.2) 0%, transparent 70%)'
+        }}
+        animate={isActive ? {
+          scale: [1, 2.2, 1],
+          opacity: [0.7, 0, 0.7]
+        } : {
+          scale: [1, 1.3, 1],
+          opacity: [0.4, 0.2, 0.4]
+        }}
+        transition={{ 
+          duration: isActive ? 1.2 : 3, 
+          repeat: Infinity, 
+          ease: isActive ? 'easeOut' : 'easeInOut' 
+        }}
+      />
+      
       {isActive && (
         <motion.div
           className={`absolute ${dimensions} rounded-full`}
           style={{
-            background: 'radial-gradient(circle, rgba(251, 146, 60, 0.3) 0%, transparent 70%)'
+            background: 'radial-gradient(circle, rgba(249, 115, 22, 0.25) 0%, transparent 60%)'
           }}
           animate={{
-            scale: [1, 1.8, 1],
-            opacity: [0.6, 0, 0.6]
+            scale: [1.2, 2.8, 1.2],
+            opacity: [0.5, 0, 0.5]
           }}
-          transition={{ duration: 2, repeat: Infinity, ease: 'easeOut' }}
+          transition={{ duration: 1.5, repeat: Infinity, ease: 'easeOut', delay: 0.3 }}
         />
       )}
       
@@ -113,21 +134,34 @@ const PulsingAIAvatar: React.FC<{ isActive?: boolean; size?: 'sm' | 'md' }> = ({
         className={`${dimensions} rounded-full bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center shadow-lg relative z-10`}
         style={{
           boxShadow: isActive 
-            ? '0 0 20px rgba(249, 115, 22, 0.4), 0 0 40px rgba(249, 115, 22, 0.2)'
-            : '0 4px 12px rgba(0, 0, 0, 0.3)'
+            ? '0 0 25px rgba(249, 115, 22, 0.5), 0 0 50px rgba(249, 115, 22, 0.25)'
+            : '0 0 12px rgba(249, 115, 22, 0.2), 0 4px 12px rgba(0, 0, 0, 0.3)'
         }}
         animate={isActive ? {
-          scale: [1, 1.05, 1],
-        } : {}}
-        transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+          scale: [1, 1.15, 1],
+        } : {
+          scale: [1, 1.03, 1],
+        }}
+        transition={{ 
+          duration: isActive ? 1 : 3, 
+          repeat: Infinity, 
+          ease: 'easeInOut' 
+        }}
       >
         <motion.div
           className={`${innerSize} rounded-full bg-orange-200`}
           animate={isActive ? {
-            scale: [1, 0.8, 1],
-            opacity: [1, 0.7, 1]
-          } : {}}
-          transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+            scale: [1, 0.7, 1],
+            opacity: [1, 0.6, 1]
+          } : {
+            scale: [1, 0.9, 1],
+            opacity: [1, 0.85, 1]
+          }}
+          transition={{ 
+            duration: isActive ? 1 : 3, 
+            repeat: Infinity, 
+            ease: 'easeInOut' 
+          }}
         />
       </motion.div>
     </div>
@@ -183,7 +217,13 @@ const MessageBubble: React.FC<{
       transition={{ duration: 0.3, ease: "easeOut" }}
       className={`flex gap-3 mb-4 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
     >
-      <div className={`max-w-[85%] ${isUser ? 'ml-auto' : 'mr-auto'}`}>
+      {!isUser && (
+        <div className="flex-shrink-0 mt-1">
+          <PulsingAIAvatar isActive={false} />
+        </div>
+      )}
+      
+      <div className={`max-w-[80%] ${isUser ? 'ml-auto' : ''}`}>
         <motion.div 
           className={`
             px-4 py-3 rounded-2xl shadow-lg
@@ -215,7 +255,10 @@ const StreamingMessage: React.FC<{ content: string; onProgress?: () => void }> =
       animate={{ opacity: 1, y: 0 }}
       className="flex gap-3 mb-4"
     >
-      <div className="max-w-[85%]">
+      <div className="flex-shrink-0 mt-1">
+        <PulsingAIAvatar isActive={true} />
+      </div>
+      <div className="max-w-[80%]">
         <motion.div className="bg-gray-800/80 backdrop-blur-md text-slate-100 border border-gray-700/50 px-4 py-3 rounded-2xl shadow-lg">
           <div className="text-sm leading-relaxed whitespace-pre-wrap">
             {content}
