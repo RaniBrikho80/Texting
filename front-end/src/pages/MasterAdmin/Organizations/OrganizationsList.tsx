@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Building2, Users, Phone, DollarSign, Search, Filter, 
   MoreVertical, Edit, Trash2, Power, Eye, Settings,
-  AlertCircle, CheckCircle, X, Star
+  AlertCircle, CheckCircle, X, Star, Crown
 } from 'lucide-react';
 
 interface Organization {
@@ -20,6 +20,7 @@ interface Organization {
   bypass_payment: boolean;
   billing_model?: string;
   per_minute_rate_cents?: number;
+  is_lojiq_internal?: boolean;
 }
 
 interface OrganizationsListProps {
@@ -197,6 +198,38 @@ const OrganizationsList: React.FC<OrganizationsListProps> = ({ onNavigateToCreat
         console.error('Failed to delete organization:', error);
       }
     }
+  };
+
+  const handleSetAsLojiqInternal = async (org: Organization) => {
+    const confirmMessage = org.is_lojiq_internal
+      ? `Remove "${org.name}" as Lojiq Internal organization? This will re-enable billing for this organization.`
+      : `Set "${org.name}" as Lojiq Internal organization?\n\nThis will:\n- Bypass all billing charges\n- Mark usage as "waived" for analytics\n- Remove internal status from any other organization`;
+    
+    if (!confirm(confirmMessage)) return;
+    
+    try {
+      const response = await fetch(`/api/v1/organizations/${org.id}/set-lojiq-internal`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('jwt_token')}`,
+        },
+        body: JSON.stringify({ setInternal: !org.is_lojiq_internal }),
+      });
+      
+      if (response.ok) {
+        console.log('[MasterAdmin] Successfully updated Lojiq Internal status');
+        fetchOrganizations();
+      } else {
+        const errorData = await response.json();
+        console.error('[MasterAdmin] Failed to update Lojiq Internal status:', errorData);
+        alert(`Failed to update: ${errorData.error || 'Unknown error'}`);
+      }
+    } catch (error) {
+      console.error('[MasterAdmin] Error updating Lojiq Internal status:', error);
+      alert('An error occurred while updating organization');
+    }
+    setShowDropdown(null);
   };
 
   const handleConvertToEnterprise = async () => {
@@ -533,6 +566,18 @@ const OrganizationsList: React.FC<OrganizationsListProps> = ({ onNavigateToCreat
                             >
                               <Settings className="w-4 h-4" />
                               Settings
+                            </button>
+                            <hr className="my-1 border-slate-700" />
+                            <button
+                              onClick={() => handleSetAsLojiqInternal(org)}
+                              className={`w-full px-4 py-2 text-left text-sm flex items-center gap-2 ${
+                                org.is_lojiq_internal 
+                                  ? 'text-purple-300 hover:bg-purple-500/10' 
+                                  : 'text-purple-400 hover:bg-purple-500/10'
+                              }`}
+                            >
+                              <Crown className="w-4 h-4" />
+                              {org.is_lojiq_internal ? 'Remove Internal Status' : 'Set as Lojiq Internal'}
                             </button>
                             {org.billing_model !== 'enterprise' && (
                               <>
