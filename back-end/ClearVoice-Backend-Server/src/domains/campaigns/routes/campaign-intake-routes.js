@@ -90,13 +90,15 @@ router.post('/sessions/:sessionId/message', authenticateToken, async (req, res) 
     }
 
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-cache, no-store, no-transform');
+    res.setHeader('Cache-Control', 'no-cache, no-store, no-transform, must-revalidate');
+    res.setHeader('Pragma', 'no-cache');
     res.setHeader('Connection', 'keep-alive');
     res.setHeader('X-Accel-Buffering', 'no');
-    res.setHeader('Transfer-Encoding', 'chunked');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
 
     if (res.socket) {
       res.socket.setNoDelay(true);
+      res.socket.setTimeout(0);
     }
 
     res.flushHeaders();
@@ -109,7 +111,7 @@ router.post('/sessions/:sessionId/message', authenticateToken, async (req, res) 
       }
     };
 
-    sendSSE({ type: 'connected' });
+    sendSSE({ type: 'connected', padding: ' '.repeat(2048) });
 
     try {
       const result = await campaignIntakeService.sendMessage(
