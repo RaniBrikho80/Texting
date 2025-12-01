@@ -5,6 +5,9 @@ import { queueManager } from './WorkerQueue.js';
 const TWILIO_SYNC_INTERVAL = 15000;
 const HEALTH_CHECK_INTERVAL = 30000;
 
+// Check if we're in development mode
+const isDevelopmentMode = (process.env.APP_ENVIRONMENT || 'development') === 'development';
+
 class BackgroundJobScheduler extends EventEmitter {
     constructor() {
         super();
@@ -12,6 +15,7 @@ class BackgroundJobScheduler extends EventEmitter {
         this.intervals = [];
         this.workers = {};
         this.lastHealthCheck = null;
+        this.twilioSyncEnabled = !isDevelopmentMode; // Disable in dev mode by default
         
         this.stats = {
             startedAt: null,
@@ -33,21 +37,25 @@ class BackgroundJobScheduler extends EventEmitter {
         this.isRunning = true;
         this.stats.startedAt = new Date();
 
-        try {
-            this.workers.twilioSync = new TwilioSyncWorker();
-            console.log('[BackgroundJobScheduler] TwilioSyncWorker initialized');
-        } catch (error) {
-            console.error('[BackgroundJobScheduler] Failed to initialize TwilioSyncWorker:', error.message);
-            this.isRunning = false;
-            throw new Error(`TwilioSyncWorker initialization failed: ${error.message}`);
+        // Skip TwilioSyncWorker initialization in development mode
+        if (!this.twilioSyncEnabled) {
+            console.log('[BackgroundJobScheduler] TwilioSyncWorker DISABLED (development mode - prevents credential errors)');
+        } else {
+            try {
+                this.workers.twilioSync = new TwilioSyncWorker();
+                console.log('[BackgroundJobScheduler] TwilioSyncWorker initialized');
+            } catch (error) {
+                console.error('[BackgroundJobScheduler] Failed to initialize TwilioSyncWorker:', error.message);
+                // Don't fail the entire scheduler, just log and continue
+                console.log('[BackgroundJobScheduler] Continuing without TwilioSyncWorker');
+            }
         }
 
-        if (!this.workers.twilioSync) {
-            this.isRunning = false;
-            throw new Error('TwilioSyncWorker failed to initialize - no worker instance created');
+        // Only schedule Twilio sync if the worker was initialized
+        if (this.workers.twilioSync) {
+            this.scheduleTwilioSync();
         }
-
-        this.scheduleTwilioSync();
+        
         this.scheduleHealthCheck();
 
         console.log('[BackgroundJobScheduler] Background job scheduler started');
@@ -147,6 +155,8 @@ class BackgroundJobScheduler extends EventEmitter {
             startedAt: this.stats.startedAt,
             lastHealthCheck: this.lastHealthCheck,
             runningJobs,
+            twilioSyncEnabled: this.twilioSyncEnabled,
+            developmentMode: isDevelopmentMode,
             stats: {
                 scheduled: this.stats.jobsScheduled,
                 completed: this.stats.jobsCompleted,
