@@ -38,6 +38,13 @@ class BackgroundJobScheduler extends EventEmitter {
             console.log('[BackgroundJobScheduler] TwilioSyncWorker initialized');
         } catch (error) {
             console.error('[BackgroundJobScheduler] Failed to initialize TwilioSyncWorker:', error.message);
+            this.isRunning = false;
+            throw new Error(`TwilioSyncWorker initialization failed: ${error.message}`);
+        }
+
+        if (!this.workers.twilioSync) {
+            this.isRunning = false;
+            throw new Error('TwilioSyncWorker failed to initialize - no worker instance created');
         }
 
         this.scheduleTwilioSync();
@@ -52,6 +59,13 @@ class BackgroundJobScheduler extends EventEmitter {
 
         const runJob = async () => {
             if (!this.isRunning) return;
+
+            if (!this.workers.twilioSync) {
+                console.error(`[BackgroundJobScheduler] Cannot run ${jobName} - worker not initialized`);
+                this.stats.jobsFailed++;
+                this.emit('workerMissing', { job: jobName });
+                return;
+            }
 
             if (this.stats.currentlyRunning.has(jobName)) {
                 console.log(`[BackgroundJobScheduler] Skipping ${jobName} - already running`);
