@@ -301,10 +301,6 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
     setCampaignTone(data.extractedInfo.tone || '');
     setComplianceNotes(data.extractedInfo.complianceNotes || '');
     
-    if (data.extractedInfo.talkingPoints && data.extractedInfo.talkingPoints.length > 0) {
-      setCallScriptRequirements(data.extractedInfo.talkingPoints.join('\n'));
-    }
-    
     setCurrentStep(4);
   };
 
@@ -697,7 +693,6 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
     setName('');
     setDescription('');
     setTargetAudience('');
-    setCallScriptRequirements('');
     setCallHoursStart('09:00');
     setCallHoursEnd('17:00');
     setMaxAttempts(3);
