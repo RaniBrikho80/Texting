@@ -51,6 +51,7 @@ I prefer simple language and clear, concise explanations. I want iterative devel
 - **Organization Failure Tracking:** Automatic blacklisting for auth failures.
 - **WebSocket Performance:** Native binary packages for compression/validation.
 - **SuperCharged Voice Campaigns:** AI-powered SMS on voicemail feature for personalized follow-ups.
+- **Lojiq Internal Organization:** Dedicated organization for internal operations (support agent, lead gen campaigns). Features: `is_lojiq_internal` flag in organizations table, pinned quick-access card in Master Admin, billing bypass for usage (still recorded for analytics with `payment_status: 'waived'`). Uses existing platform features instead of building parallel systems.
 
 ### Feature Specifications
 - **Voice Campaigns:** AI-powered outbound, transcription, intent detection, warm transfers.

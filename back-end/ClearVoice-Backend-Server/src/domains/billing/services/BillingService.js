@@ -58,7 +58,14 @@ class BillingService {
 
         for (let attempt = 1; attempt <= maxRetries; attempt++) {
             try {
-                // Removed verbose logging for performance - this was logging for every single call
+                // Check if this is the Lojiq internal organization (bypass billing)
+                const { data: orgCheck } = await this.supabase
+                    .from('organizations')
+                    .select('is_lojiq_internal, bypass_payment')
+                    .eq('id', organizationId)
+                    .single();
+                
+                const isInternalOrg = orgCheck?.is_lojiq_internal || false;
                 
                 // Get current billing period with retry logic
                 const billingPeriod = await this.getCurrentBillingPeriod(organizationId);
@@ -121,11 +128,32 @@ class BillingService {
 
                 // Removed verbose logging for performance - this was logging for every single call
                 
-                // NEW: Automatic balance deduction
+                // Automatic balance deduction
                 let balanceDeducted = false;
                 let transactionId = null;
+                let paymentWaived = false;
                 
-                if (metadata.autoDeduct !== false) {  // Allow opt-out for special cases
+                // Handle Lojiq internal organization - skip balance deduction but continue normal processing
+                if (isInternalOrg) {
+                    console.log(`[BillingService] 💜 Skipping balance deduction for Lojiq internal org ${organizationId} - usage recorded for analytics`);
+                    paymentWaived = true;
+                    
+                    // Mark as internal usage with waived payment
+                    await this.supabase
+                        .from('usage_records')
+                        .update({
+                            payment_status: 'waived',
+                            metadata: {
+                                ...usageRecordData.metadata,
+                                is_internal_usage: true,
+                                billing_bypass_reason: 'lojiq_internal_org'
+                            }
+                        })
+                        .eq('id', data.id);
+                }
+                
+                // Process balance deduction for non-internal orgs
+                if (!isInternalOrg && metadata.autoDeduct !== false) {  // Allow opt-out for special cases
                     try {
                         const totalCostDollars = totalCostCents / 100;
                         
@@ -184,7 +212,9 @@ class BillingService {
                     totalCostDollars: totalCostCents / 100,
                     attempt,
                     balanceDeducted,
-                    transactionId
+                    transactionId,
+                    internalUsage: isInternalOrg,
+                    paymentWaived
                 };
             } catch (error) {
                 lastError = error;

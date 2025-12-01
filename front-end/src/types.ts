@@ -35,6 +35,8 @@ export interface Organization {
   approved_by?: string;
   rejection_reason?: string;
   is_development_org?: boolean;
+  is_lojiq_internal?: boolean;
+  bypass_payment?: boolean;
 }
 
 export interface User {
