@@ -110,7 +110,12 @@ class TwilioSyncWorker {
             this.stats.syncCount++;
             this.stats.totalOrgsProcessed += processedCount;
 
-            console.log(`[TwilioSyncWorker] Sync ${syncId} completed in ${duration}ms - ${processedCount} orgs processed, ${errorCount} errors`);
+            const blacklistedCount = Array.from(this.failedOrganizations.values()).filter(f => f.blacklisted).length;
+            if (processedCount > 0 || blacklistedCount === 0) {
+                console.log(`[TwilioSyncWorker] Sync completed in ${duration}ms - ${processedCount} orgs synced, ${blacklistedCount} blacklisted`);
+            } else if (!DISABLE_TWILIO_SYNC_LOGS) {
+                console.log(`[TwilioSyncWorker] Sync completed in ${duration}ms - all ${blacklistedCount} orgs have credential issues (blacklisted)`);
+            }
 
             this.circuitBreaker.recordSuccess();
 
@@ -300,14 +305,15 @@ class TwilioSyncWorker {
             
             if (isAuthError) {
                 const failureInfo = this.failedOrganizations.get(org.id) || { count: 0, lastFailure: 0, blacklisted: false };
+                const previousCount = failureInfo.count;
                 failureInfo.count++;
                 failureInfo.lastFailure = Date.now();
                 
                 if (failureInfo.count >= this.maxAuthFailures) {
                     failureInfo.blacklisted = true;
-                    console.error(`[TwilioSyncWorker] Blacklisting ${org.name} after ${failureInfo.count} auth failures`);
-                } else {
-                    console.error(`[TwilioSyncWorker] Auth error for ${org.name} (${failureInfo.count}/${this.maxAuthFailures})`);
+                    console.warn(`[TwilioSyncWorker] Blacklisting "${org.name}" - Twilio credentials invalid or expired (after ${failureInfo.count} failures)`);
+                } else if (previousCount === 0 && !DISABLE_TWILIO_SYNC_LOGS) {
+                    console.log(`[TwilioSyncWorker] "${org.name}" has invalid Twilio credentials, will retry ${this.maxAuthFailures - failureInfo.count} more times`);
                 }
                 
                 this.failedOrganizations.set(org.id, failureInfo);
