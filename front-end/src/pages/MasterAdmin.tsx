@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Search, Plus, Shield, Loader2, AlertCircle, LogOut, Activity, Clock, PhoneIncoming, Settings, Edit2, Users, FileText, Sparkles, ExternalLink, Phone, MessageSquare } from 'lucide-react';
+import { Building2, Search, Plus, Shield, Loader2, AlertCircle, LogOut, Activity, Clock, PhoneIncoming, Settings, Edit2, Users, FileText, Sparkles, ExternalLink, Phone, MessageSquare, Crown } from 'lucide-react';
 import { NewOrganizationModal } from '../components/NewOrganizationModal';
 import { ReportingDashboard } from '../components/ReportingDashboard';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -208,6 +208,43 @@ export function MasterAdmin() {
     } catch (error) {
       console.error('[MasterAdmin] Error switching to lojiq org:', error);
       setError('Failed to switch organization');
+    }
+  };
+
+  const handleSetAsLojiqInternal = async (org: Organization) => {
+    if (!confirm(`Set "${org.name}" as the Lojiq Internal organization?\n\nThis will:\n- Enable billing bypass (usage tracked for analytics only)\n- Pin this organization at the top of Master Admin\n- Remove the internal flag from any other organization`)) {
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem('jwt_token');
+      if (!token) {
+        navigate('/login');
+        return;
+      }
+
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/organizations/${org.id}/set-lojiq-internal`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': org.id
+        },
+        body: JSON.stringify({ setInternal: true })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to set organization as Lojiq Internal');
+      }
+
+      const result = await response.json();
+      console.log('[MasterAdmin] Set Lojiq Internal result:', result);
+      
+      fetchData();
+    } catch (error) {
+      console.error('[MasterAdmin] Error setting Lojiq Internal:', error);
+      setError(error instanceof Error ? error.message : 'Failed to set organization as Lojiq Internal');
     }
   };
 
@@ -674,7 +711,7 @@ export function MasterAdmin() {
                               )}
                             </div>
                             
-                            <div className="mt-6 pt-4 border-t border-gray-100">
+                            <div className="mt-6 pt-4 border-t border-gray-100 space-y-2">
                               <button
                                 onClick={() => setEditingOrg(org)}
                                 className="w-full flex items-center justify-center gap-2 px-4 py-2
@@ -684,6 +721,16 @@ export function MasterAdmin() {
                               >
                                 <Edit2 className="w-4 h-4" />
                                 <span>Edit Organization</span>
+                              </button>
+                              <button
+                                onClick={() => handleSetAsLojiqInternal(org)}
+                                className="w-full flex items-center justify-center gap-2 px-4 py-2
+                                         text-purple-600 bg-purple-50 hover:bg-purple-100
+                                         rounded-lg transition-all duration-200
+                                         hover:shadow-md hover:scale-[1.02] active:scale-[0.98]"
+                              >
+                                <Crown className="w-4 h-4" />
+                                <span>Set as Lojiq Internal</span>
                               </button>
                             </div>
                           </div>
