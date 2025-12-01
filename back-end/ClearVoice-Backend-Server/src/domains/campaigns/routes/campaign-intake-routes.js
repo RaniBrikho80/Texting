@@ -89,17 +89,24 @@ router.post('/sessions/:sessionId/message', authenticateToken, async (req, res) 
       return res.status(ownership.status).json({ error: ownership.error });
     }
 
-    res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-store, no-transform');
     res.setHeader('Connection', 'keep-alive');
     res.setHeader('X-Accel-Buffering', 'no');
     res.setHeader('Transfer-Encoding', 'chunked');
 
+    if (res.socket) {
+      res.socket.setNoDelay(true);
+    }
+
     res.flushHeaders();
 
     const sendSSE = (data) => {
-      res.write(`data: ${JSON.stringify(data)}\n\n`);
-      if (res.flush) res.flush();
+      const payload = `data: ${JSON.stringify(data)}\n\n`;
+      res.write(payload);
+      if (typeof res.flush === 'function') {
+        res.flush();
+      }
     };
 
     sendSSE({ type: 'connected' });
