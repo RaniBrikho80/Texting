@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Search, Plus, Shield, Loader2, AlertCircle, LogOut, Activity, Clock, PhoneIncoming, Settings, Edit2, Users, FileText } from 'lucide-react';
+import { Building2, Search, Plus, Shield, Loader2, AlertCircle, LogOut, Activity, Clock, PhoneIncoming, Settings, Edit2, Users, FileText, Sparkles, ExternalLink, Phone, MessageSquare } from 'lucide-react';
 import { NewOrganizationModal } from '../components/NewOrganizationModal';
 import { ReportingDashboard } from '../components/ReportingDashboard';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../lib/auth';
-import { useOrganization } from '../lib/context';
+import { useOrganization, setCurrentOrganizationForPortal } from '../lib/context';
 import { AccessDenied } from '../components/AccessDenied';
 import { EditOrganizationModal } from '../components/EditOrganizationModal';
 import { MasterAdminUserCreateModal } from '../components/MasterAdminUserCreateModal';
@@ -76,6 +76,7 @@ export function MasterAdmin() {
   const [showMenu, setShowMenu] = useState<string | null>(null);
   const navigate = useNavigate();
   const { user, isMasterAdmin, adminLoading } = useAuth();
+  const { setOrganization, setCurrentOrganizationId, setFeatures } = useOrganization();
   const [showCreateUserModal, setShowCreateUserModal] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState<string | null>(null);
@@ -173,6 +174,40 @@ export function MasterAdmin() {
       setError('Failed to load data');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const lojiqOrg = organizations.find(org => org.is_lojiq_internal);
+
+  const handleSwitchToLojiqOrg = async (org: Organization, redirectPath: string = '/dashboard') => {
+    try {
+      const token = localStorage.getItem('jwt_token');
+      if (!token) {
+        navigate('/login');
+        return;
+      }
+
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/organizations/${org.id}/features`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': org.id
+        }
+      });
+
+      const featuresData = await response.json();
+      const enabledFeatures = Array.isArray(featuresData) ? featuresData.map((f: any) => f.feature_key) : [];
+
+      setOrganization(org);
+      setFeatures(enabledFeatures);
+      setCurrentOrganizationId(org.id);
+      setCurrentOrganizationForPortal(org.id);
+      
+      window.dispatchEvent(new CustomEvent('organizationChanged', { detail: { organizationId: org.id } }));
+      
+      navigate(redirectPath);
+    } catch (error) {
+      console.error('[MasterAdmin] Error switching to lojiq org:', error);
+      setError('Failed to switch organization');
     }
   };
 
@@ -481,14 +516,109 @@ export function MasterAdmin() {
           <div>
             {/* Organizations Tab */}
             {activeTab === 'organizations' && (
-              <motion.div
-                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+              <div className="space-y-6">
+                {/* Pinned Lojiq Internal Card */}
+                {lojiqOrg && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="relative"
+                  >
+                    <div className="absolute -top-2 left-4 z-10">
+                      <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg">
+                        <Sparkles className="w-3 h-3" />
+                        Internal
+                      </span>
+                    </div>
+                    <div className="bg-gradient-to-br from-purple-50 via-indigo-50 to-blue-50 rounded-2xl border-2 border-purple-200/50 overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300">
+                      <div className="p-6">
+                        <div className="flex items-start justify-between">
+                          <div className="flex items-center gap-4">
+                            <div className="w-14 h-14 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
+                              <Building2 className="w-7 h-7 text-white" />
+                            </div>
+                            <div>
+                              <h3 className="text-xl font-semibold text-gray-900">
+                                {lojiqOrg.name}
+                              </h3>
+                              <p className="text-sm text-purple-600 font-medium">
+                                Lojiq AI Internal Operations
+                              </p>
+                            </div>
+                          </div>
+                          <div className={`px-3 py-1.5 rounded-full text-xs font-medium
+                            ${lojiqOrg.status === 'active'
+                              ? 'bg-green-100 text-green-800'
+                              : 'bg-yellow-100 text-yellow-800'}`}>
+                            {lojiqOrg.status?.charAt(0).toUpperCase() + lojiqOrg.status?.slice(1)}
+                          </div>
+                        </div>
+
+                        <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3">
+                          <button
+                            onClick={() => handleSwitchToLojiqOrg(lojiqOrg, '/dashboard')}
+                            className="flex items-center justify-center gap-2 px-4 py-3 
+                                     bg-gradient-to-r from-purple-600 to-indigo-600 text-white
+                                     rounded-xl font-medium text-sm shadow-md
+                                     hover:from-purple-700 hover:to-indigo-700
+                                     transform transition-all duration-200
+                                     hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]"
+                          >
+                            <ExternalLink className="w-4 h-4" />
+                            Open Dashboard
+                          </button>
+                          <button
+                            onClick={() => handleSwitchToLojiqOrg(lojiqOrg, '/receptionist')}
+                            className="flex items-center justify-center gap-2 px-4 py-3 
+                                     bg-white/80 border border-purple-200 text-purple-700
+                                     rounded-xl font-medium text-sm
+                                     hover:bg-purple-50 hover:border-purple-300
+                                     transform transition-all duration-200
+                                     hover:shadow-md hover:scale-[1.02] active:scale-[0.98]"
+                          >
+                            <Phone className="w-4 h-4" />
+                            Support Agent
+                          </button>
+                          <button
+                            onClick={() => handleSwitchToLojiqOrg(lojiqOrg, '/campaigns')}
+                            className="flex items-center justify-center gap-2 px-4 py-3 
+                                     bg-white/80 border border-purple-200 text-purple-700
+                                     rounded-xl font-medium text-sm
+                                     hover:bg-purple-50 hover:border-purple-300
+                                     transform transition-all duration-200
+                                     hover:shadow-md hover:scale-[1.02] active:scale-[0.98]"
+                          >
+                            <MessageSquare className="w-4 h-4" />
+                            Campaigns
+                          </button>
+                          <button
+                            onClick={() => setEditingOrg(lojiqOrg)}
+                            className="flex items-center justify-center gap-2 px-4 py-3 
+                                     bg-white/80 border border-purple-200 text-purple-700
+                                     rounded-xl font-medium text-sm
+                                     hover:bg-purple-50 hover:border-purple-300
+                                     transform transition-all duration-200
+                                     hover:shadow-md hover:scale-[1.02] active:scale-[0.98]"
+                          >
+                            <Settings className="w-4 h-4" />
+                            Settings
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+
+                {/* Other Organizations */}
+                <motion.div
+                  className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
                   variants={pageVariants}
                   initial="initial"
                   animate="animate"
                 >
                   {organizations
                     .filter(org => 
+                      !org.is_lojiq_internal &&
                       (org.name || '').toLowerCase().includes(searchQuery.toLowerCase())
                     )
                     .map((org) => (
@@ -560,7 +690,8 @@ export function MasterAdmin() {
                         </div>
                       </motion.li>
                     ))}
-              </motion.div>
+                </motion.div>
+              </div>
             )}
 
             {/* Reporting Tab */}
