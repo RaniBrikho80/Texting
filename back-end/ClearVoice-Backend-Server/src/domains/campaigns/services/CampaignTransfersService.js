@@ -200,7 +200,6 @@ class CampaignTransfersService {
                 organization_id,
                 lead_id,
                 transfer_duration,
-                transfer_ended_at,
                 created_at
             `, { count: 'exact' })
             .eq('organization_id', organizationId)
@@ -245,7 +244,6 @@ class CampaignTransfersService {
                 organization_id,
                 lead_id,
                 transfer_duration,
-                transfer_ended_at,
                 created_at
             `)
             .eq('organization_id', organizationId)

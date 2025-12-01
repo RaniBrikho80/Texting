@@ -16,7 +16,6 @@ export interface CampaignTransferRecord {
   organization_id: string;
   lead_id: string | null;
   transfer_duration: number | null;
-  transfer_ended_at: string | null;
   created_at: string;
   // Enriched fields from call
   call_duration: number | null;

@@ -1855,8 +1855,8 @@ class CallTracker {
                     });
                 }
                 
-                // Add detailed logging for call classification debugging
-                if (terminalStates.includes(status)) {
+                // Add detailed logging for call classification debugging - only log on actual status change
+                if (terminalStates.includes(status) && statusChanged) {
                     console.log(`[CALL_CLASSIFICATION] 🎯 TERMINAL STATE UPDATE - Call ${callSid}:`, {
                         callId: call.id,
                         previousStatus: previousStatus,
@@ -5471,7 +5471,6 @@ async function insertTransferHistory(callSid, call, organization_id) {
             transfer_number: call.transfer_number || null,
             transfer_type: call.transfer_mode || call.transfer_type || 'phone',
             transfer_timestamp: new Date(transferStartTime).toISOString(),
-            transfer_ended_at: new Date().toISOString(),
             transfer_duration: durationSeconds,
             disposition: call.disposition || null,
             transfer_notes: transferNotes,
