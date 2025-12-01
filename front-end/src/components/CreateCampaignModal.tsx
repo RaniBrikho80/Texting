@@ -1,8 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Target, Phone, Zap, Sparkles, Building2, Calendar, Upload, AlertCircle, CheckCircle, Info, Mic } from 'lucide-react';
+import { X, Target, Phone, Zap, Sparkles, Building2, Calendar, Upload, AlertCircle, CheckCircle, Info, Mic, FileText, MessageSquare } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useOrganization } from '../lib/context';
+import { useAuth } from '../lib/auth';
 import { TransferModeSettings } from './TransferModeSettings';
 import { VoiceCard, type Voice } from './voice/VoiceCard';
 import { AgentLibraryGrid } from './AgentLibraryGrid';
@@ -19,6 +20,7 @@ interface CreateCampaignModalProps {
 
 export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampaignModalProps) {
   const { organization } = useOrganization();
+  const { isMasterAdmin } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   
@@ -26,6 +28,9 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   const voicePlayer = useVoicePlayer({
     onEnded: () => setPlayingVoiceId(null),
   });
+  
+  // Quick Form mode for master admins (vs AI Assistant chatbot)
+  const [intakeMode, setIntakeMode] = useState<'assistant' | 'quickForm'>('assistant');
   
   // Campaign Details
   const [name, setName] = useState('');
@@ -73,8 +78,8 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   // AI Intake Chatbot State - tracks if chatbot has collected data
   const [, setIntakeCompleted] = useState(false);
   const [, setIntakeData] = useState<IntakeData | null>(null);
-  const [, setCampaignTone] = useState('');
-  const [, setComplianceNotes] = useState('');
+  const [campaignTone, setCampaignTone] = useState('');
+  const [complianceNotes, setComplianceNotes] = useState('');
   
   // Lead List Upload with AI Parsing
   const [leadListFile, setLeadListFile] = useState<File | null>(null);
@@ -1009,15 +1014,161 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                 </div>
               )}
 
-              {/* Step 3: AI Campaign Setup Assistant (for new agents) */}
+              {/* Step 3: AI Campaign Setup Assistant OR Quick Form (for new agents) */}
               {currentStep === 3 && agentMode === 'new' && organization?.id && (
                 <div className="flex-1 flex flex-col min-h-0 -mx-6 -mb-6">
-                  <CampaignIntakeChatbot
-                    organizationId={organization.id}
-                    onComplete={handleIntakeComplete}
-                    onCancel={handleIntakeCancel}
-                    embedded={true}
-                  />
+                  {/* Master Admin Mode Toggle */}
+                  {isMasterAdmin && (
+                    <div className="px-6 pt-4 pb-2 border-b border-[#3D5573]/50 flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <span className="text-sm text-gray-400">Setup Mode:</span>
+                        <div className="flex items-center bg-[#1A2332] rounded-lg p-1 gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setIntakeMode('assistant')}
+                            className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
+                              intakeMode === 'assistant'
+                                ? 'bg-gradient-to-r from-orange-500 to-red-500 text-white'
+                                : 'text-gray-400 hover:text-gray-300'
+                            }`}
+                          >
+                            <MessageSquare className="w-4 h-4" />
+                            AI Assistant
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setIntakeMode('quickForm')}
+                            className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
+                              intakeMode === 'quickForm'
+                                ? 'bg-gradient-to-r from-orange-500 to-red-500 text-white'
+                                : 'text-gray-400 hover:text-gray-300'
+                            }`}
+                          >
+                            <FileText className="w-4 h-4" />
+                            Quick Form
+                          </button>
+                        </div>
+                      </div>
+                      <span className="text-xs text-gray-500">Master Admin</span>
+                    </div>
+                  )}
+                  
+                  {/* AI Assistant Mode (Chatbot) */}
+                  {intakeMode === 'assistant' && (
+                    <CampaignIntakeChatbot
+                      organizationId={organization.id}
+                      onComplete={handleIntakeComplete}
+                      onCancel={handleIntakeCancel}
+                      embedded={true}
+                    />
+                  )}
+                  
+                  {/* Quick Form Mode */}
+                  {intakeMode === 'quickForm' && (
+                    <div className="flex-1 overflow-y-auto p-6 space-y-6">
+                      <div className="bg-[#1A2332]/80 border border-[#3D5573] rounded-xl p-5">
+                        <div className="flex items-center gap-2 mb-4">
+                          <Zap className="w-5 h-5 text-orange-400" />
+                          <h3 className="text-lg font-semibold text-gray-100">Quick Campaign Setup</h3>
+                        </div>
+                        <p className="text-sm text-gray-400 mb-6">
+                          Fast-track your campaign by filling in the key details directly.
+                        </p>
+                        
+                        {/* Campaign Name */}
+                        <div className="mb-5">
+                          <label className="block text-sm font-medium text-gray-300 mb-2">
+                            Campaign Name *
+                          </label>
+                          <input
+                            type="text"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            placeholder="e.g., Q1 Solar Lead Outreach"
+                            className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
+                                     text-gray-100 placeholder-gray-500 focus:border-orange-500/50 focus:outline-none transition-colors"
+                          />
+                        </div>
+                        
+                        {/* Description */}
+                        <div className="mb-5">
+                          <label className="block text-sm font-medium text-gray-300 mb-2">
+                            Campaign Description
+                          </label>
+                          <textarea
+                            value={description}
+                            onChange={(e) => setDescription(e.target.value)}
+                            placeholder="Brief description of this campaign's purpose..."
+                            rows={2}
+                            className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
+                                     text-gray-100 placeholder-gray-500 focus:border-orange-500/50 focus:outline-none transition-colors resize-none"
+                          />
+                        </div>
+                        
+                        {/* Target Audience */}
+                        <div className="mb-5">
+                          <label className="block text-sm font-medium text-gray-300 mb-2">
+                            Target Audience *
+                          </label>
+                          <input
+                            type="text"
+                            value={targetAudience}
+                            onChange={(e) => setTargetAudience(e.target.value)}
+                            placeholder="e.g., Homeowners in Florida interested in solar"
+                            className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
+                                     text-gray-100 placeholder-gray-500 focus:border-orange-500/50 focus:outline-none transition-colors"
+                          />
+                        </div>
+                        
+                        {/* Campaign Tone */}
+                        <div className="mb-5">
+                          <label className="block text-sm font-medium text-gray-300 mb-2">
+                            Campaign Tone
+                          </label>
+                          <select
+                            value={campaignTone}
+                            onChange={(e) => setCampaignTone(e.target.value)}
+                            className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
+                                     text-gray-100 focus:border-orange-500/50 focus:outline-none transition-colors"
+                          >
+                            <option value="">Select a tone...</option>
+                            <option value="professional">Professional</option>
+                            <option value="friendly">Friendly</option>
+                            <option value="casual">Casual</option>
+                            <option value="urgent">Urgent</option>
+                            <option value="consultative">Consultative</option>
+                          </select>
+                        </div>
+                        
+                        {/* Compliance Notes */}
+                        <div className="mb-5">
+                          <label className="block text-sm font-medium text-gray-300 mb-2">
+                            Compliance Notes
+                          </label>
+                          <textarea
+                            value={complianceNotes}
+                            onChange={(e) => setComplianceNotes(e.target.value)}
+                            placeholder="Any regulatory or compliance requirements to follow..."
+                            rows={2}
+                            className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
+                                     text-gray-100 placeholder-gray-500 focus:border-orange-500/50 focus:outline-none transition-colors resize-none"
+                          />
+                        </div>
+                        
+                        {/* Transfer Configuration */}
+                        <div className="mb-5">
+                          <TransferModeSettings
+                            transferMode={transferMode}
+                            transferNumber={transferNumber}
+                            onTransferModeChange={setTransferMode}
+                            onTransferNumberChange={setTransferNumber}
+                            callerIdMode={callerIdMode}
+                            onCallerIdModeChange={setCallerIdMode}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1680,7 +1831,11 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                   const isValidStep1 = currentStep === 1 && (agentMode === null || (agentMode === 'reuse' && !selectedAgent));
                   const isValidStep2New = currentStep === 2 && agentMode === 'new' && !selectedVoice;
                   const isValidStep2Reuse = currentStep === 2 && agentMode === 'reuse' && (!name.trim() || !targetAudience.trim() || parsedLeads.length === 0);
-                  const isValidStep3New = currentStep === 3 && agentMode === 'new';
+                  // Step 3: In assistant mode, chatbot handles navigation. In quickForm mode, require name & targetAudience
+                  const isValidStep3New = currentStep === 3 && agentMode === 'new' && (
+                    intakeMode === 'assistant' || // Disable in assistant mode (chatbot handles it)
+                    (intakeMode === 'quickForm' && (!name.trim() || !targetAudience.trim())) // Enable when form is filled
+                  );
                   const isValidStep4New = currentStep === 4 && agentMode === 'new' && parsedLeads.length === 0;
                   
                   return currentStep < finalStep ? (
