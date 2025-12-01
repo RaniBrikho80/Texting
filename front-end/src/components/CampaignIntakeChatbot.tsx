@@ -402,6 +402,26 @@ export const CampaignIntakeChatbot: React.FC<CampaignIntakeChatbotProps> = ({
     scrollToBottom();
   }, [messages, streamingState.content, showThinking]);
 
+  const prevMessageCountRef = React.useRef(messages.length);
+  const prevIsStreamingRef = React.useRef(false);
+  
+  useEffect(() => {
+    if (messages.length > prevMessageCountRef.current && showThinking) {
+      const lastMessage = messages[messages.length - 1];
+      if (lastMessage.role === 'assistant') {
+        setShowThinking(false);
+      }
+    }
+    prevMessageCountRef.current = messages.length;
+  }, [messages, showThinking]);
+  
+  useEffect(() => {
+    if (prevIsStreamingRef.current && !streamingState.isStreaming && showThinking) {
+      setShowThinking(false);
+    }
+    prevIsStreamingRef.current = streamingState.isStreaming;
+  }, [streamingState.isStreaming, showThinking]);
+
   useEffect(() => {
     let cancelled = false;
     
@@ -448,16 +468,20 @@ export const CampaignIntakeChatbot: React.FC<CampaignIntakeChatbotProps> = ({
   }, [organizationId]);
 
   const handleSendMessage = async () => {
-    if (!inputMessage.trim() || streamingState.isStreaming || !currentSession) return;
+    if (!inputMessage.trim() || streamingState.isStreaming || showThinking || !currentSession) return;
 
     const message = inputMessage.trim();
     setInputMessage('');
+    
+    addMessage({
+      role: 'user',
+      content: message,
+      animated: false
+    });
+    
     setShowThinking(true);
-
-    setTimeout(() => {
-      setShowThinking(false);
-      campaignIntakeService.sendMessage(currentSession.id, message, organizationId);
-    }, 800 + Math.random() * 400);
+    
+    campaignIntakeService.sendMessage(currentSession.id, message, organizationId);
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -517,12 +541,12 @@ export const CampaignIntakeChatbot: React.FC<CampaignIntakeChatbotProps> = ({
             </AnimatePresence>
 
             <AnimatePresence>
-              {showThinking && !streamingState.isStreaming && (
+              {showThinking && !streamingState.content && (
                 <ThinkingAnimation />
               )}
             </AnimatePresence>
 
-            {streamingState.isStreaming && streamingState.content && (
+            {streamingState.content && (
               <StreamingMessage 
                 content={streamingState.content.replace(/```json[\s\S]*?```/g, '').trim()} 
                 onProgress={scrollToBottom}
@@ -550,7 +574,7 @@ export const CampaignIntakeChatbot: React.FC<CampaignIntakeChatbotProps> = ({
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
               onKeyPress={handleKeyPress}
-              placeholder={streamingState.isStreaming || showThinking ? "AI is thinking..." : "Type your message..."}
+              placeholder="Type your message..."
               disabled={streamingState.isStreaming || showThinking || isInitializing}
               className="flex-1 px-4 py-3 bg-slate-800/60 border border-slate-600/40 rounded-xl
                        text-white placeholder-slate-500 focus:outline-none focus:ring-2 
