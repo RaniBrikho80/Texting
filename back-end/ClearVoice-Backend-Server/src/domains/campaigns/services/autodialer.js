@@ -37,7 +37,7 @@ const supabase = createClient(
     }
 );
 
-const DEFAULT_DIALING_RATE = 3; // 3 calls per second (increased from 1)
+const DEFAULT_DIALING_RATE = 5; // 5 calls per second (matches Twilio CPS limit)
 const DEFAULT_MAX_CONCURRENT_CALLS = 50; // Match Ultravox capacity for full utilization
 const DEFAULT_IS_ACTIVE = false;
 
