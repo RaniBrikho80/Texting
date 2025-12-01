@@ -1,8 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 
-const DEFAULT_QUERY_TIMEOUT = 30000;
-const CIRCUIT_BREAKER_THRESHOLD = 5;
-const CIRCUIT_BREAKER_RESET_TIME = 60000;
+const DEFAULT_QUERY_TIMEOUT = 10000;
+const CIRCUIT_BREAKER_THRESHOLD = 3;
+const CIRCUIT_BREAKER_RESET_TIME = 30000;
 
 class CircuitBreaker {
     constructor(name, options = {}) {
