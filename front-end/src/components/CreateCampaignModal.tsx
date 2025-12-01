@@ -1156,7 +1156,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                         </div>
                         
                         {/* Compliance Notes */}
-                        <div className="mb-5">
+                        <div>
                           <label className="block text-sm font-medium text-slate-300 mb-2">
                             Compliance Notes
                           </label>
@@ -1167,18 +1167,6 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                             rows={2}
                             className="w-full px-4 py-3 bg-slate-800/60 border border-slate-600/40 rounded-xl
                                      text-white placeholder-slate-500 focus:border-orange-500/60 focus:ring-1 focus:ring-orange-500/30 focus:outline-none transition-all resize-none"
-                          />
-                        </div>
-                        
-                        {/* Transfer Configuration */}
-                        <div className="mb-2">
-                          <TransferModeSettings
-                            transferMode={transferMode}
-                            transferNumber={transferNumber}
-                            onTransferModeChange={setTransferMode}
-                            onTransferNumberChange={setTransferNumber}
-                            callerIdMode={callerIdMode}
-                            onCallerIdModeChange={setCallerIdMode}
                           />
                         </div>
                       </div>
