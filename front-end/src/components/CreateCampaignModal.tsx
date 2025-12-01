@@ -8,6 +8,8 @@ import { VoiceCard, type Voice } from './voice/VoiceCard';
 import { AgentLibraryGrid } from './AgentLibraryGrid';
 import { useVoicePlayer } from '../hooks/useVoicePlayer';
 import { getVoiceAsset } from '../config/voiceAssets';
+import { CampaignIntakeChatbot } from './CampaignIntakeChatbot';
+import { IntakeData } from '../types/campaign-intake.types';
 
 interface CreateCampaignModalProps {
   isOpen: boolean;
@@ -29,10 +31,8 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   
-  // Industry-Specific Fields
+  // Industry-Specific Fields (populated by AI Intake Chatbot in Step 3)
   const [targetAudience, setTargetAudience] = useState('');
-  const [dealsOffers, setDealsOffers] = useState<string[]>(['']);
-  const [callScriptRequirements, setCallScriptRequirements] = useState('');
   
   // Scheduling - Remove these as they're not in the current backend API
   // Using dialing_window fields instead based on actual backend implementation
@@ -69,6 +69,12 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   const [currentStep, setCurrentStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  
+  // AI Intake Chatbot State - tracks if chatbot has collected data
+  const [, setIntakeCompleted] = useState(false);
+  const [, setIntakeData] = useState<IntakeData | null>(null);
+  const [, setCampaignTone] = useState('');
+  const [, setComplianceNotes] = useState('');
   
   // Lead List Upload with AI Parsing
   const [leadListFile, setLeadListFile] = useState<File | null>(null);
@@ -260,22 +266,6 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
     detectTimezone();
   }, [isOpen]);
 
-  const handleAddDealOffer = () => {
-    setDealsOffers([...dealsOffers, '']);
-  };
-
-  const handleRemoveDealOffer = (index: number) => {
-    if (dealsOffers.length > 1) {
-      setDealsOffers(dealsOffers.filter((_, i) => i !== index));
-    }
-  };
-
-  const handleDealOfferChange = (index: number, value: string) => {
-    const updated = [...dealsOffers];
-    updated[index] = value;
-    setDealsOffers(updated);
-  };
-
   const handleVoiceSelect = (voice: Voice) => {
     setSelectedVoice(voice);
     setVoiceConfig({
@@ -298,6 +288,29 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
       setPlayingVoiceId(voice.id);
       voicePlayer.play(voiceAsset.audioSampleUrl);
     }
+  };
+
+  const handleIntakeComplete = (data: IntakeData) => {
+    console.log('[CreateCampaign] AI Intake completed:', data);
+    setIntakeData(data);
+    setIntakeCompleted(true);
+    
+    setName(data.suggestedTitle || '');
+    setDescription(data.summary || '');
+    setTargetAudience(data.extractedInfo.targetAudience || '');
+    setCampaignTone(data.extractedInfo.tone || '');
+    setComplianceNotes(data.extractedInfo.complianceNotes || '');
+    
+    if (data.extractedInfo.talkingPoints && data.extractedInfo.talkingPoints.length > 0) {
+      setCallScriptRequirements(data.extractedInfo.talkingPoints.join('\n'));
+    }
+    
+    setCurrentStep(4);
+  };
+
+  const handleIntakeCancel = () => {
+    setCurrentStep(1);
+    setAgentMode(null);
   };
 
   const handleAgentDelete = async (agentId: string) => {
@@ -684,7 +697,6 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
     setName('');
     setDescription('');
     setTargetAudience('');
-    setDealsOffers(['']);
     setCallScriptRequirements('');
     setCallHoursStart('09:00');
     setCallHoursEnd('17:00');
@@ -991,177 +1003,14 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                 </div>
               )}
 
-              {/* Step 3: Campaign Details (only for new agents) */}
-              {currentStep === 3 && agentMode === 'new' && (
-                <div className="space-y-6">
-                  <div className="flex items-center gap-2 mb-4">
-                    <Building2 className="w-5 h-5 text-[#6A8AAF]" />
-                    <h3 className="text-lg font-semibold text-gray-100">Campaign Details</h3>
-                  </div>
-
-
-                  {/* Campaign Name */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-300 mb-2">
-                      Campaign Name *
-                    </label>
-                    <input
-                      type="text"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g., Spring Outreach Campaign"
-                      className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
-                               text-gray-100 placeholder-gray-500 focus:border-[#5B7A9F] focus:outline-none transition-colors"
-                      required
-                    />
-                  </div>
-
-                  {/* Description */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-300 mb-2">
-                      Description
-                    </label>
-                    <textarea
-                      value={description}
-                      onChange={(e) => setDescription(e.target.value)}
-                      placeholder="Describe the purpose and goals of your campaign..."
-                      rows={3}
-                      className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
-                               text-gray-100 placeholder-gray-500 focus:border-[#5B7A9F] focus:outline-none resize-none transition-colors"
-                    />
-                  </div>
-
-                  {/* Target Audience */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-300 mb-2">
-                      Target Audience *
-                    </label>
-                    <textarea
-                      value={targetAudience}
-                      onChange={(e) => setTargetAudience(e.target.value)}
-                      placeholder="Describe your ideal customer profile, demographics, and interests..."
-                      rows={3}
-                      className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
-                               text-gray-100 placeholder-gray-500 focus:border-[#5B7A9F] focus:outline-none resize-none transition-colors"
-                      required
-                    />
-                  </div>
-
-                  {/* Deals and Offers */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-300 mb-2">
-                      Special Offers or Deals
-                    </label>
-                    {dealsOffers.map((offer, index) => {
-                      // Define suggestion logic inside map for each field
-                      const industryOffers: Record<string, { icon: string; colorClass: string; name: string; offer: string }> = {
-                        legal: { icon: '💼', colorClass: 'text-green-400', name: 'Legal', offer: 'Free consultation, No fees unless we win' },
-                        real_estate: { icon: '🏠', colorClass: 'text-blue-400', name: 'Real Estate', offer: 'Free home valuation, No commission on first month' },
-                        mortgage: { icon: '🏦', colorClass: 'text-purple-400', name: 'Mortgage', offer: 'No origination fees, Rate lock guarantee' },
-                        cannabis: { icon: '🌿', colorClass: 'text-orange-400', name: 'Cannabis', offer: 'First-time discount, Free delivery over $50' }
-                      };
-                      
-                      const currentIndustry = organization?.industry || 'mortgage';
-                      const currentOffer = industryOffers[currentIndustry];
-                      
-                      const handleClickSuggestion = () => {
-                        if (currentOffer) {
-                          handleDealOfferChange(index, currentOffer.offer);
-                        }
-                      };
-                      
-                      return (
-                        <div key={index} className="flex gap-2 mb-2">
-                          <div className="relative flex-1">
-                            <input
-                              type="text"
-                              value={offer}
-                              onChange={(e) => handleDealOfferChange(index, e.target.value)}
-                              placeholder="e.g., Free consultation, 10% discount, etc."
-                              className="w-full px-4 py-3 pr-10 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
-                                       text-gray-100 placeholder-gray-500 focus:border-[#5B7A9F] focus:outline-none transition-colors"
-                            />
-                            {currentOffer && (
-                              <button
-                                type="button"
-                                onClick={handleClickSuggestion}
-                                title={`Suggest: ${currentOffer.offer}`}
-                                className="absolute top-2 right-2 p-1.5 text-[#6A8AAF] hover:text-[#7A9ABF] hover:bg-[#3D5573]/50 rounded-lg transition-all"
-                              >
-                                <Sparkles className="w-4 h-4" />
-                              </button>
-                            )}
-                          </div>
-                          {dealsOffers.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveDealOffer(index)}
-                              className="px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded-xl transition-colors"
-                            >
-                              <X className="w-5 h-5" />
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })}
-                    <button
-                      type="button"
-                      onClick={handleAddDealOffer}
-                      className="text-sm text-[#6A8AAF] hover:text-[#7A9ABF] flex items-center gap-1 transition-colors"
-                    >
-                      <Zap className="w-4 h-4" />
-                      Add another offer
-                    </button>
-                  </div>
-
-                  {/* Call Script Requirements */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-300 mb-2">
-                      Call Script Requirements
-                    </label>
-                    <div className="relative">
-                      <textarea
-                        value={callScriptRequirements}
-                        onChange={(e) => setCallScriptRequirements(e.target.value)}
-                        placeholder="Specific requirements for the AI agent script, compliance needs, or talking points..."
-                        rows={4}
-                        className="w-full px-4 py-3 pr-10 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
-                                 text-gray-100 placeholder-gray-500 focus:border-[#5B7A9F] focus:outline-none resize-none transition-colors"
-                      />
-                      {(() => {
-                        const industrySuggestions: Record<string, { icon: string; colorClass: string; name: string; text: string }> = {
-                          legal: { icon: '💼', colorClass: 'text-green-400', name: 'Legal Services', text: 'Mention consultation confidentiality, case evaluation process, no upfront fees' },
-                          real_estate: { icon: '🏠', colorClass: 'text-blue-400', name: 'Real Estate', text: 'Emphasize market knowledge, recent sales, competitive pricing analysis' },
-                          mortgage: { icon: '🏦', colorClass: 'text-purple-400', name: 'Mortgage', text: 'Highlight rates, pre-approval speed, refinancing options, credit requirements' },
-                          cannabis: { icon: '🌿', colorClass: 'text-orange-400', name: 'Cannabis', text: 'Focus on compliance, quality, delivery options, medical vs recreational' }
-                        };
-                        
-                        const currentIndustry = organization?.industry || 'mortgage';
-                        const currentSuggestion = industrySuggestions[currentIndustry];
-                        
-                        if (!currentSuggestion) return null;
-                        
-                        const handleClickSuggestion = () => {
-                          const newText = callScriptRequirements 
-                            ? `${callScriptRequirements}\n\n${currentSuggestion.text}` 
-                            : currentSuggestion.text;
-                          setCallScriptRequirements(newText);
-                        };
-                        
-                        return (
-                          <button
-                            type="button"
-                            onClick={handleClickSuggestion}
-                            title={`Suggest: ${currentSuggestion.text}`}
-                            className="absolute top-2 right-2 p-1.5 text-[#6A8AAF] hover:text-[#7A9ABF] hover:bg-[#3D5573]/50 rounded-lg transition-all"
-                          >
-                            <Sparkles className="w-4 h-4" />
-                          </button>
-                        );
-                      })()}
-                    </div>
-                  </div>
-                </div>
+              {/* Step 3: AI Campaign Setup Assistant (for new agents) */}
+              {currentStep === 3 && agentMode === 'new' && organization?.id && (
+                <CampaignIntakeChatbot
+                  organizationId={organization.id}
+                  onComplete={handleIntakeComplete}
+                  onCancel={handleIntakeCancel}
+                  embedded={true}
+                />
               )}
 
               {/* Step 4 for new agents, Step 2 for reuse: Scheduling & Leads */}
@@ -1823,7 +1672,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                   const isValidStep1 = currentStep === 1 && (agentMode === null || (agentMode === 'reuse' && !selectedAgent));
                   const isValidStep2New = currentStep === 2 && agentMode === 'new' && !selectedVoice;
                   const isValidStep2Reuse = currentStep === 2 && agentMode === 'reuse' && (!name.trim() || !targetAudience.trim() || parsedLeads.length === 0);
-                  const isValidStep3New = currentStep === 3 && agentMode === 'new' && (!name.trim() || !targetAudience.trim());
+                  const isValidStep3New = currentStep === 3 && agentMode === 'new';
                   const isValidStep4New = currentStep === 4 && agentMode === 'new' && parsedLeads.length === 0;
                   
                   return currentStep < finalStep ? (
