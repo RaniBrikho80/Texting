@@ -814,8 +814,8 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
           </div>
 
           {/* Scrollable Content */}
-          <div ref={scrollContainerRef} className="flex-1 overflow-y-auto min-h-0">
-            <form onSubmit={handleSubmit} className="p-6 space-y-6">
+          <div ref={scrollContainerRef} className="flex-1 overflow-y-auto min-h-0 flex flex-col">
+            <form onSubmit={handleSubmit} className={`p-6 flex-1 flex flex-col ${currentStep === 3 && agentMode === 'new' ? '' : 'space-y-6'}`}>
               {/* Balance Requirements Warning */}
               {!requirementsCheck.loading && !requirementsCheck.meetsAllRequirements && (
                 <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4 mb-6">
@@ -1000,12 +1000,14 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
 
               {/* Step 3: AI Campaign Setup Assistant (for new agents) */}
               {currentStep === 3 && agentMode === 'new' && organization?.id && (
-                <CampaignIntakeChatbot
-                  organizationId={organization.id}
-                  onComplete={handleIntakeComplete}
-                  onCancel={handleIntakeCancel}
-                  embedded={true}
-                />
+                <div className="flex-1 min-h-[400px] flex flex-col">
+                  <CampaignIntakeChatbot
+                    organizationId={organization.id}
+                    onComplete={handleIntakeComplete}
+                    onCancel={handleIntakeCancel}
+                    embedded={true}
+                  />
+                </div>
               )}
 
               {/* Step 4 for new agents, Step 2 for reuse: Scheduling & Leads */}

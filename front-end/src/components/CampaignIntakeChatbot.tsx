@@ -1,15 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  X, 
-  Sparkles, 
   Send, 
   Loader2, 
   CheckCircle, 
   Edit3, 
   ArrowRight,
-  MessageSquare,
-  Brain
+  ArrowLeft
 } from 'lucide-react';
 import { useCampaignIntakeStore } from '../stores/campaign-intake.store';
 import { campaignIntakeService } from '../services/campaign-intake.service';
@@ -23,6 +20,122 @@ interface CampaignIntakeChatbotProps {
   embedded?: boolean;
 }
 
+const AmbientBackground: React.FC = () => {
+  const particles = useMemo(() => 
+    Array.from({ length: 30 }, (_, i) => ({
+      id: i,
+      size: 2 + Math.random() * 3,
+      x: Math.random() * 100,
+      y: Math.random() * 100,
+      duration: 3 + Math.random() * 3,
+      delay: Math.random() * 2,
+      opacity: 0.15 + Math.random() * 0.2
+    })), []
+  );
+
+  return (
+    <div className="absolute inset-0 overflow-hidden pointer-events-none">
+      <motion.div
+        className="absolute w-[600px] h-[600px] rounded-full"
+        style={{
+          background: 'radial-gradient(circle, rgba(249, 115, 22, 0.08) 0%, transparent 70%)',
+          top: '-20%',
+          right: '-10%',
+          filter: 'blur(60px)'
+        }}
+        animate={{
+          scale: [1, 1.1, 1],
+          opacity: [0.4, 0.6, 0.4]
+        }}
+        transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+      />
+      <motion.div
+        className="absolute w-[500px] h-[500px] rounded-full"
+        style={{
+          background: 'radial-gradient(circle, rgba(239, 68, 68, 0.06) 0%, transparent 70%)',
+          bottom: '-15%',
+          left: '-5%',
+          filter: 'blur(50px)'
+        }}
+        animate={{
+          scale: [1, 1.15, 1],
+          opacity: [0.3, 0.5, 0.3]
+        }}
+        transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
+      />
+      
+      {particles.map((particle) => (
+        <motion.div
+          key={particle.id}
+          className="absolute rounded-full bg-orange-400"
+          style={{
+            width: particle.size,
+            height: particle.size,
+            left: `${particle.x}%`,
+            top: `${particle.y}%`,
+            opacity: particle.opacity
+          }}
+          animate={{
+            opacity: [particle.opacity * 0.5, particle.opacity, particle.opacity * 0.5],
+            scale: [0.8, 1, 0.8]
+          }}
+          transition={{
+            duration: particle.duration,
+            repeat: Infinity,
+            delay: particle.delay,
+            ease: 'easeInOut'
+          }}
+        />
+      ))}
+    </div>
+  );
+};
+
+const PulsingAIAvatar: React.FC<{ isActive?: boolean; size?: 'sm' | 'md' }> = ({ isActive = false, size = 'sm' }) => {
+  const dimensions = size === 'md' ? 'w-10 h-10' : 'w-8 h-8';
+  const innerSize = size === 'md' ? 'w-4 h-4' : 'w-3 h-3';
+  
+  return (
+    <div className="relative flex items-center justify-center">
+      {isActive && (
+        <motion.div
+          className={`absolute ${dimensions} rounded-full`}
+          style={{
+            background: 'radial-gradient(circle, rgba(251, 146, 60, 0.3) 0%, transparent 70%)'
+          }}
+          animate={{
+            scale: [1, 1.8, 1],
+            opacity: [0.6, 0, 0.6]
+          }}
+          transition={{ duration: 2, repeat: Infinity, ease: 'easeOut' }}
+        />
+      )}
+      
+      <motion.div
+        className={`${dimensions} rounded-full bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center shadow-lg relative z-10`}
+        style={{
+          boxShadow: isActive 
+            ? '0 0 20px rgba(249, 115, 22, 0.4), 0 0 40px rgba(249, 115, 22, 0.2)'
+            : '0 4px 12px rgba(0, 0, 0, 0.3)'
+        }}
+        animate={isActive ? {
+          scale: [1, 1.05, 1],
+        } : {}}
+        transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+      >
+        <motion.div
+          className={`${innerSize} rounded-full bg-orange-200`}
+          animate={isActive ? {
+            scale: [1, 0.8, 1],
+            opacity: [1, 0.7, 1]
+          } : {}}
+          transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+        />
+      </motion.div>
+    </div>
+  );
+};
+
 const ThinkingAnimation: React.FC = () => (
   <motion.div 
     initial={{ opacity: 0, y: 10 }}
@@ -31,68 +144,28 @@ const ThinkingAnimation: React.FC = () => (
     className="flex items-start gap-3 mb-4"
   >
     <div className="flex-shrink-0">
-      <motion.div 
-        className="w-8 h-8 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex items-center justify-center"
-        animate={{ 
-          boxShadow: [
-            '0 0 0 0 rgba(79, 70, 229, 0.4)',
-            '0 0 0 10px rgba(79, 70, 229, 0)',
-          ]
-        }}
-        transition={{ duration: 1.5, repeat: Infinity }}
-      >
-        <Brain className="w-4 h-4 text-white" />
-      </motion.div>
+      <PulsingAIAvatar isActive={true} />
     </div>
-    <div className="bg-slate-800/90 border border-slate-700/50 rounded-2xl px-4 py-3 shadow-lg">
-      <div className="flex items-center gap-2">
-        <motion.div
-          className="flex gap-1"
-          initial="hidden"
-          animate="visible"
-        >
-          {[0, 1, 2].map((i) => (
-            <motion.div
-              key={i}
-              className="w-2 h-2 bg-blue-400 rounded-full"
-              animate={{ 
-                scale: [1, 1.3, 1],
-                opacity: [0.5, 1, 0.5]
-              }}
-              transition={{
-                duration: 0.8,
-                repeat: Infinity,
-                delay: i * 0.2,
-                ease: "easeInOut"
-              }}
-            />
-          ))}
-        </motion.div>
-        <span className="text-sm text-slate-400 ml-1">Thinking...</span>
+    <div className="bg-gray-800/80 backdrop-blur-md border border-gray-700/50 rounded-2xl px-4 py-3 shadow-lg">
+      <div className="flex items-center gap-1.5">
+        {[0, 1, 2].map((i) => (
+          <motion.div
+            key={i}
+            className="w-2 h-2 rounded-full bg-orange-400"
+            animate={{ 
+              y: [0, -6, 0],
+              opacity: [0.5, 1, 0.5]
+            }}
+            transition={{
+              duration: 0.6,
+              repeat: Infinity,
+              delay: i * 0.15,
+              ease: "easeInOut"
+            }}
+          />
+        ))}
       </div>
     </div>
-  </motion.div>
-);
-
-const AIAvatar: React.FC<{ isActive?: boolean }> = ({ isActive }) => (
-  <motion.div 
-    className="w-8 h-8 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex items-center justify-center relative"
-    animate={isActive ? { 
-      boxShadow: [
-        '0 0 0 0 rgba(79, 70, 229, 0.4)',
-        '0 0 0 8px rgba(79, 70, 229, 0)',
-      ]
-    } : {}}
-    transition={{ duration: 1.5, repeat: isActive ? Infinity : 0 }}
-  >
-    <Sparkles className="w-4 h-4 text-white" />
-    {isActive && (
-      <motion.div
-        className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-green-400 rounded-full border-2 border-slate-900"
-        animate={{ scale: [1, 1.2, 1] }}
-        transition={{ duration: 1, repeat: Infinity }}
-      />
-    )}
   </motion.div>
 );
 
@@ -114,17 +187,17 @@ const MessageBubble: React.FC<{
     >
       {!isUser && (
         <div className="flex-shrink-0">
-          <AIAvatar isActive={isLast && animated} />
+          <PulsingAIAvatar isActive={isLast && animated} />
         </div>
       )}
       
       <div className={`max-w-[85%] ${isUser ? 'ml-auto' : 'mr-auto'}`}>
         <motion.div 
           className={`
-            px-4 py-3 rounded-2xl shadow-lg backdrop-blur-sm
+            px-4 py-3 rounded-2xl shadow-lg
             ${isUser 
-              ? 'bg-gradient-to-br from-blue-600 to-blue-700 text-white ml-auto' 
-              : 'bg-slate-800/90 text-slate-100 border border-slate-700/50'
+              ? 'bg-gradient-to-br from-blue-600 to-blue-700 text-white' 
+              : 'bg-gray-800/80 backdrop-blur-md text-slate-100 border border-gray-700/50'
             }
           `}
           whileHover={{ scale: 1.01 }}
@@ -159,16 +232,16 @@ const StreamingMessage: React.FC<{ content: string; onProgress?: () => void }> =
       className="flex gap-3 mb-4"
     >
       <div className="flex-shrink-0">
-        <AIAvatar isActive={true} />
+        <PulsingAIAvatar isActive={true} />
       </div>
       <div className="max-w-[85%]">
-        <motion.div className="bg-slate-800/90 text-slate-100 border border-slate-700/50 px-4 py-3 rounded-2xl shadow-lg">
+        <motion.div className="bg-gray-800/80 backdrop-blur-md text-slate-100 border border-gray-700/50 px-4 py-3 rounded-2xl shadow-lg">
           <div className="text-sm leading-relaxed whitespace-pre-wrap">
             {content}
             <motion.span
               animate={{ opacity: [1, 0] }}
               transition={{ duration: 0.5, repeat: Infinity }}
-              className="inline-block w-0.5 h-4 bg-blue-400 ml-0.5 align-middle"
+              className="inline-block w-0.5 h-4 bg-orange-400 ml-0.5 align-middle"
             />
           </div>
         </motion.div>
@@ -309,19 +382,16 @@ export const CampaignIntakeChatbot: React.FC<CampaignIntakeChatbotProps> = ({
     let cancelled = false;
     
     const initialize = async () => {
-      // Reset store first to prevent duplicate messages
       resetStore();
       setIsInitializing(true);
       
       const session = await campaignIntakeService.createSession(organizationId);
       
-      // Check if effect was cancelled (component unmounted)
       if (cancelled) return;
       
       if (session) {
         setTimeout(() => {
           if (cancelled) return;
-          // Only add message if store is empty (prevents duplicates from React Strict Mode)
           const currentMessages = useCampaignIntakeStore.getState().messages;
           if (currentMessages.length === 0) {
             addMessage({
@@ -333,7 +403,6 @@ export const CampaignIntakeChatbot: React.FC<CampaignIntakeChatbotProps> = ({
           setIsInitializing(false);
         }, 500);
       } else {
-        // Only add message if store is empty
         const currentMessages = useCampaignIntakeStore.getState().messages;
         if (currentMessages.length === 0) {
           addMessage({
@@ -384,57 +453,44 @@ export const CampaignIntakeChatbot: React.FC<CampaignIntakeChatbotProps> = ({
   };
 
   const chatContent = (
-    <>
-      <div className={`flex items-center justify-between p-4 border-b border-slate-700/50 ${embedded ? 'bg-[#1A2332]' : 'bg-slate-800/30'} rounded-t-2xl flex-shrink-0`}>
-        <div className="flex items-center gap-4">
-          <motion.div 
-            initial={{ scale: 0, rotate: -180 }}
-            animate={{ scale: 1, rotate: 0 }}
-            transition={{ delay: 0.1, duration: 0.5, type: "spring" }}
-            className="relative"
-          >
-            <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
-              <MessageSquare className="w-5 h-5 text-white" />
-            </div>
-            <motion.div
-              animate={{ scale: [1, 1.2, 1], rotate: [0, 10, -10, 0] }}
-              transition={{ duration: 2, repeat: Infinity, repeatDelay: 3 }}
-              className="absolute -top-1 -right-1 w-4 h-4 bg-gradient-to-r from-cyan-400 to-blue-500 
-                       rounded-full flex items-center justify-center"
-            >
-              <Sparkles className="w-2 h-2 text-white" />
-            </motion.div>
-          </motion.div>
-          <div>
-            <h3 className="text-base font-bold text-white">Campaign Setup Assistant</h3>
-            <p className="text-xs text-slate-400">Let's create your perfect AI voice campaign</p>
-          </div>
-        </div>
-        
-        {!embedded && (
+    <div className="relative flex flex-col h-full">
+      <AmbientBackground />
+      
+      {embedded && (
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-700/30 bg-[#0D1520]/80 backdrop-blur-md relative z-10 flex-shrink-0">
           <motion.button
             onClick={onCancel}
-            whileHover={{ scale: 1.05, rotate: 90 }}
+            whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            className="p-2 hover:bg-slate-800/50 rounded-lg transition-all duration-200 text-slate-400 hover:text-white"
+            className="flex items-center gap-2 px-3 py-1.5 text-slate-400 hover:text-white 
+                     hover:bg-slate-700/50 rounded-lg transition-all duration-200 text-sm"
           >
-            <X className="w-5 h-5" />
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back</span>
           </motion.button>
-        )}
-      </div>
-
+          <div className="flex items-center gap-2">
+            <PulsingAIAvatar isActive={!isInitializing} size="sm" />
+            <span className="text-sm text-slate-300">AI Campaign Assistant</span>
+          </div>
+        </div>
+      )}
+      
       <div 
         ref={messagesContainerRef}
-        className="flex-1 overflow-y-auto p-4 space-y-1"
+        className="flex-1 overflow-y-auto p-6 space-y-1 relative z-10 min-h-0"
       >
         {isInitializing ? (
           <div className="flex items-center justify-center h-full">
-            <motion.div
-              animate={{ rotate: 360 }}
-              transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-            >
-              <Loader2 className="w-8 h-8 text-blue-500" />
-            </motion.div>
+            <div className="text-center">
+              <PulsingAIAvatar isActive={true} size="md" />
+              <motion.p
+                className="mt-4 text-sm text-slate-400"
+                animate={{ opacity: [0.5, 1, 0.5] }}
+                transition={{ duration: 1.5, repeat: Infinity }}
+              >
+                Initializing Lojiq AI...
+              </motion.p>
+            </div>
           </div>
         ) : (
           <>
@@ -478,8 +534,8 @@ export const CampaignIntakeChatbot: React.FC<CampaignIntakeChatbotProps> = ({
       </div>
 
       {!isComplete && (
-        <div className={`p-4 border-t border-slate-700/50 ${embedded ? 'bg-[#1A2332]' : 'bg-slate-800/30'} flex-shrink-0`}>
-          <div className="flex gap-2">
+        <div className={`p-4 border-t border-slate-700/30 ${embedded ? 'bg-[#0D1520]/80' : 'bg-slate-900/80'} backdrop-blur-md flex-shrink-0 relative z-10`}>
+          <div className="flex gap-3">
             <input
               type="text"
               value={inputMessage}
@@ -487,17 +543,17 @@ export const CampaignIntakeChatbot: React.FC<CampaignIntakeChatbotProps> = ({
               onKeyPress={handleKeyPress}
               placeholder={streamingState.isStreaming || showThinking ? "AI is thinking..." : "Type your message..."}
               disabled={streamingState.isStreaming || showThinking || isInitializing}
-              className="flex-1 px-4 py-3 bg-slate-800/80 border border-slate-600/50 rounded-xl
-                       text-white placeholder-slate-400 focus:outline-none focus:ring-2 
-                       focus:ring-blue-500/50 focus:border-blue-500/50 disabled:opacity-50
+              className="flex-1 px-4 py-3 bg-slate-800/60 border border-slate-600/40 rounded-xl
+                       text-white placeholder-slate-500 focus:outline-none focus:ring-2 
+                       focus:ring-orange-500/30 focus:border-orange-500/30 disabled:opacity-50
                        transition-all duration-200"
             />
             <motion.button
               onClick={handleSendMessage}
               disabled={!inputMessage.trim() || streamingState.isStreaming || showThinking || isInitializing}
-              className="px-4 py-3 bg-gradient-to-br from-blue-600 to-blue-700 hover:from-blue-500 
-                       hover:to-blue-600 text-white rounded-xl transition-all duration-200
-                       disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
+              className="px-4 py-3 bg-gradient-to-br from-orange-500 to-orange-600 hover:from-orange-400 
+                       hover:to-orange-500 text-white rounded-xl transition-all duration-200
+                       disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-orange-500/20"
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
             >
@@ -510,7 +566,7 @@ export const CampaignIntakeChatbot: React.FC<CampaignIntakeChatbotProps> = ({
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 
   if (embedded) {
@@ -518,7 +574,7 @@ export const CampaignIntakeChatbot: React.FC<CampaignIntakeChatbotProps> = ({
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-[#0D1520] border border-[#2A3F5F] rounded-2xl flex flex-col h-[500px] overflow-hidden"
+        className="bg-[#0D1520] border border-[#2A3F5F]/50 rounded-2xl flex flex-col h-full min-h-[400px] overflow-hidden"
       >
         {chatContent}
       </motion.div>
@@ -539,7 +595,7 @@ export const CampaignIntakeChatbot: React.FC<CampaignIntakeChatbotProps> = ({
         exit={{ scale: 0.9, opacity: 0, y: 20 }}
         transition={{ type: 'spring', damping: 25, stiffness: 300 }}
         className="bg-slate-900/95 backdrop-blur-xl border border-slate-700/50 rounded-2xl 
-                w-full max-w-3xl h-[80vh] flex flex-col shadow-2xl"
+                w-full max-w-3xl h-[85vh] flex flex-col shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {chatContent}
