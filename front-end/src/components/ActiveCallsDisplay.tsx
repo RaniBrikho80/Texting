@@ -1,6 +1,5 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Phone, User, Eye } from "lucide-react";
-import { useOrganization } from "../lib/context";
 import { io, Socket } from 'socket.io-client';
 
 interface ActiveCall {
@@ -11,6 +10,7 @@ interface ActiveCall {
   duration: string;
   callSid?: string;
   startTime?: string;
+  createdAt?: number; // Unix timestamp for client-side duration calculation
 }
 
 interface ActiveCallsDisplayProps {
@@ -24,30 +24,35 @@ export default function ActiveCallsDisplay({
 }: ActiveCallsDisplayProps) {
   const [activeCalls, setActiveCalls] = useState<ActiveCall[]>([]);
   const [isLoadingCalls, setIsLoadingCalls] = useState(true);
-  const [callsError, setCallsError] = useState<string | null>(null);
   const [socketConnected, setSocketConnected] = useState(false);
   const socketRef = useRef<Socket | null>(null);
 
-  const transformCallData = (call: any): ActiveCall => ({
-    id: call.call_sid || call.callSid || call.id || Math.random().toString(),
-    leadName:
-      call.leadName ||
-      call.lead_name ||
-      (call.leadData && call.leadData.full_name) ||
-      "Unknown",
-    phoneNumber:
-      call.phoneNumber ||
-      call.phone_number ||
-      call.to_number ||
-      (call.leadData && call.leadData.phone_number) ||
-      "Unknown",
-    status: (call.status || call.callStatus || "unknown").toLowerCase(),
-    duration: call.duration ? formatDuration(call.duration) : "0:00",
-    callSid: call.call_sid || call.callSid || call.id,
-    startTime: call.startTime || call.created_at
-      ? new Date(call.startTime || call.created_at).toLocaleTimeString()
-      : new Date().toLocaleTimeString(),
-  });
+  const transformCallData = (call: any): ActiveCall => {
+    const rawCreatedAt = call.startTime || call.created_at || call.createdAt;
+    const createdAtTimestamp = rawCreatedAt ? new Date(rawCreatedAt).getTime() : Date.now();
+    
+    return {
+      id: call.call_sid || call.callSid || call.id || Math.random().toString(),
+      leadName:
+        call.leadName ||
+        call.lead_name ||
+        (call.leadData && call.leadData.full_name) ||
+        "Unknown",
+      phoneNumber:
+        call.phoneNumber ||
+        call.phone_number ||
+        call.to_number ||
+        (call.leadData && call.leadData.phone_number) ||
+        "Unknown",
+      status: (call.status || call.callStatus || "unknown").toLowerCase(),
+      duration: "0:00", // Will be calculated by client-side timer
+      callSid: call.call_sid || call.callSid || call.id,
+      startTime: rawCreatedAt
+        ? new Date(rawCreatedAt).toLocaleTimeString()
+        : new Date().toLocaleTimeString(),
+      createdAt: createdAtTimestamp,
+    };
+  };
 
   const fetchActiveCalls = async () => {
     if (!organizationId) {
@@ -56,11 +61,11 @@ export default function ActiveCallsDisplay({
     }
 
     try {
-      setCallsError(null);
       const token = localStorage.getItem("jwt_token");
 
       if (!token) {
-        throw new Error("No authentication token found");
+        console.error("No authentication token found");
+        return;
       }
 
       const response = await fetch(
@@ -75,7 +80,8 @@ export default function ActiveCallsDisplay({
       );
 
       if (!response.ok) {
-        throw new Error(`Failed to fetch active calls: ${response.status}`);
+        console.error(`Failed to fetch active calls: ${response.status}`);
+        return;
       }
 
       const data = await response.json();
@@ -88,9 +94,6 @@ export default function ActiveCallsDisplay({
       setActiveCalls(transformedCalls);
     } catch (error) {
       console.error("Error fetching active calls:", error);
-      setCallsError(
-        error instanceof Error ? error.message : "Failed to fetch active calls",
-      );
     } finally {
       setIsLoadingCalls(false);
     }
@@ -105,12 +108,16 @@ export default function ActiveCallsDisplay({
 
     console.log('[ActiveCallsDisplay] Connecting to Socket.IO...');
 
-    // Connect to Socket.IO with fallback to localhost
-    const socketUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:6000';
+    // Use relative URL so Vite proxy handles the connection correctly
+    // In production, VITE_API_BASE_URL should be set; in dev, proxy routes to backend
+    const socketUrl = import.meta.env.VITE_API_BASE_URL || window.location.origin;
     const socket = io(socketUrl, {
       path: '/api/v1/socket.io/',
       auth: { token },
-      transports: ['websocket', 'polling']
+      transports: ['websocket', 'polling'],
+      timeout: 10000,
+      reconnectionAttempts: 5,
+      reconnectionDelay: 1000,
     });
 
     socketRef.current = socket;
@@ -155,9 +162,10 @@ export default function ActiveCallsDisplay({
       console.log('[ActiveCallsDisplay] Received call status update:', data);
       
       setActiveCalls((prevCalls) => {
-        // If call is in a terminal state, remove it from active calls
+        // If call is in a terminal state, remove it from active calls immediately
         const terminalStates = ['completed', 'failed', 'busy', 'no-answer', 'canceled'];
-        if (terminalStates.includes(data.status)) {
+        if (terminalStates.includes(data.status?.toLowerCase())) {
+          console.log('[ActiveCallsDisplay] Removing completed call:', data.callSid);
           return prevCalls.filter((call) => call.callSid !== data.callSid);
         }
         
@@ -165,12 +173,11 @@ export default function ActiveCallsDisplay({
         const existingCallIndex = prevCalls.findIndex((call) => call.callSid === data.callSid);
         
         if (existingCallIndex >= 0) {
-          // Update existing call
+          // Update existing call status
           const updatedCalls = [...prevCalls];
           updatedCalls[existingCallIndex] = {
             ...updatedCalls[existingCallIndex],
             status: data.status.toLowerCase(),
-            duration: data.duration ? formatDuration(data.duration) : updatedCalls[existingCallIndex].duration
           };
           return updatedCalls;
         } else if (data.status === 'initiated' || data.status === 'ringing' || data.status === 'in-progress') {
@@ -193,6 +200,28 @@ export default function ActiveCallsDisplay({
     };
   }, [organizationId]);
 
+  // Client-side duration timer - updates every second for smooth UX
+  useEffect(() => {
+    if (activeCalls.length === 0) return;
+
+    const durationInterval = setInterval(() => {
+      setActiveCalls((prevCalls) =>
+        prevCalls.map((call) => {
+          if (call.createdAt) {
+            const elapsedSeconds = Math.floor((Date.now() - call.createdAt) / 1000);
+            return {
+              ...call,
+              duration: formatDuration(elapsedSeconds),
+            };
+          }
+          return call;
+        })
+      );
+    }, 1000);
+
+    return () => clearInterval(durationInterval);
+  }, [activeCalls.length > 0]); // Only re-run when we go from 0 to some calls or vice versa
+
   // Initial fetch on mount
   useEffect(() => {
     if (organizationId) {
@@ -203,14 +232,14 @@ export default function ActiveCallsDisplay({
     }
   }, [organizationId]);
 
-  // Fallback polling ONLY if Socket.IO is disconnected (every 30 seconds instead of 2)
+  // Fallback polling ONLY if Socket.IO is disconnected (every 5 seconds for responsive updates)
   useEffect(() => {
     if (!organizationId || socketConnected) return;
 
-    console.log('[ActiveCallsDisplay] Socket.IO disconnected, using fallback polling every 30s');
+    console.log('[ActiveCallsDisplay] Socket.IO disconnected, using fallback polling every 5s');
     const interval = setInterval(() => {
       fetchActiveCalls();
-    }, 30000); // 30 seconds fallback
+    }, 5000); // 5 seconds fallback when socket fails
 
     return () => clearInterval(interval);
   }, [organizationId, socketConnected]);
