@@ -1,0 +1,241 @@
+SyncWorker] Auth error for MSC Floors (1/3)
+[PhoneNumberBilling] No phone numbers due for billing or retries
+[BillingMonitor] ✅ Phone number billing check complete
+[BillingMonitor] 📅 Next phone number billing check scheduled for 2025-12-02T02:00:00.000Z
+[BillingMonitor] ✅ Billing monitor started successfully
+[Server] ✅ Billing Monitor Service started successfully (checks every 5 minutes)
+[2025-12-01T22:03:41.251Z] 🔵 INFO [[SalesforceRetryProcessor] Starting retry processor (runs every 5 minutes)] undefined
+[2025-12-01T22:03:41.251Z] 🔵 INFO [[SalesforceRetryProcessor] Processing retry queue] undefined
+[2025-12-01T22:03:41.348Z] 🔵 INFO [[SalesforceRetryProcessor] No items ready for retry] undefined
+[Server] ✅ Salesforce Retry Processor started successfully (checks every 5 minutes)
+[Server] ⏸️  Drip Campaign Scheduler SKIPPED (development mode)
+[Server] ⏸️  SMS Inactivity Monitor SKIPPED (development mode)
+[Server] Background service initialization complete
+[TwilioSyncWorker] Auth error for Hyde Cannabis (1/3)
+[TwilioSyncWorker] Auth error for Mortgage Pros (1/3)
+[TwilioSyncWorker] Auth error for Cosmo Salon (1/3)
+[TwilioSyncWorker] Auth error for Joyology (1/3)
+[TwilioSyncWorker] Auth error for Runco Waste (1/3)
+[TwilioSyncWorker] Auth error for First Class Cannabis (1/3)
+[TwilioSyncWorker] Auth error for House of Dank (1/3)
+[TwilioSyncWorker] Auth error for Lithia Motors (1/3)
+[TwilioSyncWorker] Auth error for Liberty 1 Lending (1/3)
+[TwilioSyncWorker] Auth error for E-Mortgage (1/3)
+[TwilioSyncWorker] Auth error for Kash Legal (1/3)
+[TwilioSyncWorker] Auth error for Expert Mortgage (1/3)
+[TwilioSyncWorker] Auth error for Mike Morse (1/3)
+[TwilioSyncWorker] Auth error for Zoom Mortgage (1/3)
+[TwilioSyncWorker] Auth error for PUFF - Main (1/3)
+[TwilioSyncWorker] Auth error for Sintra Mortgage (1/3)
+[TwilioSyncWorker] Auth error for Green Lantern Pizza (1/3)
+[TwilioSyncWorker] Auth error for Extreme Loans (1/3)
+[TwilioSyncWorker] Auth error for The Probate Pro (1/3)
+[TwilioSyncWorker] Auth error for Globe Life Insurance (1/3)
+[TwilioSyncWorker] Auth error for Lending Force (1/3)
+[TwilioSyncWorker] Auth error for Kajy Law (1/3)
+[TwilioSyncWorker] Auth error for Salon Professional Education Company (1/3)
+[TwilioSyncWorker] Auth error for Concord Financial (1/3)
+[TwilioSyncWorker] Auth error for Success Mortgage (1/3)
+[TwilioSyncWorker] Auth error for PUFF (1/3)
+[TwilioSyncWorker] Auth error for Client Direct Mortgage (1/3)
+[TwilioSyncWorker] Auth error for lojiq - Internal (1/3)
+[TwilioSyncWorker] Auth error for Elevate Salon Institute (1/3)
+[TwilioSyncWorker] Auth error for New York Pizza (1/3)
+[TwilioSyncWorker] Auth error for Gatsby Cannabis - Battle Creek (1/3)
+[TwilioSyncWorker] Auth error for Mustafa's Real Estate (1/3)
+[TwilioSyncWorker] Auth error for United Health Care (1/3)
+[TwilioSyncWorker] Auth error for Lend-A-Loan (1/3)
+[TwilioSyncWorker] Auth error for Bio-MED Regulated Waste Solutions (1/3)
+[TwilioSyncWorker] Auth error for Simiron (1/3)
+[TwilioSyncWorker] Auth error for Gatsby Cannabis - Royal Oak (1/3)
+[TwilioSyncWorker] Sync sync-1764626620828 completed in 3021ms - 0 orgs processed, 40 errors
+[TwilioSyncWorker] Starting sync sync-1764626635823...
+[TwilioSyncWorker] Processing 40 organizations (0 blacklisted)
+[TwilioSyncWorker] Auth error for MSC Floors (2/3)
+[TwilioSyncWorker] Auth error for lojiq Development Team (2/3)
+[TwilioSyncWorker] Auth error for Premium Merchant Funding (2/3)
+[TwilioSyncWorker] Auth error for Hyde Cannabis (2/3)
+[TwilioSyncWorker] Auth error for Mortgage Pros (2/3)
+[TwilioSyncWorker] Auth error for Cosmo Salon (2/3)
+[TwilioSyncWorker] Auth error for Runco Waste (2/3)
+[TwilioSyncWorker] Auth error for First Class Cannabis (2/3)
+[TwilioSyncWorker] Auth error for Joyology (2/3)
+[TwilioSyncWorker] Auth error for Lithia Motors (2/3)
+[TwilioSyncWorker] Auth error for Liberty 1 Lending (2/3)
+[TwilioSyncWorker] Auth error for House of Dank (2/3)
+[TwilioSyncWorker] Auth error for E-Mortgage (2/3)
+[TwilioSyncWorker] Auth error for Kash Legal (2/3)
+[TwilioSyncWorker] Auth error for Expert Mortgage (2/3)
+[TwilioSyncWorker] Auth error for Zoom Mortgage (2/3)
+[TwilioSyncWorker] Auth error for PUFF - Main (2/3)
+[TwilioSyncWorker] Auth error for Mike Morse (2/3)
+[TwilioSyncWorker] Auth error for Sintra Mortgage (2/3)
+[TwilioSyncWorker] Auth error for Green Lantern Pizza (2/3)
+[TwilioSyncWorker] Auth error for Extreme Loans (2/3)
+[TwilioSyncWorker] Auth error for Lending Force (2/3)
+[TwilioSyncWorker] Auth error for The Probate Pro (2/3)
+[TwilioSyncWorker] Auth error for Globe Life Insurance (2/3)
+[TwilioSyncWorker] Auth error for Salon Professional Education Company (2/3)
+[TwilioSyncWorker] Auth error for Concord Financial (2/3)
+[TwilioSyncWorker] Auth error for Kajy Law (2/3)
+[TwilioSyncWorker] Auth error for Success Mortgage (2/3)
+[TwilioSyncWorker] Auth error for Client Direct Mortgage (2/3)
+[TwilioSyncWorker] Auth error for PUFF (2/3)
+[TwilioSyncWorker] Auth error for New York Pizza (2/3)
+[TwilioSyncWorker] Auth error for Elevate Salon Institute (2/3)
+[TwilioSyncWorker] Auth error for lojiq - Internal (2/3)
+[TwilioSyncWorker] Auth error for Mustafa's Real Estate (2/3)
+[TwilioSyncWorker] Auth error for Gatsby Cannabis - Battle Creek (2/3)
+[TwilioSyncWorker] Auth error for United Health Care (2/3)
+[TwilioSyncWorker] Auth error for Bio-MED Regulated Waste Solutions (2/3)
+[TwilioSyncWorker] Auth error for Simiron (2/3)
+[TwilioSyncWorker] Auth error for Lend-A-Loan (2/3)
+[TwilioSyncWorker] Auth error for Gatsby Cannabis - Royal Oak (2/3)
+[TwilioSyncWorker] Sync sync-1764626635823 completed in 3059ms - 0 orgs processed, 40 errors
+[2025-12-01T22:04:09.632Z] 🔵 INFO [MONITOR_CALLS] Monitoring 28 active calls from Supabase.
+[2025-12-01T22:04:09.800Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA77faf1873c507b923e4253b78f17a754 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:09.977Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAde0493bcc78d1e255505e79d27392a9d (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:10.141Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAeba49c87ccb06dcf028e6222d9e687c6 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:10.332Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA382951ea38b72e0e022854aaf181b144 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:10.539Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA31ed18169aae03d4e66ce9c6752f84eb (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:10.705Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA835d4a2602804ab8d8b48f3a035fbdf9 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[TwilioSyncWorker] Starting sync sync-1764626650823...
+[2025-12-01T22:04:10.876Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA9610e1a0db192826144764db89d3e426 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[TwilioSyncWorker] Processing 40 organizations (0 blacklisted)
+[2025-12-01T22:04:11.012Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAf9305adb987767c2e7e7896c69a44904 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[TwilioSyncWorker] Blacklisting lojiq Development Team after 3 auth failures
+[TwilioSyncWorker] Blacklisting MSC Floors after 3 auth failures
+[TwilioSyncWorker] Blacklisting Premium Merchant Funding after 3 auth failures
+[2025-12-01T22:04:11.191Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAb09cd00e72345130d9dd8a2174c62ab3 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[TwilioSyncWorker] Blacklisting Cosmo Salon after 3 auth failures
+[TwilioSyncWorker] Blacklisting Mortgage Pros after 3 auth failures
+[TwilioSyncWorker] Blacklisting Hyde Cannabis after 3 auth failures
+[2025-12-01T22:04:11.355Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAe36b72a0529f073cdbca50eb1a80c6ac (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[TwilioSyncWorker] Blacklisting Joyology after 3 auth failures
+[TwilioSyncWorker] Blacklisting Runco Waste after 3 auth failures
+[TwilioSyncWorker] Blacklisting First Class Cannabis after 3 auth failures
+[TwilioSyncWorker] Blacklisting House of Dank after 3 auth failures
+[TwilioSyncWorker] Blacklisting Liberty 1 Lending after 3 auth failures
+[TwilioSyncWorker] Blacklisting Lithia Motors after 3 auth failures
+[2025-12-01T22:04:11.743Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA1ece13af3ab48bebbf04066b814be89a (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[TwilioSyncWorker] Blacklisting Expert Mortgage after 3 auth failures
+[TwilioSyncWorker] Blacklisting Kash Legal after 3 auth failures
+[TwilioSyncWorker] Blacklisting E-Mortgage after 3 auth failures
+[2025-12-01T22:04:11.889Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA2454bff14df7850e8e668297ab7937dd (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[TwilioSyncWorker] Blacklisting Mike Morse after 3 auth failures
+[TwilioSyncWorker] Blacklisting PUFF - Main after 3 auth failures
+[TwilioSyncWorker] Blacklisting Zoom Mortgage after 3 auth failures
+[2025-12-01T22:04:12.037Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAa058987bf29d2626da57ecfdce308d77 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[TwilioSyncWorker] Blacklisting Extreme Loans after 3 auth failures
+[TwilioSyncWorker] Blacklisting Sintra Mortgage after 3 auth failures
+[TwilioSyncWorker] Blacklisting Green Lantern Pizza after 3 auth failures
+[2025-12-01T22:04:12.181Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA78376844e154f6492605efb4b9ac5640 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[TwilioSyncWorker] Blacklisting Globe Life Insurance after 3 auth failures
+[TwilioSyncWorker] Blacklisting The Probate Pro after 3 auth failures
+[2025-12-01T22:04:12.327Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAc3abe8b33e336044f577519315645922 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[TwilioSyncWorker] Blacklisting Lending Force after 3 auth failures
+[TwilioSyncWorker] Blacklisting Concord Financial after 3 auth failures
+[2025-12-01T22:04:12.477Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAfd59c98cd8765c50fb85f953f9d5422c (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[TwilioSyncWorker] Blacklisting Salon Professional Education Company after 3 auth failures
+[TwilioSyncWorker] Blacklisting Kajy Law after 3 auth failures
+[TwilioSyncWorker] Blacklisting Client Direct Mortgage after 3 auth failures
+[TwilioSyncWorker] Blacklisting PUFF after 3 auth failures
+[2025-12-01T22:04:12.632Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA7e0c5c0b07530473ed405a2eb645100a (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[TwilioSyncWorker] Blacklisting Success Mortgage after 3 auth failures
+[2025-12-01T22:04:12.798Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAd6c06102fabe5f90ca69d9324879fd86 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[TwilioSyncWorker] Blacklisting Elevate Salon Institute after 3 auth failures
+[TwilioSyncWorker] Blacklisting lojiq - Internal after 3 auth failures
+[TwilioSyncWorker] Blacklisting New York Pizza after 3 auth failures
+[2025-12-01T22:04:12.958Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAedfcd9e9c00b23dfcf79d9e0c1837792 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[TwilioSyncWorker] Blacklisting United Health Care after 3 auth failures
+[TwilioSyncWorker] Blacklisting Mustafa's Real Estate after 3 auth failures
+[TwilioSyncWorker] Blacklisting Gatsby Cannabis - Battle Creek after 3 auth failures
+[2025-12-01T22:04:13.145Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA0bd3f65e64297906577ec500915ba0f3 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[TwilioSyncWorker] Blacklisting Bio-MED Regulated Waste Solutions after 3 auth failures
+[TwilioSyncWorker] Blacklisting Lend-A-Loan after 3 auth failures
+[TwilioSyncWorker] Blacklisting Simiron after 3 auth failures
+[2025-12-01T22:04:13.307Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA45b7f0b04ee3979d7c50763aa5091db8 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[TwilioSyncWorker] Blacklisting Gatsby Cannabis - Royal Oak after 3 auth failures
+[TwilioSyncWorker] Sync sync-1764626650823 completed in 2549ms - 0 orgs processed, 40 errors
+[2025-12-01T22:04:13.477Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA730abed21323fa26594145e22650bea3 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:13.626Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA208a704c6afd870b70eb141398720c41 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:13.788Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAc271689d2bca61c71e49bac09aa42f0d (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:13.950Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA5d2d9f2a22b80ebfe91ff8fe618ac25e (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:14.126Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA0c82e5bec97875bea03cff03b1d7bdfd (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:14.299Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAed88ead3822e257ff20d8a1db7318875 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:14.463Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAb164f6ce2301c5beec1a62761a7ba719 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[TwilioSyncWorker] Starting sync sync-1764626665824...
+[TwilioSyncWorker] Processing 0 organizations (40 blacklisted)
+[TwilioSyncWorker] Sync sync-1764626665824 completed in 130ms - 0 orgs processed, 0 errors
+[2025-12-01T22:04:39.611Z] 🔵 INFO [MONITOR_CALLS] Monitoring 28 active calls from Supabase.
+[2025-12-01T22:04:39.783Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA77faf1873c507b923e4253b78f17a754 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:39.938Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAde0493bcc78d1e255505e79d27392a9d (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:40.110Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAeba49c87ccb06dcf028e6222d9e687c6 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:40.273Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA382951ea38b72e0e022854aaf181b144 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:40.442Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA31ed18169aae03d4e66ce9c6752f84eb (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:40.611Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA835d4a2602804ab8d8b48f3a035fbdf9 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:40.784Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA9610e1a0db192826144764db89d3e426 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[TwilioSyncWorker] Starting sync sync-1764626680825...
+[TwilioSyncWorker] Processing 0 organizations (40 blacklisted)
+[TwilioSyncWorker] Sync sync-1764626680825 completed in 75ms - 0 orgs processed, 0 errors
+[2025-12-01T22:04:40.928Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAf9305adb987767c2e7e7896c69a44904 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:41.091Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAb09cd00e72345130d9dd8a2174c62ab3 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:41.287Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAe36b72a0529f073cdbca50eb1a80c6ac (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:41.532Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA1ece13af3ab48bebbf04066b814be89a (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:41.757Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA2454bff14df7850e8e668297ab7937dd (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:41.935Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAa058987bf29d2626da57ecfdce308d77 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:42.103Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA78376844e154f6492605efb4b9ac5640 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:42.277Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAc3abe8b33e336044f577519315645922 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:42.443Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAfd59c98cd8765c50fb85f953f9d5422c (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:42.599Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA7e0c5c0b07530473ed405a2eb645100a (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:42.839Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAd6c06102fabe5f90ca69d9324879fd86 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:43.004Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAedfcd9e9c00b23dfcf79d9e0c1837792 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:43.178Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA0bd3f65e64297906577ec500915ba0f3 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:43.408Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA45b7f0b04ee3979d7c50763aa5091db8 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:43.588Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA730abed21323fa26594145e22650bea3 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:43.749Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA208a704c6afd870b70eb141398720c41 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:43.985Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAc271689d2bca61c71e49bac09aa42f0d (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:44.157Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA5d2d9f2a22b80ebfe91ff8fe618ac25e (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:44.351Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA0c82e5bec97875bea03cff03b1d7bdfd (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:44.530Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAed88ead3822e257ff20d8a1db7318875 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:04:44.684Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAb164f6ce2301c5beec1a62761a7ba719 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[TwilioSyncWorker] Starting sync sync-1764626695826...
+[TwilioSyncWorker] Processing 0 organizations (40 blacklisted)
+[TwilioSyncWorker] Sync sync-1764626695826 completed in 110ms - 0 orgs processed, 0 errors
+[2025-12-01T22:05:09.627Z] 🔵 INFO [MONITOR_CALLS] Monitoring 28 active calls from Supabase.
+[2025-12-01T22:05:09.812Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA77faf1873c507b923e4253b78f17a754 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:05:09.976Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAde0493bcc78d1e255505e79d27392a9d (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:05:10.129Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAeba49c87ccb06dcf028e6222d9e687c6 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:05:10.283Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA382951ea38b72e0e022854aaf181b144 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:05:10.450Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA31ed18169aae03d4e66ce9c6752f84eb (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:05:10.639Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA835d4a2602804ab8d8b48f3a035fbdf9 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:05:10.795Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA9610e1a0db192826144764db89d3e426 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[TwilioSyncWorker] Starting sync sync-1764626710827...
+[TwilioSyncWorker] Processing 0 organizations (40 blacklisted)
+[TwilioSyncWorker] Sync sync-1764626710827 completed in 83ms - 0 orgs processed, 0 errors
+[2025-12-01T22:05:10.954Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAf9305adb987767c2e7e7896c69a44904 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:05:11.112Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAb09cd00e72345130d9dd8a2174c62ab3 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:05:11.271Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAe36b72a0529f073cdbca50eb1a80c6ac (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:05:11.449Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA1ece13af3ab48bebbf04066b814be89a (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:05:11.620Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA2454bff14df7850e8e668297ab7937dd (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:05:11.777Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAa058987bf29d2626da57ecfdce308d77 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:05:11.928Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA78376844e154f6492605efb4b9ac5640 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:05:12.083Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAc3abe8b33e336044f577519315645922 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:05:12.229Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAfd59c98cd8765c50fb85f953f9d5422c (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:05:12.387Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA7e0c5c0b07530473ed405a2eb645100a (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:05:12.551Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAd6c06102fabe5f90ca69d9324879fd86 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:05:12.723Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAedfcd9e9c00b23dfcf79d9e0c1837792 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:05:12.880Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA0bd3f65e64297906577ec500915ba0f3 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:05:13.031Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA45b7f0b04ee3979d7c50763aa5091db8 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:05:13.190Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA730abed21323fa26594145e22650bea3 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:05:13.355Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA208a704c6afd870b70eb141398720c41 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:05:13.505Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAc271689d2bca61c71e49bac09aa42f0d (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:05:13.671Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA5d2d9f2a22b80ebfe91ff8fe618ac25e (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:05:13.828Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA0c82e5bec97875bea03cff03b1d7bdfd (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:05:13.996Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAed88ead3822e257ff20d8a1db7318875 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[2025-12-01T22:05:14.145Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CAb164f6ce2301c5beec1a62761a7ba719 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
+[TwilioSyncWorker] Starting sync sync-1764626725826...
+[TwilioSyncWorker] Processing 0 organizations (40 blacklisted)
+[TwilioSyncWorker] Sync sync-1764626725826 completed in 131ms - 0 orgs processed, 0 errors
+[2025-12-01T22:05:39.611Z] 🔵 INFO [MONITOR_CALLS] Monitoring 28 active calls from Supabase.
+[2025-12-01T22:05:39.774Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call CA77faf1873c507b923e4253b78f17a754 (org: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b): Authenticate
