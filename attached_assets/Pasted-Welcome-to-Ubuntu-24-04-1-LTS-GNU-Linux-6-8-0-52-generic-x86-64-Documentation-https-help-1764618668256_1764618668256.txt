@@ -1,0 +1,227 @@
+Welcome to Ubuntu 24.04.1 LTS (GNU/Linux 6.8.0-52-generic x86_64)
+
+ * Documentation:  https://help.ubuntu.com
+ * Management:     https://landscape.canonical.com
+ * Support:        https://ubuntu.com/pro
+
+ System information as of Mon Dec  1 19:48:11 UTC 2025
+
+  System load:  0.15               Processes:             166
+  Usage of /:   51.0% of 47.39GB   Users logged in:       0
+  Memory usage: 37%                IPv4 address for eth0: 24.199.91.37
+  Swap usage:   0%                 IPv4 address for eth0: 10.10.0.6
+
+Expanded Security Maintenance for Applications is not enabled.
+
+141 updates can be applied immediately.
+To see these additional updates run: apt list --upgradable
+
+1 additional security update can be applied with ESM Apps.
+Learn more about enabling ESM Apps service at https://ubuntu.com/esm
+
+
+*** System restart required ***
+Last login: Mon Dec  1 18:06:50 2025 from 198.211.111.194
+root@Main:~# cd ClearVoice-Backend-Server
+root@Main:~/ClearVoice-Backend-Server# docker logs --tail 200 ClearVoice-Backend
+[2025-12-01T19:48:28.173Z] 🔵 INFO [Campaign] 🔒 Verifying temp_call_details record fb6600cd-1a15-4f5a-969c-cd4e46beaa50 is readable before Twilio call...
+[2025-12-01T19:48:28.234Z] 🔵 INFO [Campaign] ✅ Verified temp_call_details record fb6600cd-1a15-4f5a-969c-cd4e46beaa50 is readable - safe to create Twilio call
+[2025-12-01T19:48:28.234Z] 🔵 INFO [Campaign] 🌍 Webhook routing configured: {
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  isDevOrg: false,
+  webhookBaseUrl: 'https://clearaivoice.com',
+  hasDevBackendUrl: true
+}
+[2025-12-01T19:48:28.234Z] 🔵 INFO [Campaign] 📞 Twilio call URLs configured: {
+  temp_id: 'fb6600cd-1a15-4f5a-969c-cd4e46beaa50',
+  statusCallback: 'https://clearaivoice.com/api/v1/call-status?temp_id=fb6600cd-1a15-4f5a-969c-cd4e46beaa50',
+  amdResultUrl: 'https://clearaivoice.com/api/v1/amd-result?temp_id=fb6600cd-1a15-4f5a-969c-cd4e46beaa50&type=campaign',
+  lead_id: '6fe235a1-e323-48bd-8acd-edfa47924ca3',
+  phone: '+17033696586',
+  isDevOrg: false,
+  routingTo: 'PRODUCTION'
+}
+[2025-12-01T19:48:28.235Z] 🔵 INFO [Campaign] Sync AMD enabled for campaign Credit Triggers 11/21 - call will be screened for voicemail
+[2025-12-01T19:48:28.471Z] 🔵 INFO [Campaign] Call limit check passed for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: 2743/1000000 calls used this month
+[2025-12-01T19:48:28.471Z] 🔵 INFO [Campaign] Creating call record with temp_id AND transfer settings BEFORE Twilio call to prevent AMD race condition
+[2025-12-01T19:48:28.471Z] 🔵 INFO [Campaign] 🔒 AMD RACE FIX: Call record includes transfer settings: {
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292',
+  caller_id_mode: 'customer_number',
+  leadId: '6fe235a1-e323-48bd-8acd-edfa47924ca3',
+  campaignId: '90843a9e-9d15-4848-9c46-102e76109978'
+}
+[2025-12-01T19:48:28.515Z] 🔵 INFO [Campaign] Call record created with id 730599 and temp_id fb6600cd-1a15-4f5a-969c-cd4e46beaa50
+[2025-12-01T19:48:28.553Z] 🟠 IMPORTANT [Campaign] Twilio API failed to create call for lead 6fe235a1-e323-48bd-8acd-edfa47924ca3: {
+  error: 'Authenticate',
+  code: 20003,
+  status: 401,
+  leadId: '6fe235a1-e323-48bd-8acd-edfa47924ca3',
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  phoneNumber: '+17033696586',
+  fromDID: '+17479663329'
+}
+[2025-12-01T19:48:28.607Z] 🔵 INFO [Campaign] Marked call as failed in database after Twilio rejection
+[2025-12-01T19:48:28.642Z] 🔵 INFO [Campaign] [LEAD PROCESSING COMPLETE] lead=6fe235a1-e323-48bd-8acd-edfa47924ca3 total=1542ms {
+  timings: {
+    campaignStatusCheck: 45,
+    availabilityCheck: 264,
+    slotReservation: 77,
+    dncCheck: 103,
+    didCheck: 208,
+    callInitiation: 845
+  },
+  success: false
+}
+[2025-12-01T19:48:28.642Z] 🟠 IMPORTANT [Autodialer] [SLOW LEAD PROCESSING] lead=6fe235a1-e323-48bd-8acd-edfa47924ca3 took 1542ms {
+  campaignStatusCheck: 45,
+  availabilityCheck: 264,
+  slotReservation: 77,
+  dncCheck: 103,
+  didCheck: 208,
+  callInitiation: 845
+}
+[2025-12-01T19:48:28.642Z] 🟠 IMPORTANT [Campaign] Call initiation failed for lead 6fe235a1-e323-48bd-8acd-edfa47924ca3: Twilio API error: Authenticate
+[2025-12-01T19:48:28.753Z] 🔵 INFO [Campaign] Failed call attempt recorded: attempt #1 for lead 6fe235a1-e323-48bd-8acd-edfa47924ca3
+[2025-12-01T19:48:28.753Z] 🔵 INFO [Autodialer] [CALL INITIATED] lead=6fe235a1-e323-48bd-8acd-edfa47924ca3 duration=1653ms org=39f2c6df
+[2025-12-01T19:48:29.068Z] 🔵 INFO [Autodialer] [CONCURRENCY CHECK] org=39f2c6df... active=0 max=100 queue=153 rate=1/s activeCallsQueryMs=65
+[2025-12-01T19:48:29.155Z] 🔵 INFO [Campaign] [DIAL LOOP] Initiating call for lead d14f4622-271d-4394-9fe8-4df5a5a862b6 {
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292',
+  org: '39f2c6df',
+  queue_remaining: 152
+}
+[2025-12-01T19:48:29.155Z] 🔵 INFO [Campaign] 🟢 Processing campaign lead d14f4622-271d-4394-9fe8-4df5a5a862b6 for campaign 90843a9e-9d15-4848-9c46-102e76109978
+[2025-12-01T19:48:29.155Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 271ms
+  📞 ⚡ Fast DID selected: +17543319290 for area 408 (113ms, fallback)
+[2025-12-01T19:48:29.794Z] 🔵 INFO [Campaign] ✅ Pre-flight checks passed for lead d14f4622-271d-4394-9fe8-4df5a5a862b6. Initiating call with DID: +17543319290
+[2025-12-01T19:48:29.870Z] 🔵 INFO [Campaign] ✅ [BUG FIX #9] Refreshed campaign settings for 90843a9e-9d15-4848-9c46-102e76109978: {
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292',
+  caller_id_mode: 'customer_number'
+}
+  📞 ⚡ Fast DID selected: +17695532766 for area 408 (98ms, fallback)
+[2025-12-01T19:48:30.005Z] 🔵 INFO [Autodialer] [CONCURRENCY CHECK] org=39f2c6df... active=0 max=100 queue=152 rate=1/s activeCallsQueryMs=42
+⏸ 7:48:30 PM Org 39f2c6df-be0a-4bd3-af25-0ea3683bafde PAUSED: rate_limit (729ms < 1000ms)
+[2025-12-01T19:48:30.005Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 121ms
+🔍 [CAMPAIGN PROMPT] Loading approved prompt for campaign 90843a9e-9d15-4848-9c46-102e76109978: {
+  expectedPromptName: 'campaign_90843a9e-9d15-4848-9c46-102e76109978',
+  organizationId: '39f2c6df-be0a-4bd3-af25-0ea3683bafde'
+}
+✅ [CAMPAIGN PROMPT] Using approved campaign prompt: {
+  promptName: 'campaign_90843a9e-9d15-4848-9c46-102e76109978',
+  campaignId: '90843a9e-9d15-4848-9c46-102e76109978',
+  hasContent: true
+}
+[2025-12-01T19:48:30.127Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 2: _initiateCallForCampaign EXECUTING for lead d14f4622-271d-4394-9fe8-4df5a5a862b6 {
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  lead_id: 'd14f4622-271d-4394-9fe8-4df5a5a862b6',
+  campaign_id: '90843a9e-9d15-4848-9c46-102e76109978',
+  timestamp: '2025-12-01T19:48:30.127Z'
+}
+[2025-12-01T19:48:30.127Z] 🔵 INFO [Campaign] [AMD PATH] Using campaign transfer settings from lead: {
+  leadId: 'd14f4622-271d-4394-9fe8-4df5a5a862b6',
+  campaignId: '90843a9e-9d15-4848-9c46-102e76109978',
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292',
+  lead_name: 'IMTIAZ CHOWDHURY'
+}
+✅ [CAMPAIGN CALL] Call details prepared: {
+  leadId: 'd14f4622-271d-4394-9fe8-4df5a5a862b6',
+  campaignId: '90843a9e-9d15-4848-9c46-102e76109978',
+  hasPrompt: true,
+  hasVoiceConfig: true,
+  voiceConfig: { voice_id: 'Conversationalist-English', voice_name: 'Kyle' }
+}
+[2025-12-01T19:48:30.127Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 3: About to create temp_call_details record for lead d14f4622-271d-4394-9fe8-4df5a5a862b6 {
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  lead_id: 'd14f4622-271d-4394-9fe8-4df5a5a862b6',
+  campaign_id: '90843a9e-9d15-4848-9c46-102e76109978',
+  lead_phone: '+14084041452',
+  timestamp: '2025-12-01T19:48:30.127Z'
+}
+🔍 AUTODIALER: Database insert result: {
+  hasData: true,
+  hasError: false,
+  temp_id: '59aee90d-12ec-40f1-bbda-6b0061f18971',
+  errorCode: undefined,
+  errorMessage: undefined,
+  errorDetails: undefined
+}
+✅ AUTODIALER: temp_call_details record created successfully: {
+  temp_id: '59aee90d-12ec-40f1-bbda-6b0061f18971',
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  lead_id: 'd14f4622-271d-4394-9fe8-4df5a5a862b6',
+  campaign_id: '90843a9e-9d15-4848-9c46-102e76109978',
+  expires_at: '2025-12-01T20:18:30.181Z',
+  timestamp: '2025-12-01T19:48:30.181Z'
+}
+[2025-12-01T19:48:30.181Z] 🔵 INFO [Campaign] ✅ temp_call_details record created successfully: {
+  temp_id: '59aee90d-12ec-40f1-bbda-6b0061f18971',
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  lead_id: 'd14f4622-271d-4394-9fe8-4df5a5a862b6',
+  campaign_id: '90843a9e-9d15-4848-9c46-102e76109978',
+  expires_at: '2025-12-01T20:18:30.181Z',
+  timestamp: '2025-12-01T19:48:30.181Z'
+}
+[2025-12-01T19:48:30.181Z] 🔵 INFO [Campaign] 🔒 Verifying temp_call_details record 59aee90d-12ec-40f1-bbda-6b0061f18971 is readable before Twilio call...
+[2025-12-01T19:48:30.218Z] 🔵 INFO [Campaign] ✅ Verified temp_call_details record 59aee90d-12ec-40f1-bbda-6b0061f18971 is readable - safe to create Twilio call
+[2025-12-01T19:48:30.218Z] 🔵 INFO [Campaign] 🌍 Webhook routing configured: {
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  isDevOrg: false,
+  webhookBaseUrl: 'https://clearaivoice.com',
+  hasDevBackendUrl: true
+}
+[2025-12-01T19:48:30.218Z] 🔵 INFO [Campaign] 📞 Twilio call URLs configured: {
+  temp_id: '59aee90d-12ec-40f1-bbda-6b0061f18971',
+  statusCallback: 'https://clearaivoice.com/api/v1/call-status?temp_id=59aee90d-12ec-40f1-bbda-6b0061f18971',
+  amdResultUrl: 'https://clearaivoice.com/api/v1/amd-result?temp_id=59aee90d-12ec-40f1-bbda-6b0061f18971&type=campaign',
+  lead_id: 'd14f4622-271d-4394-9fe8-4df5a5a862b6',
+  phone: '+14084041452',
+  isDevOrg: false,
+  routingTo: 'PRODUCTION'
+}
+[2025-12-01T19:48:30.218Z] 🔵 INFO [Campaign] Sync AMD enabled for campaign Credit Triggers 11/21 - call will be screened for voicemail
+[2025-12-01T19:48:30.407Z] 🔵 INFO [Campaign] Call limit check passed for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: 2745/1000000 calls used this month
+[2025-12-01T19:48:30.407Z] 🔵 INFO [Campaign] Creating call record with temp_id AND transfer settings BEFORE Twilio call to prevent AMD race condition
+[2025-12-01T19:48:30.407Z] 🔵 INFO [Campaign] 🔒 AMD RACE FIX: Call record includes transfer settings: {
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292',
+  caller_id_mode: 'customer_number',
+  leadId: 'd14f4622-271d-4394-9fe8-4df5a5a862b6',
+  campaignId: '90843a9e-9d15-4848-9c46-102e76109978'
+}
+[2025-12-01T19:48:30.445Z] 🔵 INFO [Campaign] Call record created with id 730601 and temp_id 59aee90d-12ec-40f1-bbda-6b0061f18971
+[2025-12-01T19:48:30.489Z] 🟠 IMPORTANT [Campaign] Twilio API failed to create call for lead d14f4622-271d-4394-9fe8-4df5a5a862b6: {
+  error: 'Authenticate',
+  code: 20003,
+  status: 401,
+  leadId: 'd14f4622-271d-4394-9fe8-4df5a5a862b6',
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  phoneNumber: '+14084041452',
+  fromDID: '+17695532766'
+}
+[2025-12-01T19:48:30.560Z] 🔵 INFO [Campaign] Marked call as failed in database after Twilio rejection
+[2025-12-01T19:48:30.616Z] 🔵 INFO [Campaign] [LEAD PROCESSING COMPLETE] lead=d14f4622-271d-4394-9fe8-4df5a5a862b6 total=1461ms {
+  timings: {
+    campaignStatusCheck: 46,
+    availabilityCheck: 188,
+    slotReservation: 105,
+    dncCheck: 111,
+    didCheck: 189,
+    callInitiation: 822
+  },
+  success: false
+}
+[2025-12-01T19:48:30.616Z] 🟠 IMPORTANT [Autodialer] [SLOW LEAD PROCESSING] lead=d14f4622-271d-4394-9fe8-4df5a5a862b6 took 1461ms {
+  campaignStatusCheck: 46,
+  availabilityCheck: 188,
+  slotReservation: 105,
+  dncCheck: 111,
+  didCheck: 189,
+  callInitiation: 822
+}
+[2025-12-01T19:48:30.616Z] 🟠 IMPORTANT [Campaign] Call initiation failed for lead d14f4622-271d-4394-9fe8-4df5a5a862b6: Twilio API error: Authenticate
+[2025-12-01T19:48:30.747Z] 🔵 INFO [Campaign] Failed call attempt recorded: attempt #1 for lead d14f4622-271d-4394-9fe8-4df5a5a862b6
+[2025-12-01T19:48:30.747Z] 🔵 INFO [Autodialer] [CALL INITIATED] lead=d14f4622-271d-4394-9fe8-4df5a5a862b6 duration=1592ms org=39f2c6df
+root@Main:~/ClearVoice-Backend-Server# 
