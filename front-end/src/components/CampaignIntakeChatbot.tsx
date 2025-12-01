@@ -306,25 +306,42 @@ export const CampaignIntakeChatbot: React.FC<CampaignIntakeChatbotProps> = ({
   }, [messages, streamingState.content, showThinking]);
 
   useEffect(() => {
+    let cancelled = false;
+    
     const initialize = async () => {
+      // Reset store first to prevent duplicate messages
+      resetStore();
       setIsInitializing(true);
+      
       const session = await campaignIntakeService.createSession(organizationId);
+      
+      // Check if effect was cancelled (component unmounted)
+      if (cancelled) return;
       
       if (session) {
         setTimeout(() => {
-          addMessage({
-            role: 'assistant',
-            content: "Hi there! I'm your Campaign Setup Assistant. I'm here to help you create the perfect AI voice campaign.\n\nLet's start with the basics - what's the main goal of this campaign? Are you looking to generate leads, set appointments, follow up with customers, or something else?",
-            animated: true
-          });
+          if (cancelled) return;
+          // Only add message if store is empty (prevents duplicates from React Strict Mode)
+          const currentMessages = useCampaignIntakeStore.getState().messages;
+          if (currentMessages.length === 0) {
+            addMessage({
+              role: 'assistant',
+              content: "Hi there! I'm your Campaign Setup Assistant. I'm here to help you create the perfect AI voice campaign.\n\nLet's start with the basics - what's the main goal of this campaign? Are you looking to generate leads, set appointments, follow up with customers, or something else?",
+              animated: true
+            });
+          }
           setIsInitializing(false);
         }, 500);
       } else {
-        addMessage({
-          role: 'assistant',
-          content: "Hi! I'm your Campaign Setup Assistant. Tell me about the campaign you'd like to create.",
-          animated: true
-        });
+        // Only add message if store is empty
+        const currentMessages = useCampaignIntakeStore.getState().messages;
+        if (currentMessages.length === 0) {
+          addMessage({
+            role: 'assistant',
+            content: "Hi! I'm your Campaign Setup Assistant. Tell me about the campaign you'd like to create.",
+            animated: true
+          });
+        }
         setIsInitializing(false);
       }
     };
@@ -332,6 +349,7 @@ export const CampaignIntakeChatbot: React.FC<CampaignIntakeChatbotProps> = ({
     initialize();
 
     return () => {
+      cancelled = true;
       resetStore();
     };
   }, [organizationId]);
