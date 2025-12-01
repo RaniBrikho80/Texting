@@ -393,13 +393,14 @@ export const CampaignIntakeChatbot: React.FC<CampaignIntakeChatbotProps> = ({
   const messagesContainerRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
-    if (messagesContainerRef.current) {
-      messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
+    if (messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior: 'smooth', block: 'end' });
     }
   };
 
   useEffect(() => {
-    scrollToBottom();
+    const timer = setTimeout(scrollToBottom, 50);
+    return () => clearTimeout(timer);
   }, [messages, streamingState.content, showThinking]);
 
   const prevMessageCountRef = React.useRef(messages.length);
@@ -501,12 +502,13 @@ export const CampaignIntakeChatbot: React.FC<CampaignIntakeChatbotProps> = ({
   };
 
   const chatContent = (
-    <div className="relative flex flex-col h-full">
+    <div className="relative flex flex-col h-full overflow-hidden">
       <AmbientBackground />
       
       <div 
         ref={messagesContainerRef}
-        className="flex-1 overflow-y-auto p-6 space-y-1 relative z-10 min-h-0"
+        className="flex-1 overflow-y-auto px-4 py-4 relative z-10 min-h-0"
+        style={{ scrollBehavior: 'smooth' }}
       >
         {isInitializing ? (
           <div className="flex items-center justify-center h-full">
@@ -561,13 +563,13 @@ export const CampaignIntakeChatbot: React.FC<CampaignIntakeChatbotProps> = ({
                 onContinue={handleComplete}
               />
             )}
+            <div ref={messagesEndRef} className="h-2" />
           </>
         )}
-        <div ref={messagesEndRef} />
       </div>
 
       {!isComplete && (
-        <div className={`p-4 border-t border-slate-700/30 ${embedded ? 'bg-[#0D1520]/80' : 'bg-slate-900/80'} backdrop-blur-md flex-shrink-0 relative z-10`}>
+        <div className="sticky bottom-0 p-4 border-t border-slate-700/30 bg-slate-900/95 backdrop-blur-md flex-shrink-0 relative z-20">
           <div className="flex gap-3">
             <input
               type="text"
@@ -605,9 +607,9 @@ export const CampaignIntakeChatbot: React.FC<CampaignIntakeChatbotProps> = ({
   if (embedded) {
     return (
       <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="bg-[#0D1520] border border-[#2A3F5F]/50 rounded-2xl flex flex-col h-full min-h-[400px] overflow-hidden"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        className="flex flex-col h-full min-h-0 overflow-hidden"
       >
         {chatContent}
       </motion.div>
