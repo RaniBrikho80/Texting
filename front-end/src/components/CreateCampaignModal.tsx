@@ -1063,36 +1063,51 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     />
                   )}
                   
-                  {/* Quick Form Mode */}
+                  {/* Quick Form Mode - Orange/Red Branding with Glass-Morphism */}
                   {intakeMode === 'quickForm' && (
-                    <div className="flex-1 overflow-y-auto p-6 space-y-6">
-                      <div className="bg-[#1A2332]/80 border border-[#3D5573] rounded-xl p-5">
-                        <div className="flex items-center gap-2 mb-4">
-                          <Zap className="w-5 h-5 text-orange-400" />
-                          <h3 className="text-lg font-semibold text-gray-100">Quick Campaign Setup</h3>
+                    <div className="flex-1 overflow-y-auto p-6 space-y-6 relative">
+                      {/* Ambient Background Glow */}
+                      <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                        <div 
+                          className="absolute top-10 right-10 w-64 h-64 rounded-full opacity-30 blur-3xl"
+                          style={{ background: 'radial-gradient(circle, rgba(249, 115, 22, 0.15) 0%, transparent 70%)' }}
+                        />
+                        <div 
+                          className="absolute bottom-20 left-10 w-48 h-48 rounded-full opacity-20 blur-3xl"
+                          style={{ background: 'radial-gradient(circle, rgba(239, 68, 68, 0.12) 0%, transparent 70%)' }}
+                        />
+                      </div>
+                      
+                      <div className="relative z-10 bg-slate-900/60 backdrop-blur-xl border border-orange-500/20 rounded-2xl p-6 shadow-xl">
+                        {/* Header with Icon */}
+                        <div className="flex items-center gap-3 mb-5">
+                          <div className="w-10 h-10 bg-gradient-to-br from-orange-500 to-red-500 rounded-xl flex items-center justify-center shadow-lg">
+                            <Zap className="w-5 h-5 text-white" />
+                          </div>
+                          <div>
+                            <h3 className="text-lg font-semibold text-white">Quick Campaign Setup</h3>
+                            <p className="text-sm text-slate-400">Fast-track your campaign with key details</p>
+                          </div>
                         </div>
-                        <p className="text-sm text-gray-400 mb-6">
-                          Fast-track your campaign by filling in the key details directly.
-                        </p>
                         
                         {/* Campaign Name */}
                         <div className="mb-5">
-                          <label className="block text-sm font-medium text-gray-300 mb-2">
-                            Campaign Name *
+                          <label className="block text-sm font-medium text-slate-300 mb-2">
+                            Campaign Name <span className="text-orange-400">*</span>
                           </label>
                           <input
                             type="text"
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             placeholder="e.g., Q1 Solar Lead Outreach"
-                            className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
-                                     text-gray-100 placeholder-gray-500 focus:border-orange-500/50 focus:outline-none transition-colors"
+                            className="w-full px-4 py-3 bg-slate-800/60 border border-slate-600/40 rounded-xl
+                                     text-white placeholder-slate-500 focus:border-orange-500/60 focus:ring-1 focus:ring-orange-500/30 focus:outline-none transition-all"
                           />
                         </div>
                         
                         {/* Description */}
                         <div className="mb-5">
-                          <label className="block text-sm font-medium text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-slate-300 mb-2">
                             Campaign Description
                           </label>
                           <textarea
@@ -1100,49 +1115,49 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                             onChange={(e) => setDescription(e.target.value)}
                             placeholder="Brief description of this campaign's purpose..."
                             rows={2}
-                            className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
-                                     text-gray-100 placeholder-gray-500 focus:border-orange-500/50 focus:outline-none transition-colors resize-none"
+                            className="w-full px-4 py-3 bg-slate-800/60 border border-slate-600/40 rounded-xl
+                                     text-white placeholder-slate-500 focus:border-orange-500/60 focus:ring-1 focus:ring-orange-500/30 focus:outline-none transition-all resize-none"
                           />
                         </div>
                         
                         {/* Target Audience */}
                         <div className="mb-5">
-                          <label className="block text-sm font-medium text-gray-300 mb-2">
-                            Target Audience *
+                          <label className="block text-sm font-medium text-slate-300 mb-2">
+                            Target Audience <span className="text-orange-400">*</span>
                           </label>
                           <input
                             type="text"
                             value={targetAudience}
                             onChange={(e) => setTargetAudience(e.target.value)}
                             placeholder="e.g., Homeowners in Florida interested in solar"
-                            className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
-                                     text-gray-100 placeholder-gray-500 focus:border-orange-500/50 focus:outline-none transition-colors"
+                            className="w-full px-4 py-3 bg-slate-800/60 border border-slate-600/40 rounded-xl
+                                     text-white placeholder-slate-500 focus:border-orange-500/60 focus:ring-1 focus:ring-orange-500/30 focus:outline-none transition-all"
                           />
                         </div>
                         
                         {/* Campaign Tone */}
                         <div className="mb-5">
-                          <label className="block text-sm font-medium text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-slate-300 mb-2">
                             Campaign Tone
                           </label>
                           <select
                             value={campaignTone}
                             onChange={(e) => setCampaignTone(e.target.value)}
-                            className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
-                                     text-gray-100 focus:border-orange-500/50 focus:outline-none transition-colors"
+                            className="w-full px-4 py-3 bg-slate-800/60 border border-slate-600/40 rounded-xl
+                                     text-white focus:border-orange-500/60 focus:ring-1 focus:ring-orange-500/30 focus:outline-none transition-all cursor-pointer"
                           >
-                            <option value="">Select a tone...</option>
-                            <option value="professional">Professional</option>
-                            <option value="friendly">Friendly</option>
-                            <option value="casual">Casual</option>
-                            <option value="urgent">Urgent</option>
-                            <option value="consultative">Consultative</option>
+                            <option value="" className="bg-slate-800">Select a tone...</option>
+                            <option value="professional" className="bg-slate-800">Professional</option>
+                            <option value="friendly" className="bg-slate-800">Friendly</option>
+                            <option value="casual" className="bg-slate-800">Casual</option>
+                            <option value="urgent" className="bg-slate-800">Urgent</option>
+                            <option value="consultative" className="bg-slate-800">Consultative</option>
                           </select>
                         </div>
                         
                         {/* Compliance Notes */}
                         <div className="mb-5">
-                          <label className="block text-sm font-medium text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-slate-300 mb-2">
                             Compliance Notes
                           </label>
                           <textarea
@@ -1150,13 +1165,13 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                             onChange={(e) => setComplianceNotes(e.target.value)}
                             placeholder="Any regulatory or compliance requirements to follow..."
                             rows={2}
-                            className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
-                                     text-gray-100 placeholder-gray-500 focus:border-orange-500/50 focus:outline-none transition-colors resize-none"
+                            className="w-full px-4 py-3 bg-slate-800/60 border border-slate-600/40 rounded-xl
+                                     text-white placeholder-slate-500 focus:border-orange-500/60 focus:ring-1 focus:ring-orange-500/30 focus:outline-none transition-all resize-none"
                           />
                         </div>
                         
                         {/* Transfer Configuration */}
-                        <div className="mb-5">
+                        <div className="mb-2">
                           <TransferModeSettings
                             transferMode={transferMode}
                             transferNumber={transferNumber}
