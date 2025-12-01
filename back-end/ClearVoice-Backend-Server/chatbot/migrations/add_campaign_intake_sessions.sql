@@ -20,24 +20,27 @@ CREATE INDEX IF NOT EXISTS idx_campaign_intake_sessions_status ON campaign_intak
 -- RLS Policies
 ALTER TABLE campaign_intake_sessions ENABLE ROW LEVEL SECURITY;
 
+-- Users can view their organization's intake sessions
 CREATE POLICY "Users can view their organization's intake sessions" ON campaign_intake_sessions
     FOR SELECT USING (
         organization_id IN (
-            SELECT organization_id FROM organization_users WHERE user_id = auth.uid()
+            SELECT ur.organization_id FROM user_roles ur WHERE ur.user_id = auth.uid()
         )
     );
 
+-- Users can create intake sessions for their organization
 CREATE POLICY "Users can create intake sessions for their organization" ON campaign_intake_sessions
     FOR INSERT WITH CHECK (
         organization_id IN (
-            SELECT organization_id FROM organization_users WHERE user_id = auth.uid()
+            SELECT ur.organization_id FROM user_roles ur WHERE ur.user_id = auth.uid()
         )
     );
 
+-- Users can update their organization's intake sessions
 CREATE POLICY "Users can update their organization's intake sessions" ON campaign_intake_sessions
     FOR UPDATE USING (
         organization_id IN (
-            SELECT organization_id FROM organization_users WHERE user_id = auth.uid()
+            SELECT ur.organization_id FROM user_roles ur WHERE ur.user_id = auth.uid()
         )
     );
 
