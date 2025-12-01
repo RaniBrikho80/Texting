@@ -108,17 +108,21 @@ export default function ActiveCallsDisplay({
 
     console.log('[ActiveCallsDisplay] Connecting to Socket.IO...');
 
-    // Use relative URL so Vite proxy handles the connection correctly
-    // In production, VITE_API_BASE_URL should be set; in dev, proxy routes to backend
-    const socketUrl = import.meta.env.VITE_API_BASE_URL || window.location.origin;
-    const socket = io(socketUrl, {
+    // For Socket.IO connection:
+    // - If VITE_API_BASE_URL is set (production), use it directly
+    // - If not set (dev), connect without URL to use same origin + Vite proxy
+    const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
+    const socketConfig: any = {
       path: '/api/v1/socket.io/',
       auth: { token },
-      transports: ['websocket', 'polling'],
+      transports: ['polling', 'websocket'], // Start with polling, upgrade to websocket
       timeout: 10000,
       reconnectionAttempts: 5,
       reconnectionDelay: 1000,
-    });
+    };
+    
+    // Connect to explicit URL if provided, otherwise use current origin
+    const socket = apiBaseUrl ? io(apiBaseUrl, socketConfig) : io(socketConfig);
 
     socketRef.current = socket;
 
