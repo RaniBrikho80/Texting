@@ -5,13 +5,11 @@ import {
   Loader2, 
   CheckCircle, 
   Edit3, 
-  ArrowRight,
-  ArrowLeft
+  ArrowRight
 } from 'lucide-react';
 import { useCampaignIntakeStore } from '../stores/campaign-intake.store';
 import { campaignIntakeService } from '../services/campaign-intake.service';
 import { IntakeData } from '../types/campaign-intake.types';
-import TypewriterText from './TypewriterText';
 
 interface CampaignIntakeChatbotProps {
   organizationId: string;
@@ -175,7 +173,7 @@ const MessageBubble: React.FC<{
   animated?: boolean;
   isLast?: boolean;
   onTypingProgress?: () => void;
-}> = ({ role, content, animated, isLast, onTypingProgress }) => {
+}> = ({ role, content }) => {
   const isUser = role === 'user';
   
   return (
@@ -185,12 +183,6 @@ const MessageBubble: React.FC<{
       transition={{ duration: 0.3, ease: "easeOut" }}
       className={`flex gap-3 mb-4 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
     >
-      {!isUser && (
-        <div className="flex-shrink-0">
-          <PulsingAIAvatar isActive={isLast && animated} />
-        </div>
-      )}
-      
       <div className={`max-w-[85%] ${isUser ? 'ml-auto' : 'mr-auto'}`}>
         <motion.div 
           className={`
@@ -204,15 +196,7 @@ const MessageBubble: React.FC<{
           transition={{ duration: 0.2 }}
         >
           <div className="text-sm leading-relaxed whitespace-pre-wrap">
-            {animated && isLast ? (
-              <TypewriterText 
-                text={content} 
-                delayPerChar={8}
-                onCharacterTyped={onTypingProgress}
-              />
-            ) : (
-              content
-            )}
+            {content}
           </div>
         </motion.div>
       </div>
@@ -231,9 +215,6 @@ const StreamingMessage: React.FC<{ content: string; onProgress?: () => void }> =
       animate={{ opacity: 1, y: 0 }}
       className="flex gap-3 mb-4"
     >
-      <div className="flex-shrink-0">
-        <PulsingAIAvatar isActive={true} />
-      </div>
       <div className="max-w-[85%]">
         <motion.div className="bg-gray-800/80 backdrop-blur-md text-slate-100 border border-gray-700/50 px-4 py-3 rounded-2xl shadow-lg">
           <div className="text-sm leading-relaxed whitespace-pre-wrap">
@@ -456,25 +437,6 @@ export const CampaignIntakeChatbot: React.FC<CampaignIntakeChatbotProps> = ({
     <div className="relative flex flex-col h-full">
       <AmbientBackground />
       
-      {embedded && (
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-700/30 bg-[#0D1520]/80 backdrop-blur-md relative z-10 flex-shrink-0">
-          <motion.button
-            onClick={onCancel}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            className="flex items-center gap-2 px-3 py-1.5 text-slate-400 hover:text-white 
-                     hover:bg-slate-700/50 rounded-lg transition-all duration-200 text-sm"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back</span>
-          </motion.button>
-          <div className="flex items-center gap-2">
-            <PulsingAIAvatar isActive={!isInitializing} size="sm" />
-            <span className="text-sm text-slate-300">AI Campaign Assistant</span>
-          </div>
-        </div>
-      )}
-      
       <div 
         ref={messagesContainerRef}
         className="flex-1 overflow-y-auto p-6 space-y-1 relative z-10 min-h-0"
@@ -482,13 +444,17 @@ export const CampaignIntakeChatbot: React.FC<CampaignIntakeChatbotProps> = ({
         {isInitializing ? (
           <div className="flex items-center justify-center h-full">
             <div className="text-center">
-              <PulsingAIAvatar isActive={true} size="md" />
+              <motion.div
+                animate={{ rotate: 360 }}
+                transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                className="w-8 h-8 border-2 border-orange-500 border-t-transparent rounded-full mx-auto"
+              />
               <motion.p
                 className="mt-4 text-sm text-slate-400"
                 animate={{ opacity: [0.5, 1, 0.5] }}
                 transition={{ duration: 1.5, repeat: Infinity }}
               >
-                Initializing Lojiq AI...
+                Starting conversation...
               </motion.p>
             </div>
           </div>
