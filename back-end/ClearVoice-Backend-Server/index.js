@@ -119,6 +119,7 @@ import portalAnalyticsRoutes from './src/domains/portal/routes/portal-analytics-
 import { BillingService } from './src/domains/billing/services/BillingService.js';
 import TwilioSyncService from './src/domains/telephony/services/TwilioSyncService.js';
 import billingMonitor from './src/domains/billing/services/BillingMonitor.js';
+import backgroundJobScheduler from './src/shared/workers/BackgroundJobScheduler.js';
 
 // Import admin domain routers
 import { 
@@ -1353,9 +1354,76 @@ app.use('/api/v1/portal', authenticateToken, portalTemplateRoutes);
 app.use('/api/v1/portal/analytics', authenticateToken, portalAnalyticsRoutes);
 app.use('/api/v1/portal/crm', authenticateToken, portalCRMRoutes);
 
-// TwilioSyncService API endpoints
+// Background Job Scheduler API endpoints (replaces TwilioSyncService)
+app.get('/api/v1/background-jobs/status', authenticateToken, (req, res) => {
+    try {
+        const scheduler = global.backgroundJobScheduler;
+        if (!scheduler) {
+            // Fallback to legacy TwilioSyncService
+            const legacySyncService = global.twilioSyncService;
+            if (legacySyncService) {
+                return res.json({
+                    success: true,
+                    mode: 'legacy',
+                    status: legacySyncService.getStatus()
+                });
+            }
+            return res.status(503).json({
+                error: 'BackgroundJobScheduler not initialized',
+                status: 'unavailable'
+            });
+        }
+        
+        const health = scheduler.getHealth();
+        const stats = scheduler.getStats();
+        res.json({
+            success: true,
+            mode: 'worker-queue',
+            health: health,
+            stats: stats,
+            message: health.isRunning ? 'Worker queue is running' : 'Worker queue is stopped'
+        });
+    } catch (error) {
+        console.error('Error getting BackgroundJobScheduler status:', error);
+        res.status(500).json({
+            error: 'Failed to get worker queue status',
+            details: error.message
+        });
+    }
+});
+
+app.get('/api/v1/background-jobs/health', (req, res) => {
+    try {
+        const scheduler = global.backgroundJobScheduler;
+        if (!scheduler) {
+            return res.status(503).json({ status: 'unavailable' });
+        }
+        
+        const health = scheduler.getHealth();
+        res.status(health.status === 'healthy' ? 200 : 503).json(health);
+    } catch (error) {
+        res.status(500).json({ status: 'error', error: error.message });
+    }
+});
+
+// Legacy endpoint for backward compatibility
 app.get('/api/v1/twilio-sync/status', authenticateToken, (req, res) => {
     try {
+        const scheduler = global.backgroundJobScheduler;
+        if (scheduler) {
+            const stats = scheduler.getStats();
+            return res.json({
+                success: true,
+                status: {
+                    isRunning: scheduler.isRunning,
+                    lastSyncTime: stats.workers?.twilioSync?.lastSyncTime || null,
+                    syncCount: stats.workers?.twilioSync?.syncCount || 0,
+                    errorCount: stats.workers?.twilioSync?.errorCount || 0
+                },
+                message: 'Using new BackgroundJobScheduler'
+            });
+        }
+        
         const syncService = global.twilioSyncService;
         if (!syncService) {
             return res.status(503).json({
@@ -1381,6 +1449,17 @@ app.get('/api/v1/twilio-sync/status', authenticateToken, (req, res) => {
 
 app.post('/api/v1/twilio-sync/force-sync', authenticateToken, async (req, res) => {
     try {
+        const scheduler = global.backgroundJobScheduler;
+        if (scheduler && scheduler.workers?.twilioSync) {
+            console.log('[API] Manual sync requested by user (via BackgroundJobScheduler)');
+            const result = await scheduler.workers.twilioSync.performSync();
+            return res.json({
+                success: result.success,
+                message: result.success ? 'Manual sync completed successfully' : 'Sync failed',
+                result
+            });
+        }
+        
         const syncService = global.twilioSyncService;
         if (!syncService) {
             return res.status(503).json({
@@ -9968,14 +10047,28 @@ async function startServer() {
                 maxConcurrentCalls: MAX_CONCURRENT_CALLS
             });
 
-            // Initialize and start TwilioSyncService
+            // Initialize and start BackgroundJobScheduler (non-blocking worker queue for Twilio sync, billing, etc.)
             try {
-                console.log('[Server] Starting TwilioSyncService...');
-                const twilioSyncService = new TwilioSyncService();
-                twilioSyncService.start();
-                global.twilioSyncService = twilioSyncService;
-            } catch (syncError) {
-                console.error('[Server] Warning: TwilioSyncService failed to start:', syncError.message);
+                console.log('[Server] Starting BackgroundJobScheduler (non-blocking worker queue)...');
+                await backgroundJobScheduler.start();
+                global.backgroundJobScheduler = backgroundJobScheduler;
+                console.log('[Server] ✅ BackgroundJobScheduler started successfully');
+                
+                // Set up health monitoring
+                backgroundJobScheduler.on('unhealthy', (health) => {
+                    console.error('[Server] ⚠️  BackgroundJobScheduler health degraded:', health.status);
+                });
+            } catch (schedulerError) {
+                console.error('[Server] Warning: BackgroundJobScheduler failed to start:', schedulerError.message);
+                // Fallback to old TwilioSyncService if new scheduler fails
+                console.log('[Server] Falling back to legacy TwilioSyncService...');
+                try {
+                    const twilioSyncService = new TwilioSyncService();
+                    twilioSyncService.start();
+                    global.twilioSyncService = twilioSyncService;
+                } catch (fallbackError) {
+                    console.error('[Server] Warning: Legacy TwilioSyncService also failed:', fallbackError.message);
+                }
             }
 
             // DEVELOPMENT MODE SAFETY: Check environment before starting potentially harmful services
@@ -9994,7 +10087,7 @@ async function startServer() {
                 console.log('║  • SMS Inactivity Monitor (no inactivity-triggered SMS)          ║');
                 console.log('║                                                                  ║');
                 console.log('║  ENABLED services (safe for dev):                                ║');
-                console.log('║  • TwilioSyncService (DID sync only)                             ║');
+                console.log('║  • BackgroundJobScheduler (non-blocking worker queue)            ║');
                 console.log('║  • DID Daily Reset Service (counter resets)                      ║');
                 console.log('║  • Billing Monitor Service (monitoring only)                     ║');
                 console.log('║  • Salesforce Retry Processor (data sync only)                   ║');
