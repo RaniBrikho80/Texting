@@ -770,6 +770,84 @@ router.put('/:orgId', requireApprovedOrganization, requireAnyPermission(['organi
 });
 
 /**
+ * @route PUT /api/v1/organizations/:orgId/set-lojiq-internal
+ * @description Mark an organization as the Lojiq Internal organization
+ *              This enables billing bypass and pins the org in Master Admin
+ * @access Master Administrator only
+ */
+router.put('/:orgId/set-lojiq-internal', isMasterAdmin, async (req, res) => {
+  const { orgId } = req.params;
+  const { setInternal = true } = req.body;
+  
+  if (!uuidValidate(orgId)) {
+    return res.status(400).json({ error: 'Invalid organization ID format.' });
+  }
+
+  try {
+    if (setInternal) {
+      const { data: existingInternalOrg, error: checkError } = await supabase
+        .from('organizations')
+        .select('id, name')
+        .eq('is_lojiq_internal', true)
+        .maybeSingle();
+      
+      if (checkError) {
+        console.error('[Set Lojiq Internal] Error checking existing internal org:', checkError.message);
+        return res.status(500).json({ error: 'Failed to check for existing internal organization.' });
+      }
+      
+      if (existingInternalOrg && existingInternalOrg.id !== orgId) {
+        console.log(`[Set Lojiq Internal] Removing internal flag from ${existingInternalOrg.name}`);
+        const { error: clearError } = await supabase
+          .from('organizations')
+          .update({ is_lojiq_internal: false, bypass_payment: false })
+          .eq('id', existingInternalOrg.id);
+        
+        if (clearError) {
+          console.error('[Set Lojiq Internal] Error clearing previous internal org:', clearError.message);
+          return res.status(500).json({ 
+            error: 'Failed to clear existing internal organization flag.', 
+            details: clearError.message 
+          });
+        }
+        console.log(`[Set Lojiq Internal] Cleared internal flag from ${existingInternalOrg.name}`);
+      }
+    }
+    
+    const { data: updatedOrg, error: updateError } = await supabase
+      .from('organizations')
+      .update({ 
+        is_lojiq_internal: setInternal,
+        bypass_payment: setInternal
+      })
+      .eq('id', orgId)
+      .select('id, name, is_lojiq_internal, bypass_payment')
+      .single();
+    
+    if (updateError) {
+      if (updateError.code === 'PGRST116') {
+        return res.status(404).json({ error: 'Organization not found.' });
+      }
+      console.error(`[Set Lojiq Internal] Error updating org ${orgId}:`, updateError.message);
+      return res.status(500).json({ error: 'Failed to update organization.', details: updateError.message });
+    }
+    
+    console.log(`[Set Lojiq Internal] ${setInternal ? 'Set' : 'Removed'} Lojiq Internal flag for ${updatedOrg.name}`);
+    
+    res.json({
+      success: true,
+      organization: updatedOrg,
+      message: setInternal 
+        ? `${updatedOrg.name} is now the Lojiq Internal organization with billing bypass enabled.`
+        : `${updatedOrg.name} is no longer the Lojiq Internal organization.`
+    });
+  } catch (error) {
+    console.error(`[Set Lojiq Internal] Unhandled error:`, error.message);
+    res.status(500).json({ error: 'An unexpected error occurred.', details: error.message });
+  }
+});
+
+/**
  * @route DELETE /api/v1/organizations/:orgId
  * @description Delete an organization with comprehensive cleanup
  * @access Master Administrator
