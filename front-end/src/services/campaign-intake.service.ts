@@ -48,7 +48,6 @@ class CampaignIntakeService {
   async sendMessage(sessionId: string, message: string, organizationId: string): Promise<void> {
     const store = useCampaignIntakeStore.getState();
     
-    store.addMessage({ role: 'user', content: message });
     store.setIsStreaming(true);
     store.updateStreamingContent('');
 
