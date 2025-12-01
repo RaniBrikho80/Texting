@@ -1066,6 +1066,7 @@ async function getOrganizationIdForWebhook(req, callSidFromPath = null) {
 // Import autodialer routes
 import autodialerRoutes from './src/domains/campaigns/routes/autodialer-routes.js';
 import campaignRoutes from './src/domains/campaigns/routes/campaign-routes.js';
+import campaignIntakeRoutes from './src/domains/campaigns/routes/campaign-intake-routes.js';
 import aiAgentsRouter from './src/domains/agents/services/ai-agents.js';
 import voiceRoutes from './src/routes/voice-routes.js';
 import aiSchedulerRouter from './src/domains/telephony/routes/ai-scheduler-routes.js';
@@ -1099,6 +1100,7 @@ await autodialer.StopAllOrgs(); // Call the new method to ensure all autodialers
 app.use('/api/v1/autodialer', authenticateToken, autodialerRoutes); // Added authenticateToken middleware
 app.use('/api/v1/campaigns', authenticateToken, campaignRoutes); // Campaign management routes
 app.use('/api/v1/campaigns', authenticateToken, campaignTransfersRoutes); // Campaign transfer history routes
+app.use('/api/v1/campaign-intake', campaignIntakeRoutes); // AI Campaign Intake Chatbot
 app.use('/api/v1/ai-agents', aiAgentsRouter); // No auth middleware - /incoming endpoint is a Twilio webhook
 app.use('/api/v1', voiceRoutes); // Voice library routes
 app.use('/api/v1/ai-scheduler', aiSchedulerRouter);
