@@ -20,6 +20,7 @@ interface CampaignIntakeChatbotProps {
   organizationId: string;
   onComplete: (intakeData: IntakeData) => void;
   onCancel: () => void;
+  embedded?: boolean;
 }
 
 const ThinkingAnimation: React.FC = () => (
@@ -273,7 +274,8 @@ const CompletionSummary: React.FC<{
 export const CampaignIntakeChatbot: React.FC<CampaignIntakeChatbotProps> = ({
   organizationId,
   onComplete,
-  onCancel
+  onCancel,
+  embedded = false
 }) => {
   const {
     messages,
@@ -363,6 +365,148 @@ export const CampaignIntakeChatbot: React.FC<CampaignIntakeChatbotProps> = ({
     }
   };
 
+  const chatContent = (
+    <>
+      <div className={`flex items-center justify-between p-4 border-b border-slate-700/50 ${embedded ? 'bg-[#1A2332]' : 'bg-slate-800/30'} rounded-t-2xl flex-shrink-0`}>
+        <div className="flex items-center gap-4">
+          <motion.div 
+            initial={{ scale: 0, rotate: -180 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={{ delay: 0.1, duration: 0.5, type: "spring" }}
+            className="relative"
+          >
+            <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
+              <MessageSquare className="w-5 h-5 text-white" />
+            </div>
+            <motion.div
+              animate={{ scale: [1, 1.2, 1], rotate: [0, 10, -10, 0] }}
+              transition={{ duration: 2, repeat: Infinity, repeatDelay: 3 }}
+              className="absolute -top-1 -right-1 w-4 h-4 bg-gradient-to-r from-cyan-400 to-blue-500 
+                       rounded-full flex items-center justify-center"
+            >
+              <Sparkles className="w-2 h-2 text-white" />
+            </motion.div>
+          </motion.div>
+          <div>
+            <h3 className="text-base font-bold text-white">Campaign Setup Assistant</h3>
+            <p className="text-xs text-slate-400">Let's create your perfect AI voice campaign</p>
+          </div>
+        </div>
+        
+        {!embedded && (
+          <motion.button
+            onClick={onCancel}
+            whileHover={{ scale: 1.05, rotate: 90 }}
+            whileTap={{ scale: 0.95 }}
+            className="p-2 hover:bg-slate-800/50 rounded-lg transition-all duration-200 text-slate-400 hover:text-white"
+          >
+            <X className="w-5 h-5" />
+          </motion.button>
+        )}
+      </div>
+
+      <div 
+        ref={messagesContainerRef}
+        className="flex-1 overflow-y-auto p-4 space-y-1"
+      >
+        {isInitializing ? (
+          <div className="flex items-center justify-center h-full">
+            <motion.div
+              animate={{ rotate: 360 }}
+              transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+            >
+              <Loader2 className="w-8 h-8 text-blue-500" />
+            </motion.div>
+          </div>
+        ) : (
+          <>
+            <AnimatePresence>
+              {messages.map((msg, index) => (
+                <MessageBubble
+                  key={msg.id}
+                  role={msg.role}
+                  content={msg.content}
+                  animated={msg.animated}
+                  isLast={index === messages.length - 1}
+                  onTypingProgress={scrollToBottom}
+                />
+              ))}
+            </AnimatePresence>
+
+            <AnimatePresence>
+              {showThinking && !streamingState.isStreaming && (
+                <ThinkingAnimation />
+              )}
+            </AnimatePresence>
+
+            {streamingState.isStreaming && streamingState.content && (
+              <StreamingMessage 
+                content={streamingState.content.replace(/```json[\s\S]*?```/g, '').trim()} 
+                onProgress={scrollToBottom}
+              />
+            )}
+
+            {isComplete && intakeData && (
+              <CompletionSummary
+                intakeData={intakeData}
+                editedTitle={editedTitle}
+                onTitleChange={setEditedTitle}
+                onContinue={handleComplete}
+              />
+            )}
+          </>
+        )}
+        <div ref={messagesEndRef} />
+      </div>
+
+      {!isComplete && (
+        <div className={`p-4 border-t border-slate-700/50 ${embedded ? 'bg-[#1A2332]' : 'bg-slate-800/30'} flex-shrink-0`}>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={inputMessage}
+              onChange={(e) => setInputMessage(e.target.value)}
+              onKeyPress={handleKeyPress}
+              placeholder={streamingState.isStreaming || showThinking ? "AI is thinking..." : "Type your message..."}
+              disabled={streamingState.isStreaming || showThinking || isInitializing}
+              className="flex-1 px-4 py-3 bg-slate-800/80 border border-slate-600/50 rounded-xl
+                       text-white placeholder-slate-400 focus:outline-none focus:ring-2 
+                       focus:ring-blue-500/50 focus:border-blue-500/50 disabled:opacity-50
+                       transition-all duration-200"
+            />
+            <motion.button
+              onClick={handleSendMessage}
+              disabled={!inputMessage.trim() || streamingState.isStreaming || showThinking || isInitializing}
+              className="px-4 py-3 bg-gradient-to-br from-blue-600 to-blue-700 hover:from-blue-500 
+                       hover:to-blue-600 text-white rounded-xl transition-all duration-200
+                       disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+            >
+              {streamingState.isStreaming || showThinking ? (
+                <Loader2 className="w-5 h-5 animate-spin" />
+              ) : (
+                <Send className="w-5 h-5" />
+              )}
+            </motion.button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="bg-[#0D1520] border border-[#2A3F5F] rounded-2xl flex flex-col h-[500px] overflow-hidden"
+      >
+        {chatContent}
+      </motion.div>
+    );
+  }
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -380,129 +524,7 @@ export const CampaignIntakeChatbot: React.FC<CampaignIntakeChatbotProps> = ({
                 w-full max-w-3xl h-[80vh] flex flex-col shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between p-4 border-b border-slate-700/50 bg-slate-800/30 rounded-t-2xl flex-shrink-0">
-          <div className="flex items-center gap-4">
-            <motion.div 
-              initial={{ scale: 0, rotate: -180 }}
-              animate={{ scale: 1, rotate: 0 }}
-              transition={{ delay: 0.1, duration: 0.5, type: "spring" }}
-              className="relative"
-            >
-              <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
-                <MessageSquare className="w-5 h-5 text-white" />
-              </div>
-              <motion.div
-                animate={{ scale: [1, 1.2, 1], rotate: [0, 10, -10, 0] }}
-                transition={{ duration: 2, repeat: Infinity, repeatDelay: 3 }}
-                className="absolute -top-1 -right-1 w-4 h-4 bg-gradient-to-r from-cyan-400 to-blue-500 
-                         rounded-full flex items-center justify-center"
-              >
-                <Sparkles className="w-2 h-2 text-white" />
-              </motion.div>
-            </motion.div>
-            <div>
-              <h3 className="text-base font-bold text-white">Campaign Setup Assistant</h3>
-              <p className="text-xs text-slate-400">Let's create your perfect AI voice campaign</p>
-            </div>
-          </div>
-          
-          <motion.button
-            onClick={onCancel}
-            whileHover={{ scale: 1.05, rotate: 90 }}
-            whileTap={{ scale: 0.95 }}
-            className="p-2 hover:bg-slate-800/50 rounded-lg transition-all duration-200 text-slate-400 hover:text-white"
-          >
-            <X className="w-5 h-5" />
-          </motion.button>
-        </div>
-
-        <div 
-          ref={messagesContainerRef}
-          className="flex-1 overflow-y-auto p-4 space-y-1"
-        >
-          {isInitializing ? (
-            <div className="flex items-center justify-center h-full">
-              <motion.div
-                animate={{ rotate: 360 }}
-                transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-              >
-                <Loader2 className="w-8 h-8 text-blue-500" />
-              </motion.div>
-            </div>
-          ) : (
-            <>
-              <AnimatePresence>
-                {messages.map((msg, index) => (
-                  <MessageBubble
-                    key={msg.id}
-                    role={msg.role}
-                    content={msg.content}
-                    animated={msg.animated}
-                    isLast={index === messages.length - 1}
-                    onTypingProgress={scrollToBottom}
-                  />
-                ))}
-              </AnimatePresence>
-
-              <AnimatePresence>
-                {showThinking && !streamingState.isStreaming && (
-                  <ThinkingAnimation />
-                )}
-              </AnimatePresence>
-
-              {streamingState.isStreaming && streamingState.content && (
-                <StreamingMessage 
-                  content={streamingState.content.replace(/```json[\s\S]*?```/g, '').trim()} 
-                  onProgress={scrollToBottom}
-                />
-              )}
-
-              {isComplete && intakeData && (
-                <CompletionSummary
-                  intakeData={intakeData}
-                  editedTitle={editedTitle}
-                  onTitleChange={setEditedTitle}
-                  onContinue={handleComplete}
-                />
-              )}
-            </>
-          )}
-          <div ref={messagesEndRef} />
-        </div>
-
-        {!isComplete && (
-          <div className="p-4 border-t border-slate-700/50 bg-slate-800/30 flex-shrink-0">
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={inputMessage}
-                onChange={(e) => setInputMessage(e.target.value)}
-                onKeyPress={handleKeyPress}
-                placeholder={streamingState.isStreaming || showThinking ? "AI is thinking..." : "Type your message..."}
-                disabled={streamingState.isStreaming || showThinking || isInitializing}
-                className="flex-1 px-4 py-3 bg-slate-800/80 border border-slate-600/50 rounded-xl
-                         text-white placeholder-slate-400 focus:outline-none focus:ring-2 
-                         focus:ring-blue-500/50 focus:border-blue-500/50 disabled:opacity-50
-                         transition-all duration-200"
-              />
-              <motion.button
-                onClick={handleSendMessage}
-                disabled={!inputMessage.trim() || streamingState.isStreaming || showThinking || isInitializing}
-                className="px-4 py-3 bg-gradient-to-br from-blue-600 to-blue-700 hover:from-blue-500 
-                         hover:to-blue-600 text-white rounded-xl transition-all duration-200
-                         disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-              >
-                {streamingState.isStreaming || showThinking ? (
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                ) : (
-                  <Send className="w-5 h-5" />
-                )}
-              </motion.button>
-            </div>
-          </div>
-        )}
+        {chatContent}
       </motion.div>
     </motion.div>
   );
