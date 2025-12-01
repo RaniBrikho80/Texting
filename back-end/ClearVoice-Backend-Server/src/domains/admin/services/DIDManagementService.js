@@ -644,15 +644,18 @@ class DIDManagementService {
     for (const sid of phoneNumberSids) {
       try {
         // Find which account owns this DID
-        let organizationId = null;
+        // Use undefined to indicate "not found yet", null means "found in master"
+        let organizationId = undefined;
         
         // Try master account first
         if (this.masterClient) {
           try {
             await this.masterClient.incomingPhoneNumbers(sid).fetch();
             organizationId = null; // It's in master
+            console.log(`[DIDManagement] Found ${sid} in master account`);
           } catch (error) {
             // Not in master, will search sub-accounts
+            console.log(`[DIDManagement] ${sid} not in master, searching sub-accounts...`);
           }
         }
 
