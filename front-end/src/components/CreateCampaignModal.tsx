@@ -102,6 +102,17 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
     issues: []
   });
 
+  // Lock body scroll when modal is open to prevent background scrolling
+  useEffect(() => {
+    if (isOpen) {
+      const originalOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      return () => {
+        document.body.style.overflow = originalOverflow;
+      };
+    }
+  }, [isOpen]);
+
   // Check balance requirements when modal opens
   useEffect(() => {
     const checkRequirements = async () => {
