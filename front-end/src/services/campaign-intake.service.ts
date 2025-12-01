@@ -48,11 +48,14 @@ class CampaignIntakeService {
   async sendMessage(sessionId: string, message: string, organizationId: string): Promise<void> {
     const store = useCampaignIntakeStore.getState();
     
+    console.log('[CampaignIntake] Sending message:', { sessionId, message, organizationId });
+    
     store.setIsStreaming(true);
     store.updateStreamingContent('');
 
     try {
       const token = localStorage.getItem('jwt_token');
+      console.log('[CampaignIntake] Token exists:', !!token);
       
       const response = await fetch(
         `${API_BASE}/api/v1/campaign-intake/sessions/${sessionId}/message`,
@@ -67,7 +70,11 @@ class CampaignIntakeService {
         }
       );
 
+      console.log('[CampaignIntake] Response status:', response.status, response.statusText);
+      
       if (!response.ok) {
+        const errorText = await response.text();
+        console.error('[CampaignIntake] API error:', errorText);
         throw new Error('Failed to send message');
       }
 
@@ -80,11 +87,17 @@ class CampaignIntakeService {
       let accumulatedContent = '';
       let buffer = '';
 
+      console.log('[CampaignIntake] Starting stream read...');
+      
       while (true) {
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done) {
+          console.log('[CampaignIntake] Stream done');
+          break;
+        }
 
         const chunk = decoder.decode(value, { stream: true });
+        console.log('[CampaignIntake] Received chunk:', chunk.substring(0, 100));
         buffer += chunk;
         
         const lines = buffer.split('\n');
@@ -94,6 +107,7 @@ class CampaignIntakeService {
           if (line.startsWith('data: ')) {
             const data = line.slice(6).trim();
             if (data === '[DONE]') {
+              console.log('[CampaignIntake] Received [DONE]');
               store.finalizeStreamingMessage();
               continue;
             }
@@ -101,6 +115,7 @@ class CampaignIntakeService {
 
             try {
               const parsed = JSON.parse(data);
+              console.log('[CampaignIntake] Parsed event:', parsed.type);
               
               if (parsed.type === 'connected') {
                 continue;
@@ -108,6 +123,7 @@ class CampaignIntakeService {
                 accumulatedContent = parsed.accumulated || accumulatedContent + (parsed.content || '');
                 store.updateStreamingContent(accumulatedContent);
               } else if (parsed.type === 'complete') {
+                console.log('[CampaignIntake] Complete event received');
                 if (parsed.extractedData && parsed.isComplete) {
                   store.setIntakeData(parsed.extractedData);
                   store.setIsComplete(true);
