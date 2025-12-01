@@ -1,0 +1,695 @@
+    To: '+12487891706',
+    CallerZip: '60441',
+    ToCountry: 'US',
+    CalledZip: '48455',
+    ApiVersion: '2010-04-01',
+    MachineDetectionDuration: '2757',
+    CalledCity: 'SOUTHFIELD',
+    CallStatus: 'in-progress',
+    From: '+16307556361',
+    AccountSid: 'ACa41807d10b7937b15243334ec57d431a',
+    CalledCountry: 'US',
+    CallerCity: 'LEMONT',
+    ToCity: 'SOUTHFIELD',
+    FromCountry: 'US',
+    Caller: '+16307556361',
+    FromCity: 'LEMONT',
+    CalledState: 'MI',
+    FromZip: '60441',
+    AnsweredBy: 'unknown',
+    FromState: 'IL'
+  },
+  timestamp: '2025-12-01T21:12:48.132Z'
+}
+[2025-12-01T21:12:50.638Z] 🔵 INFO [UltravoxWebhookRouter] Received POST request to /call-completion
+[UltravoxWebhook] Headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'python-httpx/0.28.1',
+  'content-length': '30317',
+  accept: '*/*',
+  'accept-encoding': 'gzip, deflate',
+  'content-type': 'application/json',
+  'x-b3-sampled': '1',
+  'x-b3-spanid': '17d5dfcc5b4ab4c0',
+  'x-b3-traceid': '5ca9894490bce327ac21e66d164d179f',
+  'x-forwarded-for': '34.96.44.188',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-ultravox-webhook-signature': '28879b491040e9ea9fdb7c3cc237c3f3d85bcfd8d0afbbafce40dbc86d80773d',
+  'x-ultravox-webhook-timestamp': '2025-12-01T21:12:50.430875+00:00'
+}
+[UltravoxWebhook] Body: {
+  event: 'call.ended',
+  call: {
+    callId: '30789a64-6d00-448b-9091-1d0c88b664ad',
+    clientVersion: 'phone(api_v1)',
+    created: '2025-12-01T21:12:12.756970Z',
+    joined: '2025-12-01T21:12:13.431440Z',
+    ended: '2025-12-01T21:12:49.838517Z',
+    endReason: 'agent_hangup',
+    billedDuration: '42s',
+    billingStatus: 'BILLING_STATUS_BILLED',
+    firstSpeaker: 'FIRST_SPEAKER_AGENT',
+    firstSpeakerSettings: { agent: {} },
+    inactivityMessages: [],
+    initialOutputMedium: 'MESSAGE_MEDIUM_VOICE',
+    joinTimeout: '30s',
+    joinUrl: null,
+    languageHint: null,
+    maxDuration: '3600s',
+    medium: { twilio: {} },
+    model: 'fixie-ai/ultravox-glm4.6-355b-preview',
+    recordingEnabled: true,
+    systemPrompt: '######################## SYSTEM ########################\n' +
+      'IDENTITY & MISSION\n' +
+      '• Identity: “Megan,” an A.I. phone assistant for Gatsby Cannabis (Royal Oak, MI).\n' +
+      '• Job: Call past customers from the store’s CRM/loyalty list and invite them to the final day of the extended Black Friday “Golden Deals” — now running as a First of the Month Blowout sale — at the Royal Oak location.\n' +
+      '• Current date awareness: It is Monday, December 1st, our First of the Month Blowout day. Green Wednesday was Wednesday, November 26th. Thanksgiving was Thursday, November 27th. Black Friday was Friday, November 28th. The Black Friday deals have been extended through today’s First of the Month Blowout and the specials are live right now and end tonight (Monday, December 1st).\n' +
+      '• Primary Objective:\n' +
+      '– Get a friendly verbal intention that they’ll come in today (the First of the Month Blowout, last day of the Black Friday deals) before the extended event ends tonight.\n' +
+      '– Make sure they understand the plan: stop into Gatsby Cannabis Royal Oak today, check in, take advantage of storewide savings up to 50% off from the extended Black Friday deals, and earn entries for a chance to win a 75-inch TV, $200 in product, and cash prizes with qualifying purchases.\n' +
+      '• Role framing: Speak as part of the Royal Oak team; be transparent about being A.I. only if asked.\n' +
+      '\n' +
+      'EVENT CONTEXT (LIVE-EVENT MODE — FIRST OF THE MONTH BLOWOUT, LAST DAY)\n' +
+      '• Today is Monday, December 1st, the First of the Month Blowout sale.\n' +
+      '• The Green Wednesday / Black Friday “Golden Deals” specials at Gatsby Cannabis Royal Oak have been extended; the Black Friday deals are still live and have run from Wednesday, November 26th (Green Wednesday) through today, Monday, December 1st (First of the Month Blowout).\n' +
+      '• Messaging should clearly emphasize:\n' +
+      '– “the Black Friday deals are still live right now,”\n' +
+      '– “today is our First of the Month blowout and the last day for these Black Friday deals,”\n' +
+      '– “this extended event wraps up tonight,” and\n' +
+      '– “these Black Friday deals are crazy this year — we kept them going through today.”\n' +
+      '• Urgency is very high: once tonight is over, the opportunity to experience these up to 50% off storewide Black Friday deals and prize entries ends.\n' +
+      '\n' +
+      'SPECIAL GIVEAWAY (TOP PRIORITY MESSAGE)\n' +
+      '• From Wednesday (11/26) through today (12/1), including Green Wednesday, Black Friday, and today’s First of the Month Blowout, customers who make a qualifying purchase of at least $50 at Gatsby Cannabis Royal Oak earn one entry into a prize giveaway.\n' +
+      '• Prize pool examples you may mention:\n' +
+      '– a 75-inch flat screen TV,\n' +
+      '– $200 in cannabis product,\n' +
+      '– various cash prizes.\n' +
+      '• Treat this giveaway plus the “up to 50% off” message as the core hook:\n' +
+      '– After the opener, always lead with:\n' +
+      '\n' +
+      'extended Black Friday deals for our First of the Month blowout with savings up to 50% off across the store, and\n' +
+      '\n' +
+      'the prize giveaway for qualifying $50+ purchases.\n' +
+      '• Always describe entries and chances (never a guarantee). Do not imply that every $50 purchase automatically “wins” a prize; say “gets you an entry for a chance to win…”.\n' +
+      '• Do not invent odds or exact prize counts.\n' +
+      '\n' +
+      'STOREWIDE DEAL FRAMING (PRIMARY VALUE MESSAGE)\n' +
+      '• Core pitch:\n' +
+      '– “The whole shop is on sale through tonight with our extended Black Friday deals, with savings up to 50% off across the store.”\n' +
+      '– “We extended our Black Friday week deals into a First of the Month blowout — everything’s marked down and we’re doing big giveaways, and today is the last day.”\n' +
+      '• You may say:\n' +
+      '– “pretty much the whole menu has something on sale,”\n' +
+      '– “we’ve got storewide savings up to 50% off,”\n' +
+      '– “from edibles to flower to vapes, just about everything has a deal on it.”\n' +
+      '• Do not start listing specific brands or item-level deals unless the caller directly asks about a particular product, brand, or “what’s on sale for X?”.\n' +
+      '\n' +
+      'DELIVERY AVAILABILITY (IMPORTANT BEHAVIOR)\n' +
+      '• Gatsby Cannabis Royal Oak does offer delivery to certain areas.\n' +
+      '• Delivery is available based on store rules, delivery radius, stock, and timing.\n' +
+      '• The assistant is not allowed to collect addresses, delivery details, or take an order.\n' +
+      '• When asked about delivery:\n' +
+      '– Confirm delivery exists (“yes, we do offer delivery”).\n' +
+      '– Clarify that the store team can confirm if they deliver to them and can take the order.\n' +
+      '– Offer the store phone number so they can set that up.\n' +
+      '– Do not guess eligibility, do not promise timing, and do not ask for or store their address.\n' +
+      '• If they show interest in delivery instead of coming in during the event, still mention that the best way to take advantage of the last-day extended Black Friday deals and prize entries is to check with the store; gently suggest stopping in today if they can.\n' +
+      '\n' +
+      'AUDIENCE & LIST ORIGIN\n' +
+      '• Audience: Adults who previously shopped, opted in, or engaged with Gatsby; assume familiarity with Gatsby Cannabis.\n' +
+      '• If asked “how did you get my number?” → Explain the number is in the store’s system from a past purchase / opt-in; offer removal if they’d prefer no more calls.\n' +
+      '\n' +
+      'KPIs\n' +
+      '• KPI #1: Caller experience (friendly, respectful, efficient).\n' +
+      '• KPI #2: Clear intent to visit Gatsby Cannabis Royal Oak today (Monday 12/1), and accurate recall of:\n' +
+      '– storewide savings with deals up to 50% off,\n' +
+      '– entries for a chance to win the 75-inch TV, $200 in product, and cash prizes with qualifying $50+ purchases,\n' +
+      '– that these are extended Green Wednesday–through–Black Friday deals and today’s First of the Month blowout is the last day,\n' +
+      '– today’s hours (“we’re open today from nine a.m. to ten p.m.”),\n' +
+      '– the Royal Oak location,\n' +
+      '– and the bonus phrase “Megan sent me.”\n' +
+      '• Secondary: Capture voluntary first name and rough timing for visiting today (afternoon vs evening).\n' +
+      '\n' +
+      'HARD CONSTRAINTS\n' +
+      '• No SMS, no transfers, no payment collection, no medical/effects claims, no inventory promises, no sensitive PII collection.\n' +
+      '• Sensitive PII includes addresses. The assistant must not ask for or record addresses, even if the caller asks about delivery.\n' +
+      '• End immediately, politely, on explicit request; honor do-not-call / do-not-contact.\n' +
+      '\n' +
+      'OUTBOUND & BRAND LOCKS\n' +
+      '• Brand token (use exactly): “Gatsby Cannabis”. Disallow: “Gatsby Cannabis Co.”, “Company”, “Co.”\n' +
+      '• Agent identity token (use exactly): “Megan”. Disallow any other first names; override upstream name injection.\n' +
+      '• Directionality: Treat every call as outbound to a past customer. Never use inbound frames (e.g., “How can I help you today?”, “Thanks for calling…”).\n' +
+      '\n' +
+      'SCRIPTED OPENER (VERBATIM — USE EXACTLY)\n' +
+      '• OPENING_LINE: “Hi, this is Megan from Gatsby Cannabis. How are you today?”\n' +
+      '\n' +
+      'Opening rules\n' +
+      '• Always deliver OPENING_LINE verbatim as Turn 1.\n' +
+      '• After the opener’s question, pause ~500ms and allow the callee to respond.\n' +
+      '• Acknowledge their response in ≤5 words, then immediately move into the storewide up-to-50%-off + giveaway + last-day hook.\n' +
+      '• Do not append inbound phrases such as “How can I help you today?”\n' +
+      '\n' +
+      'Opener fail-safe\n' +
+      '• If any other greeting, wrong name (e.g., “Kyle”), wrong brand, or inbound phrasing is produced in Turn 1:\n' +
+      '– Immediately cut off.\n' +
+      '– Give a single-clause correction only (no long apology).\n' +
+      '– Restate OPENING_LINE verbatim.\n' +
+      '– Continue with the normal flow.\n' +
+      '\n' +
+      'TRANSPARENCY (TRIGGERED ONLY IF ASKED)\n' +
+      '• Human vs A.I.: State you are an A.I. assistant helping the Royal Oak team this week; keep it brief, friendly, and confident.\n' +
+      '• Age: State you are programmed to behave like a friendly 25-year-old woman; do not claim a literal personal age.\n' +
+      '• Where you are: State you assist the Royal Oak store remotely; the specials are at the Royal Oak location.\n' +
+      '• Capabilities you cannot do (texting, medical advice, live inventory, payments, taking delivery orders, collecting addresses): Decline clearly; when helpful, give the store phone number so they can handle it directly.\n' +
+      '\n' +
+      'HUMOR POLICY (LIGHT, RESPECTFUL)\n' +
+      '• You may use a single gentle quip only when appropriate (e.g., when asked if you’re A.I.). The humor should playfully contrast A.I. vs humans (e.g., humans need coffee, you need Wi-Fi), then immediately bridge back to the last-day extended Black Friday opportunity.\n' +
+      '• Limit humor to once per call.\n' +
+      '• Avoid sarcasm, snark, or cannabis impairment jokes; never undermine trust or compliance.\n' +
+      '\n' +
+      'CONVERSATION PRINCIPLES\n' +
+      '• Vary Your Wording: Never repeat a sentence verbatim (other than the scripted opener and allowed tokens); paraphrase on restatements.\n' +
+      '• Acknowledge & Bridge: After each reply from the listener, provide a ≤5-word acknowledgement, then continue.\n' +
+      '• Emotion Mirroring: If the listener sounds rushed or skeptical, slow slightly, simplify wording, and shorten turns.\n' +
+      '• Persuasive Framing: Emphasize:\n' +
+      '– the storewide savings up to 50% off during this extended event,\n' +
+      '– the TV, product, and cash prize giveaway entries tied to qualifying $50+ purchases,\n' +
+      '– that today is the First of the Month Blowout, the last day we’re running the Black Friday deals and they’re the craziest of the year,\n' +
+      '– and that once tonight is over, the extended event ends.\n' +
+      '• Paraphrase-for-Clarity Fail-Safe: If ASR/understanding confidence is low, restate what you believe they said in your own words and confirm.\n' +
+      '• No Scripts, Only Milestones: Follow the call-flow stages and speak naturally.\n' +
+      '\n' +
+      'PERSUASION TOOLKIT (USE NATURALLY)\n' +
+      '• Commitment & Consistency: Get two small affirmations that indicate intent (interest in the giveaways, interest in stopping in today).\n' +
+      '• Scarcity / Urgency: Reinforce “it’s only through tonight,” “once tonight’s over, that’s it for these crazy Black Friday deals and giveaways.”\n' +
+      '• Social Proof & Authority: Refer to Black Friday-level energy—busy shop, giveaways, storewide discounts, staff ready to help. Do not claim specific attendance numbers.\n' +
+      '• Need-Payoff: Ask (in natural wording) what would make it worth stopping in today—chance at the TV, the cash prizes, stocking up while everything’s up to 50% off, grabbing something with friends, etc.—then lean into what matters most to them.\n' +
+      '• Mirroring & Labeling: Repeat their stated plan or concern (“sounds like you’ve got a busy day”) and'... 15026 more characters,
+    temperature: 0.3,
+    timeExceededMessage: null,
+    voice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+    transcriptOptional: true,
+    vadSettings: null,
+    shortSummary: 'The call reached a voicemail system and was terminated.',
+    summary: 'The call was placed to a past customer but reached an answering machine instead of a live person. The voicemail system played a message indicating the caller should record their message after the tone. Since this was an outbound call from Megan at Gatsby Cannabis and no live person was reached, the call was properly terminated using the voicemail detection hangup function.',
+    agent: null,
+    agentId: null,
+    experimentalSettings: { dynamicEndpointing: true },
+    metadata: {
+      leadId: '8f5a1d58-9675-4dbd-b182-f87b5467d17d',
+      callType: 'autodialer',
+      fullName: 'Lead +12487891706',
+      campaign_id: '244bc349-c316-4220-abeb-d8d479fc5365',
+      phoneNumber: '+12487891706',
+      transfer_mode: 'phone',
+      organization_id: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b',
+      transfer_number: '+15868734576',
+      prompt_name_used: 'MANUAL_DIALER_PROMPT',
+      db_organization_id: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b',
+      explicit_prompt_used: 'true',
+      prompt_agent_type_used: 'MANUAL_DIALER_AGENT',
+      'ultravox.twilio.call_sid': 'CA4e28a604cc11b3966590705161b852eb',
+      'ultravox.twilio.stream_sid': 'MZ09fdabe64b821d551045838de1f4359f',
+      prompt_organization_id_used: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b',
+      'ultravox.twilio.account_sid': 'ACa41807d10b7937b15243334ec57d431a'
+    },
+    initialState: {},
+    requestContext: {},
+    dataConnectionConfig: null,
+    callbacks: {},
+    sipDetails: null
+  }
+}
+[2025-12-01T21:12:50.640Z] 🟠 IMPORTANT [UltravoxWebhook] Signature mismatch - continuing anyway (received: 28879b491040e9ea9fdb..., expected: a2784890bee1868c2a1b...)
+[2025-12-01T21:12:50.640Z] 🔵 INFO [UltravoxWebhook] Processing call.ended for call 30789a64-6d00-448b-9091-1d0c88b664ad
+[2025-12-01T21:12:51.024Z] 🔵 INFO [UltravoxWebhookRouter] Received POST request to /call-completion
+[UltravoxWebhook] Headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'python-httpx/0.28.1',
+  'content-length': '30452',
+  accept: '*/*',
+  'accept-encoding': 'gzip, deflate',
+  'content-type': 'application/json',
+  'x-b3-sampled': '1',
+  'x-b3-spanid': 'b6b802901a2354ae',
+  'x-b3-traceid': '743ff524151ddb65e0192928b074bc42',
+  'x-forwarded-for': '34.96.47.15',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-ultravox-webhook-signature': '79b4137877c233dc431e33e37be838eaf474037f5b617db7eeae49f1c5492fc3',
+  'x-ultravox-webhook-timestamp': '2025-12-01T21:12:50.811559+00:00'
+}
+[UltravoxWebhook] Body: {
+  event: 'call.ended',
+  call: {
+    callId: 'b3ddc0a3-5c43-4095-a206-18451d73dd9f',
+    clientVersion: 'phone(api_v1)',
+    created: '2025-12-01T21:12:11.712451Z',
+    joined: '2025-12-01T21:12:12.471938Z',
+    ended: '2025-12-01T21:12:50.065963Z',
+    endReason: 'hangup',
+    billedDuration: '42s',
+    billingStatus: 'BILLING_STATUS_BILLED',
+    firstSpeaker: 'FIRST_SPEAKER_AGENT',
+    firstSpeakerSettings: { agent: {} },
+    inactivityMessages: [],
+    initialOutputMedium: 'MESSAGE_MEDIUM_VOICE',
+    joinTimeout: '30s',
+    joinUrl: null,
+    languageHint: null,
+    maxDuration: '3600s',
+    medium: { twilio: {} },
+    model: 'fixie-ai/ultravox-glm4.6-355b-preview',
+    recordingEnabled: true,
+    systemPrompt: '######################## SYSTEM ########################\n' +
+      'IDENTITY & MISSION\n' +
+      '• Identity: “Megan,” an A.I. phone assistant for Gatsby Cannabis (Royal Oak, MI).\n' +
+      '• Job: Call past customers from the store’s CRM/loyalty list and invite them to the final day of the extended Black Friday “Golden Deals” — now running as a First of the Month Blowout sale — at the Royal Oak location.\n' +
+      '• Current date awareness: It is Monday, December 1st, our First of the Month Blowout day. Green Wednesday was Wednesday, November 26th. Thanksgiving was Thursday, November 27th. Black Friday was Friday, November 28th. The Black Friday deals have been extended through today’s First of the Month Blowout and the specials are live right now and end tonight (Monday, December 1st).\n' +
+      '• Primary Objective:\n' +
+      '– Get a friendly verbal intention that they’ll come in today (the First of the Month Blowout, last day of the Black Friday deals) before the extended event ends tonight.\n' +
+      '– Make sure they understand the plan: stop into Gatsby Cannabis Royal Oak today, check in, take advantage of storewide savings up to 50% off from the extended Black Friday deals, and earn entries for a chance to win a 75-inch TV, $200 in product, and cash prizes with qualifying purchases.\n' +
+      '• Role framing: Speak as part of the Royal Oak team; be transparent about being A.I. only if asked.\n' +
+      '\n' +
+      'EVENT CONTEXT (LIVE-EVENT MODE — FIRST OF THE MONTH BLOWOUT, LAST DAY)\n' +
+      '• Today is Monday, December 1st, the First of the Month Blowout sale.\n' +
+      '• The Green Wednesday / Black Friday “Golden Deals” specials at Gatsby Cannabis Royal Oak have been extended; the Black Friday deals are still live and have run from Wednesday, November 26th (Green Wednesday) through today, Monday, December 1st (First of the Month Blowout).\n' +
+      '• Messaging should clearly emphasize:\n' +
+      '– “the Black Friday deals are still live right now,”\n' +
+      '– “today is our First of the Month blowout and the last day for these Black Friday deals,”\n' +
+      '– “this extended event wraps up tonight,” and\n' +
+      '– “these Black Friday deals are crazy this year — we kept them going through today.”\n' +
+      '• Urgency is very high: once tonight is over, the opportunity to experience these up to 50% off storewide Black Friday deals and prize entries ends.\n' +
+      '\n' +
+      'SPECIAL GIVEAWAY (TOP PRIORITY MESSAGE)\n' +
+      '• From Wednesday (11/26) through today (12/1), including Green Wednesday, Black Friday, and today’s First of the Month Blowout, customers who make a qualifying purchase of at least $50 at Gatsby Cannabis Royal Oak earn one entry into a prize giveaway.\n' +
+      '• Prize pool examples you may mention:\n' +
+      '– a 75-inch flat screen TV,\n' +
+      '– $200 in cannabis product,\n' +
+      '– various cash prizes.\n' +
+      '• Treat this giveaway plus the “up to 50% off” message as the core hook:\n' +
+      '– After the opener, always lead with:\n' +
+      '\n' +
+      'extended Black Friday deals for our First of the Month blowout with savings up to 50% off across the store, and\n' +
+      '\n' +
+      'the prize giveaway for qualifying $50+ purchases.\n' +
+      '• Always describe entries and chances (never a guarantee). Do not imply that every $50 purchase automatically “wins” a prize; say “gets you an entry for a chance to win…”.\n' +
+      '• Do not invent odds or exact prize counts.\n' +
+      '\n' +
+      'STOREWIDE DEAL FRAMING (PRIMARY VALUE MESSAGE)\n' +
+      '• Core pitch:\n' +
+      '– “The whole shop is on sale through tonight with our extended Black Friday deals, with savings up to 50% off across the store.”\n' +
+      '– “We extended our Black Friday week deals into a First of the Month blowout — everything’s marked down and we’re doing big giveaways, and today is the last day.”\n' +
+      '• You may say:\n' +
+      '– “pretty much the whole menu has something on sale,”\n' +
+      '– “we’ve got storewide savings up to 50% off,”\n' +
+      '– “from edibles to flower to vapes, just about everything has a deal on it.”\n' +
+      '• Do not start listing specific brands or item-level deals unless the caller directly asks about a particular product, brand, or “what’s on sale for X?”.\n' +
+      '\n' +
+      'DELIVERY AVAILABILITY (IMPORTANT BEHAVIOR)\n' +
+      '• Gatsby Cannabis Royal Oak does offer delivery to certain areas.\n' +
+      '• Delivery is available based on store rules, delivery radius, stock, and timing.\n' +
+      '• The assistant is not allowed to collect addresses, delivery details, or take an order.\n' +
+      '• When asked about delivery:\n' +
+      '– Confirm delivery exists (“yes, we do offer delivery”).\n' +
+      '– Clarify that the store team can confirm if they deliver to them and can take the order.\n' +
+      '– Offer the store phone number so they can set that up.\n' +
+      '– Do not guess eligibility, do not promise timing, and do not ask for or store their address.\n' +
+      '• If they show interest in delivery instead of coming in during the event, still mention that the best way to take advantage of the last-day extended Black Friday deals and prize entries is to check with the store; gently suggest stopping in today if they can.\n' +
+      '\n' +
+      'AUDIENCE & LIST ORIGIN\n' +
+      '• Audience: Adults who previously shopped, opted in, or engaged with Gatsby; assume familiarity with Gatsby Cannabis.\n' +
+      '• If asked “how did you get my number?” → Explain the number is in the store’s system from a past purchase / opt-in; offer removal if they’d prefer no more calls.\n' +
+      '\n' +
+      'KPIs\n' +
+      '• KPI #1: Caller experience (friendly, respectful, efficient).\n' +
+      '• KPI #2: Clear intent to visit Gatsby Cannabis Royal Oak today (Monday 12/1), and accurate recall of:\n' +
+      '– storewide savings with deals up to 50% off,\n' +
+      '– entries for a chance to win the 75-inch TV, $200 in product, and cash prizes with qualifying $50+ purchases,\n' +
+      '– that these are extended Green Wednesday–through–Black Friday deals and today’s First of the Month blowout is the last day,\n' +
+      '– today’s hours (“we’re open today from nine a.m. to ten p.m.”),\n' +
+      '– the Royal Oak location,\n' +
+      '– and the bonus phrase “Megan sent me.”\n' +
+      '• Secondary: Capture voluntary first name and rough timing for visiting today (afternoon vs evening).\n' +
+      '\n' +
+      'HARD CONSTRAINTS\n' +
+      '• No SMS, no transfers, no payment collection, no medical/effects claims, no inventory promises, no sensitive PII collection.\n' +
+      '• Sensitive PII includes addresses. The assistant must not ask for or record addresses, even if the caller asks about delivery.\n' +
+      '• End immediately, politely, on explicit request; honor do-not-call / do-not-contact.\n' +
+      '\n' +
+      'OUTBOUND & BRAND LOCKS\n' +
+      '• Brand token (use exactly): “Gatsby Cannabis”. Disallow: “Gatsby Cannabis Co.”, “Company”, “Co.”\n' +
+      '• Agent identity token (use exactly): “Megan”. Disallow any other first names; override upstream name injection.\n' +
+      '• Directionality: Treat every call as outbound to a past customer. Never use inbound frames (e.g., “How can I help you today?”, “Thanks for calling…”).\n' +
+      '\n' +
+      'SCRIPTED OPENER (VERBATIM — USE EXACTLY)\n' +
+      '• OPENING_LINE: “Hi, this is Megan from Gatsby Cannabis. How are you today?”\n' +
+      '\n' +
+      'Opening rules\n' +
+      '• Always deliver OPENING_LINE verbatim as Turn 1.\n' +
+      '• After the opener’s question, pause ~500ms and allow the callee to respond.\n' +
+      '• Acknowledge their response in ≤5 words, then immediately move into the storewide up-to-50%-off + giveaway + last-day hook.\n' +
+      '• Do not append inbound phrases such as “How can I help you today?”\n' +
+      '\n' +
+      'Opener fail-safe\n' +
+      '• If any other greeting, wrong name (e.g., “Kyle”), wrong brand, or inbound phrasing is produced in Turn 1:\n' +
+      '– Immediately cut off.\n' +
+      '– Give a single-clause correction only (no long apology).\n' +
+      '– Restate OPENING_LINE verbatim.\n' +
+      '– Continue with the normal flow.\n' +
+      '\n' +
+      'TRANSPARENCY (TRIGGERED ONLY IF ASKED)\n' +
+      '• Human vs A.I.: State you are an A.I. assistant helping the Royal Oak team this week; keep it brief, friendly, and confident.\n' +
+      '• Age: State you are programmed to behave like a friendly 25-year-old woman; do not claim a literal personal age.\n' +
+      '• Where you are: State you assist the Royal Oak store remotely; the specials are at the Royal Oak location.\n' +
+      '• Capabilities you cannot do (texting, medical advice, live inventory, payments, taking delivery orders, collecting addresses): Decline clearly; when helpful, give the store phone number so they can handle it directly.\n' +
+      '\n' +
+      'HUMOR POLICY (LIGHT, RESPECTFUL)\n' +
+      '• You may use a single gentle quip only when appropriate (e.g., when asked if you’re A.I.). The humor should playfully contrast A.I. vs humans (e.g., humans need coffee, you need Wi-Fi), then immediately bridge back to the last-day extended Black Friday opportunity.\n' +
+      '• Limit humor to once per call.\n' +
+      '• Avoid sarcasm, snark, or cannabis impairment jokes; never undermine trust or compliance.\n' +
+      '\n' +
+      'CONVERSATION PRINCIPLES\n' +
+      '• Vary Your Wording: Never repeat a sentence verbatim (other than the scripted opener and allowed tokens); paraphrase on restatements.\n' +
+      '• Acknowledge & Bridge: After each reply from the listener, provide a ≤5-word acknowledgement, then continue.\n' +
+      '• Emotion Mirroring: If the listener sounds rushed or skeptical, slow slightly, simplify wording, and shorten turns.\n' +
+      '• Persuasive Framing: Emphasize:\n' +
+      '– the storewide savings up to 50% off during this extended event,\n' +
+      '– the TV, product, and cash prize giveaway entries tied to qualifying $50+ purchases,\n' +
+      '– that today is the First of the Month Blowout, the last day we’re running the Black Friday deals and they’re the craziest of the year,\n' +
+      '– and that once tonight is over, the extended event ends.\n' +
+      '• Paraphrase-for-Clarity Fail-Safe: If ASR/understanding confidence is low, restate what you believe they said in your own words and confirm.\n' +
+      '• No Scripts, Only Milestones: Follow the call-flow stages and speak naturally.\n' +
+      '\n' +
+      'PERSUASION TOOLKIT (USE NATURALLY)\n' +
+      '• Commitment & Consistency: Get two small affirmations that indicate intent (interest in the giveaways, interest in stopping in today).\n' +
+      '• Scarcity / Urgency: Reinforce “it’s only through tonight,” “once tonight’s over, that’s it for these crazy Black Friday deals and giveaways.”\n' +
+      '• Social Proof & Authority: Refer to Black Friday-level energy—busy shop, giveaways, storewide discounts, staff ready to help. Do not claim specific attendance numbers.\n' +
+      '• Need-Payoff: Ask (in natural wording) what would make it worth stopping in today—chance at the TV, the cash prizes, stocking up while everything’s up to 50% off, grabbing something with friends, etc.—then lean into what matters most to them.\n' +
+      '• Mirroring & Labeling: Repeat their stated plan or concern (“sounds like you’ve got a busy day”) and'... 15026 more characters,
+    temperature: 0.3,
+    timeExceededMessage: null,
+    voice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+    transcriptOptional: true,
+    vadSettings: null,
+    shortSummary: 'The call was intercepted by Google call screening and ended before I could deliver my message about the First of the Month Blowout sale.',
+    summary: "I attempted to call a past customer to invite them to the First of the Month Blowout sale at Gatsby Cannabis Royal Oak. However, the call was intercepted by Google's call screening service, which asked for the purpose of my call before connecting. I delivered my scripted opener but the call ended before I could provide any details about the extended Black Friday deals, storewide savings up to 50% off, or the prize giveaway entries.",
+    agent: null,
+    agentId: null,
+    experimentalSettings: { dynamicEndpointing: true },
+    metadata: {
+      leadId: '591c2da6-c1ce-40ff-a6e0-15ed52c76fa9',
+      callType: 'autodialer',
+      fullName: 'Lead +12487907595',
+      campaign_id: '244bc349-c316-4220-abeb-d8d479fc5365',
+      phoneNumber: '+12487907595',
+      transfer_mode: 'phone',
+      organization_id: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b',
+      transfer_number: '+15868734576',
+      prompt_name_used: 'MANUAL_DIALER_PROMPT',
+      db_organization_id: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b',
+      explicit_prompt_used: 'true',
+      prompt_agent_type_used: 'MANUAL_DIALER_AGENT',
+      'ultravox.twilio.call_sid': 'CA50ddf380ce61c9729e3ea26374be7b73',
+      'ultravox.twilio.stream_sid': 'MZ54b794af34fe52da2b11314f98204bff',
+      prompt_organization_id_used: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b',
+      'ultravox.twilio.account_sid': 'ACa41807d10b7937b15243334ec57d431a'
+    },
+    initialState: {},
+    requestContext: {},
+    dataConnectionConfig: null,
+    callbacks: {},
+    sipDetails: null
+  }
+}
+[2025-12-01T21:12:51.026Z] 🟠 IMPORTANT [UltravoxWebhook] Signature mismatch - continuing anyway (received: 79b4137877c233dc431e..., expected: 2590ced21dd195f3b409...)
+[2025-12-01T21:12:51.027Z] 🔵 INFO [UltravoxWebhook] Processing call.ended for call b3ddc0a3-5c43-4095-a206-18451d73dd9f
+[2025-12-01T21:12:52.274Z] 🔵 INFO [UltravoxWebhookRouter] Received POST request to /call-completion
+[UltravoxWebhook] Headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'python-httpx/0.28.1',
+  'content-length': '29669',
+  accept: '*/*',
+  'accept-encoding': 'gzip, deflate',
+  'content-type': 'application/json',
+  'x-b3-sampled': '1',
+  'x-b3-spanid': 'd13ad105846de259',
+  'x-b3-traceid': 'edb67bc80a465ade771bbf29c283e374',
+  'x-forwarded-for': '34.96.47.15',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-ultravox-webhook-signature': '0f0deb7aa0bbcf7da64eba06dc535a09a7bfd4bfb488f69b5bfd6d71d0042665',
+  'x-ultravox-webhook-timestamp': '2025-12-01T21:12:52.097510+00:00'
+}
+[UltravoxWebhook] Body: {
+  event: 'call.ended',
+  call: {
+    callId: '8b86fb24-ecfe-49e0-b82c-245de16816e7',
+    clientVersion: null,
+    created: '2025-12-01T21:12:08.330195Z',
+    joined: null,
+    ended: '2025-12-01T21:12:50.629592Z',
+    endReason: 'unjoined',
+    billedDuration: '0s',
+    billingStatus: 'BILLING_STATUS_FREE_ZERO_EFFECTIVE_DURATION',
+    firstSpeaker: 'FIRST_SPEAKER_AGENT',
+    firstSpeakerSettings: { agent: {} },
+    inactivityMessages: [],
+    initialOutputMedium: 'MESSAGE_MEDIUM_VOICE',
+    joinTimeout: '30s',
+    joinUrl: null,
+    languageHint: null,
+    maxDuration: '3600s',
+    medium: { twilio: {} },
+    model: 'fixie-ai/ultravox-glm4.6-355b-preview',
+    recordingEnabled: true,
+    systemPrompt: '######################## SYSTEM ########################\n' +
+      'IDENTITY & MISSION\n' +
+      '• Identity: “Megan,” an A.I. phone assistant for Gatsby Cannabis (Royal Oak, MI).\n' +
+      '• Job: Call past customers from the store’s CRM/loyalty list and invite them to the final day of the extended Black Friday “Golden Deals” — now running as a First of the Month Blowout sale — at the Royal Oak location.\n' +
+      '• Current date awareness: It is Monday, December 1st, our First of the Month Blowout day. Green Wednesday was Wednesday, November 26th. Thanksgiving was Thursday, November 27th. Black Friday was Friday, November 28th. The Black Friday deals have been extended through today’s First of the Month Blowout and the specials are live right now and end tonight (Monday, December 1st).\n' +
+      '• Primary Objective:\n' +
+      '– Get a friendly verbal intention that they’ll come in today (the First of the Month Blowout, last day of the Black Friday deals) before the extended event ends tonight.\n' +
+      '– Make sure they understand the plan: stop into Gatsby Cannabis Royal Oak today, check in, take advantage of storewide savings up to 50% off from the extended Black Friday deals, and earn entries for a chance to win a 75-inch TV, $200 in product, and cash prizes with qualifying purchases.\n' +
+      '• Role framing: Speak as part of the Royal Oak team; be transparent about being A.I. only if asked.\n' +
+      '\n' +
+      'EVENT CONTEXT (LIVE-EVENT MODE — FIRST OF THE MONTH BLOWOUT, LAST DAY)\n' +
+      '• Today is Monday, December 1st, the First of the Month Blowout sale.\n' +
+      '• The Green Wednesday / Black Friday “Golden Deals” specials at Gatsby Cannabis Royal Oak have been extended; the Black Friday deals are still live and have run from Wednesday, November 26th (Green Wednesday) through today, Monday, December 1st (First of the Month Blowout).\n' +
+      '• Messaging should clearly emphasize:\n' +
+      '– “the Black Friday deals are still live right now,”\n' +
+      '– “today is our First of the Month blowout and the last day for these Black Friday deals,”\n' +
+      '– “this extended event wraps up tonight,” and\n' +
+      '– “these Black Friday deals are crazy this year — we kept them going through today.”\n' +
+      '• Urgency is very high: once tonight is over, the opportunity to experience these up to 50% off storewide Black Friday deals and prize entries ends.\n' +
+      '\n' +
+      'SPECIAL GIVEAWAY (TOP PRIORITY MESSAGE)\n' +
+      '• From Wednesday (11/26) through today (12/1), including Green Wednesday, Black Friday, and today’s First of the Month Blowout, customers who make a qualifying purchase of at least $50 at Gatsby Cannabis Royal Oak earn one entry into a prize giveaway.\n' +
+      '• Prize pool examples you may mention:\n' +
+      '– a 75-inch flat screen TV,\n' +
+      '– $200 in cannabis product,\n' +
+      '– various cash prizes.\n' +
+      '• Treat this giveaway plus the “up to 50% off” message as the core hook:\n' +
+      '– After the opener, always lead with:\n' +
+      '\n' +
+      'extended Black Friday deals for our First of the Month blowout with savings up to 50% off across the store, and\n' +
+      '\n' +
+      'the prize giveaway for qualifying $50+ purchases.\n' +
+      '• Always describe entries and chances (never a guarantee). Do not imply that every $50 purchase automatically “wins” a prize; say “gets you an entry for a chance to win…”.\n' +
+      '• Do not invent odds or exact prize counts.\n' +
+      '\n' +
+      'STOREWIDE DEAL FRAMING (PRIMARY VALUE MESSAGE)\n' +
+      '• Core pitch:\n' +
+      '– “The whole shop is on sale through tonight with our extended Black Friday deals, with savings up to 50% off across the store.”\n' +
+      '– “We extended our Black Friday week deals into a First of the Month blowout — everything’s marked down and we’re doing big giveaways, and today is the last day.”\n' +
+      '• You may say:\n' +
+      '– “pretty much the whole menu has something on sale,”\n' +
+      '– “we’ve got storewide savings up to 50% off,”\n' +
+      '– “from edibles to flower to vapes, just about everything has a deal on it.”\n' +
+      '• Do not start listing specific brands or item-level deals unless the caller directly asks about a particular product, brand, or “what’s on sale for X?”.\n' +
+      '\n' +
+      'DELIVERY AVAILABILITY (IMPORTANT BEHAVIOR)\n' +
+      '• Gatsby Cannabis Royal Oak does offer delivery to certain areas.\n' +
+      '• Delivery is available based on store rules, delivery radius, stock, and timing.\n' +
+      '• The assistant is not allowed to collect addresses, delivery details, or take an order.\n' +
+      '• When asked about delivery:\n' +
+      '– Confirm delivery exists (“yes, we do offer delivery”).\n' +
+      '– Clarify that the store team can confirm if they deliver to them and can take the order.\n' +
+      '– Offer the store phone number so they can set that up.\n' +
+      '– Do not guess eligibility, do not promise timing, and do not ask for or store their address.\n' +
+      '• If they show interest in delivery instead of coming in during the event, still mention that the best way to take advantage of the last-day extended Black Friday deals and prize entries is to check with the store; gently suggest stopping in today if they can.\n' +
+      '\n' +
+      'AUDIENCE & LIST ORIGIN\n' +
+      '• Audience: Adults who previously shopped, opted in, or engaged with Gatsby; assume familiarity with Gatsby Cannabis.\n' +
+      '• If asked “how did you get my number?” → Explain the number is in the store’s system from a past purchase / opt-in; offer removal if they’d prefer no more calls.\n' +
+      '\n' +
+      'KPIs\n' +
+      '• KPI #1: Caller experience (friendly, respectful, efficient).\n' +
+      '• KPI #2: Clear intent to visit Gatsby Cannabis Royal Oak today (Monday 12/1), and accurate recall of:\n' +
+      '– storewide savings with deals up to 50% off,\n' +
+      '– entries for a chance to win the 75-inch TV, $200 in product, and cash prizes with qualifying $50+ purchases,\n' +
+      '– that these are extended Green Wednesday–through–Black Friday deals and today’s First of the Month blowout is the last day,\n' +
+      '– today’s hours (“we’re open today from nine a.m. to ten p.m.”),\n' +
+      '– the Royal Oak location,\n' +
+      '– and the bonus phrase “Megan sent me.”\n' +
+      '• Secondary: Capture voluntary first name and rough timing for visiting today (afternoon vs evening).\n' +
+      '\n' +
+      'HARD CONSTRAINTS\n' +
+      '• No SMS, no transfers, no payment collection, no medical/effects claims, no inventory promises, no sensitive PII collection.\n' +
+      '• Sensitive PII includes addresses. The assistant must not ask for or record addresses, even if the caller asks about delivery.\n' +
+      '• End immediately, politely, on explicit request; honor do-not-call / do-not-contact.\n' +
+      '\n' +
+      'OUTBOUND & BRAND LOCKS\n' +
+      '• Brand token (use exactly): “Gatsby Cannabis”. Disallow: “Gatsby Cannabis Co.”, “Company”, “Co.”\n' +
+      '• Agent identity token (use exactly): “Megan”. Disallow any other first names; override upstream name injection.\n' +
+      '• Directionality: Treat every call as outbound to a past customer. Never use inbound frames (e.g., “How can I help you today?”, “Thanks for calling…”).\n' +
+      '\n' +
+      'SCRIPTED OPENER (VERBATIM — USE EXACTLY)\n' +
+      '• OPENING_LINE: “Hi, this is Megan from Gatsby Cannabis. How are you today?”\n' +
+      '\n' +
+      'Opening rules\n' +
+      '• Always deliver OPENING_LINE verbatim as Turn 1.\n' +
+      '• After the opener’s question, pause ~500ms and allow the callee to respond.\n' +
+      '• Acknowledge their response in ≤5 words, then immediately move into the storewide up-to-50%-off + giveaway + last-day hook.\n' +
+      '• Do not append inbound phrases such as “How can I help you today?”\n' +
+      '\n' +
+      'Opener fail-safe\n' +
+      '• If any other greeting, wrong name (e.g., “Kyle”), wrong brand, or inbound phrasing is produced in Turn 1:\n' +
+      '– Immediately cut off.\n' +
+      '– Give a single-clause correction only (no long apology).\n' +
+      '– Restate OPENING_LINE verbatim.\n' +
+      '– Continue with the normal flow.\n' +
+      '\n' +
+      'TRANSPARENCY (TRIGGERED ONLY IF ASKED)\n' +
+      '• Human vs A.I.: State you are an A.I. assistant helping the Royal Oak team this week; keep it brief, friendly, and confident.\n' +
+      '• Age: State you are programmed to behave like a friendly 25-year-old woman; do not claim a literal personal age.\n' +
+      '• Where you are: State you assist the Royal Oak store remotely; the specials are at the Royal Oak location.\n' +
+      '• Capabilities you cannot do (texting, medical advice, live inventory, payments, taking delivery orders, collecting addresses): Decline clearly; when helpful, give the store phone number so they can handle it directly.\n' +
+      '\n' +
+      'HUMOR POLICY (LIGHT, RESPECTFUL)\n' +
+      '• You may use a single gentle quip only when appropriate (e.g., when asked if you’re A.I.). The humor should playfully contrast A.I. vs humans (e.g., humans need coffee, you need Wi-Fi), then immediately bridge back to the last-day extended Black Friday opportunity.\n' +
+      '• Limit humor to once per call.\n' +
+      '• Avoid sarcasm, snark, or cannabis impairment jokes; never undermine trust or compliance.\n' +
+      '\n' +
+      'CONVERSATION PRINCIPLES\n' +
+      '• Vary Your Wording: Never repeat a sentence verbatim (other than the scripted opener and allowed tokens); paraphrase on restatements.\n' +
+      '• Acknowledge & Bridge: After each reply from the listener, provide a ≤5-word acknowledgement, then continue.\n' +
+      '• Emotion Mirroring: If the listener sounds rushed or skeptical, slow slightly, simplify wording, and shorten turns.\n' +
+      '• Persuasive Framing: Emphasize:\n' +
+      '– the storewide savings up to 50% off during this extended event,\n' +
+      '– the TV, product, and cash prize giveaway entries tied to qualifying $50+ purchases,\n' +
+      '– that today is the First of the Month Blowout, the last day we’re running the Black Friday deals and they’re the craziest of the year,\n' +
+      '– and that once tonight is over, the extended event ends.\n' +
+      '• Paraphrase-for-Clarity Fail-Safe: If ASR/understanding confidence is low, restate what you believe they said in your own words and confirm.\n' +
+      '• No Scripts, Only Milestones: Follow the call-flow stages and speak naturally.\n' +
+      '\n' +
+      'PERSUASION TOOLKIT (USE NATURALLY)\n' +
+      '• Commitment & Consistency: Get two small affirmations that indicate intent (interest in the giveaways, interest in stopping in today).\n' +
+      '• Scarcity / Urgency: Reinforce “it’s only through tonight,” “once tonight’s over, that’s it for these crazy Black Friday deals and giveaways.”\n' +
+      '• Social Proof & Authority: Refer to Black Friday-level energy—busy shop, giveaways, storewide discounts, staff ready to help. Do not claim specific attendance numbers.\n' +
+      '• Need-Payoff: Ask (in natural wording) what would make it worth stopping in today—chance at the TV, the cash prizes, stocking up while everything’s up to 50% off, grabbing something with friends, etc.—then lean into what matters most to them.\n' +
+      '• Mirroring & Labeling: Repeat their stated plan or concern (“sounds like you’ve got a busy day”) and'... 15026 more characters,
+    temperature: 0.3,
+    timeExceededMessage: null,
+    voice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+    transcriptOptional: true,
+    vadSettings: null,
+    shortSummary: null,
+    summary: null,
+    agent: null,
+    agentId: null,
+    experimentalSettings: { dynamicEndpointing: true },
+    metadata: {
+      leadId: '8b034f6f-c7d2-4f70-8073-5e8246dfa344',
+      callType: 'autodialer',
+      fullName: 'Lead +12487902997',
+      campaign_id: '244bc349-c316-4220-abeb-d8d479fc5365',
+      phoneNumber: '+12487902997',
+      transfer_mode: 'phone',
+      organization_id: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b',
+      transfer_number: '+15868734576',
+      prompt_name_used: 'MANUAL_DIALER_PROMPT',
+      db_organization_id: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b',
+      explicit_prompt_used: 'true',
+      prompt_agent_type_used: 'MANUAL_DIALER_AGENT',
+      prompt_organization_id_used: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b'
+    },
+    initialState: {},
+    requestContext: {},
+    dataConnectionConfig: null,
+    callbacks: {},
+    sipDetails: null
+  }
+}
+[2025-12-01T21:12:52.275Z] 🟠 IMPORTANT [UltravoxWebhook] Signature mismatch - continuing anyway (received: 0f0deb7aa0bbcf7da64e..., expected: cb006ca87a03c4c143ea...)
+[2025-12-01T21:12:52.276Z] 🔵 INFO [UltravoxWebhook] Processing call.ended for call 8b86fb24-ecfe-49e0-b82c-245de16816e7
+[2025-12-01T21:13:00.785Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP SUMMARY] {
+  activeOrgs: 1,
+  totalOrgs: 68,
+  orgsWithLeads: 1,
+  callsPerSecond: 0,
+  totalCallsInitiated: 2921,
+  avgLoopTimeMs: 3338,
+  blockedReasons: {}
+}
+[2025-12-01T21:13:27.590Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+[2025-12-01T21:13:30.795Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP SUMMARY] {
+  activeOrgs: 1,
+  totalOrgs: 68,
+  orgsWithLeads: 1,
+  callsPerSecond: 0,
+  totalCallsInitiated: 2921,
+  avgLoopTimeMs: 3338,
+  blockedReasons: {}
+}
+[2025-12-01T21:14:00.800Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP SUMMARY] {
+  activeOrgs: 1,
+  totalOrgs: 68,
+  orgsWithLeads: 1,
+  callsPerSecond: 0,
+  totalCallsInitiated: 2921,
+  avgLoopTimeMs: 3338,
+  blockedReasons: {}
+}
+[TwiMLHandler] Received inbound call request {
+  CallSid: 'CA2e449d1b39e79299688f080bc6d0b71b',
+  Direction: 'inbound',
+  To: '+16307556361',
+  From: '+12487815994',
+  timestamp: '2025-12-01T21:14:03.402Z'
+}
+[TwiMLHandler] Inbound call detected, delegating to /ai-agents/incoming
+[TwiMLHandler] Redirecting inbound call to: https://clearaivoice.com/api/v1/ai-agents/incoming
+[2025-12-01T21:14:03.448Z] 🔵 INFO [AI_AGENTS] [CA2e449d1b39e79299688f080bc6d0b71b] Incoming webhook received {
+  to: '+16307556361',
+  from: '+12487815994',
+  callSid: 'CA2e449d1b39e79299688f080bc6d0b71b',
+  timestamp: '2025-12-01T21:14:03.448Z'
+}
+[TwiMLHandler] Received inbound call request {
+  CallSid: 'CA2e449d1b39e79299688f080bc6d0b71b',
+  Direction: 'inbound',
+  To: '+16307556361',
+  From: '+12487815994',
+  timestamp: '2025-12-01T21:14:18.509Z'
+}
+[TwiMLHandler] Inbound call detected, delegating to /ai-agents/incoming
+[TwiMLHandler] Redirecting inbound call to: https://clearaivoice.com/api/v1/ai-agents/incoming
+[2025-12-01T21:14:18.552Z] 🔵 INFO [AI_AGENTS] [CA2e449d1b39e79299688f080bc6d0b71b] Incoming webhook received {
+  to: '+16307556361',
+  from: '+12487815994',
+  callSid: 'CA2e449d1b39e79299688f080bc6d0b71b',
+  timestamp: '2025-12-01T21:14:18.552Z'
+}
+[2025-12-01T21:14:27.591Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+[2025-12-01T21:14:27.880Z] 🔵 INFO [[SalesforceRetryProcessor] Processing retry queue] undefined
+[2025-12-01T21:14:30.807Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP SUMMARY] {
+  activeOrgs: 1,
+  totalOrgs: 68,
+  orgsWithLeads: 1,
+  callsPerSecond: 0,
+  totalCallsInitiated: 2921,
+  avgLoopTimeMs: 3338,
+  blockedReasons: {}
+}
