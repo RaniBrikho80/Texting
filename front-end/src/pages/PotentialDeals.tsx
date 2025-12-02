@@ -230,6 +230,24 @@ export function PotentialDeals() {
       invalidateCaches([activeTabRef.current]); // Clear other tabs to force refetch
     });
 
+    socket.on('deal:archived', (data) => {
+      console.log('[Socket] Deal archived:', data);
+      // Remove deal from list (it's been archived)
+      updateDeals(prevDeals => prevDeals.filter(deal => deal.id !== data.deal.id));
+      // Clear ALL pages for active tab to prevent stale cache
+      dealsCache.current[activeTabRef.current] = {};
+      invalidateCaches([activeTabRef.current]); // Clear other tabs to force refetch
+    });
+
+    socket.on('deals:auto-archived', (data) => {
+      console.log('[Socket] Deals auto-archived:', data);
+      // Remove multiple deals from list (they've been auto-archived)
+      const archivedIds = new Set(data.deal_ids);
+      updateDeals(prevDeals => prevDeals.filter(deal => !archivedIds.has(deal.id)));
+      // Clear ALL caches since multiple deals were archived
+      invalidateCaches([]);
+    });
+
     // Cleanup on unmount
     return () => {
       if (socketRef.current) {
@@ -563,6 +581,34 @@ export function PotentialDeals() {
         throw new Error('No authentication token found');
       }
 
+      // For "not_interested", use the archive endpoint to properly archive the deal
+      if (status === 'not_interested') {
+        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/potential_deals/${dealId}/archive`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'X-Organization-ID': organization?.id || '',
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({ reason: 'not_interested' })
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.message || 'Failed to archive deal');
+        }
+        
+        // Remove the archived deal from the list
+        updateDeals(prev => prev.filter(deal => deal.id !== dealId));
+        invalidateCaches([]); // Clear all tab caches since deal is now archived
+        
+        setSuccessMessage('Deal archived successfully');
+        setTimeout(() => setSuccessMessage(null), 3000);
+        return;
+      }
+
+      // For other status updates (like 'contacted'), use the regular PUT endpoint
       const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/potential_deals/${dealId}`, {
         method: 'PUT',
         headers: {
@@ -582,8 +628,8 @@ export function PotentialDeals() {
       invalidateCaches([activeTabRef.current]); // Clear other tabs to force refetch
     } catch (error) {
       console.error('Error updating deal status:', error);
-      // Revert optimistic update on error
-      await fetchDeals();
+      setError(error instanceof Error ? error.message : 'Failed to update deal');
+      setTimeout(() => setError(null), 5000);
     }
   };
 
