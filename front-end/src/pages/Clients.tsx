@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { useOrganization } from '../lib/context';
 import { DashboardLayout } from '../components/DashboardLayout';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -353,15 +354,15 @@ export function Clients() {
               <p className="text-slate-400 max-w-md mx-auto mb-6">
                 Save potential deals from the AI-Identified Opportunities to add them to your CRM pipeline.
               </p>
-              <a
-                href="/potential-deals"
+              <Link
+                to="/potential-deals"
                 className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 
                          text-white font-semibold rounded-xl shadow-lg shadow-emerald-500/30 
                          hover:shadow-emerald-500/50 transition-all"
               >
                 View Potential Deals
                 <ArrowRight className="w-4 h-4" />
-              </a>
+              </Link>
             </motion.div>
           )}
 
