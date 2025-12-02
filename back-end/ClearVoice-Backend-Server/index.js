@@ -8749,20 +8749,45 @@ app.post('/api/v1/potential_deals/:deal_id/save', authenticateToken, async (req,
             });
         }
 
-        // Map urgency from AI format to CRM format
+        // Check if this deal has already been saved to CRM (prevent duplicates)
+        const { data: existingClient, error: existingError } = await supabaseServiceRole
+            .from('crm_pipeline_clients')
+            .select('id, client_name')
+            .eq('potential_deal_id', deal_id)
+            .eq('organization_id', organization_id)
+            .maybeSingle();
+
+        if (existingError) {
+            console.error('[Save to CRM] Error checking for existing client:', existingError);
+            return res.status(500).json({
+                status: "error",
+                message: "Failed to verify deal status. Please try again."
+            });
+        }
+
+        if (existingClient) {
+            return res.status(409).json({
+                status: "error",
+                message: `This deal has already been saved to CRM as "${existingClient.client_name}"`,
+                existing_client_id: existingClient.id
+            });
+        }
+
+        // Map urgency from AI format to CRM format (uses low/medium/high consistently)
         const mapUrgency = (aiUrgency) => {
-            if (!aiUrgency) return 'low';
+            if (!aiUrgency) return 'medium';
             const urgencyMap = {
-                'immediate': 'critical',
+                'immediate': 'high',
                 'short_term': 'high',
-                'long_term': 'normal',
+                'long_term': 'low',
                 'none': 'low',
-                'critical': 'critical',
+                'critical': 'high',
                 'high': 'high',
-                'normal': 'normal',
+                'medium': 'medium',
+                'normal': 'medium',
                 'low': 'low'
             };
-            return urgencyMap[aiUrgency] || 'low';
+            return urgencyMap[aiUrgency] || 'medium';
         };
 
         // Helper to ensure array type for TEXT[] columns
@@ -8853,6 +8878,13 @@ app.post('/api/v1/potential_deals/:deal_id/save', authenticateToken, async (req,
 
         if (insertError) {
             console.error('[Save to CRM] Error creating CRM client:', insertError);
+            // Handle unique constraint violation (race condition - another request saved first)
+            if (insertError.code === '23505') {
+                return res.status(409).json({
+                    status: "error",
+                    message: "This deal has already been saved to CRM by another user"
+                });
+            }
             throw insertError;
         }
 
