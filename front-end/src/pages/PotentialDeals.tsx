@@ -847,8 +847,7 @@ export function PotentialDeals() {
                         <CheckCircle2 className="w-5 h-5 text-emerald-400" />
                       </div>
                       <div>
-                        <p className="font-semibold text-emerald-300">Deal Claimed!</p>
-                        <p className="text-sm text-slate-400">You have 15 minutes to save or discard it.</p>
+                        <p className="font-semibold text-emerald-300">{successMessage}</p>
                       </div>
                     </div>
                     <button
