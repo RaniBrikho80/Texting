@@ -92,6 +92,8 @@ const allNavItems = [
     description: 'AI-powered SMS campaigns',
     featureKey: null,
     isParent: true,
+    status: 'locked',
+    lockMessage: 'AI Texting feature coming soon',
     children: [
       {
         path: '/texting/campaigns',
