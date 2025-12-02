@@ -8742,7 +8742,27 @@ app.post('/api/v1/potential_deals/:deal_id/save', authenticateToken, async (req,
             });
         }
 
+        // Map AI-generated urgency values to valid database values
+        // AI generates: "immediate", "short_term", "long_term", "none"
+        // Database allows: "low", "normal", "high", "critical" (or null)
+        const mapUrgency = (aiUrgency) => {
+            if (!aiUrgency) return null;
+            const urgencyMap = {
+                'immediate': 'critical',
+                'short_term': 'high',
+                'long_term': 'normal',
+                'none': 'low',
+                // Also accept already valid values
+                'critical': 'critical',
+                'high': 'high',
+                'normal': 'normal',
+                'low': 'low'
+            };
+            return urgencyMap[aiUrgency] || null;
+        };
+
         // Save the deal (assign to user, update fields, clear claim)
+        const mappedUrgency = mapUrgency(urgency || deal.urgency);
         const updateData = {
             assigned_to: user_id,
             claimed_by: null,
@@ -8751,7 +8771,7 @@ app.post('/api/v1/potential_deals/:deal_id/save', authenticateToken, async (req,
             deal_stage,
             notes: notes || deal.notes,
             deal_value: deal_value || deal.deal_value,
-            urgency: urgency || deal.urgency,
+            urgency: mappedUrgency,
             custom_fields: { ...deal.custom_fields, ...custom_fields }
         };
 
