@@ -20,7 +20,13 @@ import {
   AlertCircle,
   Calendar,
   ArrowRight,
-  X
+  X,
+  Edit3,
+  Save,
+  Trash2,
+  Check,
+  XCircle,
+  MessageSquare
 } from 'lucide-react';
 import { formatPhoneNumber } from '../utils/format';
 
@@ -98,6 +104,12 @@ export function Clients() {
     PIPELINE_STAGES.filter(s => !['closed_won', 'closed_lost', 'on_hold'].includes(s.id)).map(s => s.id)
   );
   const socketRef = useRef<Socket | null>(null);
+  
+  const [isEditing, setIsEditing] = useState(false);
+  const [editForm, setEditForm] = useState<Partial<CRMClient>>({});
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveSuccess, setSaveSuccess] = useState(false);
 
   const fetchClients = async () => {
     setLoading(true);
@@ -221,6 +233,137 @@ export function Clients() {
       minimumFractionDigits: 0,
       maximumFractionDigits: 0
     }).format(numValue);
+  };
+
+  const startEditing = () => {
+    if (selectedClient) {
+      setEditForm({
+        client_name: selectedClient.client_name,
+        phone: selectedClient.phone,
+        email: selectedClient.email,
+        property_address: selectedClient.property_address,
+        city: selectedClient.city,
+        state: selectedClient.state,
+        postal_code: selectedClient.postal_code,
+        pipeline_stage: selectedClient.pipeline_stage,
+        urgency: selectedClient.urgency,
+        deal_value: selectedClient.deal_value,
+        notes: selectedClient.notes,
+        pain_points: selectedClient.pain_points,
+        next_steps: selectedClient.next_steps
+      });
+      setIsEditing(true);
+      setSaveError(null);
+      setSaveSuccess(false);
+    }
+  };
+
+  const cancelEditing = () => {
+    setIsEditing(false);
+    setEditForm({});
+    setSaveError(null);
+    setSaveSuccess(false);
+  };
+
+  const handleUpdateClient = async () => {
+    if (!selectedClient || !organization?.id) return;
+    
+    setIsSaving(true);
+    setSaveError(null);
+    
+    try {
+      const token = localStorage.getItem('jwt_token');
+      if (!token) throw new Error('Authentication required');
+
+      const response = await fetch(
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/crm/clients/${selectedClient.id}`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'X-Organization-ID': organization.id,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(editForm)
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to update client');
+      }
+
+      const result = await response.json();
+      const updatedClient = result.data;
+      
+      setClients(prev => prev.map(c => c.id === updatedClient.id ? updatedClient : c));
+      setSelectedClient(updatedClient);
+      setIsEditing(false);
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
+    } catch (err: any) {
+      console.error('[Clients] Error updating client:', err);
+      setSaveError(err.message || 'Failed to update client');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleStageChange = async (newStage: string) => {
+    if (!selectedClient || !organization?.id) return;
+    
+    setIsSaving(true);
+    setSaveError(null);
+    
+    try {
+      const token = localStorage.getItem('jwt_token');
+      if (!token) throw new Error('Authentication required');
+
+      const response = await fetch(
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/crm/clients/${selectedClient.id}`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'X-Organization-ID': organization.id,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ pipeline_stage: newStage })
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to update stage');
+      }
+
+      const result = await response.json();
+      const updatedClient = result.data;
+      
+      setClients(prev => prev.map(c => c.id === updatedClient.id ? updatedClient : c));
+      setSelectedClient(updatedClient);
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
+    } catch (err: any) {
+      console.error('[Clients] Error updating stage:', err);
+      setSaveError(err.message || 'Failed to update stage');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const removePainPoint = (index: number) => {
+    setEditForm(prev => ({
+      ...prev,
+      pain_points: (prev.pain_points || []).filter((_, i) => i !== index)
+    }));
+  };
+
+  const removeNextStep = (index: number) => {
+    setEditForm(prev => ({
+      ...prev,
+      next_steps: (prev.next_steps || []).filter((_, i) => i !== index)
+    }));
   };
 
   if (loading) {
@@ -483,7 +626,7 @@ export function Clients() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              onClick={() => setSelectedClient(null)}
+              onClick={() => { setSelectedClient(null); cancelEditing(); }}
               className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40"
             />
             
@@ -499,13 +642,66 @@ export function Clients() {
                 {/* Panel Header */}
                 <div className="flex items-center justify-between mb-6">
                   <h3 className="text-xl font-semibold text-white">Client Details</h3>
-                  <button
-                    onClick={() => setSelectedClient(null)}
-                    className="p-2 hover:bg-slate-800 rounded-lg transition-colors"
-                  >
-                    <X className="w-5 h-5 text-slate-400" />
-                  </button>
+                  <div className="flex items-center gap-2">
+                    {!isEditing ? (
+                      <button
+                        onClick={startEditing}
+                        className="p-2 hover:bg-slate-800 rounded-lg transition-colors text-slate-400 hover:text-white"
+                        title="Edit client"
+                      >
+                        <Edit3 className="w-5 h-5" />
+                      </button>
+                    ) : (
+                      <>
+                        <button
+                          onClick={handleUpdateClient}
+                          disabled={isSaving}
+                          className="p-2 hover:bg-emerald-500/20 rounded-lg transition-colors text-emerald-400 hover:text-emerald-300 disabled:opacity-50"
+                          title="Save changes"
+                        >
+                          {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
+                        </button>
+                        <button
+                          onClick={cancelEditing}
+                          disabled={isSaving}
+                          className="p-2 hover:bg-red-500/20 rounded-lg transition-colors text-red-400 hover:text-red-300 disabled:opacity-50"
+                          title="Cancel"
+                        >
+                          <XCircle className="w-5 h-5" />
+                        </button>
+                      </>
+                    )}
+                    <button
+                      onClick={() => { setSelectedClient(null); cancelEditing(); }}
+                      className="p-2 hover:bg-slate-800 rounded-lg transition-colors"
+                    >
+                      <X className="w-5 h-5 text-slate-400" />
+                    </button>
+                  </div>
                 </div>
+
+                {/* Success/Error Messages */}
+                {saveSuccess && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    className="mb-4 p-3 bg-emerald-500/20 border border-emerald-500/50 rounded-lg flex items-center gap-2"
+                  >
+                    <Check className="w-4 h-4 text-emerald-400" />
+                    <span className="text-sm text-emerald-300">Changes saved successfully!</span>
+                  </motion.div>
+                )}
+                {saveError && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="mb-4 p-3 bg-red-500/20 border border-red-500/50 rounded-lg flex items-center gap-2"
+                  >
+                    <AlertCircle className="w-4 h-4 text-red-400" />
+                    <span className="text-sm text-red-300">{saveError}</span>
+                  </motion.div>
+                )}
 
                 {/* Client Info */}
                 <div className="space-y-6">
@@ -513,12 +709,22 @@ export function Clients() {
                   <div className="flex items-start gap-4">
                     <div className="w-16 h-16 bg-slate-700/50 rounded-2xl flex items-center justify-center">
                       <span className="text-2xl font-bold text-white">
-                        {selectedClient.client_name?.charAt(0).toUpperCase() || '?'}
+                        {(isEditing ? editForm.client_name : selectedClient.client_name)?.charAt(0).toUpperCase() || '?'}
                       </span>
                     </div>
-                    <div>
-                      <h4 className="text-lg font-semibold text-white">{selectedClient.client_name}</h4>
-                      <div className="flex items-center gap-2 mt-1">
+                    <div className="flex-1">
+                      {isEditing ? (
+                        <input
+                          type="text"
+                          value={editForm.client_name || ''}
+                          onChange={(e) => setEditForm(prev => ({ ...prev, client_name: e.target.value }))}
+                          className="w-full text-lg font-semibold text-white bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 focus:outline-none focus:border-indigo-500"
+                          placeholder="Client name"
+                        />
+                      ) : (
+                        <h4 className="text-lg font-semibold text-white">{selectedClient.client_name}</h4>
+                      )}
+                      <div className="flex items-center gap-2 mt-2">
                         {(() => {
                           const stage = PIPELINE_STAGES.find(s => s.id === selectedClient.pipeline_stage);
                           return stage ? (
@@ -532,68 +738,214 @@ export function Clients() {
                     </div>
                   </div>
 
+                  {/* Stage Selector */}
+                  <div className="space-y-3">
+                    <h5 className="text-sm font-medium text-slate-400 uppercase tracking-wide">Move to Stage</h5>
+                    <div className="grid grid-cols-2 gap-2">
+                      {PIPELINE_STAGES.map(stage => (
+                        <button
+                          key={stage.id}
+                          onClick={() => handleStageChange(stage.id)}
+                          disabled={isSaving || stage.id === selectedClient.pipeline_stage}
+                          className={`px-3 py-2 text-xs font-medium rounded-lg border transition-all ${
+                            stage.id === selectedClient.pipeline_stage
+                              ? `${stage.bgColor} ${stage.color} ${stage.borderColor} cursor-default`
+                              : 'bg-slate-800/50 text-slate-400 border-slate-700 hover:border-slate-500 hover:text-white'
+                          } disabled:opacity-50`}
+                        >
+                          {stage.name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
                   {/* Contact Info */}
                   <div className="space-y-3">
                     <h5 className="text-sm font-medium text-slate-400 uppercase tracking-wide">Contact Information</h5>
-                    {selectedClient.phone && (
-                      <div className="flex items-center gap-3">
-                        <Phone className="w-4 h-4 text-slate-400" />
-                        <span className="text-white">{formatPhoneNumber(selectedClient.phone)}</span>
+                    {isEditing ? (
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-3">
+                          <Phone className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                          <input
+                            type="tel"
+                            value={editForm.phone || ''}
+                            onChange={(e) => setEditForm(prev => ({ ...prev, phone: e.target.value }))}
+                            className="flex-1 text-white bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500"
+                            placeholder="Phone number"
+                          />
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <Mail className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                          <input
+                            type="email"
+                            value={editForm.email || ''}
+                            onChange={(e) => setEditForm(prev => ({ ...prev, email: e.target.value }))}
+                            className="flex-1 text-white bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500"
+                            placeholder="Email address"
+                          />
+                        </div>
+                        <div className="flex items-start gap-3">
+                          <MapPin className="w-4 h-4 text-slate-400 flex-shrink-0 mt-2" />
+                          <div className="flex-1 space-y-2">
+                            <input
+                              type="text"
+                              value={editForm.property_address || ''}
+                              onChange={(e) => setEditForm(prev => ({ ...prev, property_address: e.target.value }))}
+                              className="w-full text-white bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500"
+                              placeholder="Street address"
+                            />
+                            <div className="grid grid-cols-3 gap-2">
+                              <input
+                                type="text"
+                                value={editForm.city || ''}
+                                onChange={(e) => setEditForm(prev => ({ ...prev, city: e.target.value }))}
+                                className="text-white bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500"
+                                placeholder="City"
+                              />
+                              <input
+                                type="text"
+                                value={editForm.state || ''}
+                                onChange={(e) => setEditForm(prev => ({ ...prev, state: e.target.value }))}
+                                className="text-white bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500"
+                                placeholder="State"
+                              />
+                              <input
+                                type="text"
+                                value={editForm.postal_code || ''}
+                                onChange={(e) => setEditForm(prev => ({ ...prev, postal_code: e.target.value }))}
+                                className="text-white bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500"
+                                placeholder="ZIP"
+                              />
+                            </div>
+                          </div>
+                        </div>
                       </div>
-                    )}
-                    {selectedClient.email && (
-                      <div className="flex items-center gap-3">
-                        <Mail className="w-4 h-4 text-slate-400" />
-                        <span className="text-white">{selectedClient.email}</span>
-                      </div>
-                    )}
-                    {(selectedClient.property_address || selectedClient.city) && (
-                      <div className="flex items-center gap-3">
-                        <MapPin className="w-4 h-4 text-slate-400" />
-                        <span className="text-white">
-                          {[selectedClient.property_address, selectedClient.city, selectedClient.state, selectedClient.postal_code]
-                            .filter(Boolean)
-                            .join(', ')}
-                        </span>
-                      </div>
+                    ) : (
+                      <>
+                        {selectedClient.phone && (
+                          <div className="flex items-center gap-3">
+                            <Phone className="w-4 h-4 text-slate-400" />
+                            <span className="text-white">{formatPhoneNumber(selectedClient.phone)}</span>
+                          </div>
+                        )}
+                        {selectedClient.email && (
+                          <div className="flex items-center gap-3">
+                            <Mail className="w-4 h-4 text-slate-400" />
+                            <span className="text-white">{selectedClient.email}</span>
+                          </div>
+                        )}
+                        {(selectedClient.property_address || selectedClient.city) && (
+                          <div className="flex items-center gap-3">
+                            <MapPin className="w-4 h-4 text-slate-400" />
+                            <span className="text-white">
+                              {[selectedClient.property_address, selectedClient.city, selectedClient.state, selectedClient.postal_code]
+                                .filter(Boolean)
+                                .join(', ')}
+                            </span>
+                          </div>
+                        )}
+                        {!selectedClient.phone && !selectedClient.email && !selectedClient.property_address && !selectedClient.city && (
+                          <p className="text-slate-500 text-sm italic">No contact information available</p>
+                        )}
+                      </>
                     )}
                   </div>
 
                   {/* Deal Info */}
-                  {(selectedClient.deal_value || selectedClient.estimated_close_date) && (
-                    <div className="space-y-3">
-                      <h5 className="text-sm font-medium text-slate-400 uppercase tracking-wide">Deal Information</h5>
-                      {selectedClient.deal_value && (
+                  <div className="space-y-3">
+                    <h5 className="text-sm font-medium text-slate-400 uppercase tracking-wide">Deal Information</h5>
+                    {isEditing ? (
+                      <div className="space-y-3">
                         <div className="flex items-center gap-3">
-                          <DollarSign className="w-4 h-4 text-slate-400" />
-                          <span className="text-white">{selectedClient.deal_value}</span>
+                          <DollarSign className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                          <select
+                            value={editForm.deal_value || ''}
+                            onChange={(e) => setEditForm(prev => ({ ...prev, deal_value: e.target.value }))}
+                            className="flex-1 text-white bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500"
+                          >
+                            <option value="">Select deal value</option>
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                          </select>
                         </div>
-                      )}
-                      {selectedClient.estimated_close_date && (
                         <div className="flex items-center gap-3">
-                          <Calendar className="w-4 h-4 text-slate-400" />
-                          <span className="text-white">Est. close: {formatDate(selectedClient.estimated_close_date)}</span>
+                          <AlertCircle className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                          <select
+                            value={editForm.urgency || ''}
+                            onChange={(e) => setEditForm(prev => ({ ...prev, urgency: e.target.value }))}
+                            className="flex-1 text-white bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500"
+                          >
+                            <option value="">Select urgency</option>
+                            <option value="low">Low</option>
+                            <option value="normal">Normal</option>
+                            <option value="high">High</option>
+                            <option value="critical">Critical</option>
+                          </select>
                         </div>
-                      )}
-                    </div>
-                  )}
+                      </div>
+                    ) : (
+                      <>
+                        {selectedClient.deal_value && (
+                          <div className="flex items-center gap-3">
+                            <DollarSign className="w-4 h-4 text-slate-400" />
+                            <span className="text-white capitalize">{selectedClient.deal_value}</span>
+                          </div>
+                        )}
+                        {selectedClient.estimated_close_date && (
+                          <div className="flex items-center gap-3">
+                            <Calendar className="w-4 h-4 text-slate-400" />
+                            <span className="text-white">Est. close: {formatDate(selectedClient.estimated_close_date)}</span>
+                          </div>
+                        )}
+                        {!selectedClient.deal_value && !selectedClient.estimated_close_date && (
+                          <p className="text-slate-500 text-sm italic">No deal information available</p>
+                        )}
+                      </>
+                    )}
+                  </div>
 
                   {/* AI Insights */}
-                  {(selectedClient.ai_confidence || selectedClient.pain_points?.length || selectedClient.next_steps?.length) && (
-                    <div className="space-y-3">
-                      <h5 className="text-sm font-medium text-slate-400 uppercase tracking-wide flex items-center gap-2">
-                        <Sparkles className="w-4 h-4" />
-                        AI Insights
-                      </h5>
-                      {selectedClient.ai_confidence && (
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm text-slate-400">Confidence:</span>
-                          <span className="text-white font-medium">{selectedClient.ai_confidence}%</span>
-                        </div>
+                  <div className="space-y-3">
+                    <h5 className="text-sm font-medium text-slate-400 uppercase tracking-wide flex items-center gap-2">
+                      <Sparkles className="w-4 h-4" />
+                      AI Insights
+                      {isEditing && (
+                        <span className="text-xs text-slate-500 font-normal">(click X to remove inaccurate items)</span>
                       )}
-                      {selectedClient.pain_points && selectedClient.pain_points.length > 0 && (
-                        <div>
-                          <span className="text-sm text-slate-400">Pain Points:</span>
+                    </h5>
+                    {selectedClient.ai_confidence && (
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm text-slate-400">Confidence:</span>
+                        <span className="text-white font-medium">{selectedClient.ai_confidence}%</span>
+                      </div>
+                    )}
+                    
+                    {/* Pain Points - editable when in edit mode */}
+                    <div>
+                      <span className="text-sm text-slate-400">Pain Points:</span>
+                      {isEditing ? (
+                        <div className="mt-1 space-y-1">
+                          {(editForm.pain_points || []).length > 0 ? (
+                            (editForm.pain_points || []).map((point, i) => (
+                              <div key={i} className="flex items-center gap-2 group">
+                                <span className="text-amber-400">•</span>
+                                <span className="text-sm text-white flex-1">{point}</span>
+                                <button
+                                  onClick={() => removePainPoint(i)}
+                                  className="p-1 text-red-400 hover:text-red-300 hover:bg-red-500/20 rounded opacity-0 group-hover:opacity-100 transition-opacity"
+                                  title="Remove this pain point"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </div>
+                            ))
+                          ) : (
+                            <p className="text-sm text-slate-500 italic mt-1">No pain points recorded</p>
+                          )}
+                        </div>
+                      ) : (
+                        selectedClient.pain_points && selectedClient.pain_points.length > 0 ? (
                           <ul className="mt-1 space-y-1">
                             {selectedClient.pain_points.map((point, i) => (
                               <li key={i} className="text-sm text-white flex items-start gap-2">
@@ -602,11 +954,37 @@ export function Clients() {
                               </li>
                             ))}
                           </ul>
-                        </div>
+                        ) : (
+                          <p className="text-sm text-slate-500 italic mt-1">No pain points recorded</p>
+                        )
                       )}
-                      {selectedClient.next_steps && selectedClient.next_steps.length > 0 && (
-                        <div>
-                          <span className="text-sm text-slate-400">Next Steps:</span>
+                    </div>
+                    
+                    {/* Next Steps - editable when in edit mode */}
+                    <div>
+                      <span className="text-sm text-slate-400">Next Steps:</span>
+                      {isEditing ? (
+                        <div className="mt-1 space-y-1">
+                          {(editForm.next_steps || []).length > 0 ? (
+                            (editForm.next_steps || []).map((step, i) => (
+                              <div key={i} className="flex items-center gap-2 group">
+                                <span className="text-emerald-400">•</span>
+                                <span className="text-sm text-white flex-1">{step}</span>
+                                <button
+                                  onClick={() => removeNextStep(i)}
+                                  className="p-1 text-red-400 hover:text-red-300 hover:bg-red-500/20 rounded opacity-0 group-hover:opacity-100 transition-opacity"
+                                  title="Remove this step"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </div>
+                            ))
+                          ) : (
+                            <p className="text-sm text-slate-500 italic mt-1">No next steps recorded</p>
+                          )}
+                        </div>
+                      ) : (
+                        selectedClient.next_steps && selectedClient.next_steps.length > 0 ? (
                           <ul className="mt-1 space-y-1">
                             {selectedClient.next_steps.map((step, i) => (
                               <li key={i} className="text-sm text-white flex items-start gap-2">
@@ -615,18 +993,34 @@ export function Clients() {
                               </li>
                             ))}
                           </ul>
-                        </div>
+                        ) : (
+                          <p className="text-sm text-slate-500 italic mt-1">No next steps recorded</p>
+                        )
                       )}
                     </div>
-                  )}
+                  </div>
 
                   {/* Notes */}
-                  {selectedClient.notes && (
-                    <div className="space-y-2">
-                      <h5 className="text-sm font-medium text-slate-400 uppercase tracking-wide">Notes</h5>
-                      <p className="text-white text-sm whitespace-pre-wrap">{selectedClient.notes}</p>
-                    </div>
-                  )}
+                  <div className="space-y-2">
+                    <h5 className="text-sm font-medium text-slate-400 uppercase tracking-wide flex items-center gap-2">
+                      <MessageSquare className="w-4 h-4" />
+                      Notes
+                    </h5>
+                    {isEditing ? (
+                      <textarea
+                        value={editForm.notes || ''}
+                        onChange={(e) => setEditForm(prev => ({ ...prev, notes: e.target.value }))}
+                        className="w-full text-white bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500 min-h-[100px] resize-y"
+                        placeholder="Add notes about this client..."
+                      />
+                    ) : (
+                      selectedClient.notes ? (
+                        <p className="text-white text-sm whitespace-pre-wrap">{selectedClient.notes}</p>
+                      ) : (
+                        <p className="text-sm text-slate-500 italic">No notes yet. Click edit to add notes.</p>
+                      )
+                    )}
+                  </div>
 
                   {/* Call Transcript */}
                   {selectedClient.call_transcript && (

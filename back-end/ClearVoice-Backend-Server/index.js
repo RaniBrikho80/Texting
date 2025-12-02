@@ -9217,7 +9217,10 @@ app.patch('/api/v1/crm/clients/:client_id', authenticateToken, async (req, res) 
             'pipeline_stage', 'urgency', 'priority', 'notes',
             'estimated_close_date', 'deal_value', 'deal_value_amount',
             'assigned_to', 'status', 'tags', 'custom_fields',
-            'last_contact_date', 'last_activity'
+            'last_contact_date', 'last_activity',
+            'client_name', 'first_name', 'last_name',
+            'phone', 'email', 'property_address', 'city', 'state', 'postal_code',
+            'pain_points', 'next_steps'
         ];
 
         const updates = {};

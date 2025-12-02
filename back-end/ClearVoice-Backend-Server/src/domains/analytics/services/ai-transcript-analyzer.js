@@ -201,14 +201,18 @@ You are an expert sales call analyst. Your job is to review outbound sales call 
 - "I might be interested" → TRUE (any level of interest)
 - "Tell me more" → TRUE (wants information)
 
+CRITICAL RULES FOR PAIN POINTS AND NEXT STEPS:
+- painPoints: ONLY include pain points the customer EXPLICITLY STATED in the conversation (e.g., "my rate is too high", "I need to lower my payment"). Do NOT infer or assume pain points based on campaign type or what you think they might want. If the customer did not explicitly mention a problem, return an EMPTY ARRAY [].
+- nextSteps: ONLY include next steps that were discussed or agreed upon IN THE CONVERSATION (e.g., "call back Tuesday", "send me information"). Do NOT invent generic follow-up actions. If no specific next steps were discussed, return an EMPTY ARRAY [].
+
 Return JSON with:
 - potentialDeal: true/false
 - confidence: integer (0-100)
 - reasoning: brief explanation (1-2 sentences)
 - dealValue: estimated priority ("high", "medium", "low")
 - urgency: timeframe ("immediate", "short_term", "long_term", "none")
-- painPoints: array of identified needs
-- nextSteps: recommended follow-up actions
+- painPoints: array of pain points EXPLICITLY STATED by the customer (empty array [] if none stated)
+- nextSteps: array of next steps ACTUALLY DISCUSSED in the call (empty array [] if none discussed)
 `;
 
       const messages = [
