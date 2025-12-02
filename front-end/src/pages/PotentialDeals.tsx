@@ -292,7 +292,11 @@ export function PotentialDeals() {
       }
       
       // Determine view parameter based on active tab
-      const viewParam = fetchTab === 'allDeals' ? 'all' : fetchTab === 'myDeals' ? 'my_deals' : 'available';
+      // IMPORTANT: When showing archives, always use 'all' view to show ALL organization archived deals
+      // regardless of which tab the user is on (archives are organization-wide, not user-specific)
+      const viewParam = showArchivesRef.current 
+        ? 'all'  // Archives always show all organization archived deals
+        : (fetchTab === 'allDeals' ? 'all' : fetchTab === 'myDeals' ? 'my_deals' : 'available');
       
       // Calculate offset for pagination
       const offset = (fetchPage - 1) * itemsPerPage;
