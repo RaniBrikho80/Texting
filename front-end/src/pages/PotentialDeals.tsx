@@ -824,21 +824,44 @@ export function PotentialDeals() {
     <DashboardLayout>
       <div className="min-h-screen overflow-x-hidden">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          {/* Success Toast */}
+          {/* Success Toast - Top of viewport with close button and progress bar */}
           <AnimatePresence>
             {successMessage && (
               <motion.div
                 initial={{ opacity: 0, y: -50, scale: 0.9 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -50, scale: 0.9 }}
-                className="fixed top-24 left-1/2 -translate-x-1/2 z-[60]
-                         bg-emerald-500/20 backdrop-blur-xl border border-emerald-400/50 
-                         text-emerald-300 rounded-2xl p-6
-                         shadow-[0_8px_32px_rgba(16,185,129,0.3)]"
+                className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] min-w-[400px] max-w-lg overflow-hidden
+                         bg-slate-800/95 backdrop-blur-xl border border-emerald-400/30 
+                         rounded-xl shadow-[0_8px_32px_rgba(16,185,129,0.25)]"
               >
-                <div className="flex items-center gap-3">
-                  <CheckCircle2 className="w-6 h-6" />
-                  <p className="font-medium">{successMessage}</p>
+                <div className="p-4">
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      <div className="flex-shrink-0 w-8 h-8 bg-emerald-500/20 rounded-lg flex items-center justify-center">
+                        <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                      </div>
+                      <div>
+                        <p className="font-semibold text-emerald-300">Deal Claimed!</p>
+                        <p className="text-sm text-slate-400">You have 15 minutes to save or discard it.</p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => setSuccessMessage(null)}
+                      className="flex-shrink-0 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700/50 transition-colors"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+                {/* Progress bar */}
+                <div className="h-1 bg-emerald-500/20">
+                  <motion.div
+                    initial={{ width: '100%' }}
+                    animate={{ width: '0%' }}
+                    transition={{ duration: 5, ease: 'linear' }}
+                    className="h-full bg-emerald-500"
+                  />
                 </div>
               </motion.div>
             )}
