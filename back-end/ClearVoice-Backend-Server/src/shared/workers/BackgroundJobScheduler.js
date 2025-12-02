@@ -67,8 +67,12 @@ class BackgroundJobScheduler extends EventEmitter {
         
         this.scheduleHealthCheck();
         
-        // Schedule deal auto-archive job (runs in both dev and prod)
-        this.scheduleDealAutoArchive();
+        // Schedule deal auto-archive job (production only - prevents unwanted archiving in dev)
+        if (!isDevelopmentMode) {
+            this.scheduleDealAutoArchive();
+        } else {
+            console.log('[BackgroundJobScheduler] Deal auto-archive DISABLED (development mode)');
+        }
 
         console.log('[BackgroundJobScheduler] Background job scheduler started');
         this.emit('started');
