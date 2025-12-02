@@ -1090,7 +1090,8 @@ export function PotentialDeals() {
                             <p className="text-sm text-slate-400 font-mono">
                               {formatPhoneNumber(deal.phoneNumber)}
                             </p>
-                            {activeTab === 'myDeals' && (
+                            {/* Show "In Your Deal Book" when: on My Deals tab, OR when viewing archives and deal is claimed by current user */}
+                            {(activeTab === 'myDeals' || (showArchives && deal.claimed_by === user?.id)) && (
                               <div className="flex items-center gap-2 mt-1">
                                 <div className="w-2 h-2 bg-purple-400 rounded-full" />
                                 <span className="text-xs text-purple-300 font-medium">In Your Deal Book</span>
@@ -1108,8 +1109,10 @@ export function PotentialDeals() {
                         </div>
 
                         <div className="flex items-center gap-6">
-                          {/* Grab Deal Button for All Deals tab */}
-                          {activeTab === 'allDeals' && deal.status === 'pending' && !deal.snaggedBy && (
+                          {/* Grab Deal Button - show for:
+                              1. All Deals tab (available deals)
+                              2. Archives view for unclaimed deals (so user can claim and un-archive) */}
+                          {((activeTab === 'allDeals' || showArchives) && !deal.snaggedBy && !deal.claimed_by) && (
                             <motion.button
                               onClick={(e) => {
                                 e.stopPropagation();
