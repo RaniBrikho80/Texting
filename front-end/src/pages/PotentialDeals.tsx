@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useOrganization } from '../lib/context';
-import { Clock, Timer, CheckCircle2, XCircle, Play, Pause, Volume2, MessageSquare, ChevronDown, ChevronUp, Loader2, Bot, Sparkles, Zap, User, Star, AlertCircle } from 'lucide-react';
+import { Clock, Timer, CheckCircle2, XCircle, Play, Pause, Volume2, MessageSquare, ChevronDown, ChevronUp, Loader2, Bot, Sparkles, Zap, User, Star, AlertCircle, Archive, X } from 'lucide-react';
 import { io, Socket } from 'socket.io-client';
 import { formatPhoneNumber, formatDuration } from '../utils/format';
 import { DashboardLayout } from '../components/DashboardLayout';
@@ -73,6 +73,10 @@ export function PotentialDeals() {
   const [itemsPerPage] = useState(50);
   const [totalDeals, setTotalDeals] = useState(0);
   
+  // Archive viewer state
+  const [showArchives, setShowArchives] = useState(false);
+  const showArchivesRef = useRef<boolean>(showArchives);
+  
   // Socket.io for real-time updates
   const socketRef = useRef<Socket | null>(null);
   
@@ -119,16 +123,24 @@ export function PotentialDeals() {
   // Check if user is admin (master_admin, organization_admin, or manager)
   const isAdmin = userIsAdmin || systemRole === 'master_admin' || systemRole === 'organization_admin' || systemRole === 'manager';
 
-  // Fetch deals when tab or page changes (consolidated to avoid race conditions)
+  // Keep showArchivesRef in sync with state
   useEffect(() => {
-    const cachedDeals = dealsCache.current[activeTab]?.[currentPage];
-    if (cachedDeals) {
-      setDeals(cachedDeals);
-      setLoading(false);
-      return; // Use cached data, skip fetch
+    showArchivesRef.current = showArchives;
+  }, [showArchives]);
+  
+  // Fetch deals when tab, page, or archive view changes (consolidated to avoid race conditions)
+  useEffect(() => {
+    // Don't use cache when showArchives changes - always fetch fresh
+    if (!showArchives) {
+      const cachedDeals = dealsCache.current[activeTab]?.[currentPage];
+      if (cachedDeals) {
+        setDeals(cachedDeals);
+        setLoading(false);
+        return; // Use cached data, skip fetch
+      }
     }
     fetchDeals();
-  }, [activeTab, currentPage]);
+  }, [activeTab, currentPage, showArchives]);
   
   // Helper to handle tab changes with page reset (updates refs immediately to avoid race window)
   const handleTabChange = (tab: 'available' | 'myDeals' | 'allDeals') => {
@@ -284,7 +296,10 @@ export function PotentialDeals() {
       // Calculate offset for pagination
       const offset = (fetchPage - 1) * itemsPerPage;
       
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/potential_deals?view=${viewParam}&limit=${itemsPerPage}&offset=${offset}`, {
+      // Build URL with include_archived when viewing archives
+      const includeArchived = showArchivesRef.current ? '&include_archived=true' : '';
+      
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/potential_deals?view=${viewParam}&limit=${itemsPerPage}&offset=${offset}${includeArchived}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organization.id,
@@ -363,7 +378,10 @@ export function PotentialDeals() {
           if (data?.pagination?.total !== undefined) {
             setTotalDeals(data.pagination.total);
           }
-          dealsCache.current[fetchTab][fetchPage] = transformedDeals;
+          // Only cache non-archived results to prevent archive data bleeding into live view
+          if (!showArchivesRef.current) {
+            dealsCache.current[fetchTab][fetchPage] = transformedDeals;
+          }
           setDeals(transformedDeals);
           setError(null); // Clear error on successful fetch
         } else {
@@ -828,24 +846,50 @@ export function PotentialDeals() {
 
           {/* Deals List */}
           <div className="space-y-6">
-            {/* Header */}
+            {/* Header with Archive Toggle */}
             <motion.div 
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               className="mb-8"
             >
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-gradient-to-br from-purple-500/20 to-indigo-500/20 
-                             rounded-2xl flex items-center justify-center
-                             shadow-[0_4px_16px_rgba(79,70,229,0.3)]">
-                  <Bot className="w-6 h-6 text-indigo-600" />
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className={`w-12 h-12 bg-gradient-to-br ${showArchives ? 'from-amber-500/20 to-orange-500/20' : 'from-purple-500/20 to-indigo-500/20'} 
+                               rounded-2xl flex items-center justify-center
+                               shadow-[0_4px_16px_${showArchives ? 'rgba(245,158,11,0.3)' : 'rgba(79,70,229,0.3)'}]`}>
+                    {showArchives ? <Archive className="w-6 h-6 text-amber-400" /> : <Bot className="w-6 h-6 text-indigo-600" />}
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-semibold text-white tracking-tight">
+                      {showArchives ? 'Archived Deals' : 'AI-Identified Opportunities'}
+                    </h2>
+                    <p className="text-sm text-slate-400 mt-0.5 leading-relaxed">
+                      {showArchives 
+                        ? 'View deals that were archived (expired or marked as not interested)' 
+                        : 'Review potential leads automatically identified by our AI system'}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h2 className="text-xl font-semibold text-white tracking-tight">AI-Identified Opportunities</h2>
-                  <p className="text-sm text-slate-400 mt-0.5 leading-relaxed">
-                    Review potential leads automatically identified by our AI system
-                  </p>
-                </div>
+                
+                {/* Archive Toggle Button */}
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => {
+                    setShowArchives(!showArchives);
+                    invalidateCaches([]); // Clear all caches when toggling
+                    setCurrentPage(1);
+                    currentPageRef.current = 1;
+                  }}
+                  className={`p-3 rounded-xl transition-all duration-300 ${
+                    showArchives 
+                      ? 'bg-amber-500/20 border border-amber-400/50 text-amber-300 shadow-lg shadow-amber-500/20' 
+                      : 'bg-slate-800/50 border border-slate-700/50 text-slate-400 hover:text-white hover:bg-slate-700/50'
+                  }`}
+                  title={showArchives ? 'View Active Deals' : 'View Archived Deals'}
+                >
+                  {showArchives ? <X className="w-5 h-5" /> : <Archive className="w-5 h-5" />}
+                </motion.button>
               </div>
             </motion.div>
 

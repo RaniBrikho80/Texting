@@ -8966,6 +8966,192 @@ app.post('/api/v1/potential_deals/:deal_id/archive', authenticateToken, async (r
     }
 });
 
+// =====================================================
+// CRM Pipeline Clients API Endpoints
+// =====================================================
+
+// GET /api/v1/crm/clients - Returns CRM pipeline clients for organization
+app.get('/api/v1/crm/clients', authenticateToken, async (req, res) => {
+    try {
+        const organization_id = req.organization_id;
+        
+        if (!organization_id) {
+            return res.status(400).json({
+                status: "error",
+                message: "Organization ID is required"
+            });
+        }
+
+        const { 
+            pipeline_stage,
+            status = 'active',
+            limit = 100,
+            offset = 0,
+            sort_by = 'created_at',
+            sort_order = 'desc'
+        } = req.query;
+
+        // Build query
+        let query = supabaseServiceRole
+            .from('crm_pipeline_clients')
+            .select('*', { count: 'exact' })
+            .eq('organization_id', organization_id)
+            .eq('is_deleted', false);
+
+        // Filter by status
+        if (status) {
+            query = query.eq('status', status);
+        }
+
+        // Filter by pipeline stage
+        if (pipeline_stage) {
+            query = query.eq('pipeline_stage', pipeline_stage);
+        }
+
+        // Apply sorting
+        const ascending = sort_order === 'asc';
+        query = query.order(sort_by, { ascending });
+
+        // Apply pagination
+        query = query.range(parseInt(offset), parseInt(offset) + parseInt(limit) - 1);
+
+        const { data: clients, error, count } = await query;
+
+        if (error) {
+            console.error('[CRM] Error fetching clients:', error);
+            throw error;
+        }
+
+        res.json({
+            status: "success",
+            data: clients || [],
+            pagination: {
+                total: count || 0,
+                limit: parseInt(limit),
+                offset: parseInt(offset)
+            }
+        });
+    } catch (error) {
+        console.error('[CRM] Error fetching clients:', error.message);
+        res.status(500).json({
+            status: "error",
+            message: error.message
+        });
+    }
+});
+
+// GET /api/v1/crm/clients/:client_id - Get a specific client
+app.get('/api/v1/crm/clients/:client_id', authenticateToken, async (req, res) => {
+    try {
+        const { client_id } = req.params;
+        const organization_id = req.organization_id;
+
+        if (!client_id || !organization_id) {
+            return res.status(400).json({
+                status: "error",
+                message: "Client ID and organization ID are required"
+            });
+        }
+
+        const { data: client, error } = await supabaseServiceRole
+            .from('crm_pipeline_clients')
+            .select('*')
+            .eq('id', client_id)
+            .eq('organization_id', organization_id)
+            .eq('is_deleted', false)
+            .single();
+
+        if (error || !client) {
+            return res.status(404).json({
+                status: "error",
+                message: "Client not found"
+            });
+        }
+
+        res.json({
+            status: "success",
+            data: client
+        });
+    } catch (error) {
+        console.error(`[CRM] Error fetching client ${req.params.client_id}:`, error.message);
+        res.status(500).json({
+            status: "error",
+            message: error.message
+        });
+    }
+});
+
+// PATCH /api/v1/crm/clients/:client_id - Update a client's pipeline stage or other fields
+app.patch('/api/v1/crm/clients/:client_id', authenticateToken, async (req, res) => {
+    try {
+        const { client_id } = req.params;
+        const organization_id = req.organization_id;
+
+        if (!client_id || !organization_id) {
+            return res.status(400).json({
+                status: "error",
+                message: "Client ID and organization ID are required"
+            });
+        }
+
+        const allowedUpdates = [
+            'pipeline_stage', 'urgency', 'priority', 'notes',
+            'estimated_close_date', 'deal_value', 'deal_value_amount',
+            'assigned_to', 'status', 'tags', 'custom_fields',
+            'last_contact_date', 'last_activity'
+        ];
+
+        const updates = {};
+        for (const key of allowedUpdates) {
+            if (req.body[key] !== undefined) {
+                updates[key] = req.body[key];
+            }
+        }
+
+        if (updates.pipeline_stage) {
+            updates.stage_updated_at = new Date().toISOString();
+        }
+
+        if (Object.keys(updates).length === 0) {
+            return res.status(400).json({
+                status: "error",
+                message: "No valid fields to update"
+            });
+        }
+
+        const { data: updatedClient, error } = await supabaseServiceRole
+            .from('crm_pipeline_clients')
+            .update(updates)
+            .eq('id', client_id)
+            .eq('organization_id', organization_id)
+            .select()
+            .single();
+
+        if (error) {
+            throw error;
+        }
+
+        // Emit real-time update
+        if (global.io) {
+            global.io.to(`org:${organization_id}`).emit('client:updated', {
+                client: updatedClient
+            });
+        }
+
+        res.json({
+            status: "success",
+            data: updatedClient,
+            message: "Client updated successfully"
+        });
+    } catch (error) {
+        console.error(`[CRM] Error updating client ${req.params.client_id}:`, error.message);
+        res.status(500).json({
+            status: "error",
+            message: error.message
+        });
+    }
+});
+
 // Endpoint to fetch a fresh recording URL for a potential deal by deal_id (Ultravox callId)
 app.get('/api/v1/potential_deals/:deal_id/recording', authenticateToken, async (req, res) => {
     try {

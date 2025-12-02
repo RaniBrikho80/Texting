@@ -1,0 +1,667 @@
+import { useState, useEffect, useRef } from 'react';
+import { useOrganization } from '../lib/context';
+import { DashboardLayout } from '../components/DashboardLayout';
+import { motion, AnimatePresence } from 'framer-motion';
+import { io, Socket } from 'socket.io-client';
+import {
+  UserCircle2,
+  Phone,
+  Mail,
+  MapPin,
+  DollarSign,
+  Loader2,
+  ChevronRight,
+  ChevronDown,
+  ChevronUp,
+  Search,
+  RefreshCw,
+  Sparkles,
+  AlertCircle,
+  Calendar,
+  ArrowRight,
+  X
+} from 'lucide-react';
+import { formatPhoneNumber } from '../utils/format';
+
+interface CRMClient {
+  id: string;
+  organization_id: string;
+  potential_deal_id?: string;
+  campaign_id?: string;
+  campaign_name?: string;
+  client_name: string;
+  first_name?: string;
+  last_name?: string;
+  email?: string;
+  phone?: string;
+  property_address?: string;
+  city?: string;
+  state?: string;
+  postal_code?: string;
+  credit_score?: number;
+  annual_income?: number;
+  deal_value?: string;
+  deal_value_amount?: number;
+  estimated_close_date?: string;
+  pipeline_stage: string;
+  stage_updated_at?: string;
+  urgency?: string;
+  priority?: string;
+  ai_confidence?: number;
+  pain_points?: string[];
+  next_steps?: string[];
+  call_transcript?: string;
+  call_summary?: string;
+  assigned_to?: string;
+  assigned_at?: string;
+  created_by?: string;
+  notes?: string;
+  last_contact_date?: string;
+  last_activity?: string;
+  status: string;
+  custom_fields?: any;
+  tags?: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+interface PipelineStage {
+  id: string;
+  name: string;
+  color: string;
+  bgColor: string;
+  borderColor: string;
+}
+
+const PIPELINE_STAGES: PipelineStage[] = [
+  { id: 'new_lead', name: 'New Lead', color: 'text-blue-300', bgColor: 'bg-blue-500/20', borderColor: 'border-blue-500/50' },
+  { id: 'contacted', name: 'Contacted', color: 'text-purple-300', bgColor: 'bg-purple-500/20', borderColor: 'border-purple-500/50' },
+  { id: 'qualified', name: 'Qualified', color: 'text-indigo-300', bgColor: 'bg-indigo-500/20', borderColor: 'border-indigo-500/50' },
+  { id: 'needs_analysis', name: 'Needs Analysis', color: 'text-cyan-300', bgColor: 'bg-cyan-500/20', borderColor: 'border-cyan-500/50' },
+  { id: 'proposal_sent', name: 'Proposal Sent', color: 'text-amber-300', bgColor: 'bg-amber-500/20', borderColor: 'border-amber-500/50' },
+  { id: 'in_processing', name: 'In Processing', color: 'text-orange-300', bgColor: 'bg-orange-500/20', borderColor: 'border-orange-500/50' },
+  { id: 'underwriting', name: 'Underwriting', color: 'text-pink-300', bgColor: 'bg-pink-500/20', borderColor: 'border-pink-500/50' },
+  { id: 'closed_won', name: 'Closed Won', color: 'text-emerald-300', bgColor: 'bg-emerald-500/20', borderColor: 'border-emerald-500/50' },
+  { id: 'closed_lost', name: 'Closed Lost', color: 'text-red-300', bgColor: 'bg-red-500/20', borderColor: 'border-red-500/50' },
+  { id: 'on_hold', name: 'On Hold', color: 'text-slate-300', bgColor: 'bg-slate-500/20', borderColor: 'border-slate-500/50' }
+];
+
+export function Clients() {
+  const { organization } = useOrganization();
+  const [clients, setClients] = useState<CRMClient[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedClient, setSelectedClient] = useState<CRMClient | null>(null);
+  const [expandedStages, setExpandedStages] = useState<string[]>(
+    PIPELINE_STAGES.filter(s => !['closed_won', 'closed_lost', 'on_hold'].includes(s.id)).map(s => s.id)
+  );
+  const socketRef = useRef<Socket | null>(null);
+
+  const fetchClients = async () => {
+    setLoading(true);
+    try {
+      const token = localStorage.getItem('jwt_token');
+      if (!token || !organization?.id) {
+        throw new Error('Authentication required');
+      }
+
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/crm/clients`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': organization.id,
+          'Accept': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        if (response.status === 404) {
+          setClients([]);
+          return;
+        }
+        throw new Error('Failed to fetch clients');
+      }
+
+      const data = await response.json();
+      setClients(data.data || data || []);
+      setError(null);
+    } catch (err) {
+      console.error('[Clients] Error fetching clients:', err);
+      setError(err instanceof Error ? err.message : 'Failed to load clients');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (organization?.id) {
+      fetchClients();
+    }
+  }, [organization?.id]);
+
+  useEffect(() => {
+    const token = localStorage.getItem('jwt_token');
+    if (!token || !organization?.id) return;
+
+    socketRef.current = io(import.meta.env.VITE_API_BASE_URL, {
+      auth: { token },
+      transports: ['websocket', 'polling']
+    });
+
+    socketRef.current.emit('join', { organizationId: organization.id });
+
+    socketRef.current.on('client:created', (data) => {
+      console.log('[Socket] Client created:', data);
+      setClients(prev => [data.client, ...prev]);
+    });
+
+    socketRef.current.on('client:updated', (data) => {
+      console.log('[Socket] Client updated:', data);
+      setClients(prev => prev.map(c => c.id === data.client.id ? data.client : c));
+      if (selectedClient?.id === data.client.id) {
+        setSelectedClient(data.client);
+      }
+    });
+
+    return () => {
+      if (socketRef.current) {
+        socketRef.current.disconnect();
+      }
+    };
+  }, [organization?.id]);
+
+  const toggleStage = (stageId: string) => {
+    setExpandedStages(prev =>
+      prev.includes(stageId)
+        ? prev.filter(s => s !== stageId)
+        : [...prev, stageId]
+    );
+  };
+
+  const getClientsByStage = (stageId: string) => {
+    return clients.filter(c => {
+      const matchesStage = c.pipeline_stage === stageId;
+      const matchesSearch = !searchTerm || 
+        c.client_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        c.phone?.includes(searchTerm) ||
+        c.email?.toLowerCase().includes(searchTerm.toLowerCase());
+      return matchesStage && matchesSearch && c.status === 'active';
+    });
+  };
+
+  const getUrgencyBadge = (urgency?: string) => {
+    switch (urgency) {
+      case 'high':
+        return <span className="px-2 py-0.5 text-xs font-medium bg-red-500/20 text-red-300 border border-red-500/30 rounded-full">High</span>;
+      case 'medium':
+        return <span className="px-2 py-0.5 text-xs font-medium bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded-full">Medium</span>;
+      case 'low':
+      default:
+        return null;
+    }
+  };
+
+  const formatDate = (dateString?: string) => {
+    if (!dateString) return 'N/A';
+    return new Date(dateString).toLocaleDateString('en-US', { 
+      month: 'short', 
+      day: 'numeric',
+      year: 'numeric'
+    });
+  };
+
+  const formatCurrency = (value?: number | string) => {
+    if (!value) return null;
+    const numValue = typeof value === 'string' ? parseFloat(value) : value;
+    if (isNaN(numValue)) return value;
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0
+    }).format(numValue);
+  };
+
+  if (loading) {
+    return (
+      <DashboardLayout>
+        <div className="min-h-screen flex items-center justify-center">
+          <div className="flex flex-col items-center gap-4">
+            <Loader2 className="w-10 h-10 text-indigo-400 animate-spin" />
+            <p className="text-slate-400">Loading your clients...</p>
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  return (
+    <DashboardLayout>
+      <div className="min-h-screen overflow-x-hidden">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          {/* Header */}
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mb-8"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 bg-gradient-to-br from-emerald-500/20 to-teal-500/20 
+                             rounded-2xl flex items-center justify-center
+                             shadow-[0_4px_16px_rgba(16,185,129,0.3)]">
+                  <UserCircle2 className="w-6 h-6 text-emerald-400" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-semibold text-white tracking-tight">Client Pipeline</h2>
+                  <p className="text-sm text-slate-400 mt-0.5 leading-relaxed">
+                    Manage your saved opportunities and track their progress
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                {/* Search */}
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <input
+                    type="text"
+                    placeholder="Search clients..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="w-64 pl-10 pr-4 py-2 bg-slate-800/50 border border-slate-700/50 rounded-xl
+                             text-white placeholder-slate-400 text-sm
+                             focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50"
+                  />
+                </div>
+
+                {/* Refresh Button */}
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={fetchClients}
+                  className="p-2 bg-slate-800/50 border border-slate-700/50 rounded-xl text-slate-400 
+                           hover:text-white hover:bg-slate-700/50 transition-colors"
+                  title="Refresh"
+                >
+                  <RefreshCw className="w-5 h-5" />
+                </motion.button>
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Pipeline Stats */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8"
+          >
+            <div className="bg-slate-800/30 backdrop-blur-xl rounded-2xl border border-slate-700/50 p-4">
+              <p className="text-sm text-slate-400 mb-1">Total Clients</p>
+              <p className="text-2xl font-bold text-white">{clients.filter(c => c.status === 'active').length}</p>
+            </div>
+            <div className="bg-slate-800/30 backdrop-blur-xl rounded-2xl border border-slate-700/50 p-4">
+              <p className="text-sm text-slate-400 mb-1">In Progress</p>
+              <p className="text-2xl font-bold text-amber-300">
+                {clients.filter(c => c.status === 'active' && !['closed_won', 'closed_lost', 'on_hold'].includes(c.pipeline_stage)).length}
+              </p>
+            </div>
+            <div className="bg-slate-800/30 backdrop-blur-xl rounded-2xl border border-slate-700/50 p-4">
+              <p className="text-sm text-slate-400 mb-1">Closed Won</p>
+              <p className="text-2xl font-bold text-emerald-300">
+                {clients.filter(c => c.pipeline_stage === 'closed_won').length}
+              </p>
+            </div>
+            <div className="bg-slate-800/30 backdrop-blur-xl rounded-2xl border border-slate-700/50 p-4">
+              <p className="text-sm text-slate-400 mb-1">Pipeline Value</p>
+              <p className="text-2xl font-bold text-indigo-300">
+                {formatCurrency(
+                  clients
+                    .filter(c => c.status === 'active' && c.deal_value_amount)
+                    .reduce((sum, c) => sum + (c.deal_value_amount || 0), 0)
+                ) || '$0'}
+              </p>
+            </div>
+          </motion.div>
+
+          {/* Error Message */}
+          {error && (
+            <div className="mb-6 p-4 bg-red-500/20 border border-red-500/50 rounded-xl text-red-300 flex items-center gap-3">
+              <AlertCircle className="w-5 h-5 flex-shrink-0" />
+              <span>{error}</span>
+              <button
+                onClick={fetchClients}
+                className="ml-auto px-3 py-1 bg-red-500/30 rounded-lg hover:bg-red-500/50 transition-colors text-sm"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          {/* Empty State */}
+          {clients.length === 0 && !error && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="text-center py-16 bg-slate-800/30 backdrop-blur-xl border border-slate-700/50 rounded-3xl"
+            >
+              <div className="w-20 h-20 mx-auto mb-6 bg-slate-700/50 border border-slate-600/50 rounded-2xl flex items-center justify-center">
+                <UserCircle2 className="w-10 h-10 text-slate-400" />
+              </div>
+              <h3 className="text-xl font-semibold text-white mb-2">No Clients Yet</h3>
+              <p className="text-slate-400 max-w-md mx-auto mb-6">
+                Save potential deals from the AI-Identified Opportunities to add them to your CRM pipeline.
+              </p>
+              <a
+                href="/potential-deals"
+                className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 
+                         text-white font-semibold rounded-xl shadow-lg shadow-emerald-500/30 
+                         hover:shadow-emerald-500/50 transition-all"
+              >
+                View Potential Deals
+                <ArrowRight className="w-4 h-4" />
+              </a>
+            </motion.div>
+          )}
+
+          {/* Pipeline View */}
+          {clients.length > 0 && (
+            <div className="space-y-4">
+              {PIPELINE_STAGES.map((stage, index) => {
+                const stageClients = getClientsByStage(stage.id);
+                const isExpanded = expandedStages.includes(stage.id);
+
+                return (
+                  <motion.div
+                    key={stage.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: index * 0.05 }}
+                    className={`bg-slate-800/30 backdrop-blur-xl rounded-2xl border ${stage.borderColor} overflow-hidden`}
+                  >
+                    {/* Stage Header */}
+                    <button
+                      onClick={() => toggleStage(stage.id)}
+                      className="w-full px-6 py-4 flex items-center justify-between hover:bg-slate-700/30 transition-colors"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`w-3 h-3 rounded-full ${stage.bgColor} border ${stage.borderColor}`} />
+                        <span className={`font-semibold ${stage.color}`}>{stage.name}</span>
+                        <span className="px-2 py-0.5 text-xs font-medium bg-slate-700/50 text-slate-300 rounded-full">
+                          {stageClients.length}
+                        </span>
+                      </div>
+                      {isExpanded ? (
+                        <ChevronUp className="w-5 h-5 text-slate-400" />
+                      ) : (
+                        <ChevronDown className="w-5 h-5 text-slate-400" />
+                      )}
+                    </button>
+
+                    {/* Stage Clients */}
+                    <AnimatePresence>
+                      {isExpanded && stageClients.length > 0 && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.2 }}
+                          className="border-t border-slate-700/50"
+                        >
+                          <div className="divide-y divide-slate-700/30">
+                            {stageClients.map(client => (
+                              <motion.div
+                                key={client.id}
+                                whileHover={{ backgroundColor: 'rgba(71, 85, 105, 0.2)' }}
+                                onClick={() => setSelectedClient(client)}
+                                className="px-6 py-4 cursor-pointer flex items-center justify-between"
+                              >
+                                <div className="flex items-center gap-4">
+                                  <div className="w-10 h-10 bg-slate-700/50 rounded-xl flex items-center justify-center">
+                                    <span className="text-lg font-semibold text-white">
+                                      {client.client_name?.charAt(0).toUpperCase() || '?'}
+                                    </span>
+                                  </div>
+                                  <div>
+                                    <div className="flex items-center gap-2">
+                                      <span className="font-medium text-white">{client.client_name}</span>
+                                      {getUrgencyBadge(client.urgency)}
+                                      {client.ai_confidence && (
+                                        <span className="px-2 py-0.5 text-xs font-medium bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 rounded-full flex items-center gap-1">
+                                          <Sparkles className="w-3 h-3" />
+                                          {client.ai_confidence}%
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="flex items-center gap-3 mt-1 text-sm text-slate-400">
+                                      {client.phone && (
+                                        <span className="flex items-center gap-1">
+                                          <Phone className="w-3 h-3" />
+                                          {formatPhoneNumber(client.phone)}
+                                        </span>
+                                      )}
+                                      {client.deal_value && (
+                                        <span className="flex items-center gap-1">
+                                          <DollarSign className="w-3 h-3" />
+                                          {client.deal_value}
+                                        </span>
+                                      )}
+                                      {client.campaign_name && (
+                                        <span className="text-slate-500">via {client.campaign_name}</span>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-4">
+                                  <span className="text-sm text-slate-500">
+                                    Added {formatDate(client.created_at)}
+                                  </span>
+                                  <ChevronRight className="w-5 h-5 text-slate-400" />
+                                </div>
+                              </motion.div>
+                            ))}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </motion.div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Client Detail Slide-out Panel */}
+      <AnimatePresence>
+        {selectedClient && (
+          <>
+            {/* Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setSelectedClient(null)}
+              className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40"
+            />
+            
+            {/* Panel */}
+            <motion.div
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', damping: 30, stiffness: 300 }}
+              className="fixed right-0 top-0 h-full w-full max-w-lg bg-slate-900 border-l border-slate-700/50 z-50 overflow-y-auto"
+            >
+              <div className="p-6">
+                {/* Panel Header */}
+                <div className="flex items-center justify-between mb-6">
+                  <h3 className="text-xl font-semibold text-white">Client Details</h3>
+                  <button
+                    onClick={() => setSelectedClient(null)}
+                    className="p-2 hover:bg-slate-800 rounded-lg transition-colors"
+                  >
+                    <X className="w-5 h-5 text-slate-400" />
+                  </button>
+                </div>
+
+                {/* Client Info */}
+                <div className="space-y-6">
+                  {/* Name and Stage */}
+                  <div className="flex items-start gap-4">
+                    <div className="w-16 h-16 bg-slate-700/50 rounded-2xl flex items-center justify-center">
+                      <span className="text-2xl font-bold text-white">
+                        {selectedClient.client_name?.charAt(0).toUpperCase() || '?'}
+                      </span>
+                    </div>
+                    <div>
+                      <h4 className="text-lg font-semibold text-white">{selectedClient.client_name}</h4>
+                      <div className="flex items-center gap-2 mt-1">
+                        {(() => {
+                          const stage = PIPELINE_STAGES.find(s => s.id === selectedClient.pipeline_stage);
+                          return stage ? (
+                            <span className={`px-2 py-1 text-xs font-medium ${stage.bgColor} ${stage.color} border ${stage.borderColor} rounded-full`}>
+                              {stage.name}
+                            </span>
+                          ) : null;
+                        })()}
+                        {getUrgencyBadge(selectedClient.urgency)}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Contact Info */}
+                  <div className="space-y-3">
+                    <h5 className="text-sm font-medium text-slate-400 uppercase tracking-wide">Contact Information</h5>
+                    {selectedClient.phone && (
+                      <div className="flex items-center gap-3">
+                        <Phone className="w-4 h-4 text-slate-400" />
+                        <span className="text-white">{formatPhoneNumber(selectedClient.phone)}</span>
+                      </div>
+                    )}
+                    {selectedClient.email && (
+                      <div className="flex items-center gap-3">
+                        <Mail className="w-4 h-4 text-slate-400" />
+                        <span className="text-white">{selectedClient.email}</span>
+                      </div>
+                    )}
+                    {(selectedClient.property_address || selectedClient.city) && (
+                      <div className="flex items-center gap-3">
+                        <MapPin className="w-4 h-4 text-slate-400" />
+                        <span className="text-white">
+                          {[selectedClient.property_address, selectedClient.city, selectedClient.state, selectedClient.postal_code]
+                            .filter(Boolean)
+                            .join(', ')}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Deal Info */}
+                  {(selectedClient.deal_value || selectedClient.estimated_close_date) && (
+                    <div className="space-y-3">
+                      <h5 className="text-sm font-medium text-slate-400 uppercase tracking-wide">Deal Information</h5>
+                      {selectedClient.deal_value && (
+                        <div className="flex items-center gap-3">
+                          <DollarSign className="w-4 h-4 text-slate-400" />
+                          <span className="text-white">{selectedClient.deal_value}</span>
+                        </div>
+                      )}
+                      {selectedClient.estimated_close_date && (
+                        <div className="flex items-center gap-3">
+                          <Calendar className="w-4 h-4 text-slate-400" />
+                          <span className="text-white">Est. close: {formatDate(selectedClient.estimated_close_date)}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* AI Insights */}
+                  {(selectedClient.ai_confidence || selectedClient.pain_points?.length || selectedClient.next_steps?.length) && (
+                    <div className="space-y-3">
+                      <h5 className="text-sm font-medium text-slate-400 uppercase tracking-wide flex items-center gap-2">
+                        <Sparkles className="w-4 h-4" />
+                        AI Insights
+                      </h5>
+                      {selectedClient.ai_confidence && (
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm text-slate-400">Confidence:</span>
+                          <span className="text-white font-medium">{selectedClient.ai_confidence}%</span>
+                        </div>
+                      )}
+                      {selectedClient.pain_points && selectedClient.pain_points.length > 0 && (
+                        <div>
+                          <span className="text-sm text-slate-400">Pain Points:</span>
+                          <ul className="mt-1 space-y-1">
+                            {selectedClient.pain_points.map((point, i) => (
+                              <li key={i} className="text-sm text-white flex items-start gap-2">
+                                <span className="text-amber-400 mt-1">•</span>
+                                {point}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {selectedClient.next_steps && selectedClient.next_steps.length > 0 && (
+                        <div>
+                          <span className="text-sm text-slate-400">Next Steps:</span>
+                          <ul className="mt-1 space-y-1">
+                            {selectedClient.next_steps.map((step, i) => (
+                              <li key={i} className="text-sm text-white flex items-start gap-2">
+                                <span className="text-emerald-400 mt-1">•</span>
+                                {step}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Notes */}
+                  {selectedClient.notes && (
+                    <div className="space-y-2">
+                      <h5 className="text-sm font-medium text-slate-400 uppercase tracking-wide">Notes</h5>
+                      <p className="text-white text-sm whitespace-pre-wrap">{selectedClient.notes}</p>
+                    </div>
+                  )}
+
+                  {/* Call Transcript */}
+                  {selectedClient.call_transcript && (
+                    <div className="space-y-2">
+                      <h5 className="text-sm font-medium text-slate-400 uppercase tracking-wide">Call Transcript</h5>
+                      <div className="p-4 bg-slate-800/50 rounded-xl max-h-64 overflow-y-auto">
+                        <p className="text-sm text-slate-300 whitespace-pre-wrap">{selectedClient.call_transcript}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Metadata */}
+                  <div className="pt-4 border-t border-slate-700/50">
+                    <div className="grid grid-cols-2 gap-4 text-sm">
+                      <div>
+                        <span className="text-slate-400">Created</span>
+                        <p className="text-white">{formatDate(selectedClient.created_at)}</p>
+                      </div>
+                      <div>
+                        <span className="text-slate-400">Last Updated</span>
+                        <p className="text-white">{formatDate(selectedClient.updated_at)}</p>
+                      </div>
+                      {selectedClient.campaign_name && (
+                        <div className="col-span-2">
+                          <span className="text-slate-400">Source Campaign</span>
+                          <p className="text-white">{selectedClient.campaign_name}</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+    </DashboardLayout>
+  );
+}
