@@ -168,7 +168,7 @@ CREATE POLICY "Users can view own organization CRM clients"
     FOR SELECT
     USING (
         organization_id IN (
-            SELECT organization_id FROM organization_memberships WHERE user_id = auth.uid()
+            SELECT organization_id FROM user_roles WHERE user_id = auth.uid()
         )
     );
 
@@ -178,7 +178,7 @@ CREATE POLICY "Users can insert CRM clients in own organization"
     FOR INSERT
     WITH CHECK (
         organization_id IN (
-            SELECT organization_id FROM organization_memberships WHERE user_id = auth.uid()
+            SELECT organization_id FROM user_roles WHERE user_id = auth.uid()
         )
     );
 
@@ -188,7 +188,7 @@ CREATE POLICY "Users can update CRM clients in own organization"
     FOR UPDATE
     USING (
         organization_id IN (
-            SELECT organization_id FROM organization_memberships WHERE user_id = auth.uid()
+            SELECT organization_id FROM user_roles WHERE user_id = auth.uid()
         )
     );
 
@@ -198,11 +198,11 @@ CREATE POLICY "Managers can delete CRM clients in own organization"
     FOR DELETE
     USING (
         organization_id IN (
-            SELECT om.organization_id 
-            FROM organization_memberships om
-            JOIN user_roles ur ON om.user_id = ur.user_id
-            WHERE om.user_id = auth.uid()
-            AND ur.role IN ('organization_admin', 'manager', 'master_admin')
+            SELECT ur.organization_id 
+            FROM user_roles ur
+            JOIN roles r ON ur.role_id = r.id
+            WHERE ur.user_id = auth.uid()
+            AND r.slug IN ('organization_admin', 'manager', 'master_admin')
         )
     );
 
@@ -250,7 +250,7 @@ CREATE POLICY "Users can view activity in own organization"
     FOR SELECT
     USING (
         organization_id IN (
-            SELECT organization_id FROM organization_memberships WHERE user_id = auth.uid()
+            SELECT organization_id FROM user_roles WHERE user_id = auth.uid()
         )
     );
 
@@ -259,7 +259,7 @@ CREATE POLICY "Users can insert activity in own organization"
     FOR INSERT
     WITH CHECK (
         organization_id IN (
-            SELECT organization_id FROM organization_memberships WHERE user_id = auth.uid()
+            SELECT organization_id FROM user_roles WHERE user_id = auth.uid()
         )
     );
 
@@ -305,7 +305,7 @@ CREATE POLICY "Users can view stages in own organization"
     FOR SELECT
     USING (
         organization_id IN (
-            SELECT organization_id FROM user_organizations WHERE user_id = auth.uid()
+            SELECT organization_id FROM user_roles WHERE user_id = auth.uid()
         )
     );
 
@@ -314,11 +314,11 @@ CREATE POLICY "Admins can manage stages in own organization"
     FOR ALL
     USING (
         organization_id IN (
-            SELECT uo.organization_id 
-            FROM user_organizations uo
-            JOIN user_roles ur ON uo.user_id = ur.user_id
-            WHERE uo.user_id = auth.uid()
-            AND ur.role IN ('organization_admin', 'master_admin')
+            SELECT ur.organization_id 
+            FROM user_roles ur
+            JOIN roles r ON ur.role_id = r.id
+            WHERE ur.user_id = auth.uid()
+            AND r.slug IN ('organization_admin', 'master_admin')
         )
     );
 
