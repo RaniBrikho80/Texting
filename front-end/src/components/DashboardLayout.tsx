@@ -18,7 +18,12 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { theme } = useTheme();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
-  const [organizationsCount, setOrganizationsCount] = useState<number>(1);
+  
+  // Initialize organizations count from cache to prevent flickering on navigation
+  const [organizationsCount, setOrganizationsCount] = useState<number>(() => {
+    const cached = localStorage.getItem('organizationsCount');
+    return cached ? parseInt(cached, 10) : 1;
+  });
   
   // Logo URLs - switch based on theme
   const logoUrl = theme === 'light'
@@ -78,14 +83,30 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   }, [user, organization, navigate]);
 
   // Fetch organizations count to determine if we should show the Organizations button
+  // Only fetch once per user session, not on every navigation
   useEffect(() => {
     const fetchOrganizationsCount = async () => {
       if (!user) return;
+
+      // Check if we already have a cached count for this user
+      const cachedUserId = localStorage.getItem('organizationsCountUserId');
+      const cachedCount = localStorage.getItem('organizationsCount');
+      
+      // If we have a valid cached count for this user, use it and skip the fetch
+      if (cachedUserId === user.email && cachedCount) {
+        const count = parseInt(cachedCount, 10);
+        if (count !== organizationsCount) {
+          setOrganizationsCount(count);
+        }
+        return;
+      }
 
       try {
         const token = localStorage.getItem('jwt_token');
         if (!token) {
           setOrganizationsCount(1);
+          localStorage.setItem('organizationsCount', '1');
+          localStorage.setItem('organizationsCountUserId', user.email || '');
           return;
         }
 
@@ -102,15 +123,19 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           
           // Deduplicate organizations by ID (in case user has multiple roles in same org)
           const uniqueOrgs = Array.isArray(organizations) 
-            ? organizations.filter((org, index, self) => 
+            ? organizations.filter((org: { id: string }, index: number, self: { id: string }[]) => 
                 index === self.findIndex(o => o.id === org.id)
               )
             : [];
           
           // Filter for only ACTIVE organizations
-          const activeUniqueOrgs = uniqueOrgs.filter(org => org.status === 'active');
+          const activeUniqueOrgs = uniqueOrgs.filter((org: { status: string }) => org.status === 'active');
           
           setOrganizationsCount(activeUniqueOrgs.length);
+          
+          // Cache the count and user ID to prevent re-fetching on navigation
+          localStorage.setItem('organizationsCount', activeUniqueOrgs.length.toString());
+          localStorage.setItem('organizationsCountUserId', user.email || '');
           
           console.log('[DashboardLayout] Organizations count:', {
             total: organizations.length,
@@ -119,17 +144,21 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           });
         } else {
           console.warn('[DashboardLayout] Non-OK response when fetching organizations:', response.status);
-          setOrganizationsCount(1); // Default to 1 on non-OK responses
+          setOrganizationsCount(1);
+          localStorage.setItem('organizationsCount', '1');
+          localStorage.setItem('organizationsCountUserId', user.email || '');
         }
       } catch (error) {
         console.error('[DashboardLayout] Error fetching organizations count:', error);
-        // Default to 1 if fetch fails
-        setOrganizationsCount(1);
+        // Keep existing cached value if available, otherwise default to 1
+        if (!cachedCount) {
+          setOrganizationsCount(1);
+        }
       }
     };
 
     fetchOrganizationsCount();
-  }, [user]);
+  }, [user?.email]); // Only re-run when user email changes (i.e., login/logout)
 
   const sidebarVariants = {
     open: {

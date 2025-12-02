@@ -168,6 +168,10 @@ export async function signOut() {
     localStorage.removeItem('system_role');
     localStorage.removeItem('current_organization_id');
     
+    // Clear cached organizations count (prevents stale data for next user)
+    localStorage.removeItem('organizationsCount');
+    localStorage.removeItem('organizationsCountUserId');
+    
     // Sign out from Supabase (if there's a session)
     const { error } = await supabase.auth.signOut();
     if (error) {
