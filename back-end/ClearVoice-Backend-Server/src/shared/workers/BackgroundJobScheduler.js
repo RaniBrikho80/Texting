@@ -220,7 +220,7 @@ class BackgroundJobScheduler extends EventEmitter {
                         discarded: true,
                         discarded_at: new Date().toISOString(),
                         discard_reason: 'Auto-archived: unclaimed for 24+ hours',
-                        deal_stage: 'archived'
+                        deal_stage: 'discarded'
                     })
                     .in('id', dealIds)
                     .select('id, organization_id');
