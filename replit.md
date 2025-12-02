@@ -38,6 +38,7 @@ I prefer simple language and clear, concise explanations. I want iterative devel
 - **Receptionist Workflow:** Four-stage lifecycle (`draft`, `pending_review`, `published`, `approved`).
 - **Isolated Dev Environment:** Organization-aware webhook routing to Replit backends. Development mode (`APP_ENVIRONMENT=development`) disables all outbound services (autodialer, scheduler, drip campaigns, SMS monitors) to prevent duplicate calls when running alongside production.
 - **Potential Deals Meta-AI:** Campaign-specific deal detection with confidence scores.
+- **CRM Pipeline Integration:** Save-to-CRM flow moves deals from `potential_deals` (AI queue) to `crm_pipeline_clients` (active CRM). Features atomic insert+delete, Socket.IO real-time updates (`deal:removed`, `client:created`), automatic type conversion for arrays (pain_points, next_steps) and transcript (joined string), urgency mapping from AI format to CRM format.
 - **Call Transfer Reliability:** Fallback systems, AMD webhook integration, error handling.
 - **AI Tool Call Reliability:** Database fallback for Ultravox tool calls (`initiateTransfer`, `DoNotCallListAdd`) with retry mechanisms and cache repair for server restarts.
 - **Enhanced Lead Collection:** Gemini 2.0 Flash chatbot for consultative conversations.
