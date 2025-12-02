@@ -9,6 +9,7 @@ import {
 import { SubscriptionGate } from "./components/subscription/SubscriptionGate.tsx";
 import { UserDashboard } from "./pages/UserDashboard.tsx";
 import { PotentialDeals } from "./pages/PotentialDeals.tsx";
+import { Clients } from "./pages/Clients.tsx";
 import { Scheduler } from "./pages/Scheduler.tsx";
 import { DocumentCollection } from "./pages/DocumentCollection.tsx";
 import { DutchieConnectPage } from "./pages/DutchieConnectPage.tsx";
@@ -101,6 +102,7 @@ createRoot(document.getElementById("root")!).render(
                               path="/potential-deals"
                               element={<PotentialDeals />}
                             />
+                            <Route path="/clients" element={<Clients />} />
                             <Route path="/scheduler" element={<Scheduler />} />
                             <Route
                               path="/document-collection"
