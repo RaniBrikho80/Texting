@@ -199,8 +199,7 @@ class CampaignTransfersService {
                 disposition,
                 organization_id,
                 lead_id,
-                transfer_duration,
-                created_at
+                transfer_duration
             `, { count: 'exact' })
             .eq('organization_id', organizationId)
             .in('call_sid', callSids);
@@ -243,8 +242,7 @@ class CampaignTransfersService {
                 disposition,
                 organization_id,
                 lead_id,
-                transfer_duration,
-                created_at
+                transfer_duration
             `)
             .eq('organization_id', organizationId)
             .in('call_sid', callSids);
