@@ -8739,7 +8739,10 @@ app.post('/api/v1/potential_deals/:deal_id/save', authenticateToken, async (req,
             });
         }
 
-        if (deal.claimed_by !== user_id) {
+        // For archived deals, allow saving without claiming
+        // For non-archived deals, must be claimed by the current user
+        const isArchived = deal.archived_at !== null;
+        if (!isArchived && deal.claimed_by !== user_id) {
             return res.status(403).json({
                 status: "error",
                 message: "You must claim this deal before saving it"
@@ -8915,10 +8918,10 @@ app.post('/api/v1/potential_deals/:deal_id/discard', authenticateToken, async (r
 
         const { reason } = req.body;
 
-        // Verify user has claimed this deal
+        // Verify deal exists and check claim/archive status
         const { data: deal, error: fetchError } = await supabaseServiceRole
             .from('potential_deals')
-            .select('id, claimed_by')
+            .select('id, claimed_by, archived_at')
             .eq('id', deal_id)
             .eq('organization_id', organization_id)
             .single();
@@ -8930,7 +8933,10 @@ app.post('/api/v1/potential_deals/:deal_id/discard', authenticateToken, async (r
             });
         }
 
-        if (deal.claimed_by !== user_id) {
+        // For archived deals, allow discarding without claiming
+        // For non-archived deals, must be claimed by the current user
+        const isArchived = deal.archived_at !== null;
+        if (!isArchived && deal.claimed_by !== user_id) {
             return res.status(403).json({
                 status: "error",
                 message: "You must claim this deal before discarding it"
