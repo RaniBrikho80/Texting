@@ -8249,14 +8249,17 @@ app.get('/api/v1/potential_deals', authenticateToken, async (req, res) => {
 
         // Filter based on view type
         if (view === 'available') {
-            // Show unclaimed and not discarded deals
+            // Show unclaimed deals only (both claimed_by and assigned_to must be null)
             query = query.is('claimed_by', null);
+            query = query.is('assigned_to', null);
             if (!include_discarded) {
                 query = query.eq('discarded', false);
             }
         } else if (view === 'my_deals' && user_id) {
-            // Show deals claimed by or assigned to current user
-            query = query.or(`claimed_by.eq.${user_id},assigned_to.eq.${user_id}`);
+            // Show only deals with ACTIVE claims (claimed_by matches and claim not expired)
+            // Don't include stale assigned_to - those should have been cleaned up
+            query = query.eq('claimed_by', user_id);
+            query = query.gt('claim_expires_at', new Date().toISOString());
         }
         // 'all' view shows everything (admin/manager view) - authorization checked above
 
@@ -8660,13 +8663,14 @@ app.post('/api/v1/potential_deals/:deal_id/release', authenticateToken, async (r
             });
         }
 
-        // Release the claim
+        // Release the claim (clear both claimed_by AND assigned_to so deal returns to Available)
         const { data: releasedDeal, error: releaseError } = await supabaseServiceRole
             .from('potential_deals')
             .update({
                 claimed_by: null,
                 claimed_at: null,
-                claim_expires_at: null
+                claim_expires_at: null,
+                assigned_to: null
             })
             .eq('id', deal_id)
             .eq('organization_id', organization_id)
@@ -8932,7 +8936,7 @@ app.post('/api/v1/potential_deals/:deal_id/discard', authenticateToken, async (r
             });
         }
 
-        // Discard the deal
+        // Discard the deal (clear claim and assignment so it's fully removed from user's list)
         const { data: discardedDeal, error: discardError } = await supabaseServiceRole
             .from('potential_deals')
             .update({
@@ -8943,6 +8947,7 @@ app.post('/api/v1/potential_deals/:deal_id/discard', authenticateToken, async (r
                 claimed_by: null,
                 claimed_at: null,
                 claim_expires_at: null,
+                assigned_to: null,
                 deal_stage: 'discarded'
             })
             .eq('id', deal_id)
@@ -9027,6 +9032,7 @@ app.post('/api/v1/potential_deals/:deal_id/archive', authenticateToken, async (r
 
         // Archive the deal - only set archive fields, preserve deal_stage for analytics
         // Archived = lifecycle status (not interested/expired), Discarded = lead quality outcome
+        // Clear claim and assignment so it's fully removed from user's list
         const { data: archivedDeal, error: archiveError } = await supabaseServiceRole
             .from('potential_deals')
             .update({
@@ -9035,7 +9041,8 @@ app.post('/api/v1/potential_deals/:deal_id/archive', authenticateToken, async (r
                 archived_by: user_id,
                 claimed_by: null,
                 claimed_at: null,
-                claim_expires_at: null
+                claim_expires_at: null,
+                assigned_to: null
             })
             .eq('id', deal_id)
             .eq('organization_id', organization_id)
