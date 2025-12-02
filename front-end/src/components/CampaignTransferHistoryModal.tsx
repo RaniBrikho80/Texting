@@ -1,10 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   X,
   Phone,
-  Clock,
   Filter,
   ChevronLeft,
   ChevronRight,
@@ -174,28 +173,27 @@ export function CampaignTransferHistoryModal({
     }).format(date);
   };
 
-  return (
-    <>
-      <AnimatePresence>
-        {isOpen && createPortal(
-          <>
-            {/* Backdrop */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={onClose}
-              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100]"
-            />
+  if (!isOpen) return null;
 
-            {/* Modal */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              className="fixed inset-4 md:inset-8 bg-slate-900/95 backdrop-blur-xl border border-slate-700/50 rounded-2xl z-[110] overflow-hidden flex flex-col shadow-2xl"
-            >
+  return createPortal(
+    <>
+      {/* Backdrop */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        onClick={onClose}
+        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100]"
+      />
+
+      {/* Modal */}
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.95 }}
+        transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+        className="fixed inset-4 md:inset-8 bg-slate-900/95 backdrop-blur-xl border border-slate-700/50 rounded-2xl z-[110] overflow-hidden flex flex-col shadow-2xl"
+      >
               {/* Header */}
               <div className="flex items-center justify-between p-6 border-b border-slate-700/50">
                 <div className="flex items-center gap-3">
@@ -427,12 +425,8 @@ export function CampaignTransferHistoryModal({
                     </div>
                   </div>
                 </div>
-              )}
-            </motion.div>
-          </>,
-          document.body
         )}
-      </AnimatePresence>
+      </motion.div>
 
       {/* Call Details Drawer */}
       {selectedCallId && (
@@ -445,6 +439,7 @@ export function CampaignTransferHistoryModal({
           callId={selectedCallId}
         />
       )}
-    </>
+    </>,
+    document.body
   );
 }
