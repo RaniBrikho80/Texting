@@ -210,17 +210,13 @@ class BackgroundJobScheduler extends EventEmitter {
 
                 console.log(`[${jobName}] Found ${expiredDeals.length} deals to auto-archive`);
 
-                // Archive each expired deal
+                // Archive each expired deal - only set archive fields, preserve deal_stage
                 const dealIds = expiredDeals.map(d => d.id);
                 const { data: archivedDeals, error: archiveError } = await supabase
                     .from('potential_deals')
                     .update({
                         archived_at: new Date().toISOString(),
-                        archive_reason: 'expired',
-                        discarded: true,
-                        discarded_at: new Date().toISOString(),
-                        discard_reason: 'Auto-archived: unclaimed for 24+ hours',
-                        deal_stage: 'discarded'
+                        archive_reason: 'expired'
                     })
                     .in('id', dealIds)
                     .select('id, organization_id');

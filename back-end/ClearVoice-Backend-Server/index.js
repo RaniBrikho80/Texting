@@ -8240,6 +8240,13 @@ app.get('/api/v1/potential_deals', authenticateToken, async (req, res) => {
             .select('*', { count: 'exact' })
             .eq('organization_id', organization_id);
 
+        // By default, exclude archived deals (archived_at IS NOT NULL means archived)
+        // Unless explicitly requesting archived deals via include_archived=true
+        const { include_archived = false } = req.query;
+        if (!include_archived || include_archived === 'false') {
+            query = query.is('archived_at', null);
+        }
+
         // Filter based on view type
         if (view === 'available') {
             // Show unclaimed and not discarded deals
@@ -8913,20 +8920,17 @@ app.post('/api/v1/potential_deals/:deal_id/archive', authenticateToken, async (r
             });
         }
 
-        // Archive the deal
+        // Archive the deal - only set archive fields, preserve deal_stage for analytics
+        // Archived = lifecycle status (not interested/expired), Discarded = lead quality outcome
         const { data: archivedDeal, error: archiveError } = await supabaseServiceRole
             .from('potential_deals')
             .update({
                 archived_at: new Date().toISOString(),
                 archive_reason: reason,
-                discarded: true, // Also mark as discarded for backwards compatibility
-                discarded_at: new Date().toISOString(),
-                discarded_by: user_id,
-                discard_reason: reason,
+                archived_by: user_id,
                 claimed_by: null,
                 claimed_at: null,
-                claim_expires_at: null,
-                deal_stage: 'archived'
+                claim_expires_at: null
             })
             .eq('id', deal_id)
             .eq('organization_id', organization_id)
