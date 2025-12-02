@@ -9159,6 +9159,138 @@ app.get('/api/v1/crm/clients', authenticateToken, async (req, res) => {
     }
 });
 
+// POST /api/v1/crm/clients - Create a new CRM client manually
+app.post('/api/v1/crm/clients', authenticateToken, async (req, res) => {
+    try {
+        const organization_id = req.organization_id;
+        const user_id = req.user?.id;
+
+        if (!organization_id || !user_id) {
+            return res.status(400).json({
+                status: "error",
+                message: "Organization ID and user authentication are required"
+            });
+        }
+
+        const {
+            client_name,
+            first_name,
+            last_name,
+            email,
+            phone,
+            property_address,
+            city,
+            state,
+            postal_code,
+            pipeline_stage = 'new_lead',
+            deal_value,
+            deal_value_amount,
+            urgency = 'medium',
+            notes,
+            estimated_close_date,
+            tags
+        } = req.body;
+
+        // Validate required fields
+        if (!client_name || client_name.trim() === '') {
+            return res.status(400).json({
+                status: "error",
+                message: "Client name is required"
+            });
+        }
+
+        // Build client data
+        const crmClientData = {
+            organization_id,
+            
+            // Client Identity
+            client_name: client_name.trim(),
+            first_name: first_name?.trim() || null,
+            last_name: last_name?.trim() || null,
+            
+            // Contact Information
+            email: email?.trim() || null,
+            phone: phone?.trim() || null,
+            property_address: property_address?.trim() || null,
+            city: city?.trim() || null,
+            state: state?.trim() || null,
+            postal_code: postal_code?.trim() || null,
+            
+            // Pipeline Status
+            pipeline_stage,
+            stage_updated_at: new Date().toISOString(),
+            urgency,
+            priority: 'medium',
+            
+            // Deal Info
+            deal_value: deal_value || null,
+            deal_value_amount: deal_value_amount || null,
+            estimated_close_date: estimated_close_date || null,
+            
+            // No AI data for manually created clients
+            ai_confidence: null,
+            pain_points: [],
+            next_steps: [],
+            call_transcript: null,
+            
+            // Ownership & Assignment
+            assigned_to: user_id,
+            assigned_at: new Date().toISOString(),
+            created_by: user_id,
+            
+            // Notes & Activity
+            notes: notes?.trim() || null,
+            last_contact_date: null,
+            last_activity: 'Manually created',
+            
+            // Status
+            status: 'active',
+            is_deleted: false,
+            
+            // Metadata
+            source: 'manual',  // Distinguish from AI-identified deals
+            tags: tags || [],
+            custom_fields: {}
+        };
+
+        console.log('[CRM] Creating manual client for org:', organization_id);
+
+        const { data: crmClient, error: insertError } = await supabaseServiceRole
+            .from('crm_pipeline_clients')
+            .insert(crmClientData)
+            .select()
+            .single();
+
+        if (insertError) {
+            console.error('[CRM] Error creating manual client:', insertError);
+            throw insertError;
+        }
+
+        console.log('[CRM] Manual client created:', crmClient.id);
+
+        // Emit real-time update
+        if (global.io) {
+            global.io.to(`org:${organization_id}`).emit('client:created', {
+                client: crmClient,
+                created_by: user_id,
+                source: 'manual'
+            });
+        }
+
+        res.status(201).json({
+            status: "success",
+            data: crmClient,
+            message: "Client created successfully"
+        });
+    } catch (error) {
+        console.error('[CRM] Error creating manual client:', error.message);
+        res.status(500).json({
+            status: "error",
+            message: error.message
+        });
+    }
+});
+
 // GET /api/v1/crm/clients/:client_id - Get a specific client
 app.get('/api/v1/crm/clients/:client_id', authenticateToken, async (req, res) => {
     try {
