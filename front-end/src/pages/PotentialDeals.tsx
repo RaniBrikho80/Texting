@@ -1090,14 +1090,16 @@ export function PotentialDeals() {
                             <p className="text-sm text-slate-400 font-mono">
                               {formatPhoneNumber(deal.phoneNumber)}
                             </p>
-                            {/* Show "In Your Deal Book" when: on My Deals tab, OR when viewing archives and deal is claimed by current user */}
-                            {(activeTab === 'myDeals' || (showArchives && deal.claimed_by === user?.id)) && (
+                            {/* Show "In Your Deal Book" based on actual claim state:
+                                - In archives: ONLY if deal.claimed_by matches current user (not based on activeTab)
+                                - In normal view: on My Deals tab */}
+                            {((!showArchives && activeTab === 'myDeals') || (showArchives && deal.claimed_by === user?.id)) && (
                               <div className="flex items-center gap-2 mt-1">
                                 <div className="w-2 h-2 bg-purple-400 rounded-full" />
                                 <span className="text-xs text-purple-300 font-medium">In Your Deal Book</span>
                               </div>
                             )}
-                            {activeTab === 'allDeals' && deal.claimed_by && deal.claim_expires_at && (
+                            {!showArchives && activeTab === 'allDeals' && deal.claimed_by && deal.claim_expires_at && (
                               <div className="flex items-center gap-2 mt-1">
                                 <Clock className="w-3 h-3 text-amber-400" />
                                 <span className="text-xs text-amber-300 font-medium">
@@ -1109,10 +1111,9 @@ export function PotentialDeals() {
                         </div>
 
                         <div className="flex items-center gap-6">
-                          {/* Grab Deal Button - show for:
-                              1. All Deals tab (available deals)
-                              2. Archives view for unclaimed deals (so user can claim and un-archive) */}
-                          {((activeTab === 'allDeals' || showArchives) && !deal.snaggedBy && !deal.claimed_by) && (
+                          {/* Grab Deal Button - show ONLY for active deals (not archives)
+                              Archives just need Save/Discard - no claiming needed */}
+                          {(!showArchives && activeTab === 'allDeals' && !deal.snaggedBy && !deal.claimed_by) && (
                             <motion.button
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -1317,13 +1318,37 @@ export function PotentialDeals() {
                           </div>
 
                           {/* Actions - Logic:
-                              - Unclaimed deals (in Available, All Deals, or Archives): Show "Not Interested" + "Grab Deal"
-                              - Claimed deals (in My Deals or Archives if claimed by user): Show "Save Deal" + "Discard Deal"
+                              - Archived deals: Always show Save to CRM + Discard (no claiming needed)
+                              - Active unclaimed deals (Available/All): Show "Not Interested" + "Grab Deal"
+                              - Active claimed deals (My Deals): Show "Save Deal" + "Discard Deal"
                           */}
                           <div className="p-6 bg-slate-700/30 border-t border-slate-600/50">
                             <div className="flex items-center justify-end gap-3">
-                              {/* Show Grab Deal for unclaimed deals in any view (including archives) */}
-                              {((activeTab === 'allDeals' || activeTab === 'available' || (showArchives && !deal.claimed_by)) && !deal.snaggedBy && !deal.claimed_by) ? (
+                              {/* For ARCHIVED deals: Always show Save/Discard (no claiming) */}
+                              {showArchives ? (
+                                <>
+                                  <motion.button
+                                    onClick={() => setSaveDealModal({ isOpen: true, deal })}
+                                    whileHover={{ scale: 1.02 }}
+                                    whileTap={{ scale: 0.98 }}
+                                    className="flex items-center gap-2 px-4 py-2 text-emerald-400 bg-emerald-500/20
+                                             hover:bg-emerald-500/30 border border-emerald-500/30 rounded-lg transition-all duration-300"
+                                  >
+                                    <CheckCircle2 className="w-5 h-5" />
+                                    Save to CRM
+                                  </motion.button>
+                                  <motion.button
+                                    onClick={() => setDiscardDealModal({ isOpen: true, deal })}
+                                    whileHover={{ scale: 1.02 }}
+                                    whileTap={{ scale: 0.98 }}
+                                    className="flex items-center gap-2 px-4 py-2 text-red-400 bg-red-500/20
+                                             hover:bg-red-500/30 border border-red-500/30 rounded-lg transition-all duration-300"
+                                  >
+                                    <XCircle className="w-5 h-5" />
+                                    Discard
+                                  </motion.button>
+                                </>
+                              ) : (activeTab === 'allDeals' || activeTab === 'available') && !deal.snaggedBy && !deal.claimed_by ? (
                                 <>
                                   <motion.button
                                     onClick={() => handleStatusUpdate(deal.id, 'not_interested')}
@@ -1359,7 +1384,7 @@ export function PotentialDeals() {
                                     )}
                                   </motion.button>
                                 </>
-                              ) : (activeTab === 'myDeals' || (showArchives && deal.claimed_by === user?.id)) ? (
+                              ) : activeTab === 'myDeals' ? (
                                 <>
                                   {deal.claim_expires_at && (
                                     <div className="flex items-center gap-2 px-3 py-2 bg-amber-500/20 border border-amber-500/30 rounded-lg mb-3">
