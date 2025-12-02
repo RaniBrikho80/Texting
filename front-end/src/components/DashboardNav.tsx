@@ -135,7 +135,7 @@ const allNavItems = [
     label: 'Clients',
     icon: UserCircle2,
     description: 'CRM pipeline for saved opportunities',
-    featureKey: null
+    featureKey: 'crm_pipeline'
   },
   {
     path: '/scheduler',
