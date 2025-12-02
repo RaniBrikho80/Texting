@@ -8558,7 +8558,11 @@ app.post('/api/v1/potential_deals/:deal_id/claim', authenticateToken, async (req
                 claimed_by: user_id,
                 claimed_at: new Date().toISOString(),
                 claim_expires_at,
-                claim_timeout_minutes: timeout_minutes
+                claim_timeout_minutes: timeout_minutes,
+                // IMPORTANT: Clear archived_at when claiming - this un-archives the deal
+                // so it moves from Archives to My Deals (claiming = user wants to work on it)
+                archived_at: null,
+                archived_reason: null
             })
             .eq('id', deal_id)
             .eq('organization_id', organization_id)
