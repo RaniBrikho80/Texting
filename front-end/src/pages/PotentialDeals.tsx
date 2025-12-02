@@ -1316,10 +1316,14 @@ export function PotentialDeals() {
                             </div>
                           </div>
 
-                          {/* Actions */}
+                          {/* Actions - Logic:
+                              - Unclaimed deals (in Available, All Deals, or Archives): Show "Not Interested" + "Grab Deal"
+                              - Claimed deals (in My Deals or Archives if claimed by user): Show "Save Deal" + "Discard Deal"
+                          */}
                           <div className="p-6 bg-slate-700/30 border-t border-slate-600/50">
                             <div className="flex items-center justify-end gap-3">
-                              {(activeTab === 'allDeals' || activeTab === 'available') && deal.status === 'pending' && !deal.snaggedBy ? (
+                              {/* Show Grab Deal for unclaimed deals in any view (including archives) */}
+                              {((activeTab === 'allDeals' || activeTab === 'available' || (showArchives && !deal.claimed_by)) && !deal.snaggedBy && !deal.claimed_by) ? (
                                 <>
                                   <motion.button
                                     onClick={() => handleStatusUpdate(deal.id, 'not_interested')}
@@ -1355,7 +1359,7 @@ export function PotentialDeals() {
                                     )}
                                   </motion.button>
                                 </>
-                              ) : activeTab === 'myDeals' ? (
+                              ) : (activeTab === 'myDeals' || (showArchives && deal.claimed_by === user?.id)) ? (
                                 <>
                                   {deal.claim_expires_at && (
                                     <div className="flex items-center gap-2 px-3 py-2 bg-amber-500/20 border border-amber-500/30 rounded-lg mb-3">
