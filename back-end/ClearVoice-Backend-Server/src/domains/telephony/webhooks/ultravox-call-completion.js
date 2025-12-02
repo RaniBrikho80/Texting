@@ -473,6 +473,41 @@ export async function handleUltravoxCallCompletion(req, res) {
                         // not phone_number (from_number) which is Lojiq's outbound DID
                         const leadPhoneNumber = called_number || metadata.phone_number || phone_number;
                         
+                        // === FETCH FULL LEAD INFORMATION ===
+                        // Get lead details from leads table using the lead_id from the call record
+                        let leadData = null;
+                        if (existingCall.lead_id) {
+                            const { data: lead, error: leadError } = await supabase
+                                .from('leads')
+                                .select('id, full_name, first_name, last_name, email, phone_number, property_address, city, state, postal_code, credit_score, annual_income')
+                                .eq('id', existingCall.lead_id)
+                                .single();
+                            
+                            if (!leadError && lead) {
+                                leadData = lead;
+                                logInfo('UltravoxWebhook', `[Deal] Fetched full lead data for lead_id ${existingCall.lead_id}:`, {
+                                    has_email: !!lead.email,
+                                    has_address: !!lead.property_address,
+                                    has_city: !!lead.city,
+                                    has_state: !!lead.state
+                                });
+                            } else {
+                                logWarn('UltravoxWebhook', `[Deal] Could not fetch lead data for lead_id ${existingCall.lead_id}: ${leadError?.message}`);
+                            }
+                        }
+                        
+                        // Construct lead name from available data
+                        let leadName = 'Valued Customer';
+                        if (leadData?.first_name && leadData?.last_name) {
+                            leadName = `${leadData.first_name} ${leadData.last_name}`;
+                        } else if (leadData?.full_name) {
+                            leadName = leadData.full_name;
+                        } else if (metadata.lead_name) {
+                            leadName = metadata.lead_name;
+                        } else if (metadata.contact_name) {
+                            leadName = metadata.contact_name;
+                        }
+                        
                         const dealRecord = {
                             organization_id: organizationId,
                             campaign_id: campaignId,
@@ -480,7 +515,7 @@ export async function handleUltravoxCallCompletion(req, res) {
                             ultravox_call_id: ultravoxCallId,
                             call_datetime: callStartTime || new Date().toISOString(),
                             phone_number: leadPhoneNumber,
-                            lead_name: metadata.lead_name || metadata.contact_name || 'Valued Customer',
+                            lead_name: leadName,
                             call_length_seconds: durationSeconds,
                             transcript: textToAnalyze,
                             ai_confidence: dealAnalysis.confidence || 50,
@@ -492,7 +527,18 @@ export async function handleUltravoxCallCompletion(req, res) {
                             meta_ai_used: true,
                             deal_stage: 'new',
                             contacted: false,
-                            discarded: false
+                            discarded: false,
+                            // === ENHANCED LEAD INFORMATION ===
+                            lead_id: existingCall.lead_id || null,
+                            lead_email: leadData?.email || null,
+                            lead_address: leadData?.property_address || null,
+                            lead_city: leadData?.city || null,
+                            lead_state: leadData?.state || null,
+                            lead_postal_code: leadData?.postal_code || null,
+                            lead_first_name: leadData?.first_name || null,
+                            lead_last_name: leadData?.last_name || null,
+                            lead_credit_score: leadData?.credit_score || null,
+                            lead_annual_income: leadData?.annual_income || null
                         };
                         
                         const { data: insertedDeal, error: dealInsertError } = await supabase
@@ -508,6 +554,9 @@ export async function handleUltravoxCallCompletion(req, res) {
                                 `✅ POTENTIAL DEAL DETECTED for call ${ultravoxCallId}:\n` +
                                 `   Campaign: ${campaign?.name || 'Unknown'}\n` +
                                 `   Phone: ${leadPhoneNumber}\n` +
+                                `   Lead: ${leadName}\n` +
+                                `   Email: ${leadData?.email || 'N/A'}\n` +
+                                `   Address: ${leadData?.property_address || 'N/A'}, ${leadData?.city || ''} ${leadData?.state || ''}\n` +
                                 `   Confidence: ${dealAnalysis.confidence}%\n` +
                                 `   Deal Value: ${dealAnalysis.dealValue}\n` +
                                 `   Urgency: ${dealAnalysis.urgency}\n` +

@@ -8864,6 +8864,104 @@ app.post('/api/v1/potential_deals/:deal_id/discard', authenticateToken, async (r
     }
 });
 
+// POST /api/v1/potential_deals/:deal_id/archive - Archive a deal (soft delete with reason)
+// Used for "Not Interested" and expired deals
+app.post('/api/v1/potential_deals/:deal_id/archive', authenticateToken, async (req, res) => {
+    try {
+        const { deal_id } = req.params;
+        const organization_id = req.organization_id;
+        const user_id = req.user?.id;
+
+        if (!deal_id || !organization_id) {
+            return res.status(400).json({
+                status: "error",
+                message: "Deal ID and organization_id are required"
+            });
+        }
+
+        const { reason = 'not_interested' } = req.body;
+        
+        // Valid archive reasons
+        const validReasons = ['not_interested', 'expired', 'converted', 'duplicate', 'invalid_data'];
+        if (!validReasons.includes(reason)) {
+            return res.status(400).json({
+                status: "error",
+                message: `Invalid archive reason. Must be one of: ${validReasons.join(', ')}`
+            });
+        }
+
+        // Fetch the deal to verify it exists
+        const { data: deal, error: fetchError } = await supabaseServiceRole
+            .from('potential_deals')
+            .select('id, claimed_by, archived_at, discarded')
+            .eq('id', deal_id)
+            .eq('organization_id', organization_id)
+            .single();
+
+        if (fetchError || !deal) {
+            return res.status(404).json({
+                status: "error",
+                message: "Deal not found"
+            });
+        }
+
+        // Check if already archived
+        if (deal.archived_at) {
+            return res.status(400).json({
+                status: "error",
+                message: "This deal has already been archived"
+            });
+        }
+
+        // Archive the deal
+        const { data: archivedDeal, error: archiveError } = await supabaseServiceRole
+            .from('potential_deals')
+            .update({
+                archived_at: new Date().toISOString(),
+                archive_reason: reason,
+                discarded: true, // Also mark as discarded for backwards compatibility
+                discarded_at: new Date().toISOString(),
+                discarded_by: user_id,
+                discard_reason: reason,
+                claimed_by: null,
+                claimed_at: null,
+                claim_expires_at: null,
+                deal_stage: 'archived'
+            })
+            .eq('id', deal_id)
+            .eq('organization_id', organization_id)
+            .select()
+            .single();
+
+        if (archiveError) {
+            throw archiveError;
+        }
+
+        console.log(`[Potential Deals] Archived deal ${deal_id} with reason: ${reason}`);
+
+        // Emit real-time update to organization room
+        if (global.io) {
+            global.io.to(`org:${organization_id}`).emit('deal:archived', {
+                deal: archivedDeal,
+                archived_by: user_id,
+                reason
+            });
+        }
+
+        res.json({
+            status: "success",
+            data: archivedDeal,
+            message: `Deal archived successfully (${reason})`
+        });
+    } catch (error) {
+        console.error(`Error archiving deal ${req.params.deal_id}:`, error.message);
+        res.status(500).json({
+            status: "error",
+            message: error.message
+        });
+    }
+});
+
 // Endpoint to fetch a fresh recording URL for a potential deal by deal_id (Ultravox callId)
 app.get('/api/v1/potential_deals/:deal_id/recording', authenticateToken, async (req, res) => {
     try {
