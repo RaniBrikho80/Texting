@@ -8698,7 +8698,7 @@ app.post('/api/v1/potential_deals/:deal_id/release', authenticateToken, async (r
     }
 });
 
-// POST /api/v1/potential_deals/:deal_id/save - Save deal (convert to permanent lead/opportunity)
+// POST /api/v1/potential_deals/:deal_id/save - Save deal to CRM (move to crm_pipeline_clients)
 app.post('/api/v1/potential_deals/:deal_id/save', authenticateToken, async (req, res) => {
     try {
         const { deal_id } = req.params;
@@ -8715,8 +8715,7 @@ app.post('/api/v1/potential_deals/:deal_id/save', authenticateToken, async (req,
         const {
             notes,
             deal_value,
-            urgency,
-            deal_stage = 'new',
+            pipeline_stage = 'new_lead',
             custom_fields = {}
         } = req.body;
 
@@ -8742,49 +8741,152 @@ app.post('/api/v1/potential_deals/:deal_id/save', authenticateToken, async (req,
             });
         }
 
-        // Save the deal (assign to user, update fields, clear claim)
-        // NOTE: Do NOT update urgency field - leave it unchanged to avoid constraint violations
-        // The AI generates values like 'short_term' which the database constraint doesn't allow
-        const updateData = {
-            assigned_to: user_id,
-            claimed_by: null,
-            claimed_at: null,
-            claim_expires_at: null,
-            deal_stage,
-            notes: notes || deal.notes,
+        // Map urgency from AI format to CRM format
+        const mapUrgency = (aiUrgency) => {
+            if (!aiUrgency) return 'low';
+            const urgencyMap = {
+                'immediate': 'critical',
+                'short_term': 'high',
+                'long_term': 'normal',
+                'none': 'low',
+                'critical': 'critical',
+                'high': 'high',
+                'normal': 'normal',
+                'low': 'low'
+            };
+            return urgencyMap[aiUrgency] || 'low';
+        };
+
+        // Helper to ensure array type for TEXT[] columns
+        const ensureArray = (value) => {
+            if (!value) return null;
+            if (Array.isArray(value)) return value;
+            if (typeof value === 'string') {
+                // Try to parse JSON, or split by newlines/commas
+                try {
+                    const parsed = JSON.parse(value);
+                    return Array.isArray(parsed) ? parsed : [value];
+                } catch {
+                    return value.split(/[\n,]/).map(s => s.trim()).filter(Boolean);
+                }
+            }
+            return [String(value)];
+        };
+
+        // Helper to convert transcript to string for TEXT column
+        const transcriptToString = (transcript) => {
+            if (!transcript) return null;
+            if (typeof transcript === 'string') return transcript;
+            if (Array.isArray(transcript)) return transcript.join('\n\n');
+            return String(transcript);
+        };
+
+        // Create CRM client record from the potential deal
+        const crmClientData = {
+            organization_id: organization_id,
+            potential_deal_id: deal.id,
+            campaign_id: deal.campaign_id,
+            campaign_name: deal.campaign_name,
+            
+            // Lead/Contact Information
+            client_name: deal.lead_name || 'Unknown',
+            first_name: deal.lead_first_name,
+            last_name: deal.lead_last_name,
+            email: deal.lead_email,
+            phone: deal.phone_number,
+            property_address: deal.lead_address,
+            city: deal.lead_city,
+            state: deal.lead_state,
+            postal_code: deal.lead_postal_code,
+            credit_score: deal.lead_credit_score,
+            annual_income: deal.lead_annual_income,
+            
+            // Deal Information
             deal_value: deal_value || deal.deal_value,
+            
+            // Pipeline Status
+            pipeline_stage: pipeline_stage,
+            stage_updated_at: new Date().toISOString(),
+            urgency: mapUrgency(deal.urgency),
+            priority: 'medium',
+            
+            // AI Analysis Data (properly typed for CRM schema)
+            ai_confidence: deal.ai_confidence,
+            pain_points: ensureArray(deal.pain_points),      // TEXT[] column
+            next_steps: ensureArray(deal.next_steps),        // TEXT[] column
+            call_transcript: transcriptToString(deal.transcript), // TEXT column
+            
+            // Ownership & Assignment
+            assigned_to: user_id,
+            assigned_at: new Date().toISOString(),
+            created_by: user_id,
+            
+            // Notes & Activity
+            notes: notes || deal.notes,
+            last_contact_date: deal.call_datetime,
+            last_activity: 'Created from AI-identified potential deal',
+            
+            // Status
+            status: 'active',
+            is_deleted: false,
+            
+            // Metadata
             custom_fields: { ...deal.custom_fields, ...custom_fields }
         };
         
-        console.log('[Save Deal] Saving deal with data:', JSON.stringify(updateData, null, 2));
+        console.log('[Save to CRM] Creating CRM client from deal:', deal.id);
 
-        const { data: savedDeal, error: saveError } = await supabaseServiceRole
-            .from('potential_deals')
-            .update(updateData)
-            .eq('id', deal_id)
-            .eq('organization_id', organization_id)
+        // Insert into crm_pipeline_clients
+        const { data: crmClient, error: insertError } = await supabaseServiceRole
+            .from('crm_pipeline_clients')
+            .insert(crmClientData)
             .select()
             .single();
 
-        if (saveError) {
-            throw saveError;
+        if (insertError) {
+            console.error('[Save to CRM] Error creating CRM client:', insertError);
+            throw insertError;
         }
 
-        // Emit real-time update to organization room
+        console.log('[Save to CRM] CRM client created:', crmClient.id);
+
+        // Delete the deal from potential_deals (it's now in CRM)
+        const { error: deleteError } = await supabaseServiceRole
+            .from('potential_deals')
+            .delete()
+            .eq('id', deal_id)
+            .eq('organization_id', organization_id);
+
+        if (deleteError) {
+            console.error('[Save to CRM] Warning: Failed to delete potential deal:', deleteError);
+            // Don't throw - the CRM client was created successfully
+        } else {
+            console.log('[Save to CRM] Potential deal deleted:', deal_id);
+        }
+
+        // Emit real-time updates to organization room
         if (global.io) {
-            global.io.to(`org:${organization_id}`).emit('deal:saved', {
-                deal: savedDeal,
-                saved_by: user_id
+            // Notify that a new CRM client was created
+            global.io.to(`org:${organization_id}`).emit('client:created', {
+                client: crmClient,
+                created_by: user_id
+            });
+            
+            // Notify that the potential deal was removed
+            global.io.to(`org:${organization_id}`).emit('deal:removed', {
+                deal_id: deal_id,
+                reason: 'saved_to_crm',
+                crm_client_id: crmClient.id
             });
         }
 
         res.json({
             status: "success",
-            data: savedDeal,
-            message: "Deal saved to your pipeline successfully"
+            data: crmClient,
+            message: "Deal saved to CRM pipeline successfully"
         });
     } catch (error) {
-        console.error(`Error saving deal ${req.params.deal_id}:`, error.message);
+        console.error(`Error saving deal ${req.params.deal_id} to CRM:`, error.message);
         res.status(500).json({
             status: "error",
             message: error.message

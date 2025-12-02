@@ -33,6 +33,7 @@ interface PotentialDeal {
   // Deal management
   notes?: string;
   deal_stage?: string;
+  pipeline_stage?: string;
   contacted?: boolean;
   assigned_to?: string;
   discarded?: boolean;
@@ -224,10 +225,10 @@ export function PotentialDeals() {
       invalidateCaches([activeTabRef.current]); // Clear other tabs to force refetch
     });
 
-    socket.on('deal:saved', (data) => {
-      console.log('[Socket] Deal saved:', data);
-      // Remove deal from list (it's been saved to CRM)
-      updateDeals(prevDeals => prevDeals.filter(deal => deal.id !== data.deal.id));
+    socket.on('deal:removed', (data) => {
+      console.log('[Socket] Deal removed (saved to CRM):', data);
+      // Remove deal from list (it's been moved to CRM)
+      updateDeals(prevDeals => prevDeals.filter(deal => deal.id !== data.deal_id));
       // Clear ALL pages for active tab to prevent stale cache
       dealsCache.current[activeTabRef.current] = {};
       invalidateCaches([activeTabRef.current]); // Clear other tabs to force refetch
@@ -1553,10 +1554,7 @@ export function PotentialDeals() {
                 handleSaveDeal({
                   notes: formData.get('notes') as string,
                   deal_value: formData.get('deal_value') as string,
-                  deal_stage: formData.get('deal_stage') as string,
-                  urgency: formData.get('urgency') as string,
-                  pain_points: formData.get('pain_points') as string,
-                  next_steps: formData.get('next_steps') as string,
+                  pipeline_stage: formData.get('pipeline_stage') as string,
                 });
               }}>
                 <div className="space-y-4">
@@ -1583,73 +1581,25 @@ export function PotentialDeals() {
                     />
                   </div>
 
-                  {/* Deal Stage */}
+                  {/* Pipeline Stage */}
                   <div>
                     <label className="block text-slate-300 text-sm font-medium mb-2">
-                      Deal Stage
+                      Pipeline Stage
                     </label>
                     <select
-                      name="deal_stage"
-                      defaultValue={saveDealModal.deal.deal_stage || 'new'}
+                      name="pipeline_stage"
+                      defaultValue="new_lead"
                       className="w-full px-4 py-2 bg-slate-900/50 border border-slate-700/50 rounded-lg
                                text-white focus:outline-none focus:border-emerald-500/50"
                     >
-                      <option value="new">New</option>
+                      <option value="new_lead">New Lead</option>
                       <option value="contacted">Contacted</option>
                       <option value="qualified">Qualified</option>
-                      <option value="proposal">Proposal</option>
-                      <option value="negotiation">Negotiation</option>
-                      <option value="closed_won">Closed Won</option>
-                      <option value="closed_lost">Closed Lost</option>
+                      <option value="needs_analysis">Needs Analysis</option>
+                      <option value="proposal_sent">Proposal Sent</option>
+                      <option value="in_processing">In Processing</option>
+                      <option value="underwriting">Underwriting</option>
                     </select>
-                  </div>
-
-                  {/* Urgency */}
-                  <div>
-                    <label className="block text-slate-300 text-sm font-medium mb-2">
-                      Urgency Level
-                    </label>
-                    <select
-                      name="urgency"
-                      defaultValue={saveDealModal.deal.urgency || 'medium'}
-                      className="w-full px-4 py-2 bg-slate-900/50 border border-slate-700/50 rounded-lg
-                               text-white focus:outline-none focus:border-emerald-500/50"
-                    >
-                      <option value="low">Low</option>
-                      <option value="medium">Medium</option>
-                      <option value="high">High</option>
-                      <option value="urgent">Urgent</option>
-                    </select>
-                  </div>
-
-                  {/* Pain Points */}
-                  <div>
-                    <label className="block text-slate-300 text-sm font-medium mb-2">
-                      Pain Points
-                    </label>
-                    <textarea
-                      name="pain_points"
-                      defaultValue={saveDealModal.deal.pain_points || ''}
-                      rows={3}
-                      placeholder="What challenges is this lead facing?"
-                      className="w-full px-4 py-2 bg-slate-900/50 border border-slate-700/50 rounded-lg
-                               text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/50 resize-none"
-                    />
-                  </div>
-
-                  {/* Next Steps */}
-                  <div>
-                    <label className="block text-slate-300 text-sm font-medium mb-2">
-                      Recommended Next Steps
-                    </label>
-                    <textarea
-                      name="next_steps"
-                      defaultValue={saveDealModal.deal.next_steps || ''}
-                      rows={3}
-                      placeholder="What should be done next with this lead?"
-                      className="w-full px-4 py-2 bg-slate-900/50 border border-slate-700/50 rounded-lg
-                               text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/50 resize-none"
-                    />
                   </div>
 
                   {/* Notes */}
