@@ -26,7 +26,9 @@ import {
   Trash2,
   Check,
   XCircle,
-  MessageSquare
+  MessageSquare,
+  Plus,
+  UserPlus
 } from 'lucide-react';
 import { formatPhoneNumber } from '../utils/format';
 
@@ -110,6 +112,24 @@ export function Clients() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  
+  // Add Client Modal State
+  const [showAddClientModal, setShowAddClientModal] = useState(false);
+  const [addClientForm, setAddClientForm] = useState({
+    client_name: '',
+    phone: '',
+    email: '',
+    property_address: '',
+    city: '',
+    state: '',
+    postal_code: '',
+    pipeline_stage: 'new_lead',
+    deal_value: '',
+    urgency: 'medium',
+    notes: ''
+  });
+  const [isAddingClient, setIsAddingClient] = useState(false);
+  const [addClientError, setAddClientError] = useState<string | null>(null);
 
   const fetchClients = async () => {
     setLoading(true);
@@ -366,6 +386,80 @@ export function Clients() {
     }));
   };
 
+  const resetAddClientForm = () => {
+    setAddClientForm({
+      client_name: '',
+      phone: '',
+      email: '',
+      property_address: '',
+      city: '',
+      state: '',
+      postal_code: '',
+      pipeline_stage: 'new_lead',
+      deal_value: '',
+      urgency: 'medium',
+      notes: ''
+    });
+    setAddClientError(null);
+  };
+
+  const handleAddClient = async () => {
+    if (!organization?.id) return;
+    
+    if (!addClientForm.client_name.trim()) {
+      setAddClientError('Client name is required');
+      return;
+    }
+    
+    setIsAddingClient(true);
+    setAddClientError(null);
+    
+    try {
+      const token = localStorage.getItem('jwt_token');
+      if (!token) throw new Error('Authentication required');
+
+      const response = await fetch(
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/crm/clients`,
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'X-Organization-ID': organization.id,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            client_name: addClientForm.client_name.trim(),
+            phone: addClientForm.phone.trim() || null,
+            email: addClientForm.email.trim() || null,
+            property_address: addClientForm.property_address.trim() || null,
+            city: addClientForm.city.trim() || null,
+            state: addClientForm.state.trim() || null,
+            postal_code: addClientForm.postal_code.trim() || null,
+            pipeline_stage: addClientForm.pipeline_stage,
+            deal_value: addClientForm.deal_value || null,
+            urgency: addClientForm.urgency,
+            notes: addClientForm.notes.trim() || null
+          })
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to create client');
+      }
+
+      // Socket will handle adding the client to the list
+      // Close modal and reset form
+      setShowAddClientModal(false);
+      resetAddClientForm();
+    } catch (err: any) {
+      console.error('[Clients] Error adding client:', err);
+      setAddClientError(err.message || 'Failed to create client');
+    } finally {
+      setIsAddingClient(false);
+    }
+  };
+
   if (loading) {
     return (
       <DashboardLayout>
@@ -429,6 +523,19 @@ export function Clients() {
                   title="Refresh"
                 >
                   <RefreshCw className="w-5 h-5" />
+                </motion.button>
+
+                {/* Add Client Button */}
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => setShowAddClientModal(true)}
+                  className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 
+                           text-white font-medium rounded-xl shadow-lg shadow-emerald-500/20
+                           hover:shadow-emerald-500/40 transition-all"
+                >
+                  <UserPlus className="w-4 h-4" />
+                  Add Client
                 </motion.button>
               </div>
             </div>
@@ -495,17 +602,29 @@ export function Clients() {
               </div>
               <h3 className="text-xl font-semibold text-white mb-2">No Clients Yet</h3>
               <p className="text-slate-400 max-w-md mx-auto mb-6">
-                Save potential deals from the AI-Identified Opportunities to add them to your CRM pipeline.
+                Add clients manually or save AI-identified potential deals to your CRM pipeline.
               </p>
-              <Link
-                to="/potential-deals"
-                className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 
-                         text-white font-semibold rounded-xl shadow-lg shadow-emerald-500/30 
-                         hover:shadow-emerald-500/50 transition-all"
-              >
-                View Potential Deals
-                <ArrowRight className="w-4 h-4" />
-              </Link>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => setShowAddClientModal(true)}
+                  className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 
+                           text-white font-semibold rounded-xl shadow-lg shadow-emerald-500/30 
+                           hover:shadow-emerald-500/50 transition-all"
+                >
+                  <UserPlus className="w-4 h-4" />
+                  Add Client Manually
+                </motion.button>
+                <Link
+                  to="/potential-deals"
+                  className="inline-flex items-center gap-2 px-6 py-3 bg-slate-700/50 border border-slate-600/50
+                           text-white font-semibold rounded-xl hover:bg-slate-700 transition-all"
+                >
+                  View Potential Deals
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
             </motion.div>
           )}
 
@@ -1055,6 +1174,254 @@ export function Clients() {
               </div>
             </motion.div>
           </>
+        )}
+      </AnimatePresence>
+
+      {/* Add Client Modal */}
+      <AnimatePresence>
+        {showAddClientModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          >
+            {/* Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+              onClick={() => {
+                setShowAddClientModal(false);
+                resetAddClientForm();
+              }}
+            />
+            
+            {/* Modal Content */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="relative w-full max-w-lg bg-slate-900/95 backdrop-blur-xl border border-slate-700/50 rounded-2xl shadow-2xl overflow-hidden"
+            >
+              {/* Modal Header */}
+              <div className="px-6 py-4 border-b border-slate-700/50 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-emerald-500/20 border border-emerald-500/30 rounded-xl">
+                    <UserPlus className="w-5 h-5 text-emerald-400" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-white">Add New Client</h3>
+                    <p className="text-sm text-slate-400">Add a client manually to your pipeline</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => {
+                    setShowAddClientModal(false);
+                    resetAddClientForm();
+                  }}
+                  className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/50 rounded-lg transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Modal Body */}
+              <div className="px-6 py-4 max-h-[60vh] overflow-y-auto space-y-4">
+                {/* Error Message */}
+                {addClientError && (
+                  <div className="p-3 bg-red-500/20 border border-red-500/50 rounded-lg text-red-300 text-sm flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                    {addClientError}
+                  </div>
+                )}
+
+                {/* Client Name */}
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-1">
+                    Client Name <span className="text-red-400">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={addClientForm.client_name}
+                    onChange={(e) => setAddClientForm(prev => ({ ...prev, client_name: e.target.value }))}
+                    className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg text-white 
+                             placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50"
+                    placeholder="John Smith"
+                  />
+                </div>
+
+                {/* Contact Info */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-300 mb-1">Phone</label>
+                    <input
+                      type="tel"
+                      value={addClientForm.phone}
+                      onChange={(e) => setAddClientForm(prev => ({ ...prev, phone: e.target.value }))}
+                      className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg text-white 
+                               placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50"
+                      placeholder="(555) 123-4567"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-300 mb-1">Email</label>
+                    <input
+                      type="email"
+                      value={addClientForm.email}
+                      onChange={(e) => setAddClientForm(prev => ({ ...prev, email: e.target.value }))}
+                      className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg text-white 
+                               placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50"
+                      placeholder="john@email.com"
+                    />
+                  </div>
+                </div>
+
+                {/* Address */}
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-1">Property Address</label>
+                  <input
+                    type="text"
+                    value={addClientForm.property_address}
+                    onChange={(e) => setAddClientForm(prev => ({ ...prev, property_address: e.target.value }))}
+                    className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg text-white 
+                             placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50"
+                    placeholder="123 Main St"
+                  />
+                </div>
+                <div className="grid grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-300 mb-1">City</label>
+                    <input
+                      type="text"
+                      value={addClientForm.city}
+                      onChange={(e) => setAddClientForm(prev => ({ ...prev, city: e.target.value }))}
+                      className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg text-white 
+                               placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50"
+                      placeholder="City"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-300 mb-1">State</label>
+                    <input
+                      type="text"
+                      value={addClientForm.state}
+                      onChange={(e) => setAddClientForm(prev => ({ ...prev, state: e.target.value }))}
+                      className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg text-white 
+                               placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50"
+                      placeholder="CA"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-300 mb-1">Zip Code</label>
+                    <input
+                      type="text"
+                      value={addClientForm.postal_code}
+                      onChange={(e) => setAddClientForm(prev => ({ ...prev, postal_code: e.target.value }))}
+                      className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg text-white 
+                               placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50"
+                      placeholder="90210"
+                    />
+                  </div>
+                </div>
+
+                {/* Pipeline Stage */}
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-1">Pipeline Stage</label>
+                  <select
+                    value={addClientForm.pipeline_stage}
+                    onChange={(e) => setAddClientForm(prev => ({ ...prev, pipeline_stage: e.target.value }))}
+                    className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg text-white 
+                             focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50"
+                  >
+                    {PIPELINE_STAGES.map(stage => (
+                      <option key={stage.id} value={stage.id}>{stage.name}</option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Deal Value & Urgency */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-300 mb-1">Deal Value</label>
+                    <select
+                      value={addClientForm.deal_value}
+                      onChange={(e) => setAddClientForm(prev => ({ ...prev, deal_value: e.target.value }))}
+                      className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg text-white 
+                               focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50"
+                    >
+                      <option value="">Select...</option>
+                      <option value="low">Low</option>
+                      <option value="medium">Medium</option>
+                      <option value="high">High</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-300 mb-1">Urgency</label>
+                    <select
+                      value={addClientForm.urgency}
+                      onChange={(e) => setAddClientForm(prev => ({ ...prev, urgency: e.target.value }))}
+                      className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg text-white 
+                               focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50"
+                    >
+                      <option value="low">Low</option>
+                      <option value="medium">Medium</option>
+                      <option value="high">High</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Notes */}
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-1">Notes</label>
+                  <textarea
+                    value={addClientForm.notes}
+                    onChange={(e) => setAddClientForm(prev => ({ ...prev, notes: e.target.value }))}
+                    rows={3}
+                    className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg text-white 
+                             placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 resize-none"
+                    placeholder="Add any notes about this client..."
+                  />
+                </div>
+              </div>
+
+              {/* Modal Footer */}
+              <div className="px-6 py-4 border-t border-slate-700/50 flex items-center justify-end gap-3">
+                <button
+                  onClick={() => {
+                    setShowAddClientModal(false);
+                    resetAddClientForm();
+                  }}
+                  className="px-4 py-2 text-slate-300 hover:text-white hover:bg-slate-700/50 rounded-lg transition-colors"
+                  disabled={isAddingClient}
+                >
+                  Cancel
+                </button>
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={handleAddClient}
+                  disabled={isAddingClient || !addClientForm.client_name.trim()}
+                  className="flex items-center gap-2 px-6 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 
+                           text-white font-medium rounded-lg shadow-lg shadow-emerald-500/20
+                           hover:shadow-emerald-500/40 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isAddingClient ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Adding...
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="w-4 h-4" />
+                      Add Client
+                    </>
+                  )}
+                </motion.button>
+              </div>
+            </motion.div>
+          </motion.div>
         )}
       </AnimatePresence>
     </DashboardLayout>
