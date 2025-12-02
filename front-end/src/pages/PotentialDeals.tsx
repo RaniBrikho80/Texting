@@ -893,86 +893,88 @@ export function PotentialDeals() {
               </div>
             </motion.div>
 
-            {/* Enhanced Tabs Navigation */}
-            <motion.div 
-              initial={{ opacity: 0, y: 40, scale: 0.9 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ delay: 0.7, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-              className="max-w-3xl mx-auto mb-12"
-            >
-              <div className="bg-slate-800/30 backdrop-blur-xl rounded-2xl border border-slate-700/50 shadow-xl">
-                <div className="flex p-2 gap-2">
-                  <motion.button
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    onClick={() => handleTabChange('available')}
-                    className={`flex-1 px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-300 relative z-10 ${
-                      activeTab === 'available'
-                        ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/30'
-                        : 'text-blue-300 hover:text-white hover:bg-slate-700/50'
-                    }`}
-                  >
-                    <div className="flex items-center justify-center gap-2">
-                      <Bot className={`w-4 h-4 ${activeTab === 'available' ? '' : 'opacity-80'}`} />
-                      <span>Available</span>
-                      <div className={`w-5 h-5 backdrop-blur-sm rounded-full flex items-center justify-center ${
-                        activeTab === 'available' ? 'bg-white/20' : 'bg-blue-500/20 text-blue-300'
-                      }`}>
-                        <span className="text-xs font-bold">
-                          {deals.filter(d => !d.claimed_by).length}
-                        </span>
-                      </div>
-                    </div>
-                  </motion.button>
-                  <motion.button
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    onClick={() => handleTabChange('myDeals')}
-                    className={`flex-1 px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-300 relative z-10 ${
-                      activeTab === 'myDeals'
-                        ? 'bg-gradient-to-r from-purple-600 to-violet-600 text-white shadow-lg shadow-purple-500/30'
-                        : 'text-purple-300 hover:text-white hover:bg-slate-700/50'
-                    }`}
-                  >
-                    <div className="flex items-center justify-center gap-2">
-                      <User className={`w-4 h-4 ${activeTab === 'myDeals' ? '' : 'opacity-80'}`} />
-                      <span>My Deals</span>
-                      <div className={`w-5 h-5 backdrop-blur-sm rounded-full flex items-center justify-center ${
-                        activeTab === 'myDeals' ? 'bg-white/20' : 'bg-purple-500/20 text-purple-300'
-                      }`}>
-                        <span className="text-xs font-bold">
-                          {deals.filter(d => d.claimed_by === user?.id).length}
-                        </span>
-                      </div>
-                    </div>
-                  </motion.button>
-                  {isAdmin && (
+            {/* Enhanced Tabs Navigation - Hidden when viewing archives */}
+            {!showArchives && (
+              <motion.div 
+                initial={{ opacity: 0, y: 40, scale: 0.9 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ delay: 0.7, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+                className="max-w-3xl mx-auto mb-12"
+              >
+                <div className="bg-slate-800/30 backdrop-blur-xl rounded-2xl border border-slate-700/50 shadow-xl">
+                  <div className="flex p-2 gap-2">
                     <motion.button
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
-                      onClick={() => handleTabChange('allDeals')}
+                      onClick={() => handleTabChange('available')}
                       className={`flex-1 px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-300 relative z-10 ${
-                        activeTab === 'allDeals'
-                          ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-500/30'
-                          : 'text-emerald-300 hover:text-white hover:bg-slate-700/50'
+                        activeTab === 'available'
+                          ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/30'
+                          : 'text-blue-300 hover:text-white hover:bg-slate-700/50'
                       }`}
                     >
                       <div className="flex items-center justify-center gap-2">
-                        <AlertCircle className={`w-4 h-4 ${activeTab === 'allDeals' ? '' : 'opacity-80'}`} />
-                        <span>Admin</span>
+                        <Bot className={`w-4 h-4 ${activeTab === 'available' ? '' : 'opacity-80'}`} />
+                        <span>Available</span>
                         <div className={`w-5 h-5 backdrop-blur-sm rounded-full flex items-center justify-center ${
-                          activeTab === 'allDeals' ? 'bg-white/20' : 'bg-emerald-500/20 text-emerald-300'
+                          activeTab === 'available' ? 'bg-white/20' : 'bg-blue-500/20 text-blue-300'
                         }`}>
                           <span className="text-xs font-bold">
-                            {deals.length}
+                            {deals.filter(d => !d.claimed_by).length}
                           </span>
                         </div>
                       </div>
                     </motion.button>
-                  )}
+                    <motion.button
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={() => handleTabChange('myDeals')}
+                      className={`flex-1 px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-300 relative z-10 ${
+                        activeTab === 'myDeals'
+                          ? 'bg-gradient-to-r from-purple-600 to-violet-600 text-white shadow-lg shadow-purple-500/30'
+                          : 'text-purple-300 hover:text-white hover:bg-slate-700/50'
+                      }`}
+                    >
+                      <div className="flex items-center justify-center gap-2">
+                        <User className={`w-4 h-4 ${activeTab === 'myDeals' ? '' : 'opacity-80'}`} />
+                        <span>My Deals</span>
+                        <div className={`w-5 h-5 backdrop-blur-sm rounded-full flex items-center justify-center ${
+                          activeTab === 'myDeals' ? 'bg-white/20' : 'bg-purple-500/20 text-purple-300'
+                        }`}>
+                          <span className="text-xs font-bold">
+                            {deals.filter(d => d.claimed_by === user?.id).length}
+                          </span>
+                        </div>
+                      </div>
+                    </motion.button>
+                    {isAdmin && (
+                      <motion.button
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        onClick={() => handleTabChange('allDeals')}
+                        className={`flex-1 px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-300 relative z-10 ${
+                          activeTab === 'allDeals'
+                            ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-500/30'
+                            : 'text-emerald-300 hover:text-white hover:bg-slate-700/50'
+                        }`}
+                      >
+                        <div className="flex items-center justify-center gap-2">
+                          <AlertCircle className={`w-4 h-4 ${activeTab === 'allDeals' ? '' : 'opacity-80'}`} />
+                          <span>Admin</span>
+                          <div className={`w-5 h-5 backdrop-blur-sm rounded-full flex items-center justify-center ${
+                            activeTab === 'allDeals' ? 'bg-white/20' : 'bg-emerald-500/20 text-emerald-300'
+                          }`}>
+                            <span className="text-xs font-bold">
+                              {deals.length}
+                            </span>
+                          </div>
+                        </div>
+                      </motion.button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </motion.div>
+              </motion.div>
+            )}
 
             {filteredDeals.length === 0 ? (
               <motion.div 
@@ -983,7 +985,9 @@ export function PotentialDeals() {
               >
                 <div className="relative inline-block mb-6">
                   <div className="w-20 h-20 bg-slate-700/50 border border-slate-600/50 rounded-2xl flex items-center justify-center">
-                    {activeTab === 'allDeals' ? (
+                    {showArchives ? (
+                      <Archive className="w-10 h-10 text-amber-400" />
+                    ) : activeTab === 'allDeals' ? (
                       <Bot className="w-10 h-10 text-slate-400" />
                     ) : (
                       <User className="w-10 h-10 text-slate-400" />
@@ -999,19 +1003,21 @@ export function PotentialDeals() {
                       repeat: Infinity,
                       repeatDelay: 3
                     }}
-                    className="absolute -top-2 -right-2 w-8 h-8 bg-blue-500 rounded-full 
-                             flex items-center justify-center shadow-lg"
+                    className={`absolute -top-2 -right-2 w-8 h-8 rounded-full 
+                             flex items-center justify-center shadow-lg ${showArchives ? 'bg-amber-500' : 'bg-blue-500'}`}
                   >
                     <Sparkles className="w-5 h-5 text-white" />
                   </motion.div>
                 </div>
                 <h3 className="text-xl font-semibold text-white mb-2">
-                  {activeTab === 'allDeals' ? 'No Available Deals' : 'No Deals in Your Book'}
+                  {showArchives ? 'No Archived Deals' : activeTab === 'allDeals' ? 'No Available Deals' : 'No Deals in Your Book'}
                 </h3>
                 <p className="text-slate-400">
-                  {activeTab === 'allDeals' 
-                    ? 'Check back later for AI-identified opportunities' 
-                    : 'Grab some deals from the All Potential Deals tab to build your portfolio'
+                  {showArchives
+                    ? 'Deals that expire or are marked as not interested will appear here'
+                    : activeTab === 'allDeals' 
+                      ? 'Check back later for AI-identified opportunities' 
+                      : 'Grab some deals from the All Potential Deals tab to build your portfolio'
                   }
                 </p>
               </motion.div>
