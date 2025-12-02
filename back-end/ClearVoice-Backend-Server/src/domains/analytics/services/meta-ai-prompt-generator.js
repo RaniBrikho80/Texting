@@ -153,14 +153,18 @@ export async function analyzeTranscriptWithCustomPrompt(transcript, customPrompt
 
   const systemPrompt = `${customPrompt}
 
+CRITICAL RULES FOR PAIN POINTS AND NEXT STEPS:
+- painPoints: ONLY include pain points the customer EXPLICITLY STATED in the conversation. Do NOT infer or assume pain points based on campaign type. If the customer did not explicitly mention a problem, pain, or need, return an EMPTY ARRAY [].
+- nextSteps: ONLY include next steps that were discussed or agreed upon IN THE CONVERSATION. Do NOT invent generic follow-up actions. If no specific next steps were discussed, return an EMPTY ARRAY [].
+
 Return your analysis as JSON with:
 - potentialDeal: boolean
 - confidence: integer (0-100)
 - reasoning: brief explanation (1-2 sentences)
 - dealValue: estimated value/priority ("high", "medium", "low")
 - urgency: timeframe urgency ("immediate", "short_term", "long_term", "none")
-- painPoints: array of identified customer pain points or needs
-- nextSteps: recommended follow-up actions
+- painPoints: array of pain points EXPLICITLY STATED by the customer (empty array [] if none stated)
+- nextSteps: array of next steps ACTUALLY DISCUSSED in the call (empty array [] if none discussed)
 ${extractionFields.length > 0 ? `- customFields: object with extracted values for: ${extractionFields.join(', ')}` : ''}
 `;
 
