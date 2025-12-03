@@ -329,13 +329,13 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         {/* Navigation Items */}
         <div className="flex-1 min-h-0 overflow-y-auto overflow-x-visible scrollbar-none p-2" key={organization?.id}>
           <DashboardNav 
-            additionalItemsCount={(organizationsCount > 1 ? 1 : 0) + (isAdmin ? 1 : 0)}
+            additionalItemsCount={isAdmin ? 1 : 0}
           />
         </div>
 
         {/* Sidebar Footer - Action Buttons */}
         <div className="flex-none p-3 border-t dashboard-sidebar-header backdrop-blur-sm space-y-2">
-          {/* Profile and Theme Icons Section */}
+          {/* Profile, Organizations and Theme Icons Section */}
           <div className="flex items-center justify-center gap-3 mb-3 pb-3 border-b border-slate-700/40">
             <motion.button
               onClick={() => navigate('/profile')}
@@ -347,20 +347,20 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             >
               <UserCircle className="w-5 h-5 text-slate-300 group-hover:text-blue-400 transition-colors" />
             </motion.button>
+            {organizationsCount > 1 && (
+              <motion.button
+                onClick={() => navigate('/select-org')}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className="p-2.5 rounded-lg theme-toggle border transition-all duration-300 group"
+                aria-label="Switch Organization"
+                title="Switch Organization"
+              >
+                <Building2 className="w-5 h-5 text-slate-300 group-hover:text-emerald-400 transition-colors" />
+              </motion.button>
+            )}
             <ThemeToggle />
           </div>
-
-          {organizationsCount > 1 && (
-            <button
-              onClick={() => navigate('/select-org')}
-              className="w-full flex items-center gap-3 px-4 py-2.5 sidebar-action
-                       rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
-                       backdrop-blur-sm font-medium border"
-            >
-              <Building2 className="w-5 h-5" />
-              <span>Organizations</span>
-            </button>
-          )}
           
           {isAdmin && (
             <button
@@ -516,13 +516,13 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               <div className="flex-1 min-h-0 overflow-y-auto overflow-x-visible scrollbar-none p-3">
                 <DashboardNav 
                   onItemClick={() => setIsSidebarOpen(false)} 
-                  additionalItemsCount={(organizationsCount > 1 ? 1 : 0) + (isAdmin ? 1 : 0)}
+                  additionalItemsCount={isAdmin ? 1 : 0}
                 />
               </div>
 
               {/* Mobile Sidebar Footer */}
               <div className="flex-none p-4 border-t dashboard-sidebar-header backdrop-blur-sm space-y-2">
-                {/* Profile and Theme Icons Section */}
+                {/* Profile, Organizations and Theme Icons Section */}
                 <div className="flex items-center justify-center gap-3 mb-3 pb-3 border-b border-slate-700/40">
                   <motion.button
                     onClick={() => {
@@ -537,22 +537,23 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                   >
                     <UserCircle className="w-5 h-5 text-slate-300 group-hover:text-blue-400 transition-colors" />
                   </motion.button>
+                  {organizationsCount > 1 && (
+                    <motion.button
+                      onClick={() => {
+                        navigate('/select-org');
+                        setIsSidebarOpen(false);
+                      }}
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      className="p-2.5 rounded-lg theme-toggle border transition-all duration-300 group"
+                      aria-label="Switch Organization"
+                      title="Switch Organization"
+                    >
+                      <Building2 className="w-5 h-5 text-slate-300 group-hover:text-emerald-400 transition-colors" />
+                    </motion.button>
+                  )}
                   <ThemeToggle />
                 </div>
-
-                {organizationsCount > 1 && (
-                  <button
-                    onClick={() => {
-                      navigate('/select-org');
-                      setIsSidebarOpen(false);
-                    }}
-                    className="w-full flex items-center gap-3 px-4 py-2.5 sidebar-action
-                             rounded-xl transition-all duration-200 font-medium border"
-                  >
-                    <Building2 className="w-5 h-5" />
-                    <span>Organizations</span>
-                  </button>
-                )}
                 
                 {isAdmin && (
                   <button
