@@ -368,8 +368,18 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0, availableH
       return hasFeature;
     });
 
-  // Get dynamic sizing based on total navigation item count and available height
-  const totalItemCount = navItems.length + additionalItemsCount;
+  // Calculate total item count including ALL children for stable sizing
+  // This prevents size changes when expanding/collapsing parent items
+  const totalItemCount = navItems.reduce((count, item) => {
+    // Count the parent item itself
+    let itemCount = 1;
+    // Add children count if this is a parent with children
+    if (item.isParent && item.children) {
+      itemCount += item.children.length;
+    }
+    return count + itemCount;
+  }, 0) + additionalItemsCount;
+  
   const sizeVariant = getSizeVariant(totalItemCount, availableHeight);
   
 
