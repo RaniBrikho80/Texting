@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useEffect } from 'react';
 import { LogOut, Menu, X, Building2, Shield, UserCircle } from 'lucide-react';
@@ -18,6 +18,10 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { theme } = useTheme();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  const [navContainerHeight, setNavContainerHeight] = useState<number>(0);
+  const [mobileNavContainerHeight, setMobileNavContainerHeight] = useState<number>(0);
+  const navContainerRef = useRef<HTMLDivElement>(null);
+  const mobileNavContainerRef = useRef<HTMLDivElement>(null);
   
   // Initialize organizations count from cache to prevent flickering on navigation
   const [organizationsCount, setOrganizationsCount] = useState<number>(() => {
@@ -159,6 +163,37 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
     fetchOrganizationsCount();
   }, [user?.email]); // Only re-run when user email changes (i.e., login/logout)
+
+  // Measure nav container heights for dynamic sizing
+  useEffect(() => {
+    const observers: ResizeObserver[] = [];
+    
+    if (navContainerRef.current) {
+      const observer = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          setNavContainerHeight(entry.contentRect.height);
+        }
+      });
+      observer.observe(navContainerRef.current);
+      observers.push(observer);
+    }
+    
+    return () => observers.forEach(obs => obs.disconnect());
+  }, []);
+
+  // Measure mobile nav container when sidebar opens (separate effect with dependency)
+  useEffect(() => {
+    if (!isSidebarOpen || !mobileNavContainerRef.current) return;
+    
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        setMobileNavContainerHeight(entry.contentRect.height);
+      }
+    });
+    observer.observe(mobileNavContainerRef.current);
+    
+    return () => observer.disconnect();
+  }, [isSidebarOpen]);
 
   const sidebarVariants = {
     open: {
@@ -327,9 +362,14 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Navigation Items */}
-        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-visible scrollbar-none p-2" key={organization?.id}>
+        <div 
+          ref={navContainerRef}
+          className="flex-1 min-h-0 overflow-y-auto overflow-x-visible scrollbar-none p-2" 
+          key={organization?.id}
+        >
           <DashboardNav 
             additionalItemsCount={isAdmin ? 1 : 0}
+            availableHeight={navContainerHeight}
           />
         </div>
 
@@ -513,10 +553,14 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               </div>
 
               {/* Mobile Navigation Items */}
-              <div className="flex-1 min-h-0 overflow-y-auto overflow-x-visible scrollbar-none p-3">
+              <div 
+                ref={mobileNavContainerRef}
+                className="flex-1 min-h-0 overflow-y-auto overflow-x-visible scrollbar-none p-3"
+              >
                 <DashboardNav 
                   onItemClick={() => setIsSidebarOpen(false)} 
                   additionalItemsCount={isAdmin ? 1 : 0}
+                  availableHeight={mobileNavContainerHeight}
                 />
               </div>
 

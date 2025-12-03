@@ -194,20 +194,37 @@ const allNavItems = [
 interface DashboardNavProps {
   onItemClick?: () => void; // For mobile sidebar closing
   additionalItemsCount?: number; // Count of additional navigation items from layout
+  availableHeight?: number; // Available height in pixels for the nav container
 }
 
-export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: DashboardNavProps) {
+export function DashboardNav({ onItemClick, additionalItemsCount = 0, availableHeight }: DashboardNavProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const [navKey, setNavKey] = useState(0);
   const [expandedParents, setExpandedParents] = useState<{ [key: string]: boolean }>({});
   const [hoveredParent, setHoveredParent] = useState<string | null>(null);
   const [isMobile, setIsMobile] = useState(false);
+  const [containerHeight, setContainerHeight] = useState<number>(0);
   const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const navLinkRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   
   const { organization, features } = useOrganization();
   const { isAdmin } = useAuth();
+
+  // Measure container height for dynamic sizing
+  useEffect(() => {
+    if (!containerRef.current) return;
+    
+    const resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        setContainerHeight(entry.contentRect.height);
+      }
+    });
+    
+    resizeObserver.observe(containerRef.current);
+    return () => resizeObserver.disconnect();
+  }, []);
 
   // Check if we're on mobile
   useEffect(() => {
@@ -238,46 +255,83 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
     }
   };
 
-  // Dynamic sizing based on number of navigation items
-  const getSizeVariant = (itemCount: number) => {
-    if (itemCount <= 6) {
+  // Dynamic sizing that calculates optimal fit based on available height
+  // This ensures items always fit without scrolling while minimizing shrinkage
+  const getSizeVariant = (itemCount: number, height?: number) => {
+    // Base item heights at each size variant (approximate pixels including spacing)
+    // Normal: ~80px per item (py-3=24px + content ~40px + space-y-2=8px)
+    // Compact: ~64px per item (py-2.5=20px + content ~36px + space-y-1.5=6px)
+    // Dense: ~52px per item (py-2=16px + content ~32px + space-y-1=4px)
+    // Ultra-dense: ~42px per item (py-1.5=12px + content ~28px + space-y-0.5=2px)
+    
+    const normalItemHeight = 80;
+    const compactItemHeight = 64;
+    const denseItemHeight = 52;
+    const ultraDenseItemHeight = 42;
+    
+    // Calculate space needed at each variant (add buffer for container padding)
+    const containerPadding = 16; // p-2 = 8px * 2
+    const normalSpaceNeeded = (itemCount * normalItemHeight) + containerPadding;
+    const compactSpaceNeeded = (itemCount * compactItemHeight) + containerPadding;
+    const denseSpaceNeeded = (itemCount * denseItemHeight) + containerPadding;
+    const ultraDenseSpaceNeeded = (itemCount * ultraDenseItemHeight) + containerPadding;
+    
+    // Use available height if provided, otherwise use container height or fallback
+    const effectiveHeight = height || containerHeight || 600;
+    
+    // Choose the largest variant that fits
+    if (normalSpaceNeeded <= effectiveHeight) {
       return {
         variant: 'normal',
-        itemPadding: 'px-6 py-3', // Reverted to original working values
-        childPadding: 'px-6 py-2', // Reverted to original working values
-        iconSize: 'w-9 h-9', // Reverted to original working values
-        childIconSize: 'w-8 h-8', // Reverted to original working values
-        iconClass: 'w-5 h-5', // Reverted to original working values
-        childIconClass: 'w-3.5 h-3.5', // Reverted to original working values
-        gap: 'gap-4', // Reverted to original working values
+        itemPadding: 'px-6 py-3',
+        childPadding: 'px-6 py-2',
+        iconSize: 'w-9 h-9',
+        childIconSize: 'w-8 h-8',
+        iconClass: 'w-5 h-5',
+        childIconClass: 'w-3.5 h-3.5',
+        gap: 'gap-4',
         showDescriptions: true,
-        containerSpacing: 'space-y-2' // Reverted to original working values
+        containerSpacing: 'space-y-2'
       };
-    } else if (itemCount <= 9) {
+    } else if (compactSpaceNeeded <= effectiveHeight) {
       return {
         variant: 'compact',
-        itemPadding: 'px-5 py-2.5', // Reverted to original working values
-        childPadding: 'px-5 py-1.5', // Reverted to original working values
-        iconSize: 'w-8 h-8', // Reverted to original working values
-        childIconSize: 'w-7 h-7', // Reverted to original working values
-        iconClass: 'w-4 h-4', // Same as before
-        childIconClass: 'w-3 h-3', // Same as before
-        gap: 'gap-3', // Reverted to original working values
+        itemPadding: 'px-5 py-2.5',
+        childPadding: 'px-5 py-1.5',
+        iconSize: 'w-8 h-8',
+        childIconSize: 'w-7 h-7',
+        iconClass: 'w-4 h-4',
+        childIconClass: 'w-3 h-3',
+        gap: 'gap-3',
         showDescriptions: true,
-        containerSpacing: 'space-y-1.5' // Reverted to original working values
+        containerSpacing: 'space-y-1.5'
       };
-    } else {
+    } else if (denseSpaceNeeded <= effectiveHeight) {
       return {
         variant: 'dense',
-        itemPadding: 'px-3.5 py-1.5', // Slightly reduced from px-4 py-2
-        childPadding: 'px-3.5 py-1', // Slightly reduced from px-4 py-1.5
-        iconSize: 'w-6 h-6', // Slightly reduced from w-7 h-7
-        childIconSize: 'w-5 h-5', // Slightly reduced from w-6 h-6
-        iconClass: 'w-4 h-4', // Same as before
-        childIconClass: 'w-3 h-3', // Same as before
-        gap: 'gap-1.5', // Slightly reduced from gap-2
+        itemPadding: 'px-4 py-2',
+        childPadding: 'px-4 py-1.5',
+        iconSize: 'w-7 h-7',
+        childIconSize: 'w-6 h-6',
+        iconClass: 'w-4 h-4',
+        childIconClass: 'w-3 h-3',
+        gap: 'gap-2',
         showDescriptions: false,
-        containerSpacing: 'space-y-0.5' // Slightly reduced from space-y-1
+        containerSpacing: 'space-y-1'
+      };
+    } else {
+      // Ultra-compact mode for very limited space
+      return {
+        variant: 'ultra-dense',
+        itemPadding: 'px-3 py-1.5',
+        childPadding: 'px-3 py-1',
+        iconSize: 'w-6 h-6',
+        childIconSize: 'w-5 h-5',
+        iconClass: 'w-3.5 h-3.5',
+        childIconClass: 'w-2.5 h-2.5',
+        gap: 'gap-1.5',
+        showDescriptions: false,
+        containerSpacing: 'space-y-0.5'
       };
     }
   };
@@ -314,9 +368,9 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
       return hasFeature;
     });
 
-  // Get dynamic sizing based on total navigation item count (including layout items)
+  // Get dynamic sizing based on total navigation item count and available height
   const totalItemCount = navItems.length + additionalItemsCount;
-  const sizeVariant = getSizeVariant(totalItemCount);
+  const sizeVariant = getSizeVariant(totalItemCount, availableHeight);
   
 
   const containerVariants = {
@@ -343,7 +397,7 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
   };
 
   return (
-    <div className={sizeVariant.containerSpacing}>
+    <div ref={containerRef} className={`h-full ${sizeVariant.containerSpacing}`}>
       {navItems.map((item, index) => {
         const isActive = item.path ? location.pathname === item.path : false;
         const isParentItem = Boolean(item.isParent && item.children);
