@@ -92,7 +92,9 @@ router.get('/status', async (req, res) => {
     }
 
     // Get GoHighLevel integration status
-    const { data: integration, error: integrationError } = await supabase
+    // Use supabaseServiceRole since we already verified access via verifyOrganizationAccess()
+    // The anon client with RLS won't work because auth.uid() requires Supabase Auth, not JWT
+    const { data: integration, error: integrationError } = await supabaseServiceRole
       .from('gohighlevel_integrations')
       .select('*')
       .eq('organization_id', organizationId)
