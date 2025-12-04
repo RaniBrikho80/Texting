@@ -181,14 +181,19 @@ router.post('/configure', async (req, res) => {
     }
 
     // Verify user has admin access to this organization (system admins or org admins/owners)
+    console.log('[GoHighLevelRoutes] Checking access for user:', req.user.id, 'org:', organization_id);
     const accessCheck = await verifyOrganizationAccess(req.user, organization_id, true);
+    console.log('[GoHighLevelRoutes] Access check result:', accessCheck);
+    
     if (!accessCheck.hasAccess) {
+      console.log('[GoHighLevelRoutes] Access denied:', accessCheck);
       if (accessCheck.insufficientRole) {
         return res.status(403).json({ error: 'Admin access required' });
       }
       return res.status(403).json({ error: 'Access denied to this organization' });
     }
 
+    console.log('[GoHighLevelRoutes] Access granted, proceeding with upsert');
     logInfo('[GoHighLevelRoutes] Configuring GoHighLevel integration', {
       organizationId: organization_id,
       endpointUrl: endpoint_url,
@@ -196,6 +201,7 @@ router.post('/configure', async (req, res) => {
     });
 
     // Upsert GoHighLevel integration (create or update)
+    console.log('[GoHighLevelRoutes] About to upsert integration...');
     const { data: integration, error: upsertError } = await supabaseServiceRole
       .from('gohighlevel_integrations')
       .upsert({
@@ -210,7 +216,10 @@ router.post('/configure', async (req, res) => {
       .select()
       .single();
 
+    console.log('[GoHighLevelRoutes] Upsert result:', { data: integration, error: upsertError });
+
     if (upsertError) {
+      console.log('[GoHighLevelRoutes] Upsert error:', upsertError);
       logError('[GoHighLevelRoutes] Error upserting integration', { 
         error: upsertError.message 
       });
