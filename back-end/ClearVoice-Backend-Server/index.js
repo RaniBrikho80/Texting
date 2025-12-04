@@ -144,6 +144,7 @@ import salesforceAdminRoutes from './src/domains/integrations/routes/salesforce-
 import salesforceIntakeRoutes from './src/domains/integrations/routes/salesforce-intake-routes.js';
 import salesforceRetryProcessor from './src/domains/integrations/services/SalesforceRetryProcessor.js';
 import vicidialRoutes from './src/domains/integrations/routes/vicidial-routes.js';
+import gohighlevelRoutes from './src/domains/integrations/routes/gohighlevel-routes.js';
 import campaignTransfersRoutes from './src/domains/campaigns/routes/campaign-transfers-routes.js';
 import { initializeSupportSocket } from './src/domains/support/services/support-socket-handler.js';
 import { startAIFallbackMonitoring } from './src/domains/support/services/ai-fallback-service.js';
@@ -1234,6 +1235,7 @@ app.use('/api/v1/campaign-agents', authenticateToken, campaignAgentsRouter);
 app.use('/api/v1/salesforce/admin', authenticateToken, salesforceAdminRoutes); // Salesforce admin management routes
 app.use('/api/v1/salesforce', salesforceIntakeRoutes); // Salesforce intake webhook (no auth - called by Ultravox)
 app.use('/api/v1/integrations/vicidial', authenticateToken, vicidialRoutes); // Vicidial integration routes
+app.use('/api/v1/integrations/gohighlevel', authenticateToken, gohighlevelRoutes); // GoHighLevel integration routes
 
 // Add reporting routes
 app.use('/api/v1/master/reporting', authenticateToken, reportingRouter); // Master Admin reporting

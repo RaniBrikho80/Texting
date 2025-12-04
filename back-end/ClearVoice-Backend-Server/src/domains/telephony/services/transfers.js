@@ -2787,7 +2787,7 @@ class CallTracker {
                         const vicidialResult = await VicidialWebhookService.sendTransferWebhook({
                             organizationId: organization_id,
                             leadData: leadData,
-                            phoneNumber: transferNumber || transferMode === 'phone' ? transferNumber : null,
+                            phoneNumber: (transferMode === 'phone' && transferNumber) ? transferNumber : null,
                             aiSummary: aiSummary,
                             callId: call.id,
                             ultravoxCallId: call.ultravox_call_id
@@ -2814,6 +2814,66 @@ class CallTracker {
                         stack: vicidialError.stack
                     });
                     // Don't fail the transfer if Vicidial webhook fails - just log it
+                }
+
+                // === GOHIGHLEVEL INTEGRATION: Send lead data to GoHighLevel on campaign call transfer ===
+                // This runs alongside Vicidial - organizations can have BOTH integrations active
+                try {
+                    logInfo('GOHIGHLEVEL_TRANSFER', `Campaign call transfer detected - checking GoHighLevel integration`, {
+                        callSid: twilioCallSid,
+                        campaignId: call.campaign_id,
+                        leadId: call.lead_id,
+                        organizationId: organization_id
+                    });
+
+                    // Import and trigger GoHighLevel webhook service
+                    const { GoHighLevelWebhookService } = await import('../../integrations/services/GoHighLevelWebhookService.js');
+                    
+                    // Re-use the lead data already fetched above (or fetch if not available)
+                    let ghlLeadData = leadData;
+                    if (!ghlLeadData) {
+                        const { data: fetchedLeadData } = await supabase
+                            .from('leads')
+                            .select('first_name, last_name, phone_number, email_address, property_address, city, state, postal_code, credit_score, ssn')
+                            .eq('id', call.lead_id)
+                            .eq('organization_id', organization_id)
+                            .single();
+                        ghlLeadData = fetchedLeadData;
+                    }
+
+                    if (ghlLeadData) {
+                        const aiSummary = transferNotes || call.metadata?.ai_summary || null;
+
+                        const ghlResult = await GoHighLevelWebhookService.sendTransferWebhook({
+                            organizationId: organization_id,
+                            leadData: ghlLeadData,
+                            phoneNumber: (transferMode === 'phone' && transferNumber) ? transferNumber : null,
+                            aiSummary: aiSummary,
+                            callId: call.id,
+                            ultravoxCallId: call.ultravox_call_id
+                        });
+
+                        if (ghlResult.success) {
+                            logInfo('GOHIGHLEVEL_TRANSFER', `✅ GoHighLevel webhook sent successfully during transfer`, {
+                                callSid: twilioCallSid,
+                                leadId: call.lead_id,
+                                httpStatus: ghlResult.httpStatus
+                            });
+                        } else if (ghlResult.reason !== 'integration_not_active') {
+                            logWarn('GOHIGHLEVEL_TRANSFER', `GoHighLevel webhook failed during transfer`, {
+                                callSid: twilioCallSid,
+                                leadId: call.lead_id,
+                                error: ghlResult.errorMessage
+                            });
+                        }
+                    }
+                } catch (ghlError) {
+                    logError('GOHIGHLEVEL_TRANSFER', `Error sending GoHighLevel webhook during transfer: ${ghlError.message}`, {
+                        callSid: twilioCallSid,
+                        error: ghlError.message,
+                        stack: ghlError.stack
+                    });
+                    // Don't fail the transfer if GoHighLevel webhook fails - just log it
                 }
             }
 
