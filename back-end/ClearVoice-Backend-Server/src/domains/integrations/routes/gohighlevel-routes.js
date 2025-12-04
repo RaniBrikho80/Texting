@@ -74,9 +74,17 @@ async function verifyOrganizationAccess(user, organizationId, requireAdmin = fal
  * Get GoHighLevel integration status for organization
  */
 router.get('/status', async (req, res) => {
+  console.log('[GoHighLevelRoutes] /status endpoint hit:', {
+    path: req.path,
+    query: req.query,
+    hasUser: !!req.user,
+    userId: req.user?.id
+  });
+  
   try {
     // User is already authenticated by authenticateToken middleware
     if (!req.user) {
+      console.log('[GoHighLevelRoutes] No user found in request');
       return res.status(401).json({ error: 'Unauthorized: User not authenticated' });
     }
 
@@ -134,9 +142,17 @@ router.get('/status', async (req, res) => {
  * Enable and configure GoHighLevel integration
  */
 router.post('/configure', async (req, res) => {
+  console.log('[GoHighLevelRoutes] /configure endpoint hit:', {
+    path: req.path,
+    body: req.body,
+    hasUser: !!req.user,
+    userId: req.user?.id
+  });
+  
   try {
     // User is already authenticated by authenticateToken middleware
     if (!req.user) {
+      console.log('[GoHighLevelRoutes] No user found in request');
       return res.status(401).json({ error: 'Unauthorized: User not authenticated' });
     }
 
