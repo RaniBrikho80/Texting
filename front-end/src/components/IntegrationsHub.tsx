@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Plug, Settings, Activity } from 'lucide-react';
+import { Plug, Settings } from 'lucide-react';
 import { SalesforceIntegration } from './integrations/SalesforceIntegration';
 import { VicidialIntegration } from './integrations/VicidialIntegration';
+import { GoHighLevelIntegration } from './integrations/GoHighLevelIntegration';
 import IntegrationsSkeleton from './IntegrationsSkeleton';
 
 const containerVariants = {
@@ -126,19 +127,7 @@ export function IntegrationsHub() {
           >
             <SalesforceIntegration />
             <VicidialIntegration />
-            
-            {/* Placeholder for future integrations */}
-            <div className="admin-card rounded-xl p-6 border admin-border opacity-50">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 admin-muted rounded-lg">
-                  <Activity className="w-5 h-5 text-slate-500" />
-                </div>
-                <h3 className="text-lg font-semibold text-slate-600 dark:text-slate-400">More Coming Soon</h3>
-              </div>
-              <p className="text-slate-600 dark:text-slate-500 text-sm">
-                Additional integrations will be available here
-              </p>
-            </div>
+            <GoHighLevelIntegration />
           </motion.div>
         )}
 

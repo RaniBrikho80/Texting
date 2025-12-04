@@ -483,8 +483,87 @@ export const vicidialApi = {
     });
     
     return handleApiResponse(response);
+  }
+};
+
+// GOHIGHLEVEL INTEGRATION API
+export const gohighlevelApi = {
+  // Get GoHighLevel integration status
+  getStatus: async (organizationId: string): Promise<{
+    connected: boolean;
+    endpointUrl?: string;
+    isActive?: boolean;
+    lastWebhookSent?: string;
+    lastWebhookStatus?: string;
+    lastWebhookError?: string;
+  }> => {
+    const token = localStorage.getItem('jwt_token');
+    
+    const response = await fetch(`/api/v1/integrations/gohighlevel/status?organization_id=${organizationId}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': token ? `Bearer ${token}` : '',
+        'X-Organization-ID': organizationId
+      }
+    });
+    
+    return handleApiResponse(response);
   },
 
+  // Configure GoHighLevel integration
+  configure: async (organizationId: string, endpointUrl: string) => {
+    const token = localStorage.getItem('jwt_token');
+    
+    const response = await fetch('/api/v1/integrations/gohighlevel/configure', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': token ? `Bearer ${token}` : '',
+        'X-Organization-ID': organizationId
+      },
+      body: JSON.stringify({
+        organization_id: organizationId,
+        endpoint_url: endpointUrl
+      })
+    });
+    
+    return handleApiResponse(response);
+  },
+
+  // Disable GoHighLevel integration
+  disable: async (organizationId: string) => {
+    const token = localStorage.getItem('jwt_token');
+    
+    const response = await fetch(`/api/v1/integrations/gohighlevel/disable?organization_id=${organizationId}`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': token ? `Bearer ${token}` : '',
+        'X-Organization-ID': organizationId
+      }
+    });
+    
+    return handleApiResponse(response);
+  },
+
+  // Get webhook delivery logs (for debugging)
+  getWebhookLogs: async (organizationId: string, limit = 50) => {
+    const token = localStorage.getItem('jwt_token');
+    
+    const response = await fetch(`/api/v1/integrations/gohighlevel/webhook-logs?organization_id=${organizationId}&limit=${limit}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': token ? `Bearer ${token}` : '',
+        'X-Organization-ID': organizationId
+      }
+    });
+    
+    return handleApiResponse(response);
+  }
+};
+
+// SALESFORCE FIELD MAPPING EXTENSIONS (moved from vicidialApi)
+export const salesforceFieldApi = {
   // Get fields for a specific Salesforce object
   getObjectFields: async (organizationId: string, objectType: string) => {
     const token = localStorage.getItem('jwt_token');
