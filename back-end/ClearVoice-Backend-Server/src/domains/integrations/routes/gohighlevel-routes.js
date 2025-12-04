@@ -49,9 +49,15 @@ async function verifyOrganizationAccess(user, organizationId, requireAdmin = fal
     }
 
     // If admin access is required, check if ANY role is admin or owner
+    // Accepted roles: 'admin', 'owner', 'organization_admin', 'organization_owner'
     if (requireAdmin) {
-      const hasAdminRole = userRoles.some(r => r.role === 'admin' || r.role === 'owner');
+      const adminRoles = ['admin', 'owner', 'organization_admin', 'organization_owner'];
+      const hasAdminRole = userRoles.some(r => adminRoles.includes(r.role));
       if (!hasAdminRole) {
+        console.log('[GoHighLevelRoutes] User lacks admin role:', { 
+          userRoles: userRoles.map(r => r.role),
+          requiredRoles: adminRoles
+        });
         return { hasAccess: false, isSystemAdmin: false, insufficientRole: true };
       }
     }
