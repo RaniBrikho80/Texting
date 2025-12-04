@@ -38,13 +38,17 @@ async function verifyOrganizationAccess(user, organizationId, requireAdmin = fal
     // Check organization-specific role(s)
     // Use service-role client since user is already authenticated via JWT by authenticateToken middleware
     // Use array query to handle users with multiple roles
+    console.log('[GoHighLevelRoutes] Querying user_roles for user:', user.id, 'org:', organizationId);
     const { data: userRoles, error: roleError} = await supabaseServiceRole
       .from('user_roles')
-      .select('role')
+      .select('*')  // Select all columns to see what we have
       .eq('user_id', user.id)
       .eq('organization_id', organizationId);
 
+    console.log('[GoHighLevelRoutes] user_roles query result:', { userRoles, roleError });
+
     if (roleError || !userRoles || userRoles.length === 0) {
+      console.log('[GoHighLevelRoutes] No roles found or error:', { roleError, userRolesLength: userRoles?.length });
       return { hasAccess: false, isSystemAdmin: false };
     }
 
