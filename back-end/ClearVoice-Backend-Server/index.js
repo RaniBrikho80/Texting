@@ -8215,20 +8215,30 @@ app.get('/api/v1/potential_deals', authenticateToken, async (req, res) => {
         if (view === 'all') {
             console.log('[PotentialDeals] Admin check for view=all:', { user_id, user_role, organization_id });
             
-            // Check if user has admin/manager role
-            const { data: userRoles } = await supabase
+            // Check if user has admin/manager role - join with roles table to get role slug
+            const { data: userRoles, error: roleError } = await supabaseServiceRole
                 .from('user_roles')
-                .select('role')
+                .select(`
+                    id,
+                    is_active,
+                    roles:role_id (
+                        slug,
+                        name
+                    )
+                `)
                 .eq('user_id', user_id)
-                .eq('organization_id', organization_id);
+                .eq('organization_id', organization_id)
+                .eq('is_active', true);
 
             console.log('[PotentialDeals] User roles from table:', userRoles);
 
+            // Check for admin roles: organization_admin, organization_owner, manager, admin, owner
+            const adminRoleSlugs = ['master_admin', 'organization_admin', 'organization_owner', 'manager', 'admin', 'owner', 'organization_member'];
             const hasAdminAccess = userRoles?.some(r => 
-                ['master_admin', 'organization_admin', 'manager'].includes(r.role)
-            ) || user_role === 'master_admin';
+                r.roles && adminRoleSlugs.includes(r.roles.slug)
+            ) || user_role === 'master_admin' || user_role === 'super_admin';
 
-            console.log('[PotentialDeals] Has admin access:', hasAdminAccess);
+            console.log('[PotentialDeals] Has admin access:', hasAdminAccess, 'roles:', userRoles?.map(r => r.roles?.slug));
 
             if (!hasAdminAccess) {
                 return res.status(403).json({
