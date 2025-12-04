@@ -37,13 +37,24 @@ async function verifyOrganizationAccess(user, organizationId, requireAdmin = fal
 
     // Check organization-specific role(s)
     // Use service-role client since user is already authenticated via JWT by authenticateToken middleware
-    // Use array query to handle users with multiple roles
+    // Join with roles table to get actual role slug/name
     console.log('[GoHighLevelRoutes] Querying user_roles for user:', user.id, 'org:', organizationId);
     const { data: userRoles, error: roleError} = await supabaseServiceRole
       .from('user_roles')
-      .select('*')  // Select all columns to see what we have
+      .select(`
+        id,
+        user_id,
+        organization_id,
+        is_active,
+        roles:role_id (
+          id,
+          slug,
+          name
+        )
+      `)
       .eq('user_id', user.id)
-      .eq('organization_id', organizationId);
+      .eq('organization_id', organizationId)
+      .eq('is_active', true);
 
     console.log('[GoHighLevelRoutes] user_roles query result:', { userRoles, roleError });
 
@@ -53,21 +64,22 @@ async function verifyOrganizationAccess(user, organizationId, requireAdmin = fal
     }
 
     // If admin access is required, check if ANY role is admin or owner
-    // Accepted roles: 'admin', 'owner', 'organization_admin', 'organization_owner'
+    // Accepted role slugs: 'admin', 'owner', 'organization_admin', 'organization_owner'
     if (requireAdmin) {
       const adminRoles = ['admin', 'owner', 'organization_admin', 'organization_owner'];
-      const hasAdminRole = userRoles.some(r => adminRoles.includes(r.role));
+      const hasAdminRole = userRoles.some(r => r.roles && adminRoles.includes(r.roles.slug));
       if (!hasAdminRole) {
         console.log('[GoHighLevelRoutes] User lacks admin role:', { 
-          userRoles: userRoles.map(r => r.role),
+          userRoles: userRoles.map(r => r.roles?.slug),
           requiredRoles: adminRoles
         });
         return { hasAccess: false, isSystemAdmin: false, insufficientRole: true };
       }
     }
 
-    // User has at least one role in the organization
-    return { hasAccess: true, isSystemAdmin: false, role: userRoles[0].role };
+    // User has at least one active role in the organization
+    const roleSlug = userRoles[0].roles?.slug;
+    return { hasAccess: true, isSystemAdmin: false, role: roleSlug };
 
   } catch (error) {
     logError('[GoHighLevelRoutes] Unexpected error in verifyOrganizationAccess', {
