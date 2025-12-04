@@ -46,7 +46,7 @@ I prefer simple language and clear, concise explanations. I want iterative devel
 - **Premium Phone Number Provisioning:** Multi-step bulk purchasing.
 - **Call Protection:** Safeguards against stale/unwanted calls and infinite transfer loops.
 - **Master Admin DID Management:** Comprehensive phone number management.
-- **Partner Integration:** Salesforce (real-time intake, OAuth, retry queue) and Vicidial (enhanced lead data transfer).
+- **Partner Integration:** Salesforce (real-time intake, OAuth, retry queue), Vicidial (enhanced lead data transfer), and GoHighLevel (webhook-based lead delivery). Organizations can have multiple integrations active simultaneously - webhooks are sent to ALL configured integrations on call transfer.
 - **Real-Time Dashboard:** Socket.IO for campaign updates.
 - **Twilio Sync Optimization:** Job locking and batch processing.
 - **Organization Failure Tracking:** Automatic blacklisting for auth failures.
