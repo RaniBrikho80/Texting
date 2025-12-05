@@ -173,8 +173,8 @@ export async function getReportingSummary(organization_id, range = '30days') {
     if (orgData.bypass_payment === true) {
       subscriptionPlan = 'Enterprise';
     } 
-    // Also check enterprise_billing_config for per_minute billing model
-    else if (orgData.enterprise_billing_config?.billing_model === 'per_minute') {
+    // Also check enterprise_billing_config for enterprise billing models (per_minute, itemized, enterprise)
+    else if (['per_minute', 'itemized', 'enterprise'].includes(orgData.enterprise_billing_config?.billing_model)) {
       subscriptionPlan = 'Enterprise';
     }
   }

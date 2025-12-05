@@ -969,8 +969,8 @@ class Autodialer {
                 }
 
                 // 💰 BALANCE CHECK: Verify organization has sufficient balance before placing call
-                // Estimated cost per call: Ultravox min 30s ($0.125) + Twilio ($0.05) + connection fee ($0.02) ≈ $0.20
-                const ESTIMATED_CALL_COST_DOLLARS = 0.20;
+                // Estimated cost per call: Ultravox min 30s ($0.125) + Twilio ($0.025) + connection fee ($0.01) ≈ $0.16
+                const ESTIMATED_CALL_COST_DOLLARS = 0.16;
                 try {
                     const balanceCheck = await this.billingService.checkSufficientBalance(
                         organization_id,

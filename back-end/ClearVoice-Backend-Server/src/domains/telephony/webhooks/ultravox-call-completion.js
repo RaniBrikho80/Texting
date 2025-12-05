@@ -257,14 +257,15 @@ export async function handleUltravoxCallCompletion(req, res) {
             if (trackingError) {
                 logError('UltravoxWebhook', `Failed to track enterprise usage: ${trackingError.message}`);
             } else {
-                // Calculate billing amount
+                // Calculate billing amount (itemized: Ultravox $0.25/min + Twilio $0.025/min + connection $0.01)
                 const billedMinutes = Math.ceil(durationSeconds / 60);
-                const totalChargeCents = billedMinutes * 22; // $0.22 per minute
-                const totalChargeDollars = (totalChargeCents / 100).toFixed(2);
+                // Note: Actual billing uses itemized usage_records, this is just for logging
+                const estimatedChargeCents = Math.round(billedMinutes * 27.5) + 1; // $0.275/min + $0.01 connection
+                const estimatedChargeDollars = (estimatedChargeCents / 100).toFixed(2);
                 
                 logInfo('UltravoxWebhook', 
-                    `Enterprise billing recorded: ${billedMinutes} minutes = $${totalChargeDollars} ` +
-                    `for call ${ultravoxCallId}`
+                    `Enterprise billing recorded: ${billedMinutes} minutes ~ $${estimatedChargeDollars} ` +
+                    `for call ${ultravoxCallId} (actual charges in usage_records)`
                 );
             }
         } else if (!isEnterprise) {

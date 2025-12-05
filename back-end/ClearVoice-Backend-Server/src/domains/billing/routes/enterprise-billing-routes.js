@@ -33,9 +33,9 @@ router.get('/status', authenticateToken, async (req, res) => {
             return res.status(500).json({ error: 'Failed to fetch organization' });
         }
 
-        // Check if organization has enterprise billing enabled
-        const isEnterprise = org?.enterprise_billing_config?.billing_model === 'per_minute';
-        const perMinuteRate = org?.enterprise_billing_config?.per_minute_rate_cents || 22;
+        // Check if organization has enterprise billing enabled (itemized or legacy per_minute)
+        const billingModel = org?.enterprise_billing_config?.billing_model;
+        const isEnterprise = billingModel === 'per_minute' || billingModel === 'itemized' || billingModel === 'enterprise';
 
         // Get current month usage if enterprise
         let currentMonthUsage = null;
@@ -65,9 +65,13 @@ router.get('/status', authenticateToken, async (req, res) => {
             organization_id: organizationId,
             organization_name: org?.name || 'Unknown',
             is_enterprise: isEnterprise,
-            billing_model: isEnterprise ? 'enterprise' : 'subscription',
-            per_minute_rate_cents: perMinuteRate,
-            per_minute_rate_display: `$${(perMinuteRate / 100).toFixed(2)}`,
+            billing_model: isEnterprise ? 'itemized' : 'subscription',
+            pricing: {
+                model: 'itemized',
+                ultravox_per_minute: '$0.25',
+                twilio_per_minute: '$0.025',
+                connection_fee_per_call: '$0.01'
+            },
             current_month: currentMonthUsage || {
                 usage_minutes: 0,
                 charges_dollars: 0,
@@ -112,8 +116,9 @@ async function getEnterpriseUsageOverview(req, res) {
             return res.status(500).json({ error: 'Organization not found' });
         }
 
-        // Validate enterprise billing
-        const isEnterprise = org?.enterprise_billing_config?.billing_model === 'per_minute';
+        // Validate enterprise/itemized billing (accepts 'per_minute', 'itemized', or 'enterprise')
+        const billingModel = org?.enterprise_billing_config?.billing_model;
+        const isEnterprise = ['per_minute', 'itemized', 'enterprise'].includes(billingModel);
         if (!isEnterprise) {
             return res.status(400).json({ error: 'Organization not configured for enterprise billing' });
         }
@@ -135,8 +140,7 @@ async function getEnterpriseUsageOverview(req, res) {
         }
 
         // CRITICAL FIX: Fetch ACTUAL usage records instead of recalculating from calls table
-        // The usage_records table contains the TRUE charges (Ultravox + Twilio) that were deducted from balance
-        // This fixes the discrepancy where dashboard showed $0.22/min but actual rate is $0.27/min
+        // The usage_records table contains the TRUE itemized charges (Ultravox + Twilio) that were deducted from balance
         const PAGE_SIZE = 1000;
         let allUsageRecords = [];
         let page = 0;
@@ -267,7 +271,7 @@ async function getEnterpriseUsageOverview(req, res) {
         };
 
         // Calculate totals from ACTUAL usage records (source of truth)
-        // This includes Ultravox ($0.25/min) + Twilio ($0.05/min) + connection fee ($0.02/call)
+        // Itemized billing: Ultravox ($0.25/min) + Twilio ($0.025/min) + connection fee ($0.01/call)
         const totals = usageRecords.reduce((acc, record) => {
             const costCents = parseInt(record.total_cost_cents) || 0;
             const minutes = parseFloat(record.quantity) || 0;
@@ -399,8 +403,7 @@ async function getEnterpriseUsageOverview(req, res) {
                 average_call_duration_seconds: total_calls > 0 
                     ? Math.round(totals.total_seconds / total_calls)
                     : 0,
-                success_rate: successRate,
-                per_minute_rate_cents: effectiveRateCents
+                success_rate: successRate
             },
             by_service: formattedByService,
             recent_activity: uniqueCallRecords,
@@ -456,12 +459,11 @@ router.get('/usage/receptionists', authenticateToken, async (req, res) => {
             return res.status(500).json({ error: 'Organization not found' });
         }
 
-        const isEnterprise = org?.enterprise_billing_config?.billing_model === 'per_minute';
+        const billingModel = org?.enterprise_billing_config?.billing_model;
+        const isEnterprise = billingModel === 'per_minute' || billingModel === 'itemized' || billingModel === 'enterprise';
         if (!isEnterprise) {
             return res.status(400).json({ error: 'Organization not configured for enterprise billing' });
         }
-
-        const perMinuteRateCents = org.enterprise_billing_config.per_minute_rate_cents || 22;
 
         // Build date range (default last 30 days)
         let rangeStart, rangeEnd;
@@ -517,7 +519,6 @@ router.get('/usage/receptionists', authenticateToken, async (req, res) => {
                     total_calls: 0,
                     total_seconds: 0,
                     total_billed_minutes: 0,
-                    total_cost_dollars: 0,
                     last_call_at: null,
                     call_dates: []
                 };
@@ -526,12 +527,10 @@ router.get('/usage/receptionists', authenticateToken, async (req, res) => {
             const metrics = receptionistMetrics[receptionistId];
             const seconds = call.duration_seconds || 0;
             const billedMinutes = Math.ceil(seconds / 60);
-            const callCost = (billedMinutes * perMinuteRateCents) / 100;
 
             metrics.total_calls++;
             metrics.total_seconds += seconds;
             metrics.total_billed_minutes += billedMinutes;
-            metrics.total_cost_dollars += callCost;
             metrics.call_dates.push(call.created_at);
             
             if (!metrics.last_call_at || call.created_at > metrics.last_call_at) {
@@ -547,7 +546,6 @@ router.get('/usage/receptionists', authenticateToken, async (req, res) => {
             total_calls: metrics.total_calls,
             total_seconds: metrics.total_seconds,
             total_billed_minutes: metrics.total_billed_minutes,
-            total_cost_dollars: parseFloat(metrics.total_cost_dollars.toFixed(2)),
             average_call_duration_seconds: metrics.total_calls > 0 
                 ? Math.round(metrics.total_seconds / metrics.total_calls)
                 : 0,
@@ -555,8 +553,8 @@ router.get('/usage/receptionists', authenticateToken, async (req, res) => {
             last_call_at: metrics.last_call_at
         }));
 
-        // Sort by total cost descending
-        receptionists.sort((a, b) => b.total_cost_dollars - a.total_cost_dollars);
+        // Sort by total minutes descending
+        receptionists.sort((a, b) => b.total_billed_minutes - a.total_billed_minutes);
 
         // Apply pagination
         const paginatedReceptionists = receptionists.slice(parseInt(offset), parseInt(offset) + parseInt(limit));
@@ -574,7 +572,12 @@ router.get('/usage/receptionists', authenticateToken, async (req, res) => {
                 offset: parseInt(offset),
                 has_more: parseInt(offset) + parseInt(limit) < receptionists.length
             },
-            per_minute_rate_cents: perMinuteRateCents
+            pricing: {
+                model: 'itemized',
+                ultravox_per_minute: '$0.25',
+                twilio_per_minute: '$0.025',
+                connection_fee_per_call: '$0.01'
+            }
         };
 
         logInfo('EnterpriseBilling', 
@@ -683,9 +686,14 @@ router.get('/invoice', authenticateToken, async (req, res) => {
                     total_calls: summary?.total_calls || 0,
                     total_minutes: summary?.total_billed_minutes || 0,
                     total_charges: summary?.total_charges_dollars || 0,
-                    rate_per_minute: `$${((org?.enterprise_billing_config?.per_minute_rate_cents || 22) / 100).toFixed(2)}`,
                     legitimate_calls: summary?.legitimate_calls || 0,
                     spam_filtered: summary?.spam_calls_filtered || 0
+                },
+                pricing: {
+                    model: 'itemized',
+                    ultravox_per_minute: '$0.25',
+                    twilio_per_minute: '$0.025',
+                    connection_fee_per_call: '$0.01'
                 },
                 generated_at: new Date().toISOString()
             }
@@ -931,21 +939,16 @@ router.post('/convert', authenticateToken, async (req, res) => {
             `Organization ${organization_id} converted to enterprise by ${requestingUserId}`
         );
 
-        // Get the configured rate for the organization
-        const { data: orgData } = await supabase
-            .from('organizations')
-            .select('enterprise_billing_config')
-            .eq('id', organization_id)
-            .single();
-        
-        const rateInCents = orgData?.enterprise_billing_config?.per_minute_rate_cents || 22;
-        
         res.json({
             success: true,
-            message: 'Organization successfully converted to enterprise billing',
+            message: 'Organization successfully converted to enterprise billing (itemized: Ultravox + Twilio + connection fee)',
             organization_id,
-            billing_model: 'per_minute',
-            rate_per_minute: `$${(rateInCents / 100).toFixed(2)}`
+            billing_model: 'itemized',
+            pricing: {
+                ultravox_per_minute: '$0.25',
+                twilio_per_minute: '$0.025',
+                connection_fee_per_call: '$0.01'
+            }
         });
 
     } catch (error) {
