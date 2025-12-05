@@ -3,6 +3,7 @@ import { billingLog } from '../../../shared/logging-config.js';
 import notificationService from '../../organizations/services/NotificationService.js';
 import UniversalCallValidationService from './UniversalCallValidationService.js';
 import OrganizationQuotaManagerService from './OrganizationQuotaManagerService.js';
+import StripeService from './StripeService.js';
 
 /**
  * Billing Service - Comprehensive billing management service
@@ -272,8 +273,8 @@ class BillingService {
      */
     async recordTwilioUsage(organizationId, durationSeconds, metadata = {}) {
         try {
-            // Twilio pricing: $0.025/minute = 2.5 cents/minute
-            const unitPriceCents = 2.5;
+            // Twilio pricing: $0.03/minute = 3 cents/minute
+            const unitPriceCents = 3;
             
             return await this.recordUsage(
                 organizationId,
@@ -358,8 +359,8 @@ class BillingService {
         let totalCostCents;
         
         if (usageType === 'twilio_call') {
-            // For Twilio calls: minimum 2.5 cents for any call duration > 0 (matches $0.025/min rate floor)
-            totalCostCents = durationSeconds > 0 ? Math.max(2.5, Math.round(exactCostCents)) : 0;
+            // For Twilio calls: minimum 3 cents for any call duration > 0 (matches $0.03/min rate floor)
+            totalCostCents = durationSeconds > 0 ? Math.max(3, Math.round(exactCostCents)) : 0;
         } else if (usageType === 'twilio_connection_fee') {
             // For connection fee: exact amount, no rounding needed
             totalCostCents = unitPriceCents;
@@ -2501,8 +2502,7 @@ class BillingService {
                 buffer: bufferCents / 100
             });
 
-            // Initialize Stripe service
-            const StripeService = require('./StripeService');
+            // Initialize Stripe service (imported at top of file)
             const stripeService = new StripeService();
 
             if (!stripeCustomerId) {
