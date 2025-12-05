@@ -119,19 +119,24 @@ router.post('/',
 
             const { error: dbError } = await supabaseAdmin
                 .from('users')
-                .insert({
+                .upsert({
                     id: userId,
                     email: email,
                     full_name: full_name,
                     system_role: system_role || 'user',
-                    created_at: new Date().toISOString(),
                     updated_at: new Date().toISOString()
+                }, {
+                    onConflict: 'id'
                 });
 
             if (dbError) {
-                console.error('[UserRolesRoutes] Error inserting user into users table:', dbError);
+                console.error('[UserRolesRoutes] Error upserting user into users table:', dbError);
                 
-                await supabaseAdmin.auth.admin.deleteUser(userId);
+                try {
+                    await supabaseAdmin.auth.admin.deleteUser(userId);
+                } catch (deleteErr) {
+                    console.error('[UserRolesRoutes] Failed to rollback auth user:', deleteErr);
+                }
                 
                 return res.status(500).json({
                     success: false,
