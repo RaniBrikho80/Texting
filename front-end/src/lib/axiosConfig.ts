@@ -1,9 +1,11 @@
 import axios from 'axios';
 import { supabase } from './supabase';
 
-// Create axios instance with base configuration
+const TOKEN_REFRESH_TIMEOUT_MS = 10000;
+const MUTEX_TIMEOUT_MS = 10000;
+
 const axiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '', // Use relative URLs to work with Vite proxy
+  baseURL: import.meta.env.VITE_API_BASE_URL || '',
   timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
@@ -11,12 +13,42 @@ const axiosInstance = axios.create({
   }
 });
 
-// Track if we're currently refreshing the token to prevent multiple refresh attempts
 let isRefreshing = false;
+let refreshStartTime: number = 0;
 let failedQueue: Array<{
   resolve: (token: string | null) => void;
   reject: (error: any) => void;
 }> = [];
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number, errorMessage: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(errorMessage));
+    }, timeoutMs);
+
+    promise
+      .then((result) => {
+        clearTimeout(timer);
+        resolve(result);
+      })
+      .catch((error) => {
+        clearTimeout(timer);
+        reject(error);
+      });
+  });
+}
+
+function checkAndResetStaleMutex(): void {
+  if (isRefreshing && refreshStartTime > 0) {
+    const elapsed = Date.now() - refreshStartTime;
+    if (elapsed > MUTEX_TIMEOUT_MS) {
+      console.warn('[Axios] Resetting stale token refresh mutex after', elapsed, 'ms');
+      isRefreshing = false;
+      refreshStartTime = 0;
+      processQueue(new Error('Token refresh mutex timeout'), null);
+    }
+  }
+}
 
 const processQueue = (error: any, token: string | null = null) => {
   failedQueue.forEach(prom => {
@@ -30,7 +62,6 @@ const processQueue = (error: any, token: string | null = null) => {
   failedQueue = [];
 };
 
-// Request interceptor to add the JWT token to all requests
 axiosInstance.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('jwt_token');
@@ -38,7 +69,6 @@ axiosInstance.interceptors.request.use(
       config.headers['Authorization'] = `Bearer ${token}`;
     }
     
-    // Add organization ID if available
     const orgId = localStorage.getItem('current_organization_id');
     if (orgId) {
       config.headers['X-Organization-ID'] = orgId;
@@ -51,7 +81,6 @@ axiosInstance.interceptors.request.use(
   }
 );
 
-// Response interceptor to handle token refresh
 axiosInstance.interceptors.response.use(
   (response) => {
     return response;
@@ -59,12 +88,20 @@ axiosInstance.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
     
-    // If the error is 401 or 403 and we haven't already tried to refresh
     if ((error.response?.status === 401 || error.response?.status === 403) && !originalRequest._retry) {
+      checkAndResetStaleMutex();
+      
       if (isRefreshing) {
-        // If we're already refreshing, queue this request
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
+          
+          setTimeout(() => {
+            const index = failedQueue.findIndex(item => item.resolve === resolve);
+            if (index !== -1) {
+              failedQueue.splice(index, 1);
+              reject(new Error('Token refresh queue timeout'));
+            }
+          }, TOKEN_REFRESH_TIMEOUT_MS + 5000);
         }).then(token => {
           originalRequest.headers['Authorization'] = `Bearer ${token}`;
           return axiosInstance(originalRequest);
@@ -75,39 +112,37 @@ axiosInstance.interceptors.response.use(
       
       originalRequest._retry = true;
       isRefreshing = true;
+      refreshStartTime = Date.now();
       
       console.log('[Axios] Token expired/invalid, attempting to refresh...');
       
       try {
-        // Try to get a fresh session from Supabase
-        const { data: { session }, error: refreshError } = await supabase.auth.getSession();
+        const sessionPromise = supabase.auth.getSession();
+        const { data: { session }, error: refreshError } = await withTimeout(
+          sessionPromise,
+          TOKEN_REFRESH_TIMEOUT_MS,
+          'Token refresh timed out after ' + TOKEN_REFRESH_TIMEOUT_MS + 'ms'
+        );
         
         if (session?.access_token && !refreshError) {
           console.log('[Axios] Successfully refreshed token');
           localStorage.setItem('jwt_token', session.access_token);
           
-          // Update the authorization header for the original request
           originalRequest.headers['Authorization'] = `Bearer ${session.access_token}`;
           
-          // Process any queued requests
           processQueue(null, session.access_token);
           
-          // Retry the original request with the new token
           return axiosInstance(originalRequest);
         } else {
-          // Refresh failed
           console.error('[Axios] Token refresh failed:', refreshError);
           processQueue(refreshError, null);
           
-          // Clear authentication and redirect to login
           localStorage.removeItem('jwt_token');
           localStorage.removeItem('system_role');
           localStorage.removeItem('current_organization_id');
           
-          // Dispatch event to notify AuthProvider
           window.dispatchEvent(new CustomEvent('auth:session-expired'));
           
-          // Only redirect if we're not already on the login page
           if (!window.location.pathname.includes('/login')) {
             window.location.href = '/login';
           }
@@ -118,15 +153,12 @@ axiosInstance.interceptors.response.use(
         console.error('[Axios] Error during token refresh:', refreshError);
         processQueue(refreshError, null);
         
-        // Clear authentication
         localStorage.removeItem('jwt_token');
         localStorage.removeItem('system_role');
         localStorage.removeItem('current_organization_id');
         
-        // Dispatch event to notify AuthProvider
         window.dispatchEvent(new CustomEvent('auth:session-expired'));
         
-        // Redirect to login
         if (!window.location.pathname.includes('/login')) {
           window.location.href = '/login';
         }
@@ -134,11 +166,19 @@ axiosInstance.interceptors.response.use(
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;
+        refreshStartTime = 0;
       }
     }
     
     return Promise.reject(error);
   }
 );
+
+export function resetAxiosTokenRefreshState(): void {
+  isRefreshing = false;
+  refreshStartTime = 0;
+  failedQueue = [];
+  console.log('[Axios] Token refresh state reset');
+}
 
 export default axiosInstance;
