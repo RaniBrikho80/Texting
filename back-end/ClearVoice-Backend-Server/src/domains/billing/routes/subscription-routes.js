@@ -360,14 +360,14 @@ router.get('/status', authenticateToken, async (req, res) => {
             for (const userRole of userRoles) {
                 const org = userRole.organizations;
                 
-                // Check if organization has enterprise billing enabled
-                if (org.enterprise_billing_config?.billing_model === 'per_minute') {
+                // Check if organization has enterprise billing enabled (per_minute, itemized, or enterprise)
+                const billingModel = org.enterprise_billing_config?.billing_model;
+                if (['per_minute', 'itemized', 'enterprise'].includes(billingModel)) {
                     logInfo('SubscriptionRoutes', 'Enterprise billing detected - granting access', {
                         userId: req.user.id,
                         organizationId: org.id,
                         organizationName: org.name,
-                        billingModel: 'per_minute',
-                        perMinuteRate: org.enterprise_billing_config.per_minute_rate_cents
+                        billingModel: billingModel
                     });
                     
                     return res.json({
@@ -379,7 +379,7 @@ router.get('/status', authenticateToken, async (req, res) => {
                             organization_name: org.name,
                             is_admin: userRole.roles?.slug === 'organization_admin' || userRole.roles?.slug === 'law_firm_admin',
                             is_enterprise: true,
-                            billing_model: 'per_minute',
+                            billing_model: billingModel,
                             bypass_subscription: true,
                             active_subscriptions: [{
                                 service_type: 'all_services',
@@ -465,13 +465,14 @@ router.get('/status', authenticateToken, async (req, res) => {
                     });
                 }
                 
-                // Check if owned organization has enterprise billing
-                if (org.enterprise_billing_config?.billing_model === 'per_minute') {
+                // Check if owned organization has enterprise billing (per_minute, itemized, or enterprise)
+                const ownedBillingModel = org.enterprise_billing_config?.billing_model;
+                if (['per_minute', 'itemized', 'enterprise'].includes(ownedBillingModel)) {
                     logInfo('SubscriptionRoutes', 'Owned organization has enterprise billing - granting access', {
                         userId: req.user.id,
                         organizationId: org.id,
                         organizationName: org.name,
-                        billingModel: 'per_minute'
+                        billingModel: ownedBillingModel
                     });
                     
                     return res.json({
@@ -483,7 +484,7 @@ router.get('/status', authenticateToken, async (req, res) => {
                             organization_name: org.name,
                             is_admin: true,
                             is_enterprise: true,
-                            billing_model: 'per_minute',
+                            billing_model: ownedBillingModel,
                             bypass_subscription: true,
                             active_subscriptions: [{
                                 service_type: 'all_services',

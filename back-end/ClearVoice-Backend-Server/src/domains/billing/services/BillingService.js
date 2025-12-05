@@ -272,8 +272,8 @@ class BillingService {
      */
     async recordTwilioUsage(organizationId, durationSeconds, metadata = {}) {
         try {
-            // Twilio pricing: $0.05/minute = 5 cents/minute (updated from $0.02 to cover actual costs including AMD)
-            const unitPriceCents = 5;
+            // Twilio pricing: $0.025/minute = 2.5 cents/minute
+            const unitPriceCents = 2.5;
             
             return await this.recordUsage(
                 organizationId,
@@ -300,8 +300,8 @@ class BillingService {
      */
     async recordTwilioConnectionFee(organizationId, metadata = {}) {
         try {
-            // Connection fee: $0.02 per call = 2 cents per call
-            const connectionFeeCents = 2;
+            // Connection fee: $0.01 per call = 1 cent per call
+            const connectionFeeCents = 1;
             
             return await this.recordUsage(
                 organizationId,
@@ -358,8 +358,8 @@ class BillingService {
         let totalCostCents;
         
         if (usageType === 'twilio_call') {
-            // For Twilio calls: minimum 5 cents for any call duration > 0 (matches $0.05/min rate floor)
-            totalCostCents = durationSeconds > 0 ? Math.max(5, Math.round(exactCostCents)) : 0;
+            // For Twilio calls: minimum 2.5 cents for any call duration > 0 (matches $0.025/min rate floor)
+            totalCostCents = durationSeconds > 0 ? Math.max(2.5, Math.round(exactCostCents)) : 0;
         } else if (usageType === 'twilio_connection_fee') {
             // For connection fee: exact amount, no rounding needed
             totalCostCents = unitPriceCents;
@@ -902,10 +902,10 @@ class BillingService {
      * @returns {Object} Call-based pricing structure
      */
     getCallBasedPricing() {
-        // Per-minute rates: Ultravox $0.25/min + Twilio $0.05/min = $0.30/min
-        // Plus connection fee: $0.02 per call (covers AMD detection + connection overhead)
-        const combinedPricePerMinute = 0.30;
-        const connectionFeePerCall = 0.02;
+        // Per-minute rates: Ultravox $0.25/min + Twilio $0.025/min = $0.275/min
+        // Plus connection fee: $0.01 per call (covers AMD detection + connection overhead)
+        const combinedPricePerMinute = 0.275;
+        const connectionFeePerCall = 0.01;
         
         return {
             connectedCalls: {
@@ -928,7 +928,7 @@ class BillingService {
             currency: "USD",
             breakdown: {
                 ultravoxPerMinute: 0.25,
-                twilioPerMinute: 0.05,
+                twilioPerMinute: 0.025,
                 connectionPerCall: connectionFeePerCall
             }
         };

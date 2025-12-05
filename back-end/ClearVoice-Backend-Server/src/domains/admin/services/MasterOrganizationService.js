@@ -365,11 +365,8 @@ class MasterOrganizationService {
         client_tier: client_tier || 'standard',
         // New billing model columns
         billing_model: isEnterprise ? 'enterprise' : 'subscription',
-        per_minute_rate_cents: isEnterprise ? (enterpriseConfig?.perMinuteRateCents || 22) : null,
         // Enterprise info JSONB for additional configuration
         enterprise_info: isEnterprise ? {
-          per_minute_rate_cents: enterpriseConfig?.perMinuteRateCents || 22,
-          per_minute_rate_display: `$${((enterpriseConfig?.perMinuteRateCents || 22) / 100).toFixed(2)}`,
           services_available: ['ai_receptionist', 'outbound_campaigns', 'custom_agents'],
           includes_all_services: true,
           no_call_limits: enterpriseConfig?.noLimits || true
@@ -377,14 +374,12 @@ class MasterOrganizationService {
         // Handle enterprise configuration using existing schema structure (backward compatibility)
         enterprise_billing_config: enterpriseConfig ? {
           no_limits: enterpriseConfig.noLimits || false,
-          billing_model: enterpriseConfig.billingModel || 'per_minute',
-          services_included: enterpriseConfig.servicesIncluded || [],
-          per_minute_rate_cents: enterpriseConfig.perMinuteRateCents || 22
+          billing_model: 'itemized',
+          services_included: enterpriseConfig.servicesIncluded || []
         } : {
           no_limits: false,
-          billing_model: isEnterprise ? 'per_minute' : 'subscription',
-          services_included: [],
-          per_minute_rate_cents: 22
+          billing_model: isEnterprise ? 'itemized' : 'subscription',
+          services_included: []
         },
         custom_limits: customLimits ? {
           maxUsers: customLimits.maxUsers || 50,
@@ -590,13 +585,10 @@ class MasterOrganizationService {
 
       console.log(`[MasterOrganizationService] Current organization: ${currentOrg.name}`);
 
-      // Enterprise configuration matching Zoom Mortgage / Mike Morse Law Firm
+      // Enterprise configuration - itemized billing (Ultravox + Twilio + connection fee)
       const enterpriseUpdates = {
         billing_model: 'enterprise',
-        per_minute_rate_cents: 22, // $0.22 per minute
         enterprise_info: {
-          per_minute_rate_cents: 22,
-          per_minute_rate_display: '$0.22',
           services_available: ['ai_receptionist', 'outbound_campaigns', 'custom_agents'],
           includes_all_services: true,
           no_call_limits: true
@@ -673,8 +665,7 @@ class MasterOrganizationService {
       // Log the admin action
       await this.logAdminAction(adminId, 'convert_to_enterprise', 'organization', id, {
         previous_billing_model: currentOrg.billing_model,
-        new_billing_model: 'enterprise',
-        per_minute_rate_cents: 22
+        new_billing_model: 'enterprise'
       });
 
       console.log(`[MasterOrganizationService] Successfully converted ${currentOrg.name} to Enterprise billing`);
@@ -682,7 +673,7 @@ class MasterOrganizationService {
       return {
         success: true,
         organization: updatedOrg,
-        message: `Organization converted to Enterprise billing ($0.22/minute)`
+        message: `Organization converted to Enterprise billing (itemized: Ultravox + Twilio + connection fee)`
       };
     } catch (error) {
       console.error('[MasterOrganizationService] Enterprise conversion failed:', error);
