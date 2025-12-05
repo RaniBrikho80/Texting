@@ -8,96 +8,83 @@ const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
 const HTTP_REFERER = "https://clearaivoice.com";
 
 /**
- * UNIVERSAL DEAL DETECTION PROMPT
+ * MANDATORY BASELINE RULES
  * 
- * This is a generic, inclusive prompt that works across ALL campaigns.
- * It focuses on universal buying signals and engagement patterns rather than
- * campaign-specific criteria.
- * 
- * Philosophy: "If there's ANY chance this could become a deal, flag it."
+ * These rules are ALWAYS included in every campaign-specific prompt.
+ * They ensure we never miss callbacks, engagement, or follow-up opportunities.
+ * Campaign-specific analysis can ONLY ADD to these rules, never restrict them.
  */
-const UNIVERSAL_DEAL_DETECTION_PROMPT = `You are analyzing a sales call transcript to identify POTENTIAL DEALS. Your job is to be INCLUSIVE and catch anything that could possibly become a business opportunity.
+const MANDATORY_BASELINE_RULES = `
+=== MANDATORY BASELINE RULES (CANNOT BE OVERRIDDEN) ===
 
-CORE PHILOSOPHY: Better to flag a potential deal and be wrong than to miss a real opportunity.
-
-=== AUTOMATIC POTENTIAL DEAL - FLAG IMMEDIATELY ===
-
-These signals should ALWAYS result in potentialDeal: true regardless of anything else:
+These signals ALWAYS result in potentialDeal: true, regardless of campaign type or context:
 
 1. CALLBACK REQUESTS (ANY form):
    - "Call me back" / "Try again later" / "I'm busy right now"
    - "Can you call tomorrow?" / "Call me next week"
    - "Not a good time" (implies they'd be open at a better time)
    - "I'm driving" / "I'm at work" / "I'm in a meeting"
-   - Any mention of calling at a different time
+   - Any mention of calling at a different time = POTENTIAL DEAL
 
 2. FOLLOW-UP INTEREST:
    - "Send me information" / "Email me details"
    - "Let me think about it" (shows consideration)
-   - "I need to talk to my spouse/partner"
+   - "I need to talk to my spouse/partner/accountant"
    - "I'll call you back"
-   - Any request for more information
+   - Any request for more information = POTENTIAL DEAL
 
 3. ENGAGEMENT SIGNALS:
    - Asked questions about the product/service
    - Shared personal situation or needs
-   - Mentioned timeline or timeframe
-   - Discussed pricing or costs
-   - Mentioned competitors or alternatives
    - Back-and-forth conversation (not just one-word answers)
+   - Mentioned timeline or timeframe
+   - Discussed pricing, costs, or rates = POTENTIAL DEAL
 
-4. INTEREST INDICATORS:
-   - "Tell me more" / "How does that work?"
-   - "What are the rates?" / "How much does it cost?"
-   - "That sounds interesting" / "That could help"
-   - Any positive or curious response
-   - Agreed to be transferred or connected
-
-5. SOFT INTEREST:
-   - Didn't hang up immediately
-   - Listened to the pitch
+4. SOFT INTEREST:
+   - Listened to the pitch without hanging up
    - Gave thoughtful responses
-   - Mentioned current situation or pain points
+   - Any positive or curious response
+   - "Tell me more" / "How does that work?"
+   - Agreed to be transferred or connected = POTENTIAL DEAL
 
-=== NOT A DEAL - CLEAR DISQUALIFIERS ===
+=== ONLY DISQUALIFY FOR THESE EXPLICIT REJECTIONS ===
 
-Only mark as NOT a deal if there are EXPLICIT, UNAMBIGUOUS rejections:
-
-- "Take me off your list" / "Don't call again"
-- "I'm not interested and never will be"
+ONLY mark as NOT a deal if there is an EXPLICIT, UNAMBIGUOUS rejection:
+- "Take me off your list" / "Don't call again" / "Stop calling"
 - "Wrong number" / "This person doesn't live here"
-- Immediately hung up without any conversation
-- Explicit request to be removed from calling
+- Immediately hung up without ANY conversation
+- Explicit DNC request
 
 === CONFIDENCE SCORING ===
 
 - 70-100: Strong signals (callback requested, questions asked, agreed to transfer)
 - 50-69: Moderate signals (engagement, didn't reject, showed curiosity)
-- 40-49: Soft signals (listened, gave responses, didn't hang up)
-- Below 40: Only if truly no engagement at all
+- 40-49: Soft signals (listened, gave responses, didn't hang up immediately)
+- Below 40: Only if truly NO engagement at all
 
-=== IMPORTANT RULES ===
+=== CRITICAL PHILOSOPHY ===
 
-1. When in doubt, mark as potential deal with lower confidence
-2. A short call is NOT automatically disqualified - callbacks are often short
-3. "I'm busy" = potential deal (callback opportunity)
-4. "Not right now" = potential deal (timing issue, not rejection)
-5. Any engagement beyond "not interested, goodbye" = potential deal
-6. Back-and-forth conversation = strong engagement signal`;
+"If there's ANY chance this could become a deal, flag it."
+- When in doubt, mark as potential deal with lower confidence
+- A short call is NOT automatically disqualified - callbacks are often short
+- "I'm busy" = POTENTIAL DEAL (callback opportunity)
+- "Not right now" = POTENTIAL DEAL (timing issue, not rejection)
+- Any engagement beyond "not interested, goodbye" = POTENTIAL DEAL
+`;
 
 /**
- * Meta-AI System: Generates an optimized potential deal detection prompt.
+ * Meta-AI System: Generates campaign-specific potential deal detection prompts
+ * that ALWAYS include the mandatory baseline rules.
  * 
- * NEW APPROACH: Instead of creating campaign-specific restrictive prompts,
- * we generate a UNIVERSAL prompt that works across all campaigns and catches
- * any potential opportunity.
- * 
- * The campaign context is used only to extract relevant fields, not to
- * create restrictive detection criteria.
+ * DESIGN PHILOSOPHY:
+ * - The mandatory baseline ensures we never miss callbacks, engagement, or follow-ups
+ * - Campaign context ADDS relevant signals and extraction fields
+ * - Campaign context NEVER restricts or overrides the baseline rules
+ * - Confidence threshold is always 40-45 (inclusive)
  * 
  * @param {string} campaignScript - The full AI agent prompt/script for the campaign
  * @param {Object} campaignMetadata - Additional campaign context (name, industry, goals)
- * @returns {Promise<{dealDetectionPrompt: string, confidenceThreshold: number, keyIndicators: string[]}>}
+ * @returns {Promise<{dealDetectionPrompt: string, confidenceThreshold: number, keyIndicators: string[], disqualifiers: string[], extractionFields: string[]}>}
  */
 export async function generateCampaignSpecificDealPrompt(campaignScript, campaignMetadata = {}) {
   if (!OPENROUTER_API_KEY) {
@@ -108,23 +95,37 @@ export async function generateCampaignSpecificDealPrompt(campaignScript, campaig
     throw new Error("Campaign script must be at least 100 characters");
   }
 
-  const metaAISystemPrompt = `You are a Meta-AI assistant that helps configure deal detection for sales campaigns.
+  const metaAISystemPrompt = `You are a Meta-AI assistant that configures deal detection for sales campaigns.
 
-Your task is SIMPLE: Look at the campaign script and identify what custom data fields could be extracted from conversations. The actual deal detection logic is already handled by a universal prompt - you just need to identify extraction opportunities.
+YOUR TASK: Analyze the campaign script and generate ADDITIONAL positive deal signals and extraction fields specific to this campaign type. You are ADDING to the mandatory baseline rules, NOT replacing them.
 
-DO NOT create restrictive deal detection criteria. The universal prompt handles that.
+CRITICAL RULES:
+1. You CANNOT create restrictive criteria - only ADD positive signals
+2. The mandatory baseline (callbacks, engagement, follow-up) CANNOT be overridden
+3. Campaign-specific signals should make detection MORE inclusive, not less
+4. Confidence threshold should be 40-45 (very inclusive)
 
-ONLY return a JSON object with:
-1. extractionFields: Array of 3-6 relevant data fields to extract based on the campaign type
-   Examples for mortgage: ["loan_type", "current_rate", "property_type", "timeline"]
-   Examples for solar: ["roof_type", "monthly_bill", "homeowner_status"]
-   Examples for insurance: ["current_provider", "coverage_needs", "vehicle_info"]
+Return a JSON object with:
 
-2. campaignType: Categorize as "appointment_setting", "direct_sale", "lead_qualification", "event_invitation", or "other"
+1. "additionalPositiveSignals": Array of 3-6 campaign-specific phrases/behaviors that indicate interest FOR THIS CAMPAIGN TYPE. These ADD to the baseline.
+   Examples for mortgage: ["mentioned current rate", "asked about refinancing", "discussed home value", "mentioned loan timeline"]
+   Examples for solar: ["mentioned electric bill", "asked about savings", "discussed roof condition"]
+   Examples for insurance: ["asked about coverage", "mentioned current provider", "discussed rates"]
 
-3. industryContext: A brief 1-2 sentence description of the industry/service for context
+2. "extractionFields": Array of 3-6 relevant data fields to extract based on the campaign type
+   Examples for mortgage: ["loan_type", "current_rate", "property_type", "timeline", "loan_amount"]
+   Examples for solar: ["roof_type", "monthly_bill", "homeowner_status", "property_size"]
+   Examples for insurance: ["current_provider", "coverage_type", "vehicle_info", "current_premium"]
 
-That's it. Keep it simple. The deal detection is handled separately.
+3. "campaignType": Categorize as one of: "mortgage", "solar", "insurance", "home_services", "financial_services", "healthcare", "appointment_setting", "lead_qualification", or "other"
+
+4. "industryContext": Brief 1-2 sentence description of what this campaign is selling/offering
+
+5. "campaignSpecificHotTriggers": Array of 2-3 phrases that indicate VERY HIGH interest specific to this campaign
+   Examples for mortgage: ["ready to refinance", "current rate is too high", "want to lower payment"]
+   Examples for solar: ["electric bill is too high", "interested in going solar", "want to save on energy"]
+
+REMEMBER: You are ONLY adding positive signals. The mandatory baseline rules handle all the universal deal detection. Your job is to add campaign-specific context that makes us MORE likely to catch deals, not less.
 
 Return ONLY valid JSON, no markdown or extra text.`;
 
@@ -145,7 +146,7 @@ ${campaignScript}
   const body = JSON.stringify({
     model: "openai/gpt-4o-mini",
     messages,
-    max_tokens: 500,
+    max_tokens: 800,
     temperature: 0.3
   });
 
@@ -175,8 +176,10 @@ ${campaignScript}
             const match = content.match(/\{[\s\S]*\}/);
             const json = match ? JSON.parse(match[0]) : JSON.parse(content);
 
+            const campaignSpecificPrompt = buildCampaignSpecificPrompt(json, campaignMetadata);
+
             resolve({
-              dealDetectionPrompt: UNIVERSAL_DEAL_DETECTION_PROMPT,
+              dealDetectionPrompt: campaignSpecificPrompt,
               confidenceThreshold: 40,
               keyIndicators: [
                 "callback requested",
@@ -186,7 +189,8 @@ ${campaignScript}
                 "timeline mentioned",
                 "transfer accepted",
                 "back-and-forth conversation",
-                "soft interest expressed"
+                "soft interest expressed",
+                ...(json.additionalPositiveSignals || [])
               ],
               disqualifiers: [
                 "explicit DNC request",
@@ -195,12 +199,13 @@ ${campaignScript}
               ],
               campaignType: json.campaignType || 'other',
               extractionFields: json.extractionFields || [],
-              industryContext: json.industryContext || ''
+              industryContext: json.industryContext || '',
+              campaignSpecificHotTriggers: json.campaignSpecificHotTriggers || []
             });
           } catch (err) {
-            console.error("[Meta-AI] Failed to parse extraction fields, using defaults:", err.message);
+            console.error("[Meta-AI] Failed to parse Meta-AI response, using generic prompt:", err.message);
             resolve({
-              dealDetectionPrompt: UNIVERSAL_DEAL_DETECTION_PROMPT,
+              dealDetectionPrompt: buildGenericPrompt(),
               confidenceThreshold: 40,
               keyIndicators: [
                 "callback requested",
@@ -231,13 +236,60 @@ ${campaignScript}
 }
 
 /**
- * Use the universal prompt to analyze a transcript for potential deals.
- * 
- * The customPrompt parameter is now ignored - we always use the universal prompt
- * to ensure consistent, inclusive deal detection across all campaigns.
+ * Build a campaign-specific prompt that combines mandatory baseline rules
+ * with campaign-specific additions.
+ */
+function buildCampaignSpecificPrompt(metaAIResponse, campaignMetadata) {
+  const additionalSignals = metaAIResponse.additionalPositiveSignals || [];
+  const hotTriggers = metaAIResponse.campaignSpecificHotTriggers || [];
+  const industryContext = metaAIResponse.industryContext || '';
+  const campaignType = metaAIResponse.campaignType || 'general';
+
+  let campaignSection = '';
+  
+  if (industryContext || additionalSignals.length > 0 || hotTriggers.length > 0) {
+    campaignSection = `
+
+=== CAMPAIGN-SPECIFIC CONTEXT (${campaignType.toUpperCase()}) ===
+
+${industryContext ? `Industry: ${industryContext}` : ''}
+${campaignMetadata.name ? `Campaign: ${campaignMetadata.name}` : ''}
+
+${additionalSignals.length > 0 ? `
+ADDITIONAL POSITIVE SIGNALS for this campaign (ADDS to mandatory baseline):
+${additionalSignals.map(s => `- ${s}`).join('\n')}
+` : ''}
+
+${hotTriggers.length > 0 ? `
+HIGH-VALUE TRIGGERS (boost confidence if detected):
+${hotTriggers.map(t => `- "${t}" = HIGH confidence potential deal`).join('\n')}
+` : ''}
+
+Remember: These campaign-specific signals ADD to the mandatory baseline. They do NOT replace or restrict the baseline rules.
+`;
+  }
+
+  return `You are analyzing a sales call transcript to identify POTENTIAL DEALS. Your job is to be INCLUSIVE and catch anything that could possibly become a business opportunity.
+
+CORE PHILOSOPHY: Better to flag a potential deal and be wrong than to miss a real opportunity.
+${MANDATORY_BASELINE_RULES}${campaignSection}`;
+}
+
+/**
+ * Build a generic inclusive prompt when no campaign-specific context is available.
+ */
+function buildGenericPrompt() {
+  return `You are analyzing a sales call transcript to identify POTENTIAL DEALS. Your job is to be INCLUSIVE and catch anything that could possibly become a business opportunity.
+
+CORE PHILOSOPHY: Better to flag a potential deal and be wrong than to miss a real opportunity.
+${MANDATORY_BASELINE_RULES}`;
+}
+
+/**
+ * Analyze a transcript using the provided campaign-specific prompt.
  * 
  * @param {string} transcript - The call transcript to analyze
- * @param {string} customPrompt - IGNORED - kept for API compatibility
+ * @param {string} customPrompt - The campaign-specific deal detection prompt
  * @param {number} confidenceThreshold - Minimum confidence to mark as potential deal (default: 40)
  * @param {string[]} extractionFields - Custom fields to extract from conversation
  * @returns {Promise<Object>} Analysis result with potential deal determination
@@ -251,7 +303,9 @@ export async function analyzeTranscriptWithCustomPrompt(transcript, customPrompt
     throw new Error("Transcript too short for analysis");
   }
 
-  const systemPrompt = `${UNIVERSAL_DEAL_DETECTION_PROMPT}
+  const promptToUse = customPrompt && customPrompt.length > 100 ? customPrompt : buildGenericPrompt();
+
+  const systemPrompt = `${promptToUse}
 
 CRITICAL RULES FOR PAIN POINTS AND NEXT STEPS:
 - painPoints: ONLY include pain points the customer EXPLICITLY STATED in the conversation. Do NOT infer or assume pain points based on campaign type. If the customer did not explicitly mention a problem, pain, or need, return an EMPTY ARRAY [].
@@ -333,13 +387,23 @@ ${extractionFields.length > 0 ? `- customFields: object with extracted values fo
 }
 
 /**
- * Get the universal deal detection prompt directly.
- * Use this when you need the prompt without going through the Meta-AI generation.
+ * Get the mandatory baseline rules directly.
+ * Use this when you need the baseline without campaign-specific additions.
  * 
- * @returns {string} The universal deal detection prompt
+ * @returns {string} The mandatory baseline rules
  */
-export function getUniversalDealDetectionPrompt() {
-  return UNIVERSAL_DEAL_DETECTION_PROMPT;
+export function getMandatoryBaselineRules() {
+  return MANDATORY_BASELINE_RULES;
+}
+
+/**
+ * Get the generic inclusive prompt.
+ * Use this for campaigns that don't have custom prompts.
+ * 
+ * @returns {string} The generic deal detection prompt
+ */
+export function getGenericDealDetectionPrompt() {
+  return buildGenericPrompt();
 }
 
 /**
@@ -350,7 +414,7 @@ export function getUniversalDealDetectionPrompt() {
  */
 export function getDefaultDealDetectionConfig() {
   return {
-    dealDetectionPrompt: UNIVERSAL_DEAL_DETECTION_PROMPT,
+    dealDetectionPrompt: buildGenericPrompt(),
     confidenceThreshold: 40,
     keyIndicators: [
       "callback requested",
