@@ -1,0 +1,41 @@
+Hi Rani,
+
+ 
+
+My intake manager made a test call into the system on 11/19, and I can see that intake in the sandbox (Mary Smith – Auto Accident) – good stuff! A couple notes on what got written into salesforce:
+
+ 
+
+Please leave the “Close Date field blank. That is intended to be filled when we have fully processed the intake, so there will not be a scenario where the AI needs to add a value to the field.
+ 
+
+Please update the logic for the “Lead Source” field to not choose “AI Receptionist”. This should be something like billboard, tv, referral – attorney, etc. There is a dropdown with the options and “AI Receptionist” is not one in the productions system.
+ 
+
+ 
+
+I called pm 11/17 at 11:22a but did not see a corresponding entry in Salesforce. I had four notes about the interaction to pass along:
+
+ 
+
+The opening statement that Nora made was off for two reasons (overly long and a flat intonation), but I think that one solution will fix both. The intention is for Nora to be receiving a transferred call that we know is a new case. So she can be more brief in getting into the call. How about if she just says something like, “Thank you for holding. I’m Nora, how can I help you today?”
+ 
+
+Nora got my phone number wrong. She asked for the number, and then apparently misheard what I said. I have not reviewed the audio to see if there was something off about the way I said it.
+ 
+
+Nora asked whether I was calling on behalf of someone at the very end of the call. In my case, I was describing a dog biting my son. She had the information at the beginning of the call to confirm that my son was the potential client and that I was calling on his behalf. Is it possible to move that question to an earlier spot in the conversation?
+ 
+
+Nora hung up too quickly at the end of the call. Please leave 5 seconds of empty space at the end of the call before hanging up. Two reasons for this. One is the traditional goal of always having the caller hang up before the company cuts them off. The other is that if they think of something at the last minute, then we want Nora to still be listening and be able to re-engage.
+ 
+
+That’s all for now. I will make another call or two into the system to continue trying different things, and report back with any observations.
+
+ 
+
+Thanks,
+
+Kyle
+
+ 
