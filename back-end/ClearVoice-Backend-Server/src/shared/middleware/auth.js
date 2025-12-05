@@ -121,11 +121,29 @@ export async function authenticateToken(req, res, next) {
         },
         created_at: userRecord.created_at,
         system_role: userRecord.system_role,
+        system_roles: [],
         is_unverified: true // Flag to indicate this is an unverified user
       };
       
+      // Also fetch system roles from user_system_roles table for unverified users
+      const { data: systemRoles, error: systemRolesError } = await supabase
+        .from('user_system_roles')
+        .select('role_name')
+        .eq('user_id', userRecord.id);
+      
+      if (systemRolesError) {
+        console.error(`[AuthMiddleware] authenticateToken: Database error fetching system roles for temporary token user ${userRecord.id}:`, systemRolesError.message);
+        // Continue with empty system_roles array - don't fail authentication
+      } else if (systemRoles) {
+        req.user.system_roles = systemRoles.map(r => r.role_name);
+        // If user has master_admin in user_system_roles, upgrade system_role for backward compatibility
+        if (req.user.system_roles.includes('master_admin') && req.user.system_role !== 'master_admin') {
+          req.user.system_role = 'master_admin';
+        }
+      }
+      
       if (!DISABLE_AUTH_LOGS) {
-        console.log(`[AuthMiddleware] authenticateToken: Temporary token validated for unverified user ${req.user.id}`);
+        console.log(`[AuthMiddleware] authenticateToken: Temporary token validated for unverified user ${req.user.id}, system_role: ${req.user.system_role}, system_roles: [${req.user.system_roles.join(', ')}]`);
       }
       
       return next();
@@ -181,13 +199,15 @@ export async function authenticateToken(req, res, next) {
         console.log(`[AuthMiddleware] authenticateToken: User data attached to req.user: ID=${req.user.id}, Email=${req.user.email}, OrgID=${req.user.organization_id}`);
       }
 
-      // Fetch system_role from the 'users' table and attach it to req.user
+      // Fetch system_role from the 'users' table and user_system_roles table
       if (!supabase) {
         console.warn('[AuthMiddleware] authenticateToken: Supabase client not available, skipping system_role fetch');
         req.user.system_role = 'user'; // Default role for testing
+        req.user.system_roles = [];
         return next();
       }
       
+      // Fetch legacy system_role from users table
       const { data: userProfile, error: dbError } = await supabase
         .from('users')
         .select('system_role')
@@ -196,17 +216,37 @@ export async function authenticateToken(req, res, next) {
 
       if (dbError) {
         console.error(`[AuthMiddleware] authenticateToken: Database error fetching user ${req.user.id} system_role:`, dbError.message);
-        // Decide how to handle this error:
-        // 1. Fail authentication: return res.status(500).json({ success: false, error: 'Internal server error fetching user role.' });
-        // 2. Proceed without system_role: req.user.system_role will be undefined, and subsequent middleware/routes can handle it.
-        // For now, we'll proceed, but log the error.
       } else if (userProfile) {
         req.user.system_role = userProfile.system_role;
         if (!DISABLE_AUTH_LOGS) {
-          console.log(`[AuthMiddleware] authenticateToken: Attached system_role '${userProfile.system_role}' to req.user for user ${req.user.id}`);
+          console.log(`[AuthMiddleware] authenticateToken: Attached legacy system_role '${userProfile.system_role}' to req.user for user ${req.user.id}`);
         }
       } else {
         console.warn(`[AuthMiddleware] authenticateToken: User profile not found in 'users' table for ID ${req.user.id}. system_role will not be attached.`);
+      }
+      
+      // Also fetch system roles from user_system_roles table (new role system)
+      const { data: systemRoles, error: systemRolesError } = await supabase
+        .from('user_system_roles')
+        .select('role_name')
+        .eq('user_id', req.user.id);
+      
+      if (systemRolesError) {
+        console.error(`[AuthMiddleware] authenticateToken: Database error fetching user ${req.user.id} system roles from user_system_roles:`, systemRolesError.message);
+        req.user.system_roles = [];
+      } else {
+        req.user.system_roles = (systemRoles || []).map(r => r.role_name);
+        if (!DISABLE_AUTH_LOGS) {
+          console.log(`[AuthMiddleware] authenticateToken: Attached system_roles from user_system_roles table: [${req.user.system_roles.join(', ')}] for user ${req.user.id}`);
+        }
+        
+        // If user has master_admin in user_system_roles, also set system_role for backward compatibility
+        if (req.user.system_roles.includes('master_admin') && req.user.system_role !== 'master_admin') {
+          req.user.system_role = 'master_admin';
+          if (!DISABLE_AUTH_LOGS) {
+            console.log(`[AuthMiddleware] authenticateToken: Upgraded system_role to 'master_admin' based on user_system_roles for user ${req.user.id}`);
+          }
+        }
       }
 
     } else {
@@ -284,6 +324,7 @@ export async function requireMasterAdmin(req, res, next) {
 /**
  * Middleware to check if the authenticated user is a Master Administrator.
  * Assumes a preceding authentication middleware populates `req.user` with user details, including `id`.
+ * Checks both legacy users.system_role column AND the new user_system_roles table.
  */
 export async function isMasterAdmin(req, res, next) {
   // Bypass isMasterAdmin for the specific organizations/me endpoint
@@ -298,10 +339,17 @@ export async function isMasterAdmin(req, res, next) {
     return res.status(401).json({ error: 'Unauthorized: Authentication required.' });
   }
 
+  // First check if authenticateToken already determined the user is master_admin
+  // (this covers both legacy system_role and new user_system_roles table)
+  if (req.user.system_role === 'master_admin' || (req.user.system_roles && req.user.system_roles.includes('master_admin'))) {
+    return next();
+  }
+
   try {
+    // Fallback: check database directly (for routes that might not have run authenticateToken)
     const { data: userProfile, error: dbError } = await supabase
-      .from('users') // Assuming your users table is named 'users'
-      .select('system_role') // Assuming a column 'system_role' stores roles like 'master_admin'
+      .from('users')
+      .select('system_role')
       .eq('id', userId)
       .single();
 
@@ -315,12 +363,23 @@ export async function isMasterAdmin(req, res, next) {
       return res.status(403).json({ error: 'Forbidden: User profile not found.' });
     }
 
+    // Check legacy system_role column
     if (userProfile.system_role === 'master_admin') {
-      next(); // User is a Master Administrator, proceed to the route handler
-    } else {
-      console.warn(`isMasterAdmin: User ${userId} with role '${userProfile.system_role}' attempted master admin action.`);
-      return res.status(403).json({ error: 'Forbidden: Insufficient privileges.' });
+      return next();
     }
+
+    // Also check user_system_roles table for master_admin
+    const { data: systemRoles, error: rolesError } = await supabase
+      .from('user_system_roles')
+      .select('role_name')
+      .eq('user_id', userId);
+
+    if (!rolesError && systemRoles && systemRoles.some(r => r.role_name === 'master_admin')) {
+      return next();
+    }
+
+    console.warn(`isMasterAdmin: User ${userId} with role '${userProfile.system_role}' and system_roles '${systemRoles?.map(r => r.role_name).join(', ') || 'none'}' attempted master admin action.`);
+    return res.status(403).json({ error: 'Forbidden: Insufficient privileges.' });
   } catch (error) {
     console.error('isMasterAdmin: Unexpected error:', error.message);
     return res.status(500).json({ error: 'Internal server error during authorization.' });
@@ -330,6 +389,7 @@ export async function isMasterAdmin(req, res, next) {
 /**
  * Middleware to require Prompt Engineer or Master Administrator privileges
  * Allows both 'prompt_engineer' and 'master_admin' system roles
+ * Checks both legacy users.system_role column AND the new user_system_roles table.
  */
 export async function requirePromptEngineer(req, res, next) {
   const userId = req.user?.id;
@@ -337,6 +397,13 @@ export async function requirePromptEngineer(req, res, next) {
   if (!userId) {
     console.warn('requirePromptEngineer: No user ID found in request. Ensure authentication middleware runs first.');
     return res.status(401).json({ error: 'Unauthorized: Authentication required.' });
+  }
+
+  // First check if authenticateToken already determined roles
+  const allowedRoles = ['prompt_engineer', 'master_admin'];
+  if (allowedRoles.includes(req.user.system_role) || 
+      (req.user.system_roles && req.user.system_roles.some(r => allowedRoles.includes(r)))) {
+    return next();
   }
 
   try {
@@ -356,13 +423,23 @@ export async function requirePromptEngineer(req, res, next) {
       return res.status(403).json({ error: 'Forbidden: User profile not found.' });
     }
 
-    // Allow both prompt_engineer and master_admin roles
-    if (userProfile.system_role === 'prompt_engineer' || userProfile.system_role === 'master_admin') {
-      next(); // User has prompt engineer privileges, proceed to the route handler
-    } else {
-      console.warn(`requirePromptEngineer: User ${userId} with role '${userProfile.system_role}' attempted prompt engineer action.`);
-      return res.status(403).json({ error: 'Forbidden: Insufficient privileges. Prompt engineer or master admin role required.' });
+    // Check legacy system_role column
+    if (allowedRoles.includes(userProfile.system_role)) {
+      return next();
     }
+
+    // Also check user_system_roles table
+    const { data: systemRoles, error: rolesError } = await supabase
+      .from('user_system_roles')
+      .select('role_name')
+      .eq('user_id', userId);
+
+    if (!rolesError && systemRoles && systemRoles.some(r => allowedRoles.includes(r.role_name))) {
+      return next();
+    }
+
+    console.warn(`requirePromptEngineer: User ${userId} with role '${userProfile.system_role}' attempted prompt engineer action.`);
+    return res.status(403).json({ error: 'Forbidden: Insufficient privileges. Prompt engineer or master admin role required.' });
   } catch (error) {
     console.error('requirePromptEngineer: Unexpected error:', error.message);
     return res.status(500).json({ error: 'Internal server error during authorization.' });
@@ -373,6 +450,7 @@ export async function requirePromptEngineer(req, res, next) {
  * Middleware to check if the authenticated user is a Master Administrator OR a member of the specified organization.
  * Assumes a preceding authentication middleware populates `req.user` with user details, including `id`.
  * Expects `req.params.orgId` to be present for organization membership check.
+ * Checks both legacy users.system_role column AND the new user_system_roles table.
  */
 export async function isMasterAdminOrOrgMember(req, res, next) {
   const userId = req.user?.id;
@@ -383,8 +461,13 @@ export async function isMasterAdminOrOrgMember(req, res, next) {
     return res.status(401).json({ error: 'Unauthorized: Authentication required.' });
   }
 
+  // First check if authenticateToken already determined the user is master_admin
+  if (req.user.system_role === 'master_admin' || (req.user.system_roles && req.user.system_roles.includes('master_admin'))) {
+    return next();
+  }
+
   try {
-    // First, check if the user is a Master Admin
+    // Fallback: check if the user is a Master Admin from database
     const { data: userProfile, error: dbError } = await supabase
       .from('users')
       .select('system_role')
@@ -401,8 +484,19 @@ export async function isMasterAdminOrOrgMember(req, res, next) {
       return res.status(403).json({ error: 'Forbidden: User profile not found.' });
     }
 
+    // Check legacy system_role column
     if (hasSystemAdminPrivileges(userProfile.system_role, 'master')) {
-      return next(); // User is a Master Administrator, proceed
+      return next();
+    }
+
+    // Also check user_system_roles table for master_admin
+    const { data: systemRoles, error: rolesError } = await supabase
+      .from('user_system_roles')
+      .select('role_name')
+      .eq('user_id', userId);
+
+    if (!rolesError && systemRoles && systemRoles.some(r => r.role_name === 'master_admin')) {
+      return next();
     }
 
     // If not a master admin, check for organization membership
@@ -498,6 +592,7 @@ export async function requireValidUser(allowedRoles = ['user', 'beta_tester', 'd
 /**
  * Middleware to check if the authenticated user is an admin (system admin or higher)
  * This allows access regardless of organization membership
+ * Checks both legacy users.system_role column AND the new user_system_roles table.
  */
 export async function requireSystemAdmin(req, res, next) {
   const userId = req.user?.id;
@@ -505,6 +600,13 @@ export async function requireSystemAdmin(req, res, next) {
   if (!userId) {
     console.warn('requireSystemAdmin: No user ID found in request. Ensure authentication middleware runs first.');
     return res.status(401).json({ error: 'Unauthorized: Authentication required.' });
+  }
+
+  // First check if authenticateToken already determined admin roles
+  const adminRoles = ['admin', 'master_admin'];
+  if (adminRoles.includes(req.user.system_role) || 
+      (req.user.system_roles && req.user.system_roles.some(r => adminRoles.includes(r)))) {
+    return next();
   }
 
   try {
@@ -530,14 +632,25 @@ export async function requireSystemAdmin(req, res, next) {
       return res.status(403).json({ error: 'Forbidden: User account is not active.' });
     }
 
-    // Check if user has admin privileges
-    if (!hasSystemAdminPrivileges(userProfile.system_role, 'admin')) {
-      console.warn(`requireSystemAdmin: User ${userId} with role '${userProfile.system_role}' attempted admin action.`);
-      return res.status(403).json({ error: 'Forbidden: Admin privileges required.' });
+    // Check legacy system_role column
+    if (hasSystemAdminPrivileges(userProfile.system_role, 'admin')) {
+      req.userProfile = userProfile;
+      return next();
     }
 
-    req.userProfile = userProfile;
-    next();
+    // Also check user_system_roles table for admin roles
+    const { data: systemRoles, error: rolesError } = await supabase
+      .from('user_system_roles')
+      .select('role_name')
+      .eq('user_id', userId);
+
+    if (!rolesError && systemRoles && systemRoles.some(r => adminRoles.includes(r.role_name))) {
+      req.userProfile = userProfile;
+      return next();
+    }
+
+    console.warn(`requireSystemAdmin: User ${userId} with role '${userProfile.system_role}' attempted admin action.`);
+    return res.status(403).json({ error: 'Forbidden: Admin privileges required.' });
 
   } catch (error) {
     console.error('requireSystemAdmin: Unexpected error:', error.message);
@@ -548,6 +661,7 @@ export async function requireSystemAdmin(req, res, next) {
 /**
  * Middleware that allows access to organization-less users OR users with organization membership
  * This is more permissive - good for endpoints that should work for both types of users
+ * Checks both legacy users.system_role column AND the new user_system_roles table.
  * @param {Array} allowedSystemRoles - Array of allowed system roles for organization-less users
  */
 export async function allowOrganizationLessOrMember(allowedSystemRoles = ['user', 'beta_tester', 'developer', 'admin', 'master_admin']) {
@@ -558,6 +672,17 @@ export async function allowOrganizationLessOrMember(allowedSystemRoles = ['user'
     if (!userId) {
       console.warn('allowOrganizationLessOrMember: No user ID found in request. Ensure authentication middleware runs first.');
       return res.status(401).json({ error: 'Unauthorized: Authentication required.' });
+    }
+
+    // First check if authenticateToken already determined master_admin role
+    if (req.user.system_role === 'master_admin' || (req.user.system_roles && req.user.system_roles.includes('master_admin'))) {
+      return next();
+    }
+
+    // Check if user has allowed system role from authenticateToken
+    if (allowedSystemRoles.includes(req.user.system_role) ||
+        (req.user.system_roles && req.user.system_roles.some(r => allowedSystemRoles.includes(r)))) {
+      return next();
     }
 
     try {
@@ -583,8 +708,19 @@ export async function allowOrganizationLessOrMember(allowedSystemRoles = ['user'
         return res.status(403).json({ error: 'Forbidden: User account is not active.' });
       }
 
-      // If user is master admin, always allow
+      // If user is master admin (legacy), always allow
       if (hasSystemAdminPrivileges(userProfile.system_role, 'master')) {
+        req.userProfile = userProfile;
+        return next();
+      }
+
+      // Check user_system_roles table for master_admin
+      const { data: systemRoles, error: rolesError } = await supabase
+        .from('user_system_roles')
+        .select('role_name')
+        .eq('user_id', userId);
+
+      if (!rolesError && systemRoles && systemRoles.some(r => r.role_name === 'master_admin')) {
         req.userProfile = userProfile;
         return next();
       }
@@ -616,6 +752,12 @@ export async function allowOrganizationLessOrMember(allowedSystemRoles = ['user'
         return next();
       }
 
+      // Also check user_system_roles table for allowed roles
+      if (!rolesError && systemRoles && systemRoles.some(r => allowedSystemRoles.includes(r.role_name))) {
+        req.userProfile = userProfile;
+        return next();
+      }
+
       console.warn(`allowOrganizationLessOrMember: User ${userId} with role '${userProfile.system_role}' denied access. No organization membership and role not in allowed list: ${allowedSystemRoles.join(', ')}`);
       return res.status(403).json({ error: 'Forbidden: Insufficient privileges or organization membership required.' });
 
@@ -628,6 +770,7 @@ export async function allowOrganizationLessOrMember(allowedSystemRoles = ['user'
 
 /**
  * Enhanced version of isMasterAdminOrOrgMember that also allows organization-less users with specific system roles
+ * Checks both legacy users.system_role column AND the new user_system_roles table.
  * @param {Array} allowedSystemRoles - Array of system roles allowed for organization-less users
  */
 export async function isMasterAdminOrOrgMemberOrSystemRole(allowedSystemRoles = []) {
@@ -638,6 +781,17 @@ export async function isMasterAdminOrOrgMemberOrSystemRole(allowedSystemRoles = 
     if (!userId) {
       console.warn('isMasterAdminOrOrgMemberOrSystemRole: No user ID found in request. Ensure authentication middleware runs first.');
       return res.status(401).json({ error: 'Unauthorized: Authentication required.' });
+    }
+
+    // First check if authenticateToken already determined master_admin role
+    if (req.user.system_role === 'master_admin' || (req.user.system_roles && req.user.system_roles.includes('master_admin'))) {
+      return next();
+    }
+
+    // Check if user has allowed system role from authenticateToken (organization-less access)
+    if (allowedSystemRoles.includes(req.user.system_role) ||
+        (req.user.system_roles && req.user.system_roles.some(r => allowedSystemRoles.includes(r)))) {
+      return next();
     }
 
     try {
@@ -663,16 +817,35 @@ export async function isMasterAdminOrOrgMemberOrSystemRole(allowedSystemRoles = 
         return res.status(403).json({ error: 'Forbidden: User account is not active.' });
       }
 
-      // Check if user is master admin first
+      // Check if user is master admin first (legacy)
       if (hasSystemAdminPrivileges(userProfile.system_role, 'master')) {
         req.userProfile = userProfile;
         return next();
       }
 
-      // Check if user has allowed system role (organization-less access)
+      // Check if user has allowed system role (legacy, organization-less access)
       if (allowedSystemRoles.includes(userProfile.system_role)) {
         req.userProfile = userProfile;
         return next();
+      }
+
+      // Also check user_system_roles table
+      const { data: systemRoles, error: rolesError } = await supabase
+        .from('user_system_roles')
+        .select('role_name')
+        .eq('user_id', userId);
+
+      if (!rolesError && systemRoles) {
+        // Check for master_admin in new role system
+        if (systemRoles.some(r => r.role_name === 'master_admin')) {
+          req.userProfile = userProfile;
+          return next();
+        }
+        // Check for allowed system roles in new role system
+        if (systemRoles.some(r => allowedSystemRoles.includes(r.role_name))) {
+          req.userProfile = userProfile;
+          return next();
+        }
       }
 
       // If there's an organization context, check membership
