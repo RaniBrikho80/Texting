@@ -404,10 +404,10 @@ const RoleManagementModal: React.FC<RoleManagementModalProps> = ({ user, onClose
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.9, opacity: 0 }}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl bg-slate-900 rounded-2xl border border-slate-700 overflow-hidden"
+        className="w-full max-w-2xl max-h-[90vh] bg-slate-900 rounded-2xl border border-slate-700 overflow-hidden flex flex-col"
       >
         {/* Modal Header */}
-        <div className="p-6 border-b border-slate-700">
+        <div className="p-6 border-b border-slate-700 flex-shrink-0">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-2xl font-bold text-white flex items-center gap-3">
@@ -423,7 +423,7 @@ const RoleManagementModal: React.FC<RoleManagementModalProps> = ({ user, onClose
             <button
               onClick={onClose}
               disabled={saving}
-              className="p-2 hover:bg-slate-800 rounded-lg transition-colors"
+              className="p-2 hover:bg-slate-800 rounded-lg transition-colors flex-shrink-0"
             >
               <X className="w-5 h-5 text-slate-400" />
             </button>
@@ -431,7 +431,7 @@ const RoleManagementModal: React.FC<RoleManagementModalProps> = ({ user, onClose
         </div>
 
         {/* Modal Body */}
-        <div className="p-6">
+        <div className="p-6 overflow-y-auto flex-1">
           {loading ? (
             <div className="flex items-center justify-center py-12">
               <Loader2 className="w-8 h-8 animate-spin text-indigo-400" />
@@ -480,7 +480,7 @@ const RoleManagementModal: React.FC<RoleManagementModalProps> = ({ user, onClose
         </div>
 
         {/* Modal Footer */}
-        <div className="p-6 border-t border-slate-700 flex gap-3">
+        <div className="p-6 border-t border-slate-700 flex gap-3 flex-shrink-0">
           <button
             type="button"
             onClick={onClose}
