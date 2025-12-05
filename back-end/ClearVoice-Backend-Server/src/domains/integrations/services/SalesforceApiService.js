@@ -601,7 +601,7 @@ class SalesforceApiService {
                 Company: 'Mike Morse Law Firm - Intake', // Required for Lead
                 Phone: intakeData.phone_number,
                 Email: intakeData.email_address,
-                LeadSource: intakeData.lead_source || 'AI Receptionist',
+                LeadSource: intakeData.lead_source || undefined, // Must come from caller's response to "How did you hear about us?"
                 Description: this.buildLeadDescription(intakeData)
             };
             
@@ -688,9 +688,9 @@ class SalesforceApiService {
             // Standard Opportunity fields
             Name: `${fullName} - ${intakeData.case_type || 'Intake'}`,
             AccountId: accountId,
-            CloseDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 30 days from now
+            // CloseDate intentionally omitted - filled when intake is fully processed by Mike Morse team
             StageName: 'Initial Contact',
-            LeadSource: intakeData.lead_source || 'AI Receptionist',
+            LeadSource: intakeData.lead_source || undefined, // Must come from caller's response to "How did you hear about us?"
             Type: intakeData.case_type,
 
             // Mike Morse custom fields (only fields that exist on Opportunity object)
