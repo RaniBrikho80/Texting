@@ -32,7 +32,7 @@ I prefer simple language and clear, concise explanations. I want iterative devel
 - **Database Schema:** Core tables for organizations, users, campaigns, calls, DIDs, leads, with specific tables for various features (texting, DNC, A2P, etc.).
 - **Data Management:** Supabase (PostgreSQL) with RLS; service role bypasses RLS for webhooks.
 - **Deployment:** Backend as Reserved VM for background jobs.
-- **Billing:** Itemized billing system with per-second accuracy. Rates: Ultravox AI ($0.25/min), Twilio voice ($0.025/min, 2.5¢ minimum), connection fee ($0.01/call). Legacy per_minute_rate_cents has been removed - all billing uses itemized usage_records.
+- **Billing:** Itemized billing system with per-second accuracy. Rates: Ultravox AI ($0.25/min), Twilio voice ($0.03/min, 3¢ minimum), connection fee ($0.01/call). Legacy per_minute_rate_cents has been removed - all billing uses itemized usage_records.
 - **Campaign Management:** 3-step draft workflow, reusable agent library, KPI tracking.
 - **Prompt Engineering:** Messaging system via `prompt_engineering_messages` table and unified interface.
 - **Receptionist Workflow:** Four-stage lifecycle (`draft`, `pending_review`, `published`, `approved`).
