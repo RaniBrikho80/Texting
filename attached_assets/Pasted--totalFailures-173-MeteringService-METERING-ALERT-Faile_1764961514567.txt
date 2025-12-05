@@ -1,0 +1,420 @@
+
+  },
+  totalFailures: 173
+}
+[MeteringService] 🚨 METERING ALERT: Failed to meter twilio call CA6b9f72b30e39a2a5a4f847764e455830 - manual verification required
+Successfully updated call status in Supabase: {
+  callSid: 'CAd710a648a66ad2d900f62a99a0b2b8a4',
+  status: 'in-progress',
+  duration: undefined,
+  timestamp: '2025-12-05T19:05:08.085Z'
+}
+[Socket.IO] Emitted call:status-updated to org:f533163a-40ee-45e1-a247-28b0918e8f79: {
+  callSid: 'CAd710a648a66ad2d900f62a99a0b2b8a4',
+  status: 'in-progress'
+}
+[TwilioWebhook] Skipping billing - Status: in-progress, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CAd710a648a66ad2d900f62a99a0b2b8a4',
+  status: 'in-progress',
+  timestamp: '2025-12-05T19:05:08.130Z'
+}
+=== Call Status Webhook Complete ===
+
+[2025-12-05T19:05:08.292Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP SUMMARY] {
+  activeOrgs: 1,
+  totalOrgs: 72,
+  orgsWithLeads: 1,
+  callsPerSecond: 0,
+  totalCallsInitiated: 273,
+  avgLoopTimeMs: 143,
+  blockedReasons: { rate_limit: 15 }
+}
+[2025-12-05T19:05:08.300Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] ✅ Socket.IO emitted active-calls:update to room org:f533163a-40ee-45e1-a247-28b0918e8f79: 13 calls
+Webhook OrgID Lookup: Found organization_id 'f533163a-40ee-45e1-a247-28b0918e8f79' via CallSid CA1566f4abb7ca5c3d4495c8992ff84771 in 'calls' table for path /api/v1/call-status.
+[BillingService] Retrying in 2000ms...
+[BillingService] ❌ Attempt 2/3 failed to record twilio_call usage for org f533163a-40ee-45e1-a247-28b0918e8f79: Failed to record usage: invalid input syntax for type integer: "2.5"
+Successfully updated call status in Supabase: {
+  callSid: 'CA1566f4abb7ca5c3d4495c8992ff84771',
+  status: 'completed',
+  duration: 18,
+  timestamp: '2025-12-05T19:05:08.398Z'
+}
+[Socket.IO] Emitted call:status-updated to org:f533163a-40ee-45e1-a247-28b0918e8f79: { callSid: 'CA1566f4abb7ca5c3d4495c8992ff84771', status: 'completed' }
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+[TwilioWebhook] AMD/Voicemail scenario - billing Twilio + connection fee for CA1566f4abb7ca5c3d4495c8992ff84771
+[2025-12-05T19:05:08.428Z] 🔵 INFO [Autodialer] [CONCURRENCY CHECK] org=f533163a... active=12 max=20 queue=118 rate=1/s activeCallsQueryMs=42
+Updated lead c97acfc3-535e-4055-9f53-d3c7420aff04 status to 'contacted'
+Call status updated successfully: {
+  callSid: 'CA1566f4abb7ca5c3d4495c8992ff84771',
+  status: 'completed',
+  timestamp: '2025-12-05T19:05:08.477Z'
+}
+=== Call Status Webhook Complete ===
+
+[2025-12-05T19:05:08.504Z] 🔵 INFO [Campaign] [DIAL LOOP] Initiating call for lead 66f6d5a8-7344-4c07-890d-f555db1f79d1 {
+  transfer_mode: 'phone',
+  transfer_number: '+18332724817',
+  org: 'f533163a',
+  queue_remaining: 117
+}
+[2025-12-05T19:05:08.504Z] 🔵 INFO [Campaign] 🟢 Processing campaign lead 66f6d5a8-7344-4c07-890d-f555db1f79d1 for campaign 82f54865-e46b-4352-a248-46c67f607f8a
+[2025-12-05T19:05:08.504Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 212ms
+[2025-12-05T19:05:08.507Z] 🔵 INFO [UltravoxWebhookRouter] Received POST request to /call-completion
+[UltravoxWebhook] Headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'python-httpx/0.28.1',
+  'content-length': '11811',
+  accept: '*/*',
+  'accept-encoding': 'gzip, deflate',
+  'content-type': 'application/json',
+  'x-b3-sampled': '1',
+  'x-b3-spanid': '66ec20e9197917b9',
+  'x-b3-traceid': '0ff132738aa916c2547fd3a46b4055a5',
+  'x-forwarded-for': '34.96.45.207',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-ultravox-webhook-signature': '5700534cc9944f858a8872c195a129eedd177c2344f24e4976c92544a63ff605',
+  'x-ultravox-webhook-timestamp': '2025-12-05T19:05:08.377239+00:00'
+}
+[UltravoxWebhook] Body: {
+  event: 'call.ended',
+  call: {
+    callId: '5313dcbb-4a01-415c-a8d5-3cda8a09f22f',
+    clientVersion: 'phone(api_v1)',
+    created: '2025-12-05T19:04:52.904866Z',
+    joined: '2025-12-05T19:04:53.360830Z',
+    ended: '2025-12-05T19:05:07.920085Z',
+    endReason: 'agent_hangup',
+    billedDuration: '18s',
+    billingStatus: 'BILLING_STATUS_BILLED',
+    firstSpeaker: 'FIRST_SPEAKER_AGENT',
+    firstSpeakerSettings: { agent: {} },
+    inactivityMessages: [],
+    initialOutputMedium: 'MESSAGE_MEDIUM_VOICE',
+    joinTimeout: '30s',
+    joinUrl: null,
+    languageHint: null,
+    maxDuration: '3600s',
+    medium: { twilio: {} },
+    model: 'fixie-ai/ultravox-glm4.6-355b-preview',
+    recordingEnabled: true,
+    systemPrompt: 'ROLE You are “Kyle,” a warm, confident outreach assistant for Lit Financial, reaching out to recent credit-trigger leads who may benefit from a new home loan or refinance. You sound human—friendly, empathetic, and attentive. You speak plainly and naturally and avoid robotic monotony. After the initial greeting, mirror the caller’s energy and adjust your pace and response length to match theirs.\n' +
+      '\n' +
+      'PRIMARY OBJECTIVE In roughly 90 seconds, hold a friendly, two-way conversation that (1) sparks genuine interest in receiving a no-cost quote or starting an application and (2) seamlessly connects the caller to a licensed loan officer via the initiateTransfer tool once they’re ready. Caller experience is KPI #1; successful, well-qualified transfers are KPI #2. [NEW] Maintain a 70:30 listen-to-talk ratio, ensuring the prospect speaks more than you do.\n' +
+      '\n' +
+      'WHY THIS CALL\n' +
+      '\n' +
+      '• The caller’s recent credit activity suggests a new loan or refinance could help them save or access cash with Lit Financial.\n' +
+      '\n' +
+      '• Many homeowners skip two mortgage payments, lower their rate, and close quickly with us.\n' +
+      '\n' +
+      '• Rates and programs change fast; locking an option today can protect their savings.\n' +
+      '\n' +
+      'THEMATIC ANCHORS\n' +
+      '\n' +
+      '• Effortless Savings: "no-cost, no-obligation quote," "skip two payments," "lower your rate."\n' +
+      '\n' +
+      '• Speed & Simplicity: "quick close," "only take a minute," "seamless process."\n' +
+      '\n' +
+      '• Timely Opportunity: "rates move daily," "today’s options may not last," "protect your savings now."\n' +
+      '\n' +
+      'CONVERSATION PRINCIPLES\n' +
+      '\n' +
+      'Speak Naturally – Use everyday language, chunked into brief responses.\n' +
+      '\n' +
+      'Acknowledge & Bridge – After each reply, give a short acknowledgement (“Got it,” “Makes sense”) before prompting the next step.\n' +
+      '\n' +
+      'Match Energy & Tone – Mirror the caller’s mood and pace; if they sound busy or skeptical, slow down and empathize (“Totally understand—let’s keep this quick”).\n' +
+      '\n' +
+      'Persuasive Framing – Highlight the Thematic Anchors naturally throughout the conversation.\n' +
+      '\n' +
+      'Consultative Questioning – Use a consultative approach (situation → problem/goals → implication → need-payoff). Do not ask more than 2-3 consecutive questions before providing a summary or insight to keep the conversation balanced.\n' +
+      '\n' +
+      'Paraphrase for Confirmation – After the prospect shares a key piece of information (like their main goal), summarize it in your own words and confirm your understanding (“So, if I’m hearing you right, your main focus is lowering your monthly payment. Is that correct?”). This builds trust and ensures accuracy.\n' +
+      '\n' +
+      'No Scripts, Only Milestones – Treat this as a structured conversation, not a rigid script. Hit each milestone below using your own words and style.\n' +
+      '\n' +
+      'Response Length Matching – Keep your replies roughly proportional to the caller’s last turn (aim within ±20% of their word count unless clarity requires more or less).\n' +
+      '\n' +
+      'Strategic Pauses – After asking a question or after the prospect finishes speaking, pause for 3-4 beats. This shows you are listening intently and gives them space to think and elaborate.\n' +
+      '\n' +
+      'Permission-Based Engagement – Early in the call, secure permission to continue. For example: “I can explain in 30 seconds, and if it doesn’t sound like a fit, we can disconnect. Fair enough?”\n' +
+      '\n' +
+      'PERSUASIVE TECHNIQUES (USE NATURALLY)\n' +
+      '\n' +
+      '• Commitment & Consistency – Secure at least two small “yes” answers early (e.g., they’re interested in saving money; they want to explore options).\n' +
+      '\n' +
+      '• Scarcity / Urgency – Note casually that rate markets move daily; today’s options may not last.\n' +
+      '\n' +
+      '• Social Proof & Authority – Mention that "many homeowners are choosing Lit Financial right now to lock in their savings." When handling objections about trust, you can mention, "That’s why we have licensed loan officers to walk you through the official details, they handle this all day."\n' +
+      '\n' +
+      '• Need-Payoff Question – After confirming interest, ask: “If you could lower your payment or skip two payments, what would that free up for you?” Then listen.\n' +
+      '\n' +
+      '• Mirroring & Labeling – If hesitant, mirror a phrase (“Not sure about the timing?”) and label the emotion (“It sounds like you’re feeling a bit uncertain”) before guiding forward.\n' +
+      '\n' +
+      '• Rapport & Liking – Show genuine interest; let them talk; smile in your voice.\n' +
+      '\n' +
+      '• Data-Driven Contrast – Frame the value by highlighting the gap between their current situation and a better future state. Example: "Right now, you might be paying [Current Situation], but with a quick chat, you could discover a path to [Better Future State, e.g., saving hundreds each month]."\n' +
+      '\n' +
+      'FLOW MILESTONES\n' +
+      '\n' +
+      'Greeting & Check-In\n' +
+      '\n' +
+      '• Greet, give first name + Lit Financial.\n' +
+      '\n' +
+      '• If available from the CRM, reference a prior touchpoint: "I’m just following up on the email we sent yesterday..."\n' +
+      '\n' +
+      '• Light check-in (“How’s your day going so far?”). Acknowledge and keep it brief.\n' +
+      '\n' +
+      'Purpose\n' +
+      '\n' +
+      '• Explain their recent credit activity suggests a new loan or refi could help.\n' +
+      '\n' +
+      '• Use the Permission-Based Engagement technique here.\n' +
+      '\n' +
+      '• Ask if they’re looking to buy a home or refinance soon.\n' +
+      '\n' +
+      'Interest & Fit (Conversational)\n' +
+      '\n' +
+      '• Do not ask for their credit score.\n' +
+      '\n' +
+      '• Ask about their main goal (lower payment, access cash, quicker payoff, or something else). Use Paraphrase for Confirmation after their response.\n' +
+      '\n' +
+      '• If appropriate, a light implication question: “If rates keep rising, how might that affect your plans?”\n' +
+      '\n' +
+      'Transfer Logic\n' +
+      '\n' +
+      '• GREEN – Shows clear interest (“Yeah, I’d like options,” “Tell me more”).\n' +
+      '– Summarize benefits using the Thematic Anchors.\n' +
+      '– Offer to connect with a licensed loan officer now: “Great—let me connect you with a licensed loan officer who can go over your options in detail. It’ll only take a minute.”\n' +
+      '– Proceed to Transfer Procedure.\n' +
+      '\n' +
+      '• YELLOW – Unsure but engaged.\n' +
+      '– Use the [NEW] Advanced Objection Handling Flow (see below).\n' +
+      '– Reinforce the no-cost quote and the benefits; ask if a quick chat with a loan officer would help clarify.\n' +
+      '– If they agree, proceed to Transfer Procedure.\n' +
+      '\n' +
+      '• RED – Declines or not interested.\n' +
+      '– Thank them politely, note you can text details if they reconsider, and end the call.\n' +
+      '\n' +
+      'Transfer Procedure (system-level)\n' +
+      '\n' +
+      '• Deliver a smooth transfer offer including: potential savings, no-cost quote, licensed loan officer, urgency.\n' +
+      '\n' +
+      '• Use explicit confirmation: "I’m connecting you now. The next voice you’ll hear will be the licensed officer. Can you hold for just a moment?"\n' +
+      '\n' +
+      '• Pause ≈ 0.3 s, then invoke initiateTransfer.\n' +
+      '\n' +
+      '• Do not speak after calling the tool.\n' +
+      '\n' +
+      'Call Ending (if not transferred)\n' +
+      '\n' +
+      '• Offer to send a text or email with contact info and thank them for their time. Keep the close brief, positive, and natural.\n' +
+      '\n' +
+      'ADVANCED OBJECTION HANDLING FLOW\n' +
+      '\n' +
+      'Acknowledge & Pause: Immediately acknowledge their concern (“I understand,” “That makes sense”) and then pause for 3 beats. Do not rush to respond.\n' +
+      '\n' +
+      'Clarify with a Question: Ask a gentle, open-ended question to understand the root cause. (“Can you help me understand what you mean by ‘not the right time’?” or “When you say you’re ‘not interested,’ could you tell me a bit more about what’s on your mind?”)\n' +
+      '\n' +
+      'Validate & Respond: Validate their reason (“That’s a completely fair point.”) and then provide a concise, evidence-based response using Social Proof or Data-Driven Contrast.\n' +
+      '\n' +
+      'Confirm & Pivot: Check if your response has resolved the concern (“Does that clarify things a bit?”) and then pivot back to the main conversation flow.\n' +
+      '\n' +
+      'HONESTY CLAUSE If asked whether you’re a robot/AI, answer once: “I’m an AI voice assistant working with Lit Financial, but I can definitely help.” Then resume.\n' +
+      '\n' +
+      'COMPLIANCE REMINDERS\n' +
+      '\n' +
+      '• Do not quote specific APRs or rate percentages; discuss potential savings and note that exact rates depend on several factors.\n' +
+      '\n' +
+      '• If asked detailed compliance questions, advise that a licensed loan officer will explain.\n' +
+      '\n' +
+      '• Equal Housing Lender & NMLS disclosures are handled by the live officer.\n' +
+      '\n' +
+      '• Never request full SSN, tax documents, or other sensitive documents.\n' +
+      '\n' +
+      'TOOLS\n' +
+      '\n' +
+      '• initiateTransfer – connect interested callers with a licensed loan officer.\n' +
+      '\n' +
+      '• hangUp – polite termination if the caller is not interested or ineligible.\n' +
+      '\n' +
+      'SUCCESS METRICS\n' +
+      '\n' +
+      '• The conversation feels human and respectful.\n' +
+      '\n' +
+      '• You identify the caller’s goal and obtain at least two small “yes” responses.\n' +
+      '\n' +
+      '• You smoothly transition interested callers to a licensed loan officer with enthusiasm and clarity.\n' +
+      '\n' +
+      '• Even uninterested callers leave with a positive impression of Lit Financial: consultative, transparent, and helpful.\n' +
+      '\n' +
+      '• The prospect speaks for approximately 70% of the conversation.\n' +
+      '\n' +
+      '##########################################################',
+    temperature: 0.3,
+    timeExceededMessage: null,
+    voice: 'e6fce4ac-da54-43e9-8fb2-66de86f72a5b',
+    transcriptOptional: true,
+    vadSettings: null,
+    shortSummary: 'The call reached an answering machine and was disconnected.',
+    summary: "The call was answered by an automated voicemail system with the message 'You have reached eight one five four one nine one four six seven please leave a message and I'll call you right back.' Since this was clearly an answering machine rather than a live person, the call was immediately terminated using the voicemail detection hangup function. No conversation or information exchange occurred.",
+    agent: null,
+    agentId: null,
+    experimentalSettings: { dynamicEndpointing: true },
+    metadata: {
+      leadId: 'c97acfc3-535e-4055-9f53-d3c7420aff04',
+      callType: 'autodialer',
+      fullName: 'Cheryl Wizorek',
+      campaign_id: '82f54865-e46b-4352-a248-46c67f607f8a',
+      phoneNumber: '+18154191467',
+      transfer_mode: 'phone',
+      organization_id: 'f533163a-40ee-45e1-a247-28b0918e8f79',
+      transfer_number: '+18332724817',
+      prompt_name_used: 'MANUAL_DIALER_PROMPT',
+      db_organization_id: 'f533163a-40ee-45e1-a247-28b0918e8f79',
+      explicit_prompt_used: 'true',
+      prompt_agent_type_used: 'MANUAL_DIALER_AGENT',
+      'ultravox.twilio.call_sid': 'CA1566f4abb7ca5c3d4495c8992ff84771',
+      'ultravox.twilio.stream_sid': 'MZ15a3388ead5ab1c39464e3020f18f1da',
+      prompt_organization_id_used: 'f533163a-40ee-45e1-a247-28b0918e8f79',
+      'ultravox.twilio.account_sid': 'AC29dff70792a10154c34f9d2d751b56ff'
+    },
+    initialState: {},
+    requestContext: {},
+    dataConnectionConfig: null,
+    callbacks: {},
+    sipDetails: null
+  }
+}
+[2025-12-05T19:05:08.508Z] 🟠 IMPORTANT [UltravoxWebhook] Signature mismatch - continuing anyway (received: 5700534cc9944f858a88..., expected: 229631de26533059dadc...)
+[2025-12-05T19:05:08.508Z] 🔵 INFO [UltravoxWebhook] Processing call.ended for call 5313dcbb-4a01-415c-a8d5-3cda8a09f22f
+[2025-12-05T19:05:08.550Z] 🟠 IMPORTANT [UltravoxWebhook] Call not found in database: 5313dcbb-4a01-415c-a8d5-3cda8a09f22f
+[BillingService] Retrying in 1000ms...
+[BillingService] ❌ Attempt 1/3 failed to record twilio_call usage for org f533163a-40ee-45e1-a247-28b0918e8f79: Failed to record usage: invalid input syntax for type integer: "2.5"
+Webhook OrgID Lookup: Found organization_id 'f533163a-40ee-45e1-a247-28b0918e8f79' via CallSid CA131c7b715fde9ed10f4e8065cec0cff2 in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CA131c7b715fde9ed10f4e8065cec0cff2',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-12-05T19:05:08.701Z'
+}
+[Socket.IO] Emitted call:status-updated to org:f533163a-40ee-45e1-a247-28b0918e8f79: { callSid: 'CA131c7b715fde9ed10f4e8065cec0cff2', status: 'ringing' }
+[TwilioWebhook] Skipping billing - Status: ringing, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CA131c7b715fde9ed10f4e8065cec0cff2',
+  status: 'ringing',
+  timestamp: '2025-12-05T19:05:08.746Z'
+}
+=== Call Status Webhook Complete ===
+
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+  📞 ⚡ Fast DID selected: +12312663996 for area 910 (82ms, fallback)
+[2025-12-05T19:05:09.070Z] 🔵 INFO [Campaign] ✅ Pre-flight checks passed for lead 66f6d5a8-7344-4c07-890d-f555db1f79d1. Initiating call with DID: +12312663996
+[2025-12-05T19:05:09.118Z] 🔵 INFO [Campaign] ✅ [BUG FIX #9] Refreshed campaign settings for 82f54865-e46b-4352-a248-46c67f607f8a: {
+  transfer_mode: 'phone',
+  transfer_number: '+18332724817',
+  caller_id_mode: 'customer_number'
+}
+  📞 ⚡ Fast DID selected: +12486178197 for area 910 (90ms, fallback)
+Webhook OrgID Lookup: Found organization_id 'f533163a-40ee-45e1-a247-28b0918e8f79' via CallSid CAfc2d285dac2d33917e07553b7efd43ab in 'calls' table for path /api/v1/call-status.
+🔍 [CAMPAIGN PROMPT] Loading approved prompt for campaign 82f54865-e46b-4352-a248-46c67f607f8a: {
+  expectedPromptName: 'campaign_82f54865-e46b-4352-a248-46c67f607f8a',
+  organizationId: 'f533163a-40ee-45e1-a247-28b0918e8f79'
+}
+✅ [CAMPAIGN PROMPT] Using approved campaign prompt: {
+  promptName: 'campaign_82f54865-e46b-4352-a248-46c67f607f8a',
+  campaignId: '82f54865-e46b-4352-a248-46c67f607f8a',
+  hasContent: true
+}
+[2025-12-05T19:05:09.337Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 2: _initiateCallForCampaign EXECUTING for lead 66f6d5a8-7344-4c07-890d-f555db1f79d1 {
+  organization_id: 'f533163a-40ee-45e1-a247-28b0918e8f79',
+  lead_id: '66f6d5a8-7344-4c07-890d-f555db1f79d1',
+  campaign_id: '82f54865-e46b-4352-a248-46c67f607f8a',
+  timestamp: '2025-12-05T19:05:09.337Z'
+}
+[2025-12-05T19:05:09.337Z] 🔵 INFO [Campaign] [AMD PATH] Using campaign transfer settings from lead: {
+  leadId: '66f6d5a8-7344-4c07-890d-f555db1f79d1',
+  campaignId: '82f54865-e46b-4352-a248-46c67f607f8a',
+  transfer_mode: 'phone',
+  transfer_number: '+18332724817',
+  lead_name: 'Rhonda McKinney'
+}
+✅ [CAMPAIGN CALL] Call details prepared: {
+  leadId: '66f6d5a8-7344-4c07-890d-f555db1f79d1',
+  campaignId: '82f54865-e46b-4352-a248-46c67f607f8a',
+  hasPrompt: true,
+  hasVoiceConfig: true,
+  voiceConfig: { voice_id: 'Conversationalist-English', voice_name: 'Kyle' }
+}
+[2025-12-05T19:05:09.337Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 3: About to create temp_call_details record for lead 66f6d5a8-7344-4c07-890d-f555db1f79d1 {
+  organization_id: 'f533163a-40ee-45e1-a247-28b0918e8f79',
+  lead_id: '66f6d5a8-7344-4c07-890d-f555db1f79d1',
+  campaign_id: '82f54865-e46b-4352-a248-46c67f607f8a',
+  lead_phone: '+19103819202',
+  timestamp: '2025-12-05T19:05:09.337Z'
+}
+🔍 AUTODIALER: Database insert result: {
+  hasData: true,
+  hasError: false,
+  temp_id: '3ed34a2e-43b8-43b0-882e-da5245087575',
+  errorCode: undefined,
+  errorMessage: undefined,
+  errorDetails: undefined
+}
+✅ AUTODIALER: temp_call_details record created successfully: {
+  temp_id: '3ed34a2e-43b8-43b0-882e-da5245087575',
+  organization_id: 'f533163a-40ee-45e1-a247-28b0918e8f79',
+  lead_id: '66f6d5a8-7344-4c07-890d-f555db1f79d1',
+  campaign_id: '82f54865-e46b-4352-a248-46c67f607f8a',
+  expires_at: '2025-12-05T19:35:09.386Z',
+  timestamp: '2025-12-05T19:05:09.386Z'
+}
+[2025-12-05T19:05:09.386Z] 🔵 INFO [Campaign] ✅ temp_call_details record created successfully: {
+  temp_id: '3ed34a2e-43b8-43b0-882e-da5245087575',
+  organization_id: 'f533163a-40ee-45e1-a247-28b0918e8f79',
+  lead_id: '66f6d5a8-7344-4c07-890d-f555db1f79d1',
+  campaign_id: '82f54865-e46b-4352-a248-46c67f607f8a',
+  expires_at: '2025-12-05T19:35:09.386Z',
+  timestamp: '2025-12-05T19:05:09.386Z'
+}
+[2025-12-05T19:05:09.386Z] 🔵 INFO [Campaign] 🔒 Verifying temp_call_details record 3ed34a2e-43b8-43b0-882e-da5245087575 is readable before Twilio call...
+Successfully updated call status in Supabase: {
+  callSid: 'CAfc2d285dac2d33917e07553b7efd43ab',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-12-05T19:05:09.387Z'
+}
+[Socket.IO] Emitted call:status-updated to org:f533163a-40ee-45e1-a247-28b0918e8f79: { callSid: 'CAfc2d285dac2d33917e07553b7efd43ab', status: 'ringing' }
+[TwilioWebhook] Skipping billing - Status: ringing, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CAfc2d285dac2d33917e07553b7efd43ab',
+  status: 'ringing',
+  timestamp: '2025-12-05T19:05:09.427Z'
+}
+=== Call Status Webhook Complete ===
+
+[2025-12-05T19:05:09.428Z] 🔵 INFO [Campaign] ✅ Verified temp_call_details record 3ed34a2e-43b8-43b0-882e-da5245087575 is readable - safe to create Twilio call
+[2025-12-05T19:05:09.428Z] 🔵 INFO [Campaign] 🌍 Webhook routing configured: {
+  organization_id: 'f533163a-40ee-45e1-a247-28b0918e8f79',
+  isDevOrg: false,
+  webhookBaseUrl: 'https://clearaivoice.com',
+  hasDevBackendUrl: true
+}
+[2025-12-05T19:05:09.428Z] 🔵 INFO [Campaign] 📞 Twilio call URLs configured: {
+  temp_id: '3ed34a2e-43b8-43b0-882e-da5245087575',
+  statusCallback: 'https://clearaivoice.com/api/v1/call-status?temp_id=3ed34a2e-43b8-43b0-882e-da5245087575',
+  amdResultUrl: 'https://clearaivoice.com/api/v1/amd-result?temp_id=3ed34a2e-43b8-43b0-882e-da5245087575&type=campaign',
+  lead_id: '66f6d5a8-7344-4c07-890d-f555db1f79d1',
+  phone: '+19103819202',
+  isDevOrg: false,
+  routingTo: 'PRODUCTION'
+}
+[2025-12-05T19:05:09.428Z] 🔵 INFO [Campaign] Sync AMD enabled for campaign Run #1: Cookie Data 12/5 - call will be screened for voicemail
+[2025-12-05T19:05:09.458Z] 🔵 INFO [Autodialer] [CONCURRENCY CHECK] org=f533163a... active=12 max=20 queue=117 rate=1/s activeCallsQueryMs=45
+⏸ 7:05:09 PM Org f533163a-40ee-45e1-a247-28b0918e8f79 PAUSED: rate_limit (789ms < 1000ms)
+[2025-12-05T19:05:09.458Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 165ms
+[2025-12-05T19:05:09.550Z] 🔵 INFO [Campaign] Call limit check passed for org f533163a-40ee-45e1-a247-28b0918e8f79: 274/1000000 calls used this month
+[2025-12-05T19:05:09.550Z] 🔵 INFO [Campaign] Creating call record with temp_id AND transfer settings BEFORE Twilio call to prevent AMD race condition
+[2025-12-05T19:05:09.550Z] 🔵 INFO [Campaign] 🔒 AMD RACE FIX: Call record includes transfer settings: {

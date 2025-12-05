@@ -1,0 +1,623 @@
+ysis] Transcript fetched for call CA2922cfe3b07fc183bb76e7ae2e247819: 2 messages, 133 characters
+[BillingService] ❌ Attempt 3/3 failed to record twilio_call usage for org f533163a-40ee-45e1-a247-28b0918e8f79: Failed to record usage: invalid input syntax for type integer: "2.5"
+[BillingService] 💥 All 3 attempts failed for twilio_call usage recording
+Failed to record Twilio usage for organization f533163a-40ee-45e1-a247-28b0918e8f79: Error: Failed to record twilio_call usage after 3 attempts. Last error: Failed to record usage: invalid input syntax for type integer: "2.5"
+    at BillingService.recordUsage (file:///app/src/domains/billing/services/BillingService.js:235:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async BillingService.recordTwilioUsage (file:///app/src/domains/billing/services/BillingService.js:278:20)
+    at async handleComprehensiveBilling (file:///app/src/domains/telephony/webhooks/ultravox-call-completion.js:993:34)
+    at async handleUltravoxCallCompletion (file:///app/src/domains/telephony/webhooks/ultravox-call-completion.js:290:9)
+[2025-12-05T19:02:19.299Z] 🟠 IMPORTANT [ComprehensiveBilling] Failed to process billing: Failed to record twilio_call usage after 3 attempts. Last error: Failed to record usage: invalid input syntax for type integer: "2.5"
+[2025-12-05T19:02:19.299Z] 🟠 IMPORTANT [UltravoxWebhook] Error processing call completion: Failed to record twilio_call usage after 3 attempts. Last error: Failed to record usage: invalid input syntax for type integer: "2.5"
+Full error: Error: Failed to record twilio_call usage after 3 attempts. Last error: Failed to record usage: invalid input syntax for type integer: "2.5"
+    at BillingService.recordUsage (file:///app/src/domains/billing/services/BillingService.js:235:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async BillingService.recordTwilioUsage (file:///app/src/domains/billing/services/BillingService.js:278:20)
+    at async handleComprehensiveBilling (file:///app/src/domains/telephony/webhooks/ultravox-call-completion.js:993:34)
+    at async handleUltravoxCallCompletion (file:///app/src/domains/telephony/webhooks/ultravox-call-completion.js:290:9)
+[BillingService] ❌ Attempt 3/3 failed to record twilio_call usage for org f533163a-40ee-45e1-a247-28b0918e8f79: Failed to record usage: invalid input syntax for type integer: "2.5"
+[BillingService] 💥 All 3 attempts failed for twilio_call usage recording
+[2025-12-05T19:02:19.855Z] 🟠 IMPORTANT [ComprehensiveBilling] Failed to process billing: Failed to record twilio_call usage after 3 attempts. Last error: Failed to record usage: invalid input syntax for type integer: "2.5"
+[2025-12-05T19:02:19.855Z] 🟠 IMPORTANT [UltravoxWebhook] Error processing call completion: Failed to record twilio_call usage after 3 attempts. Last error: Failed to record usage: invalid input syntax for type integer: "2.5"
+Failed to record Twilio usage for organization f533163a-40ee-45e1-a247-28b0918e8f79: Error: Failed to record twilio_call usage after 3 attempts. Last error: Failed to record usage: invalid input syntax for type integer: "2.5"
+    at BillingService.recordUsage (file:///app/src/domains/billing/services/BillingService.js:235:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async BillingService.recordTwilioUsage (file:///app/src/domains/billing/services/BillingService.js:278:20)
+    at async handleComprehensiveBilling (file:///app/src/domains/telephony/webhooks/ultravox-call-completion.js:993:34)
+    at async handleUltravoxCallCompletion (file:///app/src/domains/telephony/webhooks/ultravox-call-completion.js:290:9)
+Full error: Error: Failed to record twilio_call usage after 3 attempts. Last error: Failed to record usage: invalid input syntax for type integer: "2.5"
+    at BillingService.recordUsage (file:///app/src/domains/billing/services/BillingService.js:235:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async BillingService.recordTwilioUsage (file:///app/src/domains/billing/services/BillingService.js:278:20)
+    at async handleComprehensiveBilling (file:///app/src/domains/telephony/webhooks/ultravox-call-completion.js:993:34)
+    at async handleUltravoxCallCompletion (file:///app/src/domains/telephony/webhooks/ultravox-call-completion.js:290:9)
+[2025-12-05T19:02:20.030Z] 🔵 INFO [Campaign] 📋 Campaign leads processed for organization f533163a-40ee-45e1-a247-28b0918e8f79: {
+  fetched: 200,
+  skippedDuplicate: 10,
+  skippedNoDID: 0,
+  addedToQueue: 190,
+  totalQueueSize: 199,
+  timestamp: '2025-12-05T19:02:20.030Z'
+}
+[2025-12-05T19:02:20.030Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:20.030Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:20.030Z] 🔵 INFO [Campaign] [FETCH] Step 0: Checking for high-priority call requests...
+[2025-12-05T19:02:20.070Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org f533163a-40ee-45e1-a247-28b0918e8f79...
+[2025-12-05T19:02:20.104Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-12-05T19:02:20.104Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: '82f54865-e46b-4352-a248-46c67f607f8a',
+    name: 'Run #1: Cookie Data 12/5',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+18332724817'
+  }
+]
+[2025-12-05T19:02:20.104Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-12-05T19:02:20.104Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Run #1: Cookie Data 12/5 (82f54865-e46b-4352-a248-46c67f607f8a)
+[2025-12-05T19:02:20.104Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign 82f54865-e46b-4352-a248-46c67f607f8a...
+[2025-12-05T19:02:20.255Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-12-05T19:02:20.255Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign Run #1: Cookie Data 12/5...
+[2025-12-05T19:02:20.256Z] 🔵 INFO [CampaignEngine] Building lead query for campaign 82f54865-e46b-4352-a248-46c67f607f8a: {
+  organization_id: 'f533163a-40ee-45e1-a247-28b0918e8f79',
+  campaign_id: '82f54865-e46b-4352-a248-46c67f607f8a',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-12-05T18:02:20.256Z'
+}
+[2025-12-05T19:02:20.307Z] 🔵 INFO [CampaignEngine] Query result for campaign 82f54865-e46b-4352-a248-46c67f607f8a: Found 200 leads
+[2025-12-05T19:02:20.307Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 200 leads from campaign Run #1: Cookie Data 12/5
+[2025-12-05T19:02:20.380Z] 🔵 INFO [Campaign] 📋 Campaign leads processed for organization f533163a-40ee-45e1-a247-28b0918e8f79: {
+  fetched: 200,
+  skippedDuplicate: 199,
+  skippedNoDID: 0,
+  addedToQueue: 1,
+  totalQueueSize: 200,
+  timestamp: '2025-12-05T19:02:20.380Z'
+}
+[2025-12-05T19:02:20.380Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:20.380Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:20.380Z] 🔵 INFO [Campaign] [FETCH] Step 0: Checking for high-priority call requests...
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[2025-12-05T19:02:20.417Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org f533163a-40ee-45e1-a247-28b0918e8f79...
+[2025-12-05T19:02:20.453Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-12-05T19:02:20.453Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: '82f54865-e46b-4352-a248-46c67f607f8a',
+    name: 'Run #1: Cookie Data 12/5',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+18332724817'
+  }
+]
+[2025-12-05T19:02:20.453Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-12-05T19:02:20.453Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Run #1: Cookie Data 12/5 (82f54865-e46b-4352-a248-46c67f607f8a)
+[2025-12-05T19:02:20.453Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign 82f54865-e46b-4352-a248-46c67f607f8a...
+[Campaign Analysis] Analysis complete for call CA2f13c2f8d7a6efe8f741598b68c9da3d: FAILURE (90%)
+[2025-12-05T19:02:20.585Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-12-05T19:02:20.585Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign Run #1: Cookie Data 12/5...
+[2025-12-05T19:02:20.586Z] 🔵 INFO [CampaignEngine] Building lead query for campaign 82f54865-e46b-4352-a248-46c67f607f8a: {
+  organization_id: 'f533163a-40ee-45e1-a247-28b0918e8f79',
+  campaign_id: '82f54865-e46b-4352-a248-46c67f607f8a',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-12-05T18:02:20.586Z'
+}
+[Campaign Analysis] Stored results for call CA2f13c2f8d7a6efe8f741598b68c9da3d: FAILURE (90%)
+[2025-12-05T19:02:20.590Z] 🔵 INFO [CampaignService] Updating campaign analytics with success rate for 82f54865-e46b-4352-a248-46c67f607f8a on 2025-12-05
+[2025-12-05T19:02:20.641Z] 🔵 INFO [CampaignEngine] Query result for campaign 82f54865-e46b-4352-a248-46c67f607f8a: Found 200 leads
+[2025-12-05T19:02:20.641Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 200 leads from campaign Run #1: Cookie Data 12/5
+[2025-12-05T19:02:20.645Z] 🔵 INFO [Campaign] 📋 Campaign leads processed for organization f533163a-40ee-45e1-a247-28b0918e8f79: {
+  fetched: 200,
+  skippedDuplicate: 200,
+  skippedNoDID: 0,
+  addedToQueue: 0,
+  totalQueueSize: 200,
+  timestamp: '2025-12-05T19:02:20.645Z'
+}
+[2025-12-05T19:02:20.645Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:20.645Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:20.645Z] 🔵 INFO [Campaign] [FETCH] Step 0: Checking for high-priority call requests...
+[2025-12-05T19:02:20.707Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org f533163a-40ee-45e1-a247-28b0918e8f79...
+[Campaign Analysis] Analysis complete for call CA2922cfe3b07fc183bb76e7ae2e247819: FAILURE (80%)
+[2025-12-05T19:02:20.752Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-12-05T19:02:20.752Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: '82f54865-e46b-4352-a248-46c67f607f8a',
+    name: 'Run #1: Cookie Data 12/5',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+18332724817'
+  }
+]
+[2025-12-05T19:02:20.752Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-12-05T19:02:20.752Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Run #1: Cookie Data 12/5 (82f54865-e46b-4352-a248-46c67f607f8a)
+[2025-12-05T19:02:20.752Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign 82f54865-e46b-4352-a248-46c67f607f8a...
+[Campaign Analysis] Stored results for call CA2922cfe3b07fc183bb76e7ae2e247819: FAILURE (80%)
+[2025-12-05T19:02:20.757Z] 🔵 INFO [CampaignService] Updating campaign analytics with success rate for 82f54865-e46b-4352-a248-46c67f607f8a on 2025-12-05
+[2025-12-05T19:02:20.884Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-12-05T19:02:20.884Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign Run #1: Cookie Data 12/5...
+[2025-12-05T19:02:20.884Z] 🔵 INFO [CampaignEngine] Building lead query for campaign 82f54865-e46b-4352-a248-46c67f607f8a: {
+  organization_id: 'f533163a-40ee-45e1-a247-28b0918e8f79',
+  campaign_id: '82f54865-e46b-4352-a248-46c67f607f8a',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-12-05T18:02:20.884Z'
+}
+[2025-12-05T19:02:20.947Z] 🔵 INFO [CampaignEngine] Query result for campaign 82f54865-e46b-4352-a248-46c67f607f8a: Found 200 leads
+[2025-12-05T19:02:20.947Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 200 leads from campaign Run #1: Cookie Data 12/5
+[2025-12-05T19:02:20.951Z] 🔵 INFO [Campaign] 📋 Campaign leads processed for organization f533163a-40ee-45e1-a247-28b0918e8f79: {
+  fetched: 200,
+  skippedDuplicate: 200,
+  skippedNoDID: 0,
+  addedToQueue: 0,
+  totalQueueSize: 200,
+  timestamp: '2025-12-05T19:02:20.951Z'
+}
+[2025-12-05T19:02:20.951Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:20.951Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:20.951Z] 🔵 INFO [Campaign] [FETCH] Step 0: Checking for high-priority call requests...
+[2025-12-05T19:02:21.005Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org f533163a-40ee-45e1-a247-28b0918e8f79...
+[2025-12-05T19:02:21.010Z] 🔵 INFO [CALL_CHECK_QUEUE] Call CAf21376be694a72686d88f3073d689d39 (org: f533163a-40ee-45e1-a247-28b0918e8f79) already in terminal state 'completed'. Removing from check queue.
+[2025-12-05T19:02:21.038Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-12-05T19:02:21.038Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: '82f54865-e46b-4352-a248-46c67f607f8a',
+    name: 'Run #1: Cookie Data 12/5',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+18332724817'
+  }
+]
+[2025-12-05T19:02:21.039Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-12-05T19:02:21.039Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Run #1: Cookie Data 12/5 (82f54865-e46b-4352-a248-46c67f607f8a)
+[2025-12-05T19:02:21.039Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign 82f54865-e46b-4352-a248-46c67f607f8a...
+[2025-12-05T19:02:21.040Z] 🔵 INFO [CampaignService] Campaign analytics updated successfully for 82f54865-e46b-4352-a248-46c67f607f8a on 2025-12-05
+[Campaign Analysis] Successfully completed analysis and updated analytics for call CA2f13c2f8d7a6efe8f741598b68c9da3d
+[2025-12-05T19:02:21.163Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-12-05T19:02:21.164Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign Run #1: Cookie Data 12/5...
+[2025-12-05T19:02:21.164Z] 🔵 INFO [CampaignEngine] Building lead query for campaign 82f54865-e46b-4352-a248-46c67f607f8a: {
+  organization_id: 'f533163a-40ee-45e1-a247-28b0918e8f79',
+  campaign_id: '82f54865-e46b-4352-a248-46c67f607f8a',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-12-05T18:02:21.164Z'
+}
+[2025-12-05T19:02:21.222Z] 🔵 INFO [CampaignEngine] Query result for campaign 82f54865-e46b-4352-a248-46c67f607f8a: Found 200 leads
+[2025-12-05T19:02:21.222Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 200 leads from campaign Run #1: Cookie Data 12/5
+[2025-12-05T19:02:21.226Z] 🔵 INFO [Campaign] 📋 Campaign leads processed for organization f533163a-40ee-45e1-a247-28b0918e8f79: {
+  fetched: 200,
+  skippedDuplicate: 200,
+  skippedNoDID: 0,
+  addedToQueue: 0,
+  totalQueueSize: 200,
+  timestamp: '2025-12-05T19:02:21.226Z'
+}
+[2025-12-05T19:02:21.226Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:21.226Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:21.226Z] 🔵 INFO [Campaign] [FETCH] Step 0: Checking for high-priority call requests...
+[2025-12-05T19:02:21.253Z] 🔵 INFO [CampaignService] Campaign analytics updated successfully for 82f54865-e46b-4352-a248-46c67f607f8a on 2025-12-05
+[Campaign Analysis] Successfully completed analysis and updated analytics for call CA2922cfe3b07fc183bb76e7ae2e247819
+[2025-12-05T19:02:21.258Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org f533163a-40ee-45e1-a247-28b0918e8f79...
+[2025-12-05T19:02:21.293Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-12-05T19:02:21.293Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: '82f54865-e46b-4352-a248-46c67f607f8a',
+    name: 'Run #1: Cookie Data 12/5',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+18332724817'
+  }
+]
+[2025-12-05T19:02:21.293Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-12-05T19:02:21.293Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Run #1: Cookie Data 12/5 (82f54865-e46b-4352-a248-46c67f607f8a)
+[2025-12-05T19:02:21.293Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign 82f54865-e46b-4352-a248-46c67f607f8a...
+[2025-12-05T19:02:21.436Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-12-05T19:02:21.437Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign Run #1: Cookie Data 12/5...
+[2025-12-05T19:02:21.437Z] 🔵 INFO [CampaignEngine] Building lead query for campaign 82f54865-e46b-4352-a248-46c67f607f8a: {
+  organization_id: 'f533163a-40ee-45e1-a247-28b0918e8f79',
+  campaign_id: '82f54865-e46b-4352-a248-46c67f607f8a',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-12-05T18:02:21.437Z'
+}
+[2025-12-05T19:02:21.508Z] 🔵 INFO [CampaignEngine] Query result for campaign 82f54865-e46b-4352-a248-46c67f607f8a: Found 200 leads
+[2025-12-05T19:02:21.508Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 200 leads from campaign Run #1: Cookie Data 12/5
+[2025-12-05T19:02:21.511Z] 🔵 INFO [Campaign] 📋 Campaign leads processed for organization f533163a-40ee-45e1-a247-28b0918e8f79: {
+  fetched: 200,
+  skippedDuplicate: 200,
+  skippedNoDID: 0,
+  addedToQueue: 0,
+  totalQueueSize: 200,
+  timestamp: '2025-12-05T19:02:21.511Z'
+}
+[2025-12-05T19:02:21.512Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:21.512Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:21.512Z] 🔵 INFO [Campaign] [FETCH] Step 0: Checking for high-priority call requests...
+[2025-12-05T19:02:21.550Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org f533163a-40ee-45e1-a247-28b0918e8f79...
+[2025-12-05T19:02:21.588Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-12-05T19:02:21.588Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: '82f54865-e46b-4352-a248-46c67f607f8a',
+    name: 'Run #1: Cookie Data 12/5',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+18332724817'
+  }
+]
+[2025-12-05T19:02:21.588Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-12-05T19:02:21.588Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Run #1: Cookie Data 12/5 (82f54865-e46b-4352-a248-46c67f607f8a)
+[2025-12-05T19:02:21.588Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign 82f54865-e46b-4352-a248-46c67f607f8a...
+[2025-12-05T19:02:21.733Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-12-05T19:02:21.733Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign Run #1: Cookie Data 12/5...
+[2025-12-05T19:02:21.733Z] 🔵 INFO [CampaignEngine] Building lead query for campaign 82f54865-e46b-4352-a248-46c67f607f8a: {
+  organization_id: 'f533163a-40ee-45e1-a247-28b0918e8f79',
+  campaign_id: '82f54865-e46b-4352-a248-46c67f607f8a',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-12-05T18:02:21.733Z'
+}
+[2025-12-05T19:02:21.780Z] 🔵 INFO [CampaignEngine] Query result for campaign 82f54865-e46b-4352-a248-46c67f607f8a: Found 200 leads
+[2025-12-05T19:02:21.780Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 200 leads from campaign Run #1: Cookie Data 12/5
+[2025-12-05T19:02:21.784Z] 🔵 INFO [Campaign] 📋 Campaign leads processed for organization f533163a-40ee-45e1-a247-28b0918e8f79: {
+  fetched: 200,
+  skippedDuplicate: 200,
+  skippedNoDID: 0,
+  addedToQueue: 0,
+  totalQueueSize: 200,
+  timestamp: '2025-12-05T19:02:21.784Z'
+}
+[2025-12-05T19:02:21.784Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:21.784Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:21.784Z] 🔵 INFO [Campaign] [FETCH] Step 0: Checking for high-priority call requests...
+[2025-12-05T19:02:21.824Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org f533163a-40ee-45e1-a247-28b0918e8f79...
+[2025-12-05T19:02:21.859Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-12-05T19:02:21.859Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: '82f54865-e46b-4352-a248-46c67f607f8a',
+    name: 'Run #1: Cookie Data 12/5',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+18332724817'
+  }
+]
+[2025-12-05T19:02:21.859Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-12-05T19:02:21.860Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Run #1: Cookie Data 12/5 (82f54865-e46b-4352-a248-46c67f607f8a)
+[2025-12-05T19:02:21.860Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign 82f54865-e46b-4352-a248-46c67f607f8a...
+[2025-12-05T19:02:22.001Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-12-05T19:02:22.001Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign Run #1: Cookie Data 12/5...
+[2025-12-05T19:02:22.002Z] 🔵 INFO [CampaignEngine] Building lead query for campaign 82f54865-e46b-4352-a248-46c67f607f8a: {
+  organization_id: 'f533163a-40ee-45e1-a247-28b0918e8f79',
+  campaign_id: '82f54865-e46b-4352-a248-46c67f607f8a',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-12-05T18:02:22.002Z'
+}
+[2025-12-05T19:02:22.065Z] 🔵 INFO [CampaignEngine] Query result for campaign 82f54865-e46b-4352-a248-46c67f607f8a: Found 200 leads
+[2025-12-05T19:02:22.065Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 200 leads from campaign Run #1: Cookie Data 12/5
+[2025-12-05T19:02:22.069Z] 🔵 INFO [Campaign] 📋 Campaign leads processed for organization f533163a-40ee-45e1-a247-28b0918e8f79: {
+  fetched: 200,
+  skippedDuplicate: 200,
+  skippedNoDID: 0,
+  addedToQueue: 0,
+  totalQueueSize: 200,
+  timestamp: '2025-12-05T19:02:22.069Z'
+}
+[2025-12-05T19:02:22.069Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:22.069Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:22.069Z] 🔵 INFO [Campaign] [FETCH] Step 0: Checking for high-priority call requests...
+[2025-12-05T19:02:22.104Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org f533163a-40ee-45e1-a247-28b0918e8f79...
+[TwilioSyncWorker] Sync completed in 16706ms - 43 orgs synced, 1 blacklisted
+[2025-12-05T19:02:22.150Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-12-05T19:02:22.150Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: '82f54865-e46b-4352-a248-46c67f607f8a',
+    name: 'Run #1: Cookie Data 12/5',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+18332724817'
+  }
+]
+[2025-12-05T19:02:22.150Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-12-05T19:02:22.150Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Run #1: Cookie Data 12/5 (82f54865-e46b-4352-a248-46c67f607f8a)
+[2025-12-05T19:02:22.150Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign 82f54865-e46b-4352-a248-46c67f607f8a...
+[2025-12-05T19:02:22.316Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-12-05T19:02:22.316Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign Run #1: Cookie Data 12/5...
+[2025-12-05T19:02:22.316Z] 🔵 INFO [CampaignEngine] Building lead query for campaign 82f54865-e46b-4352-a248-46c67f607f8a: {
+  organization_id: 'f533163a-40ee-45e1-a247-28b0918e8f79',
+  campaign_id: '82f54865-e46b-4352-a248-46c67f607f8a',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-12-05T18:02:22.316Z'
+}
+[2025-12-05T19:02:22.369Z] 🔵 INFO [CampaignEngine] Query result for campaign 82f54865-e46b-4352-a248-46c67f607f8a: Found 200 leads
+[2025-12-05T19:02:22.369Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 200 leads from campaign Run #1: Cookie Data 12/5
+[2025-12-05T19:02:22.373Z] 🔵 INFO [Campaign] 📋 Campaign leads processed for organization f533163a-40ee-45e1-a247-28b0918e8f79: {
+  fetched: 200,
+  skippedDuplicate: 200,
+  skippedNoDID: 0,
+  addedToQueue: 0,
+  totalQueueSize: 200,
+  timestamp: '2025-12-05T19:02:22.373Z'
+}
+[2025-12-05T19:02:22.373Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:22.373Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:22.373Z] 🔵 INFO [Campaign] [FETCH] Step 0: Checking for high-priority call requests...
+[2025-12-05T19:02:22.411Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org f533163a-40ee-45e1-a247-28b0918e8f79...
+[2025-12-05T19:02:22.447Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-12-05T19:02:22.447Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: '82f54865-e46b-4352-a248-46c67f607f8a',
+    name: 'Run #1: Cookie Data 12/5',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+18332724817'
+  }
+]
+[2025-12-05T19:02:22.447Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-12-05T19:02:22.447Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Run #1: Cookie Data 12/5 (82f54865-e46b-4352-a248-46c67f607f8a)
+[2025-12-05T19:02:22.447Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign 82f54865-e46b-4352-a248-46c67f607f8a...
+Webhook OrgID Lookup: Found organization_id 'f533163a-40ee-45e1-a247-28b0918e8f79' via CallSid CAb3ae1b3083de642b8f4e1c3f059c22f8 in 'calls' table for path /api/v1/call-status.
+[2025-12-05T19:02:22.606Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-12-05T19:02:22.606Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign Run #1: Cookie Data 12/5...
+[2025-12-05T19:02:22.607Z] 🔵 INFO [CampaignEngine] Building lead query for campaign 82f54865-e46b-4352-a248-46c67f607f8a: {
+  organization_id: 'f533163a-40ee-45e1-a247-28b0918e8f79',
+  campaign_id: '82f54865-e46b-4352-a248-46c67f607f8a',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-12-05T18:02:22.607Z'
+}
+Successfully updated call status in Supabase: {
+  callSid: 'CAb3ae1b3083de642b8f4e1c3f059c22f8',
+  status: 'completed',
+  duration: 9,
+  timestamp: '2025-12-05T19:02:22.646Z'
+}
+[Socket.IO] Emitted call:status-updated to org:f533163a-40ee-45e1-a247-28b0918e8f79: { callSid: 'CAb3ae1b3083de642b8f4e1c3f059c22f8', status: 'completed' }
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+[TwilioWebhook] AMD/Voicemail scenario - billing Twilio + connection fee for CAb3ae1b3083de642b8f4e1c3f059c22f8
+[2025-12-05T19:02:22.659Z] 🔵 INFO [CampaignEngine] Query result for campaign 82f54865-e46b-4352-a248-46c67f607f8a: Found 200 leads
+[2025-12-05T19:02:22.659Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 200 leads from campaign Run #1: Cookie Data 12/5
+[2025-12-05T19:02:22.663Z] 🔵 INFO [Campaign] 📋 Campaign leads processed for organization f533163a-40ee-45e1-a247-28b0918e8f79: {
+  fetched: 200,
+  skippedDuplicate: 200,
+  skippedNoDID: 0,
+  addedToQueue: 0,
+  totalQueueSize: 200,
+  timestamp: '2025-12-05T19:02:22.663Z'
+}
+[2025-12-05T19:02:22.663Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:22.663Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:22.663Z] 🔵 INFO [Campaign] [FETCH] Step 0: Checking for high-priority call requests...
+[2025-12-05T19:02:22.699Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org f533163a-40ee-45e1-a247-28b0918e8f79...
+Updated lead 7bc9ec0d-414f-4069-86cc-8a1d38abf551 status to 'contacted'
+Call status updated successfully: {
+  callSid: 'CAb3ae1b3083de642b8f4e1c3f059c22f8',
+  status: 'completed',
+  timestamp: '2025-12-05T19:02:22.711Z'
+}
+=== Call Status Webhook Complete ===
+
+[2025-12-05T19:02:22.736Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-12-05T19:02:22.736Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: '82f54865-e46b-4352-a248-46c67f607f8a',
+    name: 'Run #1: Cookie Data 12/5',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+18332724817'
+  }
+]
+[2025-12-05T19:02:22.736Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-12-05T19:02:22.736Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Run #1: Cookie Data 12/5 (82f54865-e46b-4352-a248-46c67f607f8a)
+[2025-12-05T19:02:22.736Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign 82f54865-e46b-4352-a248-46c67f607f8a...
+[BillingService] ❌ Attempt 1/3 failed to record twilio_call usage for org f533163a-40ee-45e1-a247-28b0918e8f79: Failed to record usage: invalid input syntax for type integer: "2.5"
+[BillingService] Retrying in 1000ms...
+[2025-12-05T19:02:22.872Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-12-05T19:02:22.872Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign Run #1: Cookie Data 12/5...
+[2025-12-05T19:02:22.873Z] 🔵 INFO [CampaignEngine] Building lead query for campaign 82f54865-e46b-4352-a248-46c67f607f8a: {
+  organization_id: 'f533163a-40ee-45e1-a247-28b0918e8f79',
+  campaign_id: '82f54865-e46b-4352-a248-46c67f607f8a',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-12-05T18:02:22.873Z'
+}
+[2025-12-05T19:02:22.924Z] 🔵 INFO [CampaignEngine] Query result for campaign 82f54865-e46b-4352-a248-46c67f607f8a: Found 200 leads
+[2025-12-05T19:02:22.924Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 200 leads from campaign Run #1: Cookie Data 12/5
+[2025-12-05T19:02:22.929Z] 🔵 INFO [Campaign] 📋 Campaign leads processed for organization f533163a-40ee-45e1-a247-28b0918e8f79: {
+  fetched: 200,
+  skippedDuplicate: 200,
+  skippedNoDID: 0,
+  addedToQueue: 0,
+  totalQueueSize: 200,
+  timestamp: '2025-12-05T19:02:22.929Z'
+}
+[2025-12-05T19:02:22.929Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:22.929Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:22.929Z] 🔵 INFO [Campaign] [FETCH] Step 0: Checking for high-priority call requests...
+[2025-12-05T19:02:22.970Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org f533163a-40ee-45e1-a247-28b0918e8f79...
+[2025-12-05T19:02:23.009Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-12-05T19:02:23.009Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: '82f54865-e46b-4352-a248-46c67f607f8a',
+    name: 'Run #1: Cookie Data 12/5',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+18332724817'
+  }
+]
+[2025-12-05T19:02:23.009Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-12-05T19:02:23.009Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Run #1: Cookie Data 12/5 (82f54865-e46b-4352-a248-46c67f607f8a)
+[2025-12-05T19:02:23.009Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign 82f54865-e46b-4352-a248-46c67f607f8a...
+[2025-12-05T19:02:23.195Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-12-05T19:02:23.195Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign Run #1: Cookie Data 12/5...
+[2025-12-05T19:02:23.196Z] 🔵 INFO [CampaignEngine] Building lead query for campaign 82f54865-e46b-4352-a248-46c67f607f8a: {
+  organization_id: 'f533163a-40ee-45e1-a247-28b0918e8f79',
+  campaign_id: '82f54865-e46b-4352-a248-46c67f607f8a',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-12-05T18:02:23.196Z'
+}
+[2025-12-05T19:02:23.250Z] 🔵 INFO [CampaignEngine] Query result for campaign 82f54865-e46b-4352-a248-46c67f607f8a: Found 200 leads
+[2025-12-05T19:02:23.250Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 200 leads from campaign Run #1: Cookie Data 12/5
+[2025-12-05T19:02:23.254Z] 🔵 INFO [Campaign] 📋 Campaign leads processed for organization f533163a-40ee-45e1-a247-28b0918e8f79: {
+  fetched: 200,
+  skippedDuplicate: 200,
+  skippedNoDID: 0,
+  addedToQueue: 0,
+  totalQueueSize: 200,
+  timestamp: '2025-12-05T19:02:23.254Z'
+}
+[2025-12-05T19:02:23.254Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:23.254Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:23.254Z] 🔵 INFO [Campaign] [FETCH] Step 0: Checking for high-priority call requests...
+[2025-12-05T19:02:23.296Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org f533163a-40ee-45e1-a247-28b0918e8f79...
+[2025-12-05T19:02:23.334Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-12-05T19:02:23.334Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: '82f54865-e46b-4352-a248-46c67f607f8a',
+    name: 'Run #1: Cookie Data 12/5',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+18332724817'
+  }
+]
+[2025-12-05T19:02:23.334Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-12-05T19:02:23.334Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Run #1: Cookie Data 12/5 (82f54865-e46b-4352-a248-46c67f607f8a)
+[2025-12-05T19:02:23.334Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign 82f54865-e46b-4352-a248-46c67f607f8a...
+[2025-12-05T19:02:23.468Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-12-05T19:02:23.468Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign Run #1: Cookie Data 12/5...
+[2025-12-05T19:02:23.469Z] 🔵 INFO [CampaignEngine] Building lead query for campaign 82f54865-e46b-4352-a248-46c67f607f8a: {
+  organization_id: 'f533163a-40ee-45e1-a247-28b0918e8f79',
+  campaign_id: '82f54865-e46b-4352-a248-46c67f607f8a',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-12-05T18:02:23.469Z'
+}
+[2025-12-05T19:02:23.545Z] 🔵 INFO [CampaignEngine] Query result for campaign 82f54865-e46b-4352-a248-46c67f607f8a: Found 200 leads
+[2025-12-05T19:02:23.545Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 200 leads from campaign Run #1: Cookie Data 12/5
+[2025-12-05T19:02:23.549Z] 🔵 INFO [Campaign] 📋 Campaign leads processed for organization f533163a-40ee-45e1-a247-28b0918e8f79: {
+  fetched: 200,
+  skippedDuplicate: 200,
+  skippedNoDID: 0,
+  addedToQueue: 0,
+  totalQueueSize: 200,
+  timestamp: '2025-12-05T19:02:23.549Z'
+}
+[2025-12-05T19:02:23.549Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:23.549Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:23.549Z] 🔵 INFO [Campaign] [FETCH] Step 0: Checking for high-priority call requests...
+[2025-12-05T19:02:23.583Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org f533163a-40ee-45e1-a247-28b0918e8f79...
+[2025-12-05T19:02:23.623Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-12-05T19:02:23.623Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: '82f54865-e46b-4352-a248-46c67f607f8a',
+    name: 'Run #1: Cookie Data 12/5',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+18332724817'
+  }
+]
+[2025-12-05T19:02:23.623Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-12-05T19:02:23.623Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Run #1: Cookie Data 12/5 (82f54865-e46b-4352-a248-46c67f607f8a)
+[2025-12-05T19:02:23.623Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign 82f54865-e46b-4352-a248-46c67f607f8a...
+[2025-12-05T19:02:23.768Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-12-05T19:02:23.769Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign Run #1: Cookie Data 12/5...
+[2025-12-05T19:02:23.769Z] 🔵 INFO [CampaignEngine] Building lead query for campaign 82f54865-e46b-4352-a248-46c67f607f8a: {
+  organization_id: 'f533163a-40ee-45e1-a247-28b0918e8f79',
+  campaign_id: '82f54865-e46b-4352-a248-46c67f607f8a',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-12-05T18:02:23.769Z'
+}
+[2025-12-05T19:02:23.819Z] 🔵 INFO [CampaignEngine] Query result for campaign 82f54865-e46b-4352-a248-46c67f607f8a: Found 200 leads
+[2025-12-05T19:02:23.819Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 200 leads from campaign Run #1: Cookie Data 12/5
+[2025-12-05T19:02:23.822Z] 🔵 INFO [Campaign] 📋 Campaign leads processed for organization f533163a-40ee-45e1-a247-28b0918e8f79: {
+  fetched: 200,
+  skippedDuplicate: 200,
+  skippedNoDID: 0,
+  addedToQueue: 0,
+  totalQueueSize: 200,
+  timestamp: '2025-12-05T19:02:23.822Z'
+}
+[2025-12-05T19:02:23.822Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:23.822Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:23.822Z] 🔵 INFO [Campaign] [FETCH] Step 0: Checking for high-priority call requests...
+[2025-12-05T19:02:23.866Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org f533163a-40ee-45e1-a247-28b0918e8f79...
+[2025-12-05T19:02:23.900Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-12-05T19:02:23.900Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: '82f54865-e46b-4352-a248-46c67f607f8a',
+    name: 'Run #1: Cookie Data 12/5',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+18332724817'
+  }
+]
+[2025-12-05T19:02:23.900Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-12-05T19:02:23.900Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Run #1: Cookie Data 12/5 (82f54865-e46b-4352-a248-46c67f607f8a)
+[2025-12-05T19:02:23.900Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign 82f54865-e46b-4352-a248-46c67f607f8a...
+[BillingService] Retrying in 2000ms...
+[BillingService] ❌ Attempt 2/3 failed to record twilio_call usage for org f533163a-40ee-45e1-a247-28b0918e8f79: Failed to record usage: invalid input syntax for type integer: "2.5"
+[2025-12-05T19:02:24.054Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-12-05T19:02:24.054Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign Run #1: Cookie Data 12/5...
+[2025-12-05T19:02:24.054Z] 🔵 INFO [CampaignEngine] Building lead query for campaign 82f54865-e46b-4352-a248-46c67f607f8a: {
+  organization_id: 'f533163a-40ee-45e1-a247-28b0918e8f79',
+  campaign_id: '82f54865-e46b-4352-a248-46c67f607f8a',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-12-05T18:02:24.054Z'
+}
+[2025-12-05T19:02:24.110Z] 🔵 INFO [CampaignEngine] Query result for campaign 82f54865-e46b-4352-a248-46c67f607f8a: Found 200 leads
+[2025-12-05T19:02:24.110Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 200 leads from campaign Run #1: Cookie Data 12/5
+[2025-12-05T19:02:24.113Z] 🔵 INFO [Campaign] 📋 Campaign leads processed for organization f533163a-40ee-45e1-a247-28b0918e8f79: {
+  fetched: 200,
+  skippedDuplicate: 200,
+  skippedNoDID: 0,
+  addedToQueue: 0,
+  totalQueueSize: 200,
+  timestamp: '2025-12-05T19:02:24.113Z'
+}
+[2025-12-05T19:02:24.114Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:24.114Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:24.114Z] 🔵 INFO [Campaign] [FETCH] Step 0: Checking for high-priority call requests...
+[2025-12-05T19:02:24.156Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org f533163a-40ee-45e1-a247-28b0918e8f79...
+[2025-12-05T19:02:24.212Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-12-05T19:02:24.212Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: '82f54865-e46b-4352-a248-46c67f607f8a',
+    name: 'Run #1: Cookie Data 12/5',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+18332724817'
+  }
+]
+[2025-12-05T19:02:24.212Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-12-05T19:02:24.212Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Run #1: Cookie Data 12/5 (82f54865-e46b-4352-a248-46c67f607f8a)
+[2025-12-05T19:02:24.212Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign 82f54865-e46b-4352-a248-46c67f607f8a...
+[2025-12-05T19:02:24.431Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-12-05T19:02:24.431Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign Run #1: Cookie Data 12/5...
+[2025-12-05T19:02:24.431Z] 🔵 INFO [CampaignEngine] Building lead query for campaign 82f54865-e46b-4352-a248-46c67f607f8a: {
+  organization_id: 'f533163a-40ee-45e1-a247-28b0918e8f79',
+  campaign_id: '82f54865-e46b-4352-a248-46c67f607f8a',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-12-05T18:02:24.431Z'
+}
+[2025-12-05T19:02:24.481Z] 🔵 INFO [CampaignEngine] Query result for campaign 82f54865-e46b-4352-a248-46c67f607f8a: Found 200 leads
+[2025-12-05T19:02:24.482Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 200 leads from campaign Run #1: Cookie Data 12/5
+[2025-12-05T19:02:24.487Z] 🔵 INFO [Campaign] 📋 Campaign leads processed for organization f533163a-40ee-45e1-a247-28b0918e8f79: {
+  fetched: 200,
+  skippedDuplicate: 200,
+  skippedNoDID: 0,
+  addedToQueue: 0,
+  totalQueueSize: 200,
+  timestamp: '2025-12-05T19:02:24.487Z'
+}
+[2025-12-05T19:02:24.487Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: f533163a-40ee-45e1-a247-28b0918e8f79 ===
+[2025-12-05T19:02:24.526Z] 🔵 INFO [Autodialer] [CONCURRENCY CHECK] org=f533163a... active=11 max=20 queue=200 rate=1/s activeCallsQueryMs=39
+⏸ 7:02:24 PM Org f533163a-40ee-45e1-a247-28b0918e8f79 PAUSED: rate_limit (782ms < 1000ms)
+[2025-12-05T19:02:24.526Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 20312ms
+[2025-12-05T19:02:24.526Z] 🔵 INFO [Autodialer] [DIAL LOOP COMPLETE] {
+  loopDurationMs: 20312,
+  orgsProcessed: 1,
