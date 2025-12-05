@@ -11,11 +11,126 @@ const supabaseServiceRole = createClient(
 );
 
 /**
+ * Process Salesforce submission asynchronously (non-blocking)
+ * This function runs after the HTTP response is sent to the AI
+ */
+async function processSubmissionAsync(submissionId, organizationId, integration, intakeData) {
+    try {
+        console.log('[SalesforceTool] Async processing started:', { submissionId });
+
+        const salesforceResult = await SalesforceApiService.submitIntakeData(
+            organizationId,
+            integration,
+            intakeData
+        );
+
+        if (!salesforceResult.success) {
+            console.error('[SalesforceTool] Async Salesforce submission failed:', salesforceResult.error);
+
+            await supabaseServiceRole
+                .from('salesforce_submissions')
+                .update({
+                    submission_status: 'failed',
+                    error_message: salesforceResult.error,
+                    updated_at: new Date().toISOString()
+                })
+                .eq('id', submissionId);
+
+            await supabaseServiceRole
+                .from('salesforce_retry_queue')
+                .insert({
+                    salesforce_submission_id: submissionId,
+                    retry_count: 0,
+                    next_retry_at: new Date(Date.now() + 60000).toISOString(),
+                    backoff_seconds: 60,
+                    queue_status: 'pending',
+                    last_error_message: salesforceResult.error
+                });
+
+            return;
+        }
+
+        await supabaseServiceRole
+            .from('salesforce_submissions')
+            .update({
+                submission_status: 'success',
+                salesforce_record_id: salesforceResult.recordId,
+                salesforce_object_type: salesforceResult.objectType,
+                submission_path: salesforceResult.submissionPath || null,
+                updated_at: new Date().toISOString()
+            })
+            .eq('id', submissionId);
+
+        console.log('[SalesforceTool] Async submission successful:', {
+            submissionId,
+            salesforceRecordId: salesforceResult.recordId,
+            objectType: salesforceResult.objectType,
+            submissionPath: salesforceResult.submissionPath
+        });
+
+        const { data: submission } = await supabaseServiceRole
+            .from('salesforce_submissions')
+            .select('call_id')
+            .eq('id', submissionId)
+            .single();
+
+        if (submission?.call_id) {
+            try {
+                await supabaseServiceRole
+                    .from('call_activities')
+                    .insert({
+                        call_id: submission.call_id,
+                        activity_type: 'salesforce_submission',
+                        activity_description: `Intake data submitted to Salesforce as ${salesforceResult.objectType}`,
+                        metadata: {
+                            salesforce_record_id: salesforceResult.recordId,
+                            object_type: salesforceResult.objectType,
+                            submission_id: submissionId
+                        }
+                    });
+            } catch (err) {
+                console.warn('[SalesforceTool] Failed to log call activity:', err);
+            }
+        }
+
+    } catch (error) {
+        console.error('[SalesforceTool] Async processing error:', error);
+
+        await supabaseServiceRole
+            .from('salesforce_submissions')
+            .update({
+                submission_status: 'failed',
+                error_message: error.message,
+                updated_at: new Date().toISOString()
+            })
+            .eq('id', submissionId);
+
+        await supabaseServiceRole
+            .from('salesforce_retry_queue')
+            .insert({
+                salesforce_submission_id: submissionId,
+                retry_count: 0,
+                next_retry_at: new Date(Date.now() + 60000).toISOString(),
+                backoff_seconds: 60,
+                queue_status: 'pending',
+                last_error_message: error.message
+            });
+    }
+}
+
+/**
  * POST /api/v1/salesforce/tools/submit_intake
  * Ultravox tool endpoint - submits intake data to Salesforce during call
  * Called by AI agent when intake information is collected
+ * 
+ * OPTIMIZED: Uses async processing pattern for fast response (~200-300ms)
+ * - Validates and saves data synchronously
+ * - Returns success immediately to AI
+ * - Processes Salesforce submission asynchronously in background
  */
 router.post('/submit_intake', async (req, res) => {
+    const startTime = Date.now();
+    
     try {
         const {
             ultravoxCallId,
@@ -27,7 +142,6 @@ router.post('/submit_intake', async (req, res) => {
             intakeDataKeys: Object.keys(intakeData || {})
         });
 
-        // Validate required parameters
         if (!ultravoxCallId || !intakeData) {
             return res.status(400).json({
                 error: 'Missing required parameters',
@@ -35,7 +149,6 @@ router.post('/submit_intake', async (req, res) => {
             });
         }
 
-        // Step 1: Look up the call details from database using ultravox_call_id
         const { data: callRecord, error: callError } = await supabaseServiceRole
             .from('calls')
             .select('id, call_sid, organization_id, metadata')
@@ -54,7 +167,6 @@ router.post('/submit_intake', async (req, res) => {
             });
         }
 
-        // Extract values from call record
         const organizationId = callRecord.organization_id;
         const callSid = callRecord.call_sid;
         const callId = callRecord.id;
@@ -72,14 +184,6 @@ router.post('/submit_intake', async (req, res) => {
             });
         }
 
-        console.log('[SalesforceTool] Call details resolved:', {
-            ultravoxCallId,
-            organizationId,
-            aiAgentId,
-            callSid
-        });
-
-        // Step 2: Check if this AI agent has Salesforce integration enabled
         const { data: integration, error: integrationError } = await supabaseServiceRole
             .from('salesforce_integrations')
             .select('*')
@@ -102,13 +206,6 @@ router.post('/submit_intake', async (req, res) => {
             });
         }
 
-        console.log('[SalesforceTool] Integration found:', {
-            integrationId: integration.id,
-            objectType: integration.salesforce_object_type,
-            fieldMappings: integration.field_mappings
-        });
-
-        // Step 3: Check for duplicate submission (same ultravoxCallId)
         const { data: existingSubmission } = await supabaseServiceRole
             .from('salesforce_submissions')
             .select('*')
@@ -123,7 +220,6 @@ router.post('/submit_intake', async (req, res) => {
                 salesforceRecordId: existingSubmission.salesforce_record_id
             });
 
-            // Return success response to prevent AI from calling again
             return res.json({
                 success: true,
                 message: 'Information already submitted to Salesforce. Thank you, you can continue the conversation.',
@@ -134,7 +230,27 @@ router.post('/submit_intake', async (req, res) => {
             });
         }
 
-        // Step 4: Create pending submission record
+        const { data: pendingSubmission } = await supabaseServiceRole
+            .from('salesforce_submissions')
+            .select('id')
+            .eq('ultravox_call_id', ultravoxCallId)
+            .in('submission_status', ['pending', 'queued'])
+            .maybeSingle();
+
+        if (pendingSubmission) {
+            console.log('[SalesforceTool] Submission already in progress:', {
+                ultravoxCallId,
+                pendingSubmissionId: pendingSubmission.id
+            });
+
+            return res.json({
+                success: true,
+                message: 'Your information is being submitted to Salesforce. Thank you, you can continue the conversation.',
+                submissionId: pendingSubmission.id,
+                processing: true
+            });
+        }
+
         const { data: submission, error: submissionError } = await supabaseServiceRole
             .from('salesforce_submissions')
             .insert({
@@ -145,7 +261,7 @@ router.post('/submit_intake', async (req, res) => {
                 ai_agent_id: aiAgentId,
                 salesforce_object_type: integration.salesforce_object_type,
                 submission_data: intakeData,
-                submission_status: 'pending',
+                submission_status: 'queued',
                 submission_type: 'real_time'
             })
             .select()
@@ -156,98 +272,21 @@ router.post('/submit_intake', async (req, res) => {
             throw new Error('Failed to log submission');
         }
 
-        console.log('[SalesforceTool] Submission record created:', { submissionId: submission.id });
-
-        // Step 4: Submit to Salesforce
-        const salesforceResult = await SalesforceApiService.submitIntakeData(
-            organizationId,
-            integration,
-            intakeData
-        );
-
-        if (!salesforceResult.success) {
-            // Update submission as failed
-            await supabaseServiceRole
-                .from('salesforce_submissions')
-                .update({
-                    submission_status: 'failed',
-                    error_message: salesforceResult.error,
-                    updated_at: new Date().toISOString()
-                })
-                .eq('id', submission.id);
-
-            console.error('[SalesforceTool] Salesforce submission failed:', salesforceResult.error);
-
-            // Add to retry queue
-            await supabaseServiceRole
-                .from('salesforce_retry_queue')
-                .insert({
-                    salesforce_submission_id: submission.id,
-                    retry_count: 0,
-                    next_retry_at: new Date(Date.now() + 60000).toISOString(), // Retry in 1 minute
-                    backoff_seconds: 60,
-                    queue_status: 'pending',
-                    last_error_message: salesforceResult.error
-                });
-
-            // Return error to Ultravox (but gracefully)
-            return res.json({
-                success: false,
-                error: salesforceResult.error,
-                message: 'Failed to submit to Salesforce. The data has been saved and will be retried automatically.',
-                submissionId: submission.id
-            });
-        }
-
-        // Step 5: Update submission as successful
-        await supabaseServiceRole
-            .from('salesforce_submissions')
-            .update({
-                submission_status: 'success',
-                salesforce_record_id: salesforceResult.recordId,
-                salesforce_object_type: salesforceResult.objectType,
-                submission_path: salesforceResult.submissionPath || null,
-                updated_at: new Date().toISOString()
-            })
-            .eq('id', submission.id);
-
-        console.log('[SalesforceTool] Salesforce submission successful:', {
+        const responseTime = Date.now() - startTime;
+        console.log('[SalesforceTool] Submission queued, returning fast response:', { 
             submissionId: submission.id,
-            salesforceRecordId: salesforceResult.recordId,
-            objectType: salesforceResult.objectType,
-            submissionPath: salesforceResult.submissionPath,
-            accountId: salesforceResult.accountId
+            responseTimeMs: responseTime
         });
 
-        // Step 6: Log activity
-        if (callId) {
-            try {
-                await supabaseServiceRole
-                    .from('call_activities')
-                    .insert({
-                        call_id: callId,
-                        activity_type: 'salesforce_submission',
-                        activity_description: `Intake data submitted to Salesforce as ${integration.salesforce_object_type}`,
-                        metadata: {
-                            salesforce_record_id: salesforceResult.recordId,
-                            object_type: integration.salesforce_object_type,
-                            submission_id: submission.id
-                        }
-                    });
-            } catch (err) {
-                // Non-critical error, just log it
-                console.warn('[SalesforceTool] Failed to log call activity:', err);
-            }
-        }
-
-        // Return success to Ultravox with clear instruction to continue conversation
         res.json({
             success: true,
-            message: 'Thank you! The intake information has been successfully submitted to Salesforce. You can continue helping the caller with any additional questions.',
-            salesforceRecordId: salesforceResult.recordId,
-            objectType: salesforceResult.objectType,
-            submissionPath: salesforceResult.submissionPath,
-            submissionId: submission.id
+            message: 'Thank you! The intake information has been received and is being submitted to Salesforce. You can continue helping the caller with any additional questions.',
+            submissionId: submission.id,
+            processing: true
+        });
+
+        setImmediate(() => {
+            processSubmissionAsync(submission.id, organizationId, integration, intakeData);
         });
 
     } catch (error) {
