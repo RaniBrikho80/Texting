@@ -49,6 +49,138 @@ router.get('/',
 );
 
 /**
+ * POST /api/v1/admin/users
+ * Create a new system user account
+ * @access Protected - Requires master_admin role
+ */
+router.post('/',
+    authenticateToken,
+    requireSystemRole('master_admin'),
+    async (req, res) => {
+        try {
+            const { email, full_name, password, system_role } = req.body;
+
+            if (!email || !full_name || !password) {
+                return res.status(400).json({
+                    success: false,
+                    error: 'Email, full name, and password are required'
+                });
+            }
+
+            if (password.length < 6) {
+                return res.status(400).json({
+                    success: false,
+                    error: 'Password must be at least 6 characters'
+                });
+            }
+
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                return res.status(400).json({
+                    success: false,
+                    error: 'Invalid email format'
+                });
+            }
+
+            console.log('[UserRolesRoutes] Creating new user:', {
+                email,
+                full_name,
+                system_role: system_role || 'user',
+                createdBy: req.user.id
+            });
+
+            const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
+                email: email,
+                password: password,
+                email_confirm: true,
+                user_metadata: {
+                    full_name: full_name
+                }
+            });
+
+            if (authError) {
+                console.error('[UserRolesRoutes] Error creating auth user:', authError);
+                
+                if (authError.message.includes('already been registered') || authError.message.includes('already exists')) {
+                    return res.status(409).json({
+                        success: false,
+                        error: 'A user with this email already exists'
+                    });
+                }
+                
+                return res.status(400).json({
+                    success: false,
+                    error: 'Failed to create user account',
+                    message: authError.message
+                });
+            }
+
+            const userId = authData.user.id;
+
+            const { error: dbError } = await supabaseAdmin
+                .from('users')
+                .insert({
+                    id: userId,
+                    email: email,
+                    full_name: full_name,
+                    system_role: system_role || 'user',
+                    created_at: new Date().toISOString(),
+                    updated_at: new Date().toISOString()
+                });
+
+            if (dbError) {
+                console.error('[UserRolesRoutes] Error inserting user into users table:', dbError);
+                
+                await supabaseAdmin.auth.admin.deleteUser(userId);
+                
+                return res.status(500).json({
+                    success: false,
+                    error: 'Failed to create user profile',
+                    message: dbError.message
+                });
+            }
+
+            if (system_role && system_role !== 'user') {
+                try {
+                    await userRolesService.assignRole(userId, system_role, req.user.id, 'Initial role assignment on user creation');
+                } catch (roleError) {
+                    console.warn('[UserRolesRoutes] Failed to assign initial role:', roleError.message);
+                }
+            }
+
+            console.log('[UserRolesRoutes] User created successfully:', {
+                userId,
+                email,
+                full_name,
+                system_role: system_role || 'user'
+            });
+
+            res.status(201).json({
+                success: true,
+                message: 'User account created successfully',
+                user: {
+                    id: userId,
+                    email: email,
+                    full_name: full_name,
+                    system_role: system_role || 'user'
+                }
+            });
+
+        } catch (error) {
+            console.error('[UserRolesRoutes] Error creating user:', {
+                email: req.body.email,
+                error: error.message
+            });
+            res.status(500).json({
+                success: false,
+                error: 'Failed to create user',
+                message: error.message
+            });
+        }
+    }
+);
+
+/**
  * GET /api/v1/admin/users/:userId/system-roles
  * Get all system roles assigned to a user
  * @access Protected - Requires master_admin role
