@@ -314,7 +314,7 @@ export const TOOL_LIBRARY = {
                 },
                 lead_source: {
                   type: 'string',
-                  description: 'How the caller found the firm (e.g., "AI Receptionist", "Google", "Referral", "TV Ad")'
+                  description: 'How the caller heard about the firm - MUST be the caller\'s exact response to "How did you hear about us?" Options include: Billboard, TV, Radio, Referral - Attorney, Referral - Friend/Family, Google, Facebook, Website, or Other. Do NOT use "AI Receptionist" - this field tracks the marketing source.'
                 },
                 police_report_number: {
                   type: 'string',
