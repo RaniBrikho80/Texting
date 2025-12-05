@@ -1,0 +1,70 @@
+:21.340Z'
+}
+[Socket.IO] Emitted call:status-updated to org:7187482b-cf6e-4a5c-af77-d627e94e050c: { callSid: 'CA6f8eeab43a3e5bd37852204eb0183ff3', status: 'ringing' }
+[TwilioWebhook] Skipping billing - Status: ringing, Duration: undefined, Terminal: false
+  📞 ⚡ Fast DID selected: +12185010908 for area 218 (115ms, exact match)
+✅ [CAMPAIGN PROMPT] Using approved campaign prompt: {
+  promptName: 'campaign_639a0939-0f1f-411d-a41f-40e3dae85d21',
+  campaignId: '639a0939-0f1f-411d-a41f-40e3dae85d21',
+  hasContent: true
+}
+[2025-12-05T20:24:21.344Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 2: _initiateCallForCampaign EXECUTING for lead 1a05fd92-c308-4cd8-91ff-12ac0dba1bfd {
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  lead_id: '1a05fd92-c308-4cd8-91ff-12ac0dba1bfd',
+  campaign_id: '639a0939-0f1f-411d-a41f-40e3dae85d21',
+  timestamp: '2025-12-05T20:24:21.344Z'
+}
+[2025-12-05T20:24:21.344Z] 🔵 INFO [Campaign] [AMD PATH] Using campaign transfer settings from lead: {
+  leadId: '1a05fd92-c308-4cd8-91ff-12ac0dba1bfd',
+  campaignId: '639a0939-0f1f-411d-a41f-40e3dae85d21',
+  transfer_mode: 'phone',
+  transfer_number: '+12482365157',
+  lead_name: 'David Tobiczyk'
+}
+✅ [CAMPAIGN CALL] Call details prepared: {
+  leadId: '1a05fd92-c308-4cd8-91ff-12ac0dba1bfd',
+  campaignId: '639a0939-0f1f-411d-a41f-40e3dae85d21',
+  hasPrompt: true,
+  hasVoiceConfig: true,
+  voiceConfig: { voice_id: 'Conversationalist-English', voice_name: 'Kyle' }
+}
+[2025-12-05T20:24:21.344Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 3: About to create temp_call_details record for lead 1a05fd92-c308-4cd8-91ff-12ac0dba1bfd {
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  lead_id: '1a05fd92-c308-4cd8-91ff-12ac0dba1bfd',
+  campaign_id: '639a0939-0f1f-411d-a41f-40e3dae85d21',
+  lead_phone: '+14126321942',
+  timestamp: '2025-12-05T20:24:21.344Z'
+}
+Webhook OrgID Lookup: Found organization_id '39f2c6df-be0a-4bd3-af25-0ea3683bafde' via CallSid CA39c89abc32b4167a80be19d50c78bfd8 in 'calls' table for path /api/v1/call-status.
+Call status updated successfully: {
+  callSid: 'CA6f8eeab43a3e5bd37852204eb0183ff3',
+  status: 'ringing',
+  timestamp: '2025-12-05T20:24:21.381Z'
+}
+=== Call Status Webhook Complete ===
+
+🔍 AUTODIALER: Database insert result: {
+  hasData: true,
+  hasError: false,
+  temp_id: 'c3938930-605f-4741-8c1c-9c5a39f16c40',
+  errorCode: undefined,
+  errorMessage: undefined,
+  errorDetails: undefined
+}
+✅ AUTODIALER: temp_call_details record created successfully: {
+  temp_id: 'c3938930-605f-4741-8c1c-9c5a39f16c40',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  lead_id: '1a05fd92-c308-4cd8-91ff-12ac0dba1bfd',
+  campaign_id: '639a0939-0f1f-411d-a41f-40e3dae85d21',
+  expires_at: '2025-12-05T20:54:21.389Z',
+  timestamp: '2025-12-05T20:24:21.389Z'
+}
+[2025-12-05T20:24:21.389Z] 🔵 INFO [Campaign] ✅ temp_call_details record created successfully: {
+  temp_id: 'c3938930-605f-4741-8c1c-9c5a39f16c40',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  lead_id: '1a05fd92-c308-4cd8-91ff-12ac0dba1bfd',
+  campaign_id: '639a0939-0f1f-411d-a41f-40e3dae85d21',
+  expires_at: '2025-12-05T20:54:21.389Z',
+  timestamp: '2025-12-05T20:24:21.389Z'
+}
+[2025-12-05T20:24:21.389Z] 🔵 INFO [Campaign] 🔒 Verifying temp_call
