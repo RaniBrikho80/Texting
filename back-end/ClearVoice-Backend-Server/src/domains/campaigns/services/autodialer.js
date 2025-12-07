@@ -13,6 +13,7 @@ import CampaignLogger from '../../../../utils/CampaignLogger.js';
 import { logInfo, logError, logWarn, logDebug } from '../../../shared/logger.js';
 import billingService from '../../billing/services/BillingService.js';
 import DNCService from '../../texting/services/DNCService.js';
+import tcpaComplianceService from '../../telephony/services/TCPAComplianceService.js';
 
 // Load environment variables
 dotenv.config();
@@ -37,7 +38,11 @@ const supabase = createClient(
     }
 );
 
-const DEFAULT_DIALING_RATE = 5; // 5 calls per second (matches Twilio CPS limit)
+// CRITICAL: Twilio sub-accounts default to 1 CPS (Calls Per Second).
+// The master account CPS limit does NOT inherit to sub-accounts.
+// Each org must request a CPS increase from Twilio for their sub-account separately.
+// Setting this higher than the sub-account's actual CPS causes "initiated" call backlog.
+const DEFAULT_DIALING_RATE = 1; // 1 call per second (matches Twilio sub-account default CPS)
 const DEFAULT_MAX_CONCURRENT_CALLS = 50; // Match Ultravox capacity for full utilization
 const DEFAULT_IS_ACTIVE = false;
 
@@ -436,7 +441,10 @@ class Autodialer {
         }
 
         const minRate = 0.0083; // 1 call per 2 minutes
-        const maxRate = 3;    // 3 calls per second
+        // CRITICAL: Twilio sub-accounts default to 1 CPS. The master account's CPS does NOT inherit.
+        // Organizations must contact Twilio to increase their sub-account's CPS limit before increasing this.
+        // Setting dialingRate higher than the sub-account's actual CPS causes "initiated" call backlog.
+        const maxRate = 1;    // 1 call per second (Twilio sub-account default CPS)
         const clampedRate = Math.max(minRate, Math.min(maxRate, rate));
 
         config.dialingRate = clampedRate;
@@ -696,8 +704,10 @@ class Autodialer {
             const { canCallPhoneNumber } = await import('../../telephony/services/dids.js');
             
             const dedupedLeads = [];
+            const tcpaBlockedLeads = []; // Leads blocked due to TCPA calling hours
             let skippedNoDID = 0;
             let skippedDuplicate = 0;
+            let skippedTCPA = 0;
             
             for (const lead of allFetchedLeads) {
                 const normNum = normalizeNumber(lead.phone_number);
@@ -707,6 +717,22 @@ class Autodialer {
                     existingLeadIdsInQueue.has(lead.id) ||
                     config.processingLeadIds.has(lead.id)) {
                     skippedDuplicate++;
+                    continue;
+                }
+                
+                // TCPA COMPLIANCE CHECK: Ensure we're within legal calling hours (8am-9pm local time)
+                const tcpaCheck = tcpaComplianceService.canCallNumber(lead.phone_number);
+                if (!tcpaCheck.canCall) {
+                    skippedTCPA++;
+                    logDebug('Campaign', `⏭️ TCPA block for lead ${lead.id}: ${tcpaCheck.reason}`);
+                    
+                    // Store for potential re-scheduling (don't permanently mark as error)
+                    tcpaBlockedLeads.push({
+                        lead,
+                        reason: tcpaCheck.reason,
+                        nextCallableTime: tcpaCheck.nextCallableTime,
+                        recipientLocalTime: tcpaCheck.recipientLocalTime
+                    });
                     continue;
                 }
                 
@@ -734,7 +760,29 @@ class Autodialer {
                 dedupedLeads.push(lead);
             }
             
-            // All leads are now campaign leads that have been pre-validated for DID availability
+            // Log TCPA blocked leads summary (only log occasionally to reduce spam)
+            if (tcpaBlockedLeads.length > 0) {
+                const timezoneBreakdown = {};
+                for (const blocked of tcpaBlockedLeads) {
+                    const tz = blocked.recipientLocalTime?.timezone || 'unknown';
+                    timezoneBreakdown[tz] = (timezoneBreakdown[tz] || 0) + 1;
+                }
+                
+                // Only log TCPA summary every 5 minutes per org to reduce noise
+                const tcpaLogKey = `tcpa_log_${organization_id}`;
+                const now = Date.now();
+                if (!this._tcpaLogTimes) this._tcpaLogTimes = {};
+                if (!this._tcpaLogTimes[tcpaLogKey] || (now - this._tcpaLogTimes[tcpaLogKey]) > 300000) {
+                    logInfo('Campaign', `⏰ TCPA Compliance: ${tcpaBlockedLeads.length} leads blocked due to calling hours`, {
+                        organization_id: organization_id.substring(0, 8),
+                        byTimezone: timezoneBreakdown,
+                        earliestNextCall: tcpaBlockedLeads[0]?.nextCallableTime
+                    });
+                    this._tcpaLogTimes[tcpaLogKey] = now;
+                }
+            }
+            
+            // All leads are now campaign leads that have been pre-validated for DID availability AND TCPA compliance
             config.callQueue.push(...dedupedLeads);
             config.metrics.leadsInQueue = config.callQueue.length;
 
@@ -742,6 +790,7 @@ class Autodialer {
                 fetched: allFetchedLeads.length,
                 skippedDuplicate,
                 skippedNoDID,
+                skippedTCPA,
                 addedToQueue: dedupedLeads.length,
                 totalQueueSize: config.callQueue.length,
                 timestamp: new Date().toISOString()

@@ -3,6 +3,7 @@ import cors from 'cors';
 // Import the default export and specific functions from autodialer.js, and the middleware
 import autodialer, { getAutodialerStatus, getAutodialerActiveCalls, getAutodialerMetrics } from '../services/autodialer.js';
 import { authenticateToken, requireAnyPermission } from '../../../shared/middleware/auth.js';
+import tcpaComplianceService from '../../telephony/services/TCPAComplianceService.js';
 
 const router = express.Router();
 
@@ -261,6 +262,67 @@ router.get('/metrics', requireAnyPermission(['autodialer:read', 'autodialer:read
         res.status(500).json({
             success: false,
             message: `Failed to get autodialer metrics for organization ${organization_id}`,
+            error: error.message
+        });
+    }
+});
+
+// Get current TCPA compliance calling windows across all US timezones
+// Shows which timezones are currently within legal calling hours (8am-9pm local time)
+router.get('/tcpa/windows', authenticateToken, requireAnyPermission(['autodialer:read', 'autodialer:read_own']), async (req, res) => {
+    try {
+        const windows = tcpaComplianceService.getCurrentCallingWindows();
+        const stats = tcpaComplianceService.getStats();
+        
+        res.json({
+            success: true,
+            description: 'TCPA requires calls be made only between 8:00 AM and 9:00 PM in the recipient\'s local time',
+            windows,
+            stats,
+            serverTime: new Date().toISOString()
+        });
+    } catch (error) {
+        console.error('Error getting TCPA calling windows:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to get TCPA calling windows',
+            error: error.message
+        });
+    }
+});
+
+// Check TCPA compliance for a specific phone number
+router.post('/tcpa/check', authenticateToken, requireAnyPermission(['autodialer:read', 'autodialer:read_own']), async (req, res) => {
+    try {
+        const { phoneNumber, phoneNumbers } = req.body;
+        
+        if (phoneNumbers && Array.isArray(phoneNumbers)) {
+            // Batch check
+            const results = tcpaComplianceService.batchCheckNumbers(phoneNumbers);
+            return res.json({
+                success: true,
+                ...results
+            });
+        }
+        
+        if (!phoneNumber) {
+            return res.status(400).json({
+                success: false,
+                message: 'phoneNumber or phoneNumbers array is required'
+            });
+        }
+        
+        const result = tcpaComplianceService.canCallNumber(phoneNumber);
+        res.json({
+            success: true,
+            phoneNumber,
+            ...result
+        });
+    } catch (error) {
+        console.error('Error checking TCPA compliance:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to check TCPA compliance',
             error: error.message
         });
     }
