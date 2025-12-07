@@ -37,8 +37,12 @@ class UnifiedConcurrencyManager {
             this.supabase = supabase;
         }
         
-        // Global Twilio Rate Limit - 3 calls per second
-        this.TWILIO_CALLS_PER_SECOND = 3;
+        // Global Twilio Rate Limit
+        // CRITICAL: Twilio sub-accounts default to 1 CPS (Calls Per Second).
+        // The master account's CPS limit does NOT inherit to sub-accounts.
+        // Each organization must request a CPS increase from Twilio for their sub-account.
+        // Setting this higher than actual sub-account CPS causes "initiated" call backlog.
+        this.TWILIO_CALLS_PER_SECOND = 1;
         this.twilioCallQueue = [];
         this.twilioRateLimiter = null;
         this.lastTwilioCallTime = 0;

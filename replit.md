@@ -53,6 +53,8 @@ I prefer simple language and clear, concise explanations. I want iterative devel
 - **WebSocket Performance:** Native binary packages for compression/validation.
 - **SuperCharged Voice Campaigns:** AI-powered SMS on voicemail feature for personalized follow-ups.
 - **Lojiq Internal Organization:** Dedicated organization for internal operations (support agent, lead gen campaigns). Features: `is_lojiq_internal` flag in organizations table, pinned quick-access card in Master Admin, billing bypass for usage (still recorded for analytics with `payment_status: 'waived'`). Uses existing platform features instead of building parallel systems.
+- **TCPA Compliance:** Timezone-based calling hour restrictions (8am-9pm recipient local time). Area code to timezone mapping for US phone numbers. Leads outside legal calling hours are temporarily blocked (not permanently marked as errors). API endpoints: `GET /autodialer/tcpa/windows` shows current calling windows, `POST /autodialer/tcpa/check` validates phone numbers.
+- **Twilio Sub-Account CPS Throttling:** Default dialing rate reduced to 1 CPS (call per second) to match Twilio sub-account defaults. Master account CPS does NOT inherit to sub-accounts - each org must request CPS increases from Twilio separately. Prevents "initiated" call backlog from overwhelming sub-account capacity.
 
 ### Feature Specifications
 - **Voice Campaigns:** AI-powered outbound, transcription, intent detection, warm transfers.
