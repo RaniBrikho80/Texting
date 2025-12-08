@@ -1,0 +1,123 @@
+n key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 16789ms - 44 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765230252373...
+[TwilioSyncWorker] Processing 44 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 16206ms - 44 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765230282375...
+[TwilioSyncWorker] Processing 44 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 16066ms - 44 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765230312377...
+[TwilioSyncWorker] Processing 44 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 15382ms - 44 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765230342379...
+[TwilioSyncWorker] Processing 44 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 16772ms - 44 orgs synced, 1 blacklisted
+[TwiMLHandler] Received inbound call request {
+  CallSid: 'CA3b48ffc506d97e242227c0359bd1ad58',
+  Direction: 'inbound',
+  To: '+13308596761',
+  From: '+13057963091',
+  timestamp: '2025-12-08T21:46:02.427Z'
+}
+[TwiMLHandler] Inbound call detected, delegating to /ai-agents/incoming
+[TwiMLHandler] Redirecting inbound call to: https://clearaivoice.com/api/v1/ai-agents/incoming
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+No specific AI agent found for +13308596761 in org f533163a-40ee-45e1-a247-28b0918e8f79. Attempting fallback. Error: undefined
+No fallback CUSTOMER_SERVICE agent found for org f533163a-40ee-45e1-a247-28b0918e8f79. Error: undefined
+[TwilioSyncWorker] Starting sync sync-1765230372380...
+[TwilioSyncWorker] Processing 44 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 18818ms - 44 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765230402380...
+[TwilioSyncWorker] Processing 44 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 15879ms - 44 orgs synced, 1 blacklisted
+[SalesforceTool] submit_intake called: {
+  ultravoxCallId: '569549ca-dccc-4cc3-97e7-219d54513429',
+  intakeDataKeys: [
+    'full_legal_name',
+    'phone_number',
+    'email_address',
+    'text_permissions',
+    'case_type',
+    'incident_date',
+    'incident_summary',
+    'injured',
+    'treatment',
+    'lead_source',
+    'dog_owner_name',
+    'dog_owner_contact',
+    'police_report_number',
+    'additional_notes'
+  ]
+}
+[SalesforceTool] Submission queued, returning fast response: {
+  submissionId: '326ec2b3-5dcc-400d-8ab4-689c6a9da05f',
+  responseTimeMs: 214
+}
+[SalesforceTool] Async processing started: { submissionId: '326ec2b3-5dcc-400d-8ab4-689c6a9da05f' }
+[2025-12-08T21:47:11.900Z] 🟠 IMPORTANT [SalesforceApiService] API request failed {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  endpoint: '/sobjects/Opportunity',
+  error: Error: Required fields are missing: [CloseDate]
+      at SalesforceApiService.makeRequest (file:///app/src/domains/integrations/services/SalesforceApiService.js:58:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async SalesforceApiService.createOpportunity (file:///app/src/domains/integrations/services/SalesforceApiService.js:483:28)
+      at async SalesforceApiService.createCompleteIntakeOpportunity (file:///app/src/domains/integrations/services/SalesforceApiService.js:648:31)
+      at async SalesforceApiService.submitIntakeData (file:///app/src/domains/integrations/services/SalesforceApiService.js:557:26)
+      at async processSubmissionAsync (file:///app/src/domains/integrations/routes/salesforce-tool-routes.js:21:34)
+}
+[2025-12-08T21:47:11.901Z] 🟠 IMPORTANT [SalesforceApiService] Failed to create Opportunity {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  error: Error: Required fields are missing: [CloseDate]
+      at SalesforceApiService.createOpportunity (file:///app/src/domains/integrations/services/SalesforceApiService.js:489:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async SalesforceApiService.createCompleteIntakeOpportunity (file:///app/src/domains/integrations/services/SalesforceApiService.js:648:31)
+      at async SalesforceApiService.submitIntakeData (file:///app/src/domains/integrations/services/SalesforceApiService.js:557:26)
+      at async processSubmissionAsync (file:///app/src/domains/integrations/routes/salesforce-tool-routes.js:21:34)
+}
+[2025-12-08T21:47:11.901Z] 🟠 IMPORTANT [SalesforceApiService] Opportunity creation failed after Account created {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  accountId: '001Su00000asa4zIAA',
+  error: 'Required fields are missing: [CloseDate]'
+}
+[2025-12-08T21:47:11.901Z] 🟠 IMPORTANT [SalesforceApiService] Failed to create complete intake {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  error: Error: Opportunity creation failed: Required fields are missing: [CloseDate]
+      at SalesforceApiService.createCompleteIntakeOpportunity (file:///app/src/domains/integrations/services/SalesforceApiService.js:657:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async SalesforceApiService.submitIntakeData (file:///app/src/domains/integrations/services/SalesforceApiService.js:557:26)
+      at async processSubmissionAsync (file:///app/src/domains/integrations/routes/salesforce-tool-routes.js:21:34)
+}
+[2025-12-08T21:47:11.902Z] 🟠 IMPORTANT [SalesforceApiService] Failed to submit intake data {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  error: Error: Opportunity creation failed: Required fields are missing: [CloseDate]
+      at SalesforceApiService.submitIntakeData (file:///app/src/domains/integrations/services/SalesforceApiService.js:560:27)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async processSubmissionAsync (file:///app/src/domains/integrations/routes/salesforce-tool-routes.js:21:34)
+}
+[SalesforceTool] Async Salesforce submission failed: Opportunity creation failed: Required fields are missing: [CloseDate]
+[TwilioSyncWorker] Starting sync sync-1765230432380...
+[TwilioSyncWorker] Processing 44 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 16223ms - 44 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Starting sync sync-
