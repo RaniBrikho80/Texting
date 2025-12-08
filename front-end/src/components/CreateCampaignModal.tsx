@@ -11,6 +11,7 @@ import { useVoicePlayer } from '../hooks/useVoicePlayer';
 import { getVoiceAsset } from '../config/voiceAssets';
 import { CampaignIntakeChatbot } from './CampaignIntakeChatbot';
 import { IntakeData } from '../types/campaign-intake.types';
+import { WeeklyCallSchedule, WeeklyScheduleData, getDefaultSchedule, getSimpleScheduleFromWeekly } from './WeeklyCallSchedule';
 
 interface CreateCampaignModalProps {
   isOpen: boolean;
@@ -43,8 +44,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   // Using dialing_window fields instead based on actual backend implementation
   
   // Call Settings - align with backend CampaignService field names
-  const [callHoursStart, setCallHoursStart] = useState('09:00');
-  const [callHoursEnd, setCallHoursEnd] = useState('17:00');
+  const [weeklySchedule, setWeeklySchedule] = useState<WeeklyScheduleData>(getDefaultSchedule());
   const [maxAttempts, setMaxAttempts] = useState(3);
   const [attemptSpacing, setAttemptSpacing] = useState(60);
   const [autoFlagThreshold] = useState(3);
@@ -546,15 +546,25 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
         }
       }
 
+      // Validate weekly schedule - at least one day must be enabled
+      const enabledDays = Object.values(weeklySchedule).filter((day: any) => day.enabled);
+      if (enabledDays.length === 0) {
+        throw new Error('At least one day must be enabled in the call schedule');
+      }
+
+      // Extract simple schedule from weekly schedule for backend compatibility
+      const simpleSchedule = getSimpleScheduleFromWeekly(weeklySchedule);
+      
       // Build campaign data based on agent mode
       const campaignData: any = {
         name,
         description,
         max_attempts: maxAttempts,
         attempt_spacing_minutes: attemptSpacing,
-        dialing_window_start: callHoursStart + ':00', // Backend expects HH:mm:ss format
-        dialing_window_end: callHoursEnd + ':00',
+        dialing_window_start: simpleSchedule.start + ':00', // Backend expects HH:mm:ss format
+        dialing_window_end: simpleSchedule.end + ':00',
         dialing_window_timezone: timezone,
+        weekly_schedule: weeklySchedule, // Full weekly schedule for future backend support
         auto_flag_attempts_threshold: autoFlagThreshold,
         transfer_mode: transferMode,
         transfer_phone_number: transferMode === 'phone' ? transferNumber.replace(/\D/g, '') : null,
@@ -709,8 +719,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
     setName('');
     setDescription('');
     setTargetAudience('');
-    setCallHoursStart('09:00');
-    setCallHoursEnd('17:00');
+    setWeeklySchedule(getDefaultSchedule());
     setMaxAttempts(3);
     setAttemptSpacing(60);
     setTransferMode('phone');
@@ -1231,50 +1240,13 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     />
                   )}
 
-                  {/* Call Hours for reuse mode */}
+                  {/* Call Schedule for reuse mode */}
                   {agentMode === 'reuse' && (
-                    <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-5 space-y-4">
-                      <div className="flex items-center gap-2 mb-2">
-                        <h4 className="text-sm font-medium text-gray-300 flex items-center gap-2">
-                          <Calendar className="w-4 h-4 text-[#6A8AAF]" />
-                          Call Schedule
-                        </h4>
-                        <div className="group relative">
-                          <Info className="w-4 h-4 text-gray-500 cursor-help" />
-                          <div className="absolute left-0 bottom-full mb-2 hidden group-hover:block w-72 p-3 bg-[#1A2332] border border-[#3D5573] rounded-lg shadow-xl z-50">
-                            <p className="text-xs text-gray-300">
-                              <strong>Dialing Window</strong>: Set the hours when the AI agent can make outbound calls. Calls will only be placed during these hours in your selected timezone. This ensures you don't contact leads at inappropriate times.
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-sm font-medium text-gray-300 mb-2">
-                            Call Hours Start
-                          </label>
-                          <input
-                            type="time"
-                            value={callHoursStart}
-                            onChange={(e) => setCallHoursStart(e.target.value)}
-                            className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
-                                     text-gray-100 focus:border-[#5B7A9F] focus:outline-none transition-colors"
-                          />
-                        </div>
-                        
-                        <div>
-                          <label className="block text-sm font-medium text-gray-300 mb-2">
-                            Call Hours End
-                          </label>
-                          <input
-                            type="time"
-                            value={callHoursEnd}
-                            onChange={(e) => setCallHoursEnd(e.target.value)}
-                            className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
-                                     text-gray-100 focus:border-[#5B7A9F] focus:outline-none transition-colors"
-                          />
-                        </div>
-                      </div>
+                    <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-5">
+                      <WeeklyCallSchedule 
+                        schedule={weeklySchedule}
+                        onChange={setWeeklySchedule}
+                      />
                     </div>
                   )}
 
@@ -1613,49 +1585,12 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     onCallerIdModeChange={setCallerIdMode}
                   />
 
-                  {/* Call Hours - Visual Group */}
-                  <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-5 space-y-4">
-                    <div className="flex items-center gap-2 mb-2">
-                      <h4 className="text-sm font-medium text-gray-300 flex items-center gap-2">
-                        <Calendar className="w-4 h-4 text-[#6A8AAF]" />
-                        Call Schedule
-                      </h4>
-                      <div className="group relative">
-                        <Info className="w-4 h-4 text-gray-500 cursor-help" />
-                        <div className="absolute left-0 bottom-full mb-2 hidden group-hover:block w-72 p-3 bg-[#1A2332] border border-[#3D5573] rounded-lg shadow-xl z-50">
-                          <p className="text-xs text-gray-300">
-                            <strong>Dialing Window</strong>: Set the hours when the AI agent can make outbound calls. Calls will only be placed during these hours in your selected timezone. This ensures you don't contact leads at inappropriate times.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-sm font-medium text-gray-300 mb-2">
-                          Call Hours Start
-                        </label>
-                        <input
-                          type="time"
-                          value={callHoursStart}
-                          onChange={(e) => setCallHoursStart(e.target.value)}
-                          className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
-                                   text-gray-100 focus:border-[#5B7A9F] focus:outline-none transition-colors"
-                        />
-                      </div>
-                      
-                      <div>
-                        <label className="block text-sm font-medium text-gray-300 mb-2">
-                          Call Hours End
-                        </label>
-                        <input
-                          type="time"
-                          value={callHoursEnd}
-                          onChange={(e) => setCallHoursEnd(e.target.value)}
-                          className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
-                                   text-gray-100 focus:border-[#5B7A9F] focus:outline-none transition-colors"
-                        />
-                      </div>
-                    </div>
+                  {/* Call Schedule - Visual Group */}
+                  <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-5">
+                    <WeeklyCallSchedule 
+                      schedule={weeklySchedule}
+                      onChange={setWeeklySchedule}
+                    />
                   </div>
 
                   {/* Retry Settings - Visual Group */}
