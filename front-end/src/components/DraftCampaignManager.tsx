@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Target, Users, Play, Zap, CheckCircle2, AlertCircle, Phone, Trash2, Loader2 } from 'lucide-react';
+import { Target, Users, Play, Zap, CheckCircle2, AlertCircle, Phone, Trash2, Loader2, Shield } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useOrganization } from '../lib/context';
 import { useAuth } from '../lib/auth';
@@ -8,7 +8,7 @@ import CampaignLeadsModal from './CampaignLeadsModal';
 import { TestAgentModal } from './TestAgentModal';
 import { MessagingPanel } from './MessagingPanel';
 import { CampaignLaunchDisclaimerModal } from './legal/CampaignLaunchDisclaimerModal';
-import { getLatestDocument } from '../lib/legalApi';
+import { getLatestDocument, acknowledgeCampaignLaunch } from '../lib/legalApi';
 
 interface DraftCampaignManagerProps {
   campaign: {
@@ -44,6 +44,12 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [messageCount, setMessageCount] = useState<number>(0);
+  const [tcpaAcknowledged, setTcpaAcknowledged] = useState(false);
+
+  // Reset TCPA acknowledgement when campaign changes to prevent stale state
+  useEffect(() => {
+    setTcpaAcknowledged(false);
+  }, [campaign.id]);
 
   // Helper functions for workflow status
   // Workflow: PE assigns → PE saves draft (config_status='draft') → PE publishes (agent_configured=true, agent_tested=true) 
@@ -94,6 +100,20 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
     try {
       setIsLaunching(true);
       setError(null);
+      
+      // Record TCPA acknowledgement with IP tracking before launching
+      // This ensures the acknowledgement is always recorded, even if the disclaimer modal was bypassed
+      if (tcpaAcknowledged) {
+        try {
+          await acknowledgeCampaignLaunch(campaign.id, campaign.name, campaign.leadCount || 0);
+          console.log('[DraftCampaignManager] TCPA acknowledgement recorded with IP tracking');
+        } catch (ackError) {
+          // Log but don't block the launch if acknowledgement recording fails
+          // The checkbox itself is the primary gate, backend logging is secondary
+          console.warn('[DraftCampaignManager] Could not record acknowledgement, continuing with launch:', ackError);
+        }
+      }
+      
       const token = localStorage.getItem('jwt_token');
 
       const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaign.id}/launch`, {
@@ -263,8 +283,8 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
             
             <button
               onClick={handleLaunchClick}
-              disabled={isLaunching || !canLaunch || !campaign.hasLeads || !campaign.leadCount || !canLaunchCampaign}
-              title={!canLaunchCampaign ? "Admin access required to launch campaigns" : undefined}
+              disabled={isLaunching || !canLaunch || !campaign.hasLeads || !campaign.leadCount || !canLaunchCampaign || !tcpaAcknowledged}
+              title={!canLaunchCampaign ? "Admin access required to launch campaigns" : !tcpaAcknowledged ? "You must acknowledge TCPA compliance before launching" : undefined}
               className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-emerald-500/80 to-teal-500/80 
                        text-white rounded-xl hover:from-emerald-400 hover:to-teal-400 
                        border border-emerald-400/30 hover:border-emerald-300
@@ -528,6 +548,55 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
           </div>
         </div>
       </div>
+
+      {/* TCPA Compliance Acknowledgement */}
+      {canLaunch && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+          className="bg-gradient-to-br from-amber-500/10 to-orange-500/10 backdrop-blur-sm rounded-2xl p-6 border border-amber-500/30 shadow-lg mb-6"
+        >
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 bg-amber-500/20 rounded-xl flex items-center justify-center flex-shrink-0 border border-amber-400/30">
+              <Shield className="w-6 h-6 text-amber-400" />
+            </div>
+            <div className="flex-1">
+              <h4 className="text-lg font-semibold text-amber-200 mb-2">Compliance Acknowledgement Required</h4>
+              <p className="text-slate-300 text-sm mb-4">
+                Before launching this AI calling campaign, you must acknowledge that you understand and will comply 
+                with all applicable laws and regulations.
+              </p>
+              
+              <label className="flex items-start gap-3 p-4 bg-slate-800/50 rounded-xl border border-slate-600/50 cursor-pointer hover:bg-slate-800/70 transition-colors group">
+                <input
+                  type="checkbox"
+                  checked={tcpaAcknowledged}
+                  onChange={(e) => setTcpaAcknowledged(e.target.checked)}
+                  className="mt-0.5 w-5 h-5 rounded border-slate-500 bg-slate-700 text-amber-500 focus:ring-amber-500 focus:ring-offset-0 cursor-pointer"
+                />
+                <div>
+                  <p className="text-white font-medium group-hover:text-amber-100 transition-colors">
+                    I acknowledge TCPA compliance and AI calling responsibility
+                  </p>
+                  <p className="text-slate-400 text-sm mt-1">
+                    I confirm that I will abide by the Telephone Consumer Protection Act (TCPA), all applicable federal and state telemarketing laws, 
+                    and any other regulations governing automated calls. I understand that I am solely responsible for ensuring my calling lists 
+                    are properly consented and that lojiq AI is providing a platform service only. I assume all legal responsibility for this AI calling campaign.
+                  </p>
+                </div>
+              </label>
+              
+              {!tcpaAcknowledged && (
+                <p className="text-amber-400 text-sm mt-3 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4" />
+                  You must check the box above to enable the Launch Campaign button
+                </p>
+              )}
+            </div>
+          </div>
+        </motion.div>
+      )}
 
       {/* Messaging Panel - Only show when messages exist */}
       {messageCount > 0 && user?.id && (
