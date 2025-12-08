@@ -6,6 +6,8 @@ interface OrganizationContextType {
   setOrganization: (org: Organization | null) => void;
   features: string[]; 
   setFeatures: (features: string[]) => void;
+  featuresLoaded: boolean;
+  setFeaturesLoaded: (loaded: boolean) => void;
   currentOrganizationId: string | null;
   setCurrentOrganizationId: (orgId: string | null) => void;
   clearOrganization: () => void;

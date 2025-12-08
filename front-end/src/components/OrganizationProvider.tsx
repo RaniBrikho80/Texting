@@ -9,6 +9,7 @@ import { useAuth } from '../lib/auth';
 export function OrganizationProvider({ children }: { children: React.ReactNode }) {
   const [organization, setOrganization] = useState<Organization | null | undefined>(undefined);
   const [features, setFeatures] = useState<string[]>([]);
+  const [featuresLoaded, setFeaturesLoaded] = useState(false);
   const [currentOrganizationId, setCurrentOrganizationId] = useState<string | null>(null);
   const [providerLoading, setProviderLoading] = useState(true);
   const { user, loading: authLoading } = useAuth();
@@ -33,6 +34,7 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
         if (isMounted) {
           setOrganization(null);
           setFeatures([]);
+          setFeaturesLoaded(true);
           setCurrentOrganizationId(null);
           setProviderLoading(false);
         }
@@ -49,6 +51,7 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
           if (isMounted) {
             setOrganization(null);
             setFeatures([]);
+            setFeaturesLoaded(true);
             setCurrentOrganizationId(null);
             setProviderLoading(false);
           }
@@ -61,6 +64,7 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
           if (isMounted) {
             setOrganization(null);
             setFeatures([]);
+            setFeaturesLoaded(true);
             setCurrentOrganizationId(null);
             setProviderLoading(false);
           }
@@ -80,6 +84,7 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
           if (isMounted) {
             setOrganization(null);
             setFeatures([]);
+            setFeaturesLoaded(true);
             setCurrentOrganizationId(null);
             setProviderLoading(false);
           }
@@ -110,6 +115,7 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
             // Set the organization anyway, just with empty features
             setOrganization(orgData);
             setFeatures([]);
+            setFeaturesLoaded(true);
             setCurrentOrganizationId(savedOrgId);
             setProviderLoading(false);
           }
@@ -128,6 +134,7 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
         if (isMounted) {
           setOrganization(orgData);
           setFeatures(enabledFeatures);
+          setFeaturesLoaded(true);
           setCurrentOrganizationId(savedOrgId);
           setProviderLoading(false);
           
@@ -143,6 +150,7 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
         if (isMounted) {
           setOrganization(null);
           setFeatures([]);
+          setFeaturesLoaded(true);
           setCurrentOrganizationId(null);
           setProviderLoading(false);
         }
@@ -191,6 +199,7 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
     console.log('[OrganizationProvider] Clearing organization data');
     setOrganization(null);
     setFeatures([]);
+    setFeaturesLoaded(false);
     setCurrentOrganizationId(null);
     localStorage.removeItem('current_organization_id');
   };
@@ -203,10 +212,11 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
       currentOrganizationId,
       featuresCount: features.length,
       features: features.slice(0, 3), // Show first 3 features for debugging
+      featuresLoaded,
       providerLoading,
       organizationState: organization === undefined ? 'undefined' : organization === null ? 'null' : 'loaded'
     });
-  }, [organization, features, currentOrganizationId]);
+  }, [organization, features, featuresLoaded, currentOrganizationId, providerLoading]);
 
   return (
     <OrganizationContext.Provider value={{ 
@@ -214,6 +224,8 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
       setOrganization: setOrganizationWithPortalSync, 
       features, 
       setFeatures,
+      featuresLoaded,
+      setFeaturesLoaded,
       currentOrganizationId,
       setCurrentOrganizationId: setCurrentOrganizationIdWithPortalSync,
       clearOrganization,
