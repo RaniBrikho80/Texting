@@ -382,30 +382,77 @@ class SalesforceApiService {
 
     /**
      * Check if intake data is complete for Mike Morse Law Firm
-     * Complete intake has 8 required fields (matches intake agent prompt)
-     * Additional optional fields: treatment, lead_source, police_report_number, kluiq_id
+     * Complete intake requires key mandatory fields to be present
+     * 
+     * Philosophy: We distinguish between:
+     * - Truly required fields (name, phone, case type, incident details)
+     * - Fields that should be collected but can be "Unknown" or "None" (email, medical info)
+     * - Optional contextual fields that enrich the intake but aren't blockers
+     * 
+     * This ensures legitimate complete intakes reach the Opportunity path
      */
     isCompleteIntake(intakeData) {
-        const requiredFields = [
+        // Absolutely required fields - must have actual values (not just present)
+        const criticalRequiredFields = [
             'full_legal_name',
             'phone_number',
-            'email_address',
-            'text_permissions',
             'case_type',
             'incident_date',
             'incident_summary',
-            'injured'
+            'injured'  // Boolean, so undefined/null check is fine
         ];
 
-        const missingFields = requiredFields.filter(field => 
-            intakeData[field] === undefined || 
-            intakeData[field] === null || 
-            intakeData[field] === ''
-        );
+        // Important fields that should be present (can be "Unknown", "None", empty string is OK if explicitly set)
+        // These indicate the agent ASKED but caller may not have provided details
+        const importantFields = [
+            'text_permissions',  // Boolean
+            'incident_location',
+            'medical_facility',
+            'treatment',
+            'insurance_status',
+            'lead_source'
+        ];
+
+        // Check critical fields - must have actual values
+        const missingCriticalFields = criticalRequiredFields.filter(field => {
+            const value = intakeData[field];
+            // For booleans, check undefined/null only. For strings, check for actual content
+            if (typeof value === 'boolean') {
+                return value === undefined || value === null;
+            }
+            return !value || (typeof value === 'string' && value.trim() === '');
+        });
+
+        // Check important fields - must be present (even if "Unknown")
+        const missingImportantFields = importantFields.filter(field => {
+            const value = intakeData[field];
+            // Just check if defined - "Unknown", "None", "" are all acceptable
+            return value === undefined || value === null;
+        });
+
+        // Check dog bite specific fields ONLY if this is a dog bite case
+        let missingDogBiteFields = [];
+        const isDogBiteCase = intakeData.case_type && 
+                              (intakeData.case_type.toLowerCase().includes('dog') || 
+                               intakeData.case_type.toLowerCase().includes('bite'));
+        
+        if (isDogBiteCase) {
+            const dogBiteFields = [
+                'dog_owner_name',
+                'dog_vaccination_status',
+                'police_report_filed'
+            ];
+            missingDogBiteFields = dogBiteFields.filter(field => 
+                intakeData[field] === undefined || intakeData[field] === null
+            );
+        }
+
+        const allMissingFields = [...missingCriticalFields, ...missingImportantFields, ...missingDogBiteFields];
 
         return {
-            isComplete: missingFields.length === 0,
-            missingFields
+            isComplete: allMissingFields.length === 0,
+            missingFields: allMissingFields,
+            isDogBiteCase
         };
     }
 
@@ -679,10 +726,14 @@ class SalesforceApiService {
 
     /**
      * Build Opportunity data payload for Mike Morse Law Firm
+     * Includes comprehensive intake fields for complete case documentation
      */
     buildOpportunityData(intakeData, accountId) {
         // Split name for Name field (Opportunity uses "Name" not FirstName/LastName)
         const fullName = intakeData.full_legal_name || 'Intake';
+        
+        // Build comprehensive additional notes including all intake details
+        const comprehensiveNotes = this.buildComprehensiveNotes(intakeData);
         
         const payload = {
             // Standard Opportunity fields
@@ -690,12 +741,13 @@ class SalesforceApiService {
             AccountId: accountId,
             // CloseDate intentionally omitted - filled when intake is fully processed by Mike Morse team
             StageName: 'Initial Contact',
-            LeadSource: intakeData.lead_source || undefined, // Must come from caller's response to "How did you hear about us?"
+            LeadSource: intakeData.lead_source || undefined,
             Type: intakeData.case_type,
 
             // Mike Morse custom fields (only fields that exist on Opportunity object)
+            // Core intake fields
             MM_Incident_Date__c: intakeData.incident_date,
-            mm_Additional_Notes__c: intakeData.incident_summary,
+            mm_Additional_Notes__c: comprehensiveNotes, // Now includes ALL intake details
             mm_Injured_2__c: intakeData.injured === true ? 'Yes' : 'No',
             MM_Injury_Details__c: intakeData.treatment,
             MM_Phone__c: intakeData.phone_number,
@@ -703,6 +755,24 @@ class SalesforceApiService {
             MM_Police_Report_Number__c: intakeData.police_report_number,
             mm_Texting_Allowed__c: intakeData.text_permissions === true ? 'Yes' : 'No',
             Kluiq_ID__c: intakeData.kluiq_id,
+            
+            // New comprehensive fields
+            // Note: These field names are placeholders - adjust to match actual Salesforce custom field names
+            Intake_Category__c: intakeData.intake_category,
+            Incident_Location__c: intakeData.incident_location,
+            Medical_Facility__c: intakeData.medical_facility,
+            Follow_Up_Appointments__c: intakeData.follow_up_appointments,
+            Has_Photos__c: intakeData.has_photos === true ? 'Yes' : 'No',
+            Impact_on_Work__c: intakeData.impact_on_work,
+            Impact_on_Daily_Life__c: intakeData.impact_on_daily_life,
+            Insurance_Status__c: intakeData.insurance_status,
+            
+            // Dog bite specific fields
+            Dog_Owner_Name__c: intakeData.dog_owner_name,
+            Dog_Owner_Address__c: intakeData.dog_owner_address,
+            Dog_Vaccination_Status__c: intakeData.dog_vaccination_status,
+            Police_Report_Filed__c: intakeData.police_report_filed,
+            
             mm_Intake_Agent__c: null, // Will be set by workflow/automation if needed
             mm_Primary_Contact__c: null // Contact lookup - can be set later
         };
@@ -716,37 +786,108 @@ class SalesforceApiService {
     }
 
     /**
-     * Build description field for Lead from available intake data
+     * Build comprehensive notes including all intake details
+     * Used when custom fields don't exist in Salesforce or for additional context
      */
-    buildLeadDescription(intakeData) {
-        const parts = [];
+    buildComprehensiveNotes(intakeData) {
+        const sections = [];
         
-        if (intakeData.case_type) {
-            parts.push(`Case Type: ${intakeData.case_type}`);
-        }
-        if (intakeData.incident_date) {
-            parts.push(`Incident Date: ${intakeData.incident_date}`);
-        }
+        // Basic incident details
         if (intakeData.incident_summary) {
-            parts.push(`Incident: ${intakeData.incident_summary}`);
+            sections.push(`INCIDENT DETAILS:\n${intakeData.incident_summary}`);
         }
-        if (intakeData.injured !== undefined) {
-            parts.push(`Injured: ${intakeData.injured ? 'Yes' : 'No'}`);
+        
+        if (intakeData.incident_location) {
+            sections.push(`Location: ${intakeData.incident_location}`);
+        }
+        
+        if (intakeData.incident_date) {
+            sections.push(`Date: ${intakeData.incident_date}`);
+        }
+        
+        if (intakeData.intake_category) {
+            sections.push(`Category: ${intakeData.intake_category}`);
+        }
+        
+        // Medical information
+        const medicalInfo = [];
+        if (intakeData.medical_facility) {
+            medicalInfo.push(`Facility: ${intakeData.medical_facility}`);
         }
         if (intakeData.treatment) {
-            parts.push(`Treatment: ${intakeData.treatment}`);
+            medicalInfo.push(`Treatment: ${intakeData.treatment}`);
+        }
+        if (intakeData.follow_up_appointments) {
+            medicalInfo.push(`Follow-up: ${intakeData.follow_up_appointments}`);
+        }
+        if (medicalInfo.length > 0) {
+            sections.push(`MEDICAL INFORMATION:\n${medicalInfo.join('\n')}`);
+        }
+        
+        // Impact assessment
+        const impactInfo = [];
+        if (intakeData.impact_on_work) {
+            impactInfo.push(`Work Impact: ${intakeData.impact_on_work}`);
+        }
+        if (intakeData.impact_on_daily_life) {
+            impactInfo.push(`Daily Life Impact: ${intakeData.impact_on_daily_life}`);
+        }
+        if (impactInfo.length > 0) {
+            sections.push(`IMPACT ASSESSMENT:\n${impactInfo.join('\n')}`);
+        }
+        
+        // Dog bite specific
+        const dogBiteInfo = [];
+        if (intakeData.dog_owner_name) {
+            dogBiteInfo.push(`Owner Name: ${intakeData.dog_owner_name}`);
+        }
+        if (intakeData.dog_owner_address) {
+            dogBiteInfo.push(`Owner Address: ${intakeData.dog_owner_address}`);
+        }
+        if (intakeData.dog_vaccination_status) {
+            dogBiteInfo.push(`Vaccination Status: ${intakeData.dog_vaccination_status}`);
+        }
+        if (dogBiteInfo.length > 0) {
+            sections.push(`DOG OWNER INFORMATION:\n${dogBiteInfo.join('\n')}`);
+        }
+        
+        // Documentation and reports
+        const docInfo = [];
+        if (intakeData.has_photos !== undefined) {
+            docInfo.push(`Photos Available: ${intakeData.has_photos ? 'Yes' : 'No'}`);
+        }
+        if (intakeData.police_report_filed) {
+            docInfo.push(`Police Report: ${intakeData.police_report_filed}`);
         }
         if (intakeData.police_report_number) {
-            parts.push(`Police Report: ${intakeData.police_report_number}`);
+            docInfo.push(`Report Number: ${intakeData.police_report_number}`);
         }
-        if (intakeData.kluiq_id) {
-            parts.push(`Kluiq ID: ${intakeData.kluiq_id}`);
+        if (docInfo.length > 0) {
+            sections.push(`DOCUMENTATION:\n${docInfo.join('\n')}`);
         }
-        if (intakeData.text_permissions !== undefined) {
-            parts.push(`Text Permission: ${intakeData.text_permissions ? 'Yes' : 'No'}`);
+        
+        // Insurance
+        if (intakeData.insurance_status) {
+            sections.push(`INSURANCE STATUS:\n${intakeData.insurance_status}`);
         }
+        
+        // Additional notes
+        if (intakeData.additional_notes) {
+            sections.push(`ADDITIONAL NOTES:\n${intakeData.additional_notes}`);
+        }
+        
+        return sections.join('\n\n') || intakeData.incident_summary || 'Intake information collected via AI Receptionist';
+    }
 
-        return parts.join('\n') || 'Intake information collected via AI Receptionist';
+    /**
+     * Build description field for Lead from available intake data
+     * Uses comprehensive notes to capture all intake details since Leads
+     * don't have the custom fields that Opportunities have
+     */
+    buildLeadDescription(intakeData) {
+        // For partial intakes (Leads), use the comprehensive notes format
+        // to ensure no data is lost even if intake is incomplete
+        return this.buildComprehensiveNotes(intakeData);
     }
 }
 

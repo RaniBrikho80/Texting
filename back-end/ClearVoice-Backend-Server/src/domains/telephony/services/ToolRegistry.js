@@ -260,7 +260,7 @@ export const TOOL_LIBRARY = {
     ultravoxDefinition: {
       temporaryTool: {
         modelToolName: "submitIntakeToSalesforce",
-        description: "Submit collected intake information directly to Salesforce during the call. CALL THIS TOOL after you have collected the essential intake information from the caller. This creates a record in Salesforce immediately with the information gathered so far.",
+        description: "Submit the COMPLETE intake questionnaire to Salesforce. CRITICAL: Only call this tool AFTER you have asked ALL of the following questions and gathered the caller's responses:\n\n1. Contact Information: Full legal name, phone number, email address, text message permission\n2. Case Details: Case type (dog bite, auto accident, etc.), incident date, detailed incident summary\n3. Location Details: Where the incident occurred (address or intersection)\n4. Medical Information: Whether injured, medical facility where treated, what treatment received, follow-up appointments scheduled\n5. Incident Specifics: For dog bites - dog owner name/contact/address, dog vaccination status, police/animal control report filed\n6. Documentation: Whether caller has photos of injury/scene/dog\n7. Impact Assessment: How injury affects work and daily activities (specific activities affected)\n8. Insurance Status: Whether caller has health insurance that covered treatment\n9. Lead Source: How they heard about the firm (their actual answer, not 'AI Receptionist')\n10. Intake Category: The specific type/category of this intake for routing\n\nIMPORTANT: You MUST ask every question listed above. If the caller cannot provide certain details (e.g., doesn't know dog owner's address, doesn't have email, no medical treatment yet), populate that field with a descriptive value like 'Unknown', 'None', 'Not provided', 'Caller doesn't know', or 'No email provided'. Never leave important fields undefined - always record that you ASKED the question even if the answer was unavailable.\n\nThis tool should be called near the END of the intake conversation after completing the full questionnaire, not in the middle.",
         automaticParameters: [
           {
             name: "ultravoxCallId",
@@ -274,7 +274,7 @@ export const TOOL_LIBRARY = {
             location: 'PARAMETER_LOCATION_BODY',
             schema: {
               type: 'object',
-              description: 'The intake information collected from the caller during the conversation.',
+              description: 'The complete intake information collected from the caller during the conversation.',
               properties: {
                 full_legal_name: {
                   type: 'string',
@@ -294,31 +294,83 @@ export const TOOL_LIBRARY = {
                 },
                 case_type: {
                   type: 'string',
-                  description: 'Type of legal case (e.g., "Auto Accident", "Slip and Fall", "Medical Malpractice", "Workers Compensation")'
+                  description: 'Type of legal case (e.g., "Dog Bite", "Auto Accident", "Slip and Fall", "Medical Malpractice", "Workers Compensation")'
+                },
+                intake_category: {
+                  type: 'string',
+                  description: 'Specific category of this intake for routing and classification (e.g., "Dog Bite - Owner Known", "Auto Accident - Hit and Run", "Slip and Fall - Commercial Property")'
                 },
                 incident_date: {
                   type: 'string',
                   description: 'Date when the incident occurred (format: YYYY-MM-DD or "approximate date like March 2025")'
                 },
+                incident_location: {
+                  type: 'string',
+                  description: 'Where the incident occurred - address, intersection, or general location (e.g., "Eleven Mile and Ryan", "123 Main St, Detroit", "Walmart parking lot")'
+                },
                 incident_summary: {
                   type: 'string',
-                  description: 'Brief summary of what happened during the incident'
+                  description: 'Detailed summary of what happened during the incident - be thorough and include all relevant details'
                 },
                 injured: {
                   type: 'boolean',
                   description: 'Whether the caller was injured (true/false)'
                 },
+                medical_facility: {
+                  type: 'string',
+                  description: 'Name of hospital, urgent care, or medical facility where caller was treated (e.g., "Beaumont Royal Oak", "DMC Detroit Receiving", "None - no treatment yet")'
+                },
                 treatment: {
                   type: 'string',
-                  description: 'What medical treatment the caller received or is receiving (e.g., "ER visit, ongoing physical therapy", "None yet")'
+                  description: 'What medical treatment the caller received or is receiving (e.g., "ER visit with 8 stitches", "X-rays and pain medication", "Ongoing physical therapy", "None yet")'
+                },
+                follow_up_appointments: {
+                  type: 'string',
+                  description: 'Whether caller has follow-up medical appointments scheduled (e.g., "Stitch removal next week", "Physical therapy starting Monday", "None scheduled", "Needs to schedule with primary doctor")'
+                },
+                has_photos: {
+                  type: 'boolean',
+                  description: 'Whether caller has photos of their injury, the scene, or other relevant documentation (true/false)'
+                },
+                impact_on_work: {
+                  type: 'string',
+                  description: 'How the injury affects the caller\'s ability to work (e.g., "Cannot work - on feet all day as server", "Missing 2 weeks of construction work", "Working but in pain", "No impact on desk job")'
+                },
+                impact_on_daily_life: {
+                  type: 'string',
+                  description: 'How the injury affects daily activities, hobbies, or quality of life (e.g., "Cannot ride mountain bike anymore", "Unable to care for young children", "Difficulty sleeping due to pain", "Can\'t play golf")'
+                },
+                insurance_status: {
+                  type: 'string',
+                  description: 'Caller\'s health insurance status and whether it covered treatment (e.g., "Has Blue Cross - covered ER visit", "No insurance at all", "Medicare covered treatment", "Has insurance but high deductible")'
+                },
+                dog_owner_name: {
+                  type: 'string',
+                  description: 'For dog bite cases: Name of the dog owner (e.g., "Paul", "Unknown", "Neighbor but don\'t know name")'
+                },
+                dog_owner_address: {
+                  type: 'string',
+                  description: 'For dog bite cases: Address or location where dog owner lives (e.g., "123 Oak Street", "House on corner of Main and 5th", "Unknown but lives in neighborhood")'
+                },
+                dog_vaccination_status: {
+                  type: 'string',
+                  description: 'For dog bite cases: Whether dog is up to date on vaccinations (e.g., "Owner showed proof of rabies vaccine", "Unknown - owner did not provide", "No proof available")'
+                },
+                police_report_filed: {
+                  type: 'string',
+                  description: 'Whether a police report or animal control report was filed (e.g., "Yes - filed with Detroit PD", "No but planning to file", "Not yet", "No report filed")'
+                },
+                police_report_number: {
+                  type: 'string',
+                  description: 'Police report or animal control report number if available (optional)'
                 },
                 lead_source: {
                   type: 'string',
                   description: 'How the caller heard about the firm - MUST be the caller\'s exact response to "How did you hear about us?" Options include: Billboard, TV, Radio, Referral - Attorney, Referral - Friend/Family, Google, Facebook, Website, or Other. Do NOT use "AI Receptionist" - this field tracks the marketing source.'
                 },
-                police_report_number: {
+                additional_notes: {
                   type: 'string',
-                  description: 'Police report number if available (optional)'
+                  description: 'Any other important information the caller provided that doesn\'t fit in other fields'
                 },
                 kluiq_id: {
                   type: 'string',
