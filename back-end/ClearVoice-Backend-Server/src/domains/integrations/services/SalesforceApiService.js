@@ -382,6 +382,7 @@ class SalesforceApiService {
 
     /**
      * Check if intake data is complete for Mike Morse Law Firm
+     * intake_category is optional - nice to have but not required for Opportunity creation
      */
     isCompleteIntake(intakeData) {
         const requiredFields = [
@@ -389,7 +390,6 @@ class SalesforceApiService {
             'phone_number',
             'email_address',
             'case_type',
-            'intake_category',
             'incident_date',
             'incident_summary',
             'lead_source'
