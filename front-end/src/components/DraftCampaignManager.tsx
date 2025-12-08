@@ -46,10 +46,14 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
   const [messageCount, setMessageCount] = useState<number>(0);
   const [tcpaAcknowledged, setTcpaAcknowledged] = useState(false);
 
-  // Reset TCPA acknowledgement when campaign changes to prevent stale state
+  // Reset TCPA acknowledgement when campaign or organization changes to prevent stale state
+  // Also reset on unmount to ensure fresh state when component re-mounts
   useEffect(() => {
     setTcpaAcknowledged(false);
-  }, [campaign.id]);
+    return () => {
+      setTcpaAcknowledged(false);
+    };
+  }, [campaign.id, organization?.id]);
 
   // Helper functions for workflow status
   // Workflow: PE assigns → PE saves draft (config_status='draft') → PE publishes (agent_configured=true, agent_tested=true) 
