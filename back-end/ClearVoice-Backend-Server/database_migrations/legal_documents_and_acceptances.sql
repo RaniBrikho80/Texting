@@ -1,62 +1,39 @@
--- Legal Documents and User Acceptances Migration
--- This migration creates tables for managing legal documents (Terms & Conditions, Campaign Disclaimers)
--- and tracking user acceptances with full audit trails including IP addresses
+-- ============================================================================
+-- Legal Documents and Compliance System Migration
+-- Created: 2025-12-08
+-- Purpose: Create tables for Terms & Conditions and Campaign Launch Disclaimers
+--          with IP tracking for legal compliance
+-- ============================================================================
 
 -- ============================================================================
 -- TABLE: legal_documents
--- Stores all legal documents with versioning support
+-- Stores versioned legal documents (T&C, Campaign Disclaimers)
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS legal_documents (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    
-    -- Document type: 'account_terms' for T&C, 'campaign_launch_disclaimer' for campaign launch
-    document_type VARCHAR(50) NOT NULL CHECK (document_type IN ('account_terms', 'campaign_launch_disclaimer')),
-    
-    -- Version tracking (semantic versioning recommended, e.g., "1.0.0")
+    document_type VARCHAR(50) NOT NULL,
     version VARCHAR(20) NOT NULL,
-    
-    -- Document metadata
     title VARCHAR(255) NOT NULL,
-    summary TEXT, -- Brief description of this version's changes
-    
-    -- The actual legal content (supports Markdown/HTML)
+    summary TEXT,
     content TEXT NOT NULL,
-    
-    -- Status: draft (being edited), active (current version), archived (superseded)
-    status VARCHAR(20) NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'active', 'archived')),
-    
-    -- When this version becomes effective (for scheduled releases)
+    status VARCHAR(20) NOT NULL DEFAULT 'draft',
     effective_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    
-    -- Reference to the document this version supersedes (if any)
     supersedes_id UUID REFERENCES legal_documents(id) ON DELETE SET NULL,
-    
-    -- Audit fields
-    created_by UUID, -- User ID of who created this version (internal staff)
+    created_by UUID,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    
-    -- Ensure only one active version per document type at a time
-    CONSTRAINT unique_active_document UNIQUE (document_type, status) 
-        DEFERRABLE INITIALLY DEFERRED
+    CONSTRAINT legal_documents_type_check CHECK (document_type IN ('account_terms', 'campaign_launch_disclaimer')),
+    CONSTRAINT legal_documents_status_check CHECK (status IN ('draft', 'active', 'archived'))
 );
 
--- Drop the unique constraint as it's too restrictive (only works for active, allows multiple drafts)
--- Instead, we'll use a partial unique index
-ALTER TABLE legal_documents DROP CONSTRAINT IF EXISTS unique_active_document;
-
--- Create partial unique index to ensure only one active document per type
+-- Partial unique index: only one active document per type
 CREATE UNIQUE INDEX IF NOT EXISTS idx_legal_documents_one_active_per_type 
     ON legal_documents (document_type) 
     WHERE status = 'active';
 
--- Index for efficient lookups
 CREATE INDEX IF NOT EXISTS idx_legal_documents_type_status 
     ON legal_documents (document_type, status);
-
-CREATE INDEX IF NOT EXISTS idx_legal_documents_effective 
-    ON legal_documents (effective_at);
 
 -- ============================================================================
 -- TABLE: user_legal_acceptances
@@ -65,83 +42,44 @@ CREATE INDEX IF NOT EXISTS idx_legal_documents_effective
 
 CREATE TABLE IF NOT EXISTS user_legal_acceptances (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    
-    -- The user who accepted
     user_id UUID NOT NULL,
-    
-    -- The document that was accepted
     document_id UUID NOT NULL REFERENCES legal_documents(id) ON DELETE RESTRICT,
-    
-    -- Store version separately for historical reference even if document is modified
     document_version VARCHAR(20) NOT NULL,
     document_type VARCHAR(50) NOT NULL,
-    
-    -- When the user accepted
     accepted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    
-    -- Audit trail for legal compliance
-    accepted_ip INET, -- IP address when accepting
-    user_agent TEXT, -- Browser/client user agent
-    
-    -- Additional context (e.g., acceptance method, session info)
+    accepted_ip INET,
+    user_agent TEXT,
     acceptance_context JSONB DEFAULT '{}'::jsonb,
-    
-    -- Ensure a user only has one acceptance record per document version
     CONSTRAINT unique_user_document_acceptance UNIQUE (user_id, document_id)
 );
 
--- Indexes for efficient queries
 CREATE INDEX IF NOT EXISTS idx_user_legal_acceptances_user 
     ON user_legal_acceptances (user_id);
 
 CREATE INDEX IF NOT EXISTS idx_user_legal_acceptances_document 
     ON user_legal_acceptances (document_id);
 
-CREATE INDEX IF NOT EXISTS idx_user_legal_acceptances_type_user 
-    ON user_legal_acceptances (document_type, user_id);
-
 -- ============================================================================
 -- TABLE: campaign_launch_acknowledgements
--- Tracks when users accept campaign launch disclaimers (per campaign)
+-- Tracks when users acknowledge campaign disclaimers before launch
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS campaign_launch_acknowledgements (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    
-    -- The campaign being launched
     campaign_id UUID NOT NULL,
-    
-    -- The user who acknowledged
     user_id UUID NOT NULL,
-    
-    -- The organization context
     organization_id UUID NOT NULL,
-    
-    -- The disclaimer document that was accepted
     document_id UUID NOT NULL REFERENCES legal_documents(id) ON DELETE RESTRICT,
-    
-    -- Store version separately for historical reference
     document_version VARCHAR(20) NOT NULL,
-    
-    -- When the user acknowledged
     acknowledged_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    
-    -- Audit trail for legal compliance
-    acknowledged_ip INET, -- IP address when acknowledging
-    user_agent TEXT, -- Browser/client user agent
-    
-    -- Campaign context at time of acknowledgement
+    acknowledged_ip INET,
+    user_agent TEXT,
     campaign_name VARCHAR(255),
     lead_count INTEGER,
-    
-    -- Additional context
     acknowledgement_context JSONB DEFAULT '{}'::jsonb,
-    
-    -- Each campaign can only be acknowledged once per document version
     CONSTRAINT unique_campaign_acknowledgement UNIQUE (campaign_id, document_id)
 );
 
--- Indexes for efficient queries
 CREATE INDEX IF NOT EXISTS idx_campaign_acknowledgements_campaign 
     ON campaign_launch_acknowledgements (campaign_id);
 
@@ -152,67 +90,89 @@ CREATE INDEX IF NOT EXISTS idx_campaign_acknowledgements_org
     ON campaign_launch_acknowledgements (organization_id);
 
 -- ============================================================================
--- ROW LEVEL SECURITY (RLS)
+-- ROW LEVEL SECURITY
 -- ============================================================================
 
--- Enable RLS on all tables
 ALTER TABLE legal_documents ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_legal_acceptances ENABLE ROW LEVEL SECURITY;
 ALTER TABLE campaign_launch_acknowledgements ENABLE ROW LEVEL SECURITY;
 
--- Legal Documents: Public read for active documents, admin write
-DROP POLICY IF EXISTS "legal_documents_read_active" ON legal_documents;
-CREATE POLICY "legal_documents_read_active" ON legal_documents
-    FOR SELECT
-    USING (status = 'active');
+-- Drop existing policies if re-running
+DROP POLICY IF EXISTS "Anyone can read active legal documents" ON legal_documents;
+DROP POLICY IF EXISTS "Admins can manage legal documents" ON legal_documents;
+DROP POLICY IF EXISTS "Users can view own acceptances" ON user_legal_acceptances;
+DROP POLICY IF EXISTS "Users can create own acceptances" ON user_legal_acceptances;
+DROP POLICY IF EXISTS "Admins can view all acceptances" ON user_legal_acceptances;
+DROP POLICY IF EXISTS "Users can view org acknowledgements" ON campaign_launch_acknowledgements;
+DROP POLICY IF EXISTS "Users can create own acknowledgements" ON campaign_launch_acknowledgements;
+DROP POLICY IF EXISTS "Admins can view all acknowledgements" ON campaign_launch_acknowledgements;
 
-DROP POLICY IF EXISTS "legal_documents_admin_all" ON legal_documents;
-CREATE POLICY "legal_documents_admin_all" ON legal_documents
-    FOR ALL
-    USING (
-        (current_setting('request.jwt.claims', true)::json->>'system_role') IN ('super_admin', 'master_admin')
-    );
+-- Legal Documents Policies
+CREATE POLICY "Anyone can read active legal documents"
+ON legal_documents
+FOR SELECT
+TO authenticated
+USING (status = 'active');
 
--- User Legal Acceptances: Users can see/create their own acceptances
-DROP POLICY IF EXISTS "user_acceptances_own" ON user_legal_acceptances;
-CREATE POLICY "user_acceptances_own" ON user_legal_acceptances
-    FOR ALL
-    USING (user_id = auth.uid());
+CREATE POLICY "Admins can manage legal documents"
+ON legal_documents
+FOR ALL
+TO authenticated
+USING (
+    (current_setting('request.jwt.claims', true)::json->>'system_role') IN ('super_admin', 'master_admin', 'lojiq_internal')
+);
 
-DROP POLICY IF EXISTS "user_acceptances_admin_read" ON user_legal_acceptances;
-CREATE POLICY "user_acceptances_admin_read" ON user_legal_acceptances
-    FOR SELECT
-    USING (
-        (current_setting('request.jwt.claims', true)::json->>'system_role') IN ('super_admin', 'master_admin')
-    );
+-- User Legal Acceptances Policies
+CREATE POLICY "Users can view own acceptances"
+ON user_legal_acceptances
+FOR SELECT
+TO authenticated
+USING (user_id = auth.uid());
 
--- Campaign Acknowledgements: Users in org can see, admins can see all
-DROP POLICY IF EXISTS "campaign_ack_org_read" ON campaign_launch_acknowledgements;
-CREATE POLICY "campaign_ack_org_read" ON campaign_launch_acknowledgements
-    FOR SELECT
-    USING (
-        organization_id IN (
-            SELECT organization_id FROM users WHERE users.id = auth.uid()
-        )
-    );
+CREATE POLICY "Users can create own acceptances"
+ON user_legal_acceptances
+FOR INSERT
+TO authenticated
+WITH CHECK (user_id = auth.uid());
 
-DROP POLICY IF EXISTS "campaign_ack_create" ON campaign_launch_acknowledgements;
-CREATE POLICY "campaign_ack_create" ON campaign_launch_acknowledgements
-    FOR INSERT
-    WITH CHECK (user_id = auth.uid());
+CREATE POLICY "Admins can view all acceptances"
+ON user_legal_acceptances
+FOR SELECT
+TO authenticated
+USING (
+    (current_setting('request.jwt.claims', true)::json->>'system_role') IN ('super_admin', 'master_admin', 'lojiq_internal')
+);
 
-DROP POLICY IF EXISTS "campaign_ack_admin_read" ON campaign_launch_acknowledgements;
-CREATE POLICY "campaign_ack_admin_read" ON campaign_launch_acknowledgements
-    FOR SELECT
-    USING (
-        (current_setting('request.jwt.claims', true)::json->>'system_role') IN ('super_admin', 'master_admin')
-    );
+-- Campaign Acknowledgements Policies
+CREATE POLICY "Users can view org acknowledgements"
+ON campaign_launch_acknowledgements
+FOR SELECT
+TO authenticated
+USING (
+    organization_id IN (
+        SELECT organization_id FROM users WHERE id = auth.uid()
+    )
+);
+
+CREATE POLICY "Users can create own acknowledgements"
+ON campaign_launch_acknowledgements
+FOR INSERT
+TO authenticated
+WITH CHECK (user_id = auth.uid());
+
+CREATE POLICY "Admins can view all acknowledgements"
+ON campaign_launch_acknowledgements
+FOR SELECT
+TO authenticated
+USING (
+    (current_setting('request.jwt.claims', true)::json->>'system_role') IN ('super_admin', 'master_admin', 'lojiq_internal')
+);
 
 -- ============================================================================
--- TRIGGER: Update updated_at on legal_documents
+-- TRIGGER: Auto-update updated_at
 -- ============================================================================
 
-CREATE OR REPLACE FUNCTION update_legal_documents_updated_at()
+CREATE OR REPLACE FUNCTION update_legal_documents_timestamp()
 RETURNS TRIGGER AS $$
 BEGIN
     NEW.updated_at = NOW();
@@ -224,32 +184,21 @@ DROP TRIGGER IF EXISTS legal_documents_updated_at ON legal_documents;
 CREATE TRIGGER legal_documents_updated_at
     BEFORE UPDATE ON legal_documents
     FOR EACH ROW
-    EXECUTE FUNCTION update_legal_documents_updated_at();
+    EXECUTE FUNCTION update_legal_documents_timestamp();
 
 -- ============================================================================
--- SEED: Initial Terms & Conditions and Campaign Disclaimer
+-- SEED DATA: Initial Terms of Service
 -- ============================================================================
 
--- Insert initial Terms & Conditions (if not exists)
-INSERT INTO legal_documents (
-    document_type,
-    version,
-    title,
-    summary,
-    content,
-    status,
-    effective_at
-)
-SELECT 
+INSERT INTO legal_documents (document_type, version, title, summary, content, status, effective_at)
+VALUES (
     'account_terms',
     '1.0.0',
     'Terms of Service and Platform Usage Agreement',
     'Initial version of platform terms and conditions',
-    E'# Terms of Service and Platform Usage Agreement
+    '# Terms of Service and Platform Usage Agreement
 
-**Effective Date:** ' || TO_CHAR(NOW(), 'Month DD, YYYY') || E'
-
-**Last Updated:** ' || TO_CHAR(NOW(), 'Month DD, YYYY') || E'
+**Effective Date:** December 2024
 
 ## 1. Acceptance of Terms
 
@@ -287,7 +236,7 @@ As a user of the Platform, you agree to:
 
 ## 5. Indemnification
 
-You agree to indemnify, defend, and hold harmless lojiq AI, its officers, directors, employees, agents, and affiliates from and against any and all claims, damages, losses, liabilities, costs, and expenses (including reasonable attorneys'' fees) arising out of or related to:
+You agree to indemnify, defend, and hold harmless lojiq AI, its officers, directors, employees, agents, and affiliates from and against any and all claims, damages, losses, liabilities, costs, and expenses (including reasonable attorneys fees) arising out of or related to:
 - Your use of the Platform
 - Your violation of these Terms
 - Your violation of any applicable laws or regulations
@@ -298,7 +247,7 @@ You agree to indemnify, defend, and hold harmless lojiq AI, its officers, direct
 
 TO THE MAXIMUM EXTENT PERMITTED BY LAW, LOJIQ AI SHALL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, OR ANY LOSS OF PROFITS OR REVENUES, WHETHER INCURRED DIRECTLY OR INDIRECTLY.
 
-IN NO EVENT SHALL LOJIQ AI''S TOTAL LIABILITY TO YOU FOR ALL CLAIMS ARISING OUT OF OR RELATED TO THESE TERMS OR YOUR USE OF THE PLATFORM EXCEED THE AMOUNTS PAID BY YOU TO LOJIQ AI DURING THE TWELVE (12) MONTHS IMMEDIATELY PRECEDING THE CLAIM.
+IN NO EVENT SHALL LOJIQ AI TOTAL LIABILITY TO YOU FOR ALL CLAIMS ARISING OUT OF OR RELATED TO THESE TERMS OR YOUR USE OF THE PLATFORM EXCEED THE AMOUNTS PAID BY YOU TO LOJIQ AI DURING THE TWELVE (12) MONTHS IMMEDIATELY PRECEDING THE CLAIM.
 
 ## 7. Modifications to Terms
 
@@ -321,27 +270,20 @@ If you have questions about these Terms, please contact us at legal@lojiq.ai.
 **By clicking "I Accept" or by using the Platform, you acknowledge that you have read, understood, and agree to be bound by these Terms of Service.**',
     'active',
     NOW()
-WHERE NOT EXISTS (
-    SELECT 1 FROM legal_documents 
-    WHERE document_type = 'account_terms' AND status = 'active'
-);
-
--- Insert initial Campaign Launch Disclaimer (if not exists)
-INSERT INTO legal_documents (
-    document_type,
-    version,
-    title,
-    summary,
-    content,
-    status,
-    effective_at
 )
-SELECT 
+ON CONFLICT DO NOTHING;
+
+-- ============================================================================
+-- SEED DATA: Initial Campaign Launch Disclaimer
+-- ============================================================================
+
+INSERT INTO legal_documents (document_type, version, title, summary, content, status, effective_at)
+VALUES (
     'campaign_launch_disclaimer',
     '1.0.0',
     'Campaign Launch Compliance Acknowledgement',
     'Required acknowledgement before launching any campaign',
-    E'# Campaign Launch Compliance Acknowledgement
+    '# Campaign Launch Compliance Acknowledgement
 
 By launching this campaign, I acknowledge and confirm the following:
 
@@ -355,8 +297,8 @@ I confirm that:
 ## 2. Do-Not-Call Compliance
 
 I confirm that:
-- This campaign''s calling list has been scrubbed against the National Do-Not-Call Registry
-- This campaign''s calling list has been scrubbed against our internal Do-Not-Call list
+- This campaign calling list has been scrubbed against the National Do-Not-Call Registry
+- This campaign calling list has been scrubbed against our internal Do-Not-Call list
 - All state-specific DNC requirements have been met
 
 ## 3. Content Compliance
@@ -376,7 +318,7 @@ I confirm that:
 
 I understand and acknowledge that:
 - lojiq AI is a technology platform provider only
-- I am solely responsible for compliance with all applicable laws
+- I am solely responsible for ensuring this campaign complies with all applicable laws
 - Any violations or resulting penalties are my responsibility
 - I will indemnify lojiq AI against any claims arising from this campaign
 
@@ -385,27 +327,9 @@ I understand and acknowledge that:
 **By proceeding with this campaign launch, I confirm that I have read, understood, and agree to the above acknowledgements.**',
     'active',
     NOW()
-WHERE NOT EXISTS (
-    SELECT 1 FROM legal_documents 
-    WHERE document_type = 'campaign_launch_disclaimer' AND status = 'active'
-);
+)
+ON CONFLICT DO NOTHING;
 
 -- ============================================================================
--- COMPLETION MESSAGE
+-- DONE
 -- ============================================================================
-
-DO $$
-BEGIN
-    RAISE NOTICE '============================================================';
-    RAISE NOTICE 'Legal Documents Migration Complete';
-    RAISE NOTICE '============================================================';
-    RAISE NOTICE 'Tables created:';
-    RAISE NOTICE '  - legal_documents';
-    RAISE NOTICE '  - user_legal_acceptances';
-    RAISE NOTICE '  - campaign_launch_acknowledgements';
-    RAISE NOTICE '';
-    RAISE NOTICE 'Seed data inserted:';
-    RAISE NOTICE '  - Terms of Service (account_terms)';
-    RAISE NOTICE '  - Campaign Launch Disclaimer (campaign_launch_disclaimer)';
-    RAISE NOTICE '============================================================';
-END $$;
