@@ -1,0 +1,515 @@
+John Adams reported being bitten on the knee by an unleashed pitbull near Eleven Mile and Ryan while walking his dog. He sought treatment at Beaumont Royal Oak and received stitches. John provided his contact information, confirmed the incident occurred on December 7, 2025, and shared photos of his injury. He has no insurance and expressed significant impact on his work and mountain biking activities. The intake was submitted to Salesforce with a dog bite case classification and billboard as the lead source.
+
+
+0:00
+/
+0:00
+Transcript
+Overview
+Call Start: 12/8/25, 2:45:04 PM
+
+Show Events
+Stage 1
+
+Agent
+
+Thank you for holding. I'm Nora, how can I help you today?
+
+00:00:01 - 00:00:04
+
+noise_filter.filtered
+
+00:00:06
+
+Filtered out noise utterance.
+
+User
+
+Yeah. I got bit by a dog.
+
+00:00:05 - 00:00:08
+
+
+Agent
+
+Oh no, I'm sorry to hear that happened. Could you share a brief overview of what occurred?
+
+00:00:09 - 00:00:13
+
+User
+
+Yeah. I was walking, around the neighborhood, and I was walking my dog. And this guy had a pit bull, and he was walking without a leash. And it ran up, and it bit me in the knee. And I had to get stitches.
+
+00:00:15 - 00:00:28
+
+
+Agent
+
+That sounds really painful—thank you for explaining what happened. To get started, what's your full legal name?
+
+00:00:28 - 00:00:34
+
+noise_filter.filtered
+
+00:00:37
+
+Filtered out noise utterance.
+
+User
+
+Yeah. My name is, John Adams.
+
+00:00:35 - 00:00:39
+
+
+Agent
+
+Thanks, John. What's the best number for you, in case we get disconnected or the legal team needs to follow up? Please say it one digit at a time, separated by short pauses or hyphens—for example, "four one five – eight nine two – three two four five."
+
+00:00:40 - 00:00:54
+
+User
+
+5864807805.
+
+00:00:56 - 00:01:02
+
+
+Agent
+
+Got it. Just to confirm, that's five eight six – four eight zero – seven eight zero five. Is that correct?
+
+00:01:03 - 00:01:09
+
+User
+
+00:01:09 - 00:01:10
+
+
+Agent
+
+Great. What's the best email for you so we can send updates and documents? Please spell it out letter by letter—use "at" for the @ symbol and "dot" for periods.
+
+00:01:10 - 00:01:21
+
+User
+
+Yeah. John, which is spelled j o h n, dot adams, which is spelled adams,@icloud.com.
+
+00:01:22 - 00:01:36
+
+
+Agent
+
+So that's john.adams@icloud.com. Did I get that right?
+
+00:01:37 - 00:01:39
+
+User
+
+00:01:41 - 00:01:44
+
+
+Agent
+
+Got it, let me fix that. Can you spell the email for me again, letter by letter?
+
+00:01:45 - 00:01:49
+
+User
+
+Yeah. J o h n dot a d a m s.
+
+00:01:50 - 00:01:57
+
+
+Agent
+
+
+00:01:58 - 00:01:58
+
+interruption
+
+00:01:58
+
+User interrupted
+
+User
+
+At gmail dot com.
+
+00:01:58 - 00:02:00
+
+
+Agent
+
+Okay, so that's john.adams@gmail.com. Did I get that right this time?
+
+00:02:00 - 00:02:04
+
+User
+
+Se det igen.
+
+00:02:06 - 00:02:07
+
+
+Agent
+
+Sure—let me read it back slowly: j-o-h-n dot a-d-a-m-s at g-m-a-i-l dot com. Is that correct?
+
+00:02:08 - 00:02:16
+
+User
+
+Yes.
+
+00:02:17 - 00:02:17
+
+
+Agent
+
+Perfect, thank you. Is it okay if we also send you text updates about your case?
+
+00:02:18 - 00:02:23
+
+User
+
+Yes.
+
+00:02:24 - 00:02:24
+
+
+Agent
+
+Great. Are you the person who was injured, or are you calling for someone else?
+
+00:02:25 - 00:02:28
+
+User
+
+Yeah. I'm the person that was injured. I told you I got bit by a dog.
+
+00:02:31 - 00:02:34
+
+
+Agent
+
+Thanks for clarifying. How did you hear about us?
+
+00:02:34 - 00:02:37
+
+User
+
+I see you on a billboard.
+
+00:02:40 - 00:02:41
+
+
+Agent
+
+Thanks for that. What was the date of the incident? Please provide the month, day, and year if you know it.
+
+00:02:42 - 00:02:48
+
+User
+
+00:02:53 - 00:03:01
+
+
+Agent
+
+Just to confirm, that was December 7, 2025, right?
+
+00:03:02 - 00:03:05
+
+User
+
+Yeah.
+
+00:03:06 - 00:03:06
+
+
+Agent
+
+Thank you. One last quick question for our records: were you injured in this incident?
+
+00:03:07 - 00:03:12
+
+User
+
+Yeah. My knee was bit, and, I'm suffering a great deal of pain and I have stitches.
+
+00:03:13 - 00:03:22
+
+
+Agent
+
+
+00:03:22 - 00:03:25
+
+Tool Call
+
+submitIntakeToSalesforce
+
+{
+  "intakeData": {
+    "full_legal_name": "John Adams",
+    "phone_number": "5864807805",
+    "email_address": "john.adams@gmail.com",
+    "text_permissions": true,
+    "case_type": "Dog Bite",
+    "incident_date": "2025-12-07",
+    "incident_summary": "Caller was walking his dog in the neighborhood when an unleashed pitbull ran up and bit him in the knee, requiring stitches.",
+    "injured": true,
+    "lead_source": "Billboard"
+  }
+}
+
+00:03:25 - 00:03:25
+
+Tool Result
+
+submitIntakeToSalesforce
+
+{
+  "success": true,
+  "message": "Thank you! The intake information has been received and is being submitted to Salesforce. You can continue helping the caller with any additional questions.",
+  "submissionId": "633ec77d-1bcd-4605-b2fa-201eacfdb510",
+  "processing": true
+}
+
+00:03:25 - 00:03:25
+
+tool.execution
+
+00:03:25
+
+Tool submitIntakeToSalesforce took 0.482s to execute.
+
+Agent
+
+Thank you, John. I've got your details recorded. A couple more questions to help the team: Where exactly did this happen—do you have the address or intersection?
+
+00:03:26 - 00:03:34
+
+noise_filter.filtered
+
+00:03:38
+
+Filtered out noise utterance.
+
+User
+
+No. No. I don't know where it was. It was oh, yeah. It was on 11 Mile And Ryan.
+
+00:03:42 - 00:03:50
+
+
+Agent
+
+Got it—Eleven Mile and Ryan. Did you seek medical care right after the bite, and if so, where did you go?
+
+00:03:51 - 00:03:57
+
+User
+
+00:03:59 - 00:04:03
+
+
+Agent
+
+Which
+
+00:04:04 - 00:04:04
+
+interruption
+
+00:04:04
+
+User interrupted
+
+User
+
+00:04:04 - 00:04:06
+
+
+Agent
+
+Thank you. Do you know if the dog was up to date on its vaccinations, or did the owner provide any proof of that?
+
+00:04:07 - 00:04:13
+
+noise_filter.filtered
+
+00:04:17
+
+Filtered out noise utterance.
+
+User
+
+I I I don't know.
+
+00:04:15 - 00:04:17
+
+
+Agent
+
+That's okay. Did you or anyone else file a police report or an animal control report about the bite?
+
+00:04:18 - 00:04:24
+
+User
+
+Yeah. I not yet.
+
+00:04:26 - 00:04:28
+
+
+Agent
+
+Understood. Do you happen to know the dog owner's name or contact information?
+
+00:04:28 - 00:04:32
+
+User
+
+Yeah. His name is Paul. I just I know where he lives at.
+
+00:04:34 - 00:04:36
+
+
+Agent
+
+Thanks, Paul. Do you have Paul's address or phone number, or just the general location?
+
+00:04:37 - 00:04:42
+
+User
+
+00:04:44 - 00:04:46
+
+
+Agent
+
+Got it. Do you have any photos of your injury, the dog, or the scene from that day?
+
+00:04:47 - 00:04:51
+
+User
+
+Yeah. I got pictures of my knee.
+
+00:04:53 - 00:04:54
+
+
+Agent
+
+That's helpful. Are the photos saved on your phone, or somewhere else you can easily access them?
+
+00:04:55 - 00:05:00
+
+User
+
+Yeah. It's on my phone.
+
+00:05:01 - 00:05:02
+
+
+Agent
+
+Great, thanks. Have you had any follow-up appointments scheduled, like with your primary doctor or a specialist, for the knee?
+
+00:05:03 - 00:05:10
+
+User
+
+No. I just have to get these stitches, taken care of, but, no, that's it.
+
+00:05:12 - 00:05:18
+
+
+Agent
+
+Understood. Has this injury affected your ability to work or handle daily activities?
+
+00:05:18 - 00:05:24
+
+User
+
+Yeah. I'm well, I actually I'm I'm an avid mountain biker, and I won't be able to ride my bike anymore because of this. So, yeah, it's a big deal, and it's gonna be very depressing for me. And
+
+00:05:25 - 00:05:39
+
+
+Agent
+
+I'm
+
+00:05:40 - 00:05:41
+
+interruption
+
+00:05:41
+
+User interrupted
+
+User
+
+I'm on my feet all day at work, so it's just terrible situation overall.
+
+00:05:40 - 00:05:47
+
+
+Agent
+
+That sounds really tough—thank you for sharing how it's affecting you. Do you have health insurance that covered your hospital visit, or is that still being
+
+00:05:48 - 00:05:56
+
+interruption
+
+00:05:56
+
+User interrupted
+
+User
+
+No. I don't have any insurance at all.
+
+00:05:55 - 00:05:57
+
+
+Agent
+
+Thanks for letting me know. Before we wrap up, is there anything else you think the legal team should know about what happened or your situation?
+
+00:05:58 - 00:06:05
+
+User
+
+00:06:06 - 00:06:06
+
+
+Agent
+
+All right, John—thanks for walking me through everything. I'm finalizing your details now for the legal team. They'll review your case and follow up with you soon. In the meantime, please keep those photos of your knee safe and together on your phone, and if you happen to get any additional information—like Paul's full address or contact details—just hang on to that as well. Is there anything else I can help you with today?
+
+00:06:07 - 00:06:31
+
+noise_filter.filtered
+
+00:06:34
+
+Filtered out noise utterance.
+
+User
+
+No. That's it.
+
+00:06:33 - 00:06:35
+
+
+Agent
+
+Take care, John. We'll be in touch soon.
