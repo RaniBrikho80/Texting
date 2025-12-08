@@ -153,6 +153,11 @@ export function OrganizationSelect() {
         return;
       }
       
+      // Immediately reset features state to prevent stale feature-gated items
+      // This fixes the race condition where nav shows old org's features during transition
+      setFeaturesLoaded(false);
+      setFeatures([]);
+      
       // Immediate visual feedback
       setIsClicked(true);
       setSelectedOrg(org);
@@ -240,6 +245,8 @@ export function OrganizationSelect() {
       setIsClicked(false);
       setTransitionProgress(0);
       setShowSkeleton(false);
+      setFeaturesLoaded(false);
+      setFeatures([]);
       
       // Re-enable clicks
       document.removeEventListener('click', clickHandler, true);
