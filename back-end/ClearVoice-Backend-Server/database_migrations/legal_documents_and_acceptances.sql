@@ -299,7 +299,7 @@ As a user of the Platform, you agree to:
 
 ## 5. Indemnification
 
-You agree to indemnify, defend, and hold harmless lojiq AI, its officers, directors, employees, agents, and affiliates from and against any and all claims, damages, losses, liabilities, costs, and expenses (including reasonable attorneys\'' fees) arising out of or related to:
+You agree to indemnify, defend, and hold harmless lojiq AI, its officers, directors, employees, agents, and affiliates from and against any and all claims, damages, losses, liabilities, costs, and expenses (including reasonable attorneys'' fees) arising out of or related to:
 - Your use of the Platform
 - Your violation of these Terms
 - Your violation of any applicable laws or regulations
