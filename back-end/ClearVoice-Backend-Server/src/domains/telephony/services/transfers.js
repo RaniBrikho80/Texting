@@ -32,18 +32,18 @@ const MAX_WAIT_TIME_MS = 10 * 60 * 1000;
 
 // Validate required Master environment variables
 if (!TWILIO_MASTER_ACCOUNT_SID || !TWILIO_MASTER_AUTH_TOKEN) {
-    console.error('FATAL: Missing Master Twilio credentials (TWILIO_MASTER_ACCOUNT_SID, TWILIO_MASTER_AUTH_TOKEN) in transfers.js');
+    logCritical('Transfers', 'FATAL: Missing Master Twilio credentials (TWILIO_MASTER_ACCOUNT_SID, TWILIO_MASTER_AUTH_TOKEN)');
     process.exit(1);
 }
 // Warn if other global Twilio vars are missing, as their necessity is under review
 if (!TWILIO_MASTER_API_KEY || !TWILIO_MASTER_API_SECRET) {
-    console.warn('Warning: TWILIO_MASTER_API_KEY or TWILIO_MASTER_API_SECRET missing in transfers.js. Master operations requiring these may fail.');
+    logWarn('Transfers', 'TWILIO_MASTER_API_KEY or TWILIO_MASTER_API_SECRET missing. Master operations requiring these may fail.');
 }
 if (!GLOBAL_TWILIO_TWIML_APP_SID) {
-    console.warn('Warning: Global TWILIO_TWIML_APP_SID missing in transfers.js. Ensure TwiML apps are handled per organization.');
+    logWarn('Transfers', 'Global TWILIO_TWIML_APP_SID missing. Ensure TwiML apps are handled per organization.');
 }
 if (!GLOBAL_TWILIO_PHONE_NUMBER) {
-    console.warn('Warning: Global TWILIO_PHONE_NUMBER missing in transfers.js. Ensure caller IDs are handled per organization.');
+    logWarn('Transfers', 'Global TWILIO_PHONE_NUMBER missing. Ensure caller IDs are handled per organization.');
 }
 
 // Reference existing Supabase config
@@ -76,15 +76,13 @@ import { getTwilioClientForOrganization, getMatchingDID } from './dids.js'; // I
 
 // Using imported logging functions from logger.js
 
-// Using imported logging functions from logger.js
-
-// Modify debugLog utility to only log errors and failures
+// Modify debugLog utility to only log errors and failures using structured logger
 const debugLog = (category, ...args) => {
     // Only log errors and failed calls
     if (category === 'error' || 
-        (category === 'call-status' && args[0]?.includes('failed')) ||
-        (category === 'transfer' && args[0]?.includes('failed'))) {
-        console.error(...args);
+        (category === 'call-status' && args[0]?.includes?.('failed')) ||
+        (category === 'transfer' && args[0]?.includes?.('failed'))) {
+        logError('Transfers', category, ...args);
     }
 };
 
@@ -347,7 +345,7 @@ class Mutex {
             if (this.locked && this.lockTimestamp) {
                 const heldMs = Date.now() - this.lockTimestamp;
                 if (heldMs > 30000) { // 30 seconds
-                    console.warn(`[Mutex] Lock held for ${heldMs}ms (>30s), forcibly releasing to prevent deadlock`);
+                    logWarn('Transfers', `Lock held for ${heldMs}ms (>30s), forcibly releasing to prevent deadlock`);
                     this.forceRelease();
                 }
             }
@@ -381,7 +379,7 @@ class Mutex {
     }
 
     forceRelease() {
-        console.warn('[Mutex] Forcibly releasing lock and clearing queue');
+        logWarn('Transfers', 'Forcibly releasing lock and clearing queue');
         this.locked = false;
         this.lockTimestamp = null;
         while (this.queue.length > 0) {
@@ -482,18 +480,12 @@ class CallTracker {
                 }));
             }
         } catch (err) {
-            console.error('Error fetching active agents for logging:', err);
+            logError('Transfers', 'Error fetching active agents for logging:', err);
         }
 
         // Only show the table if there are active agents
         if (agents.length > 0) {
-            console.log('\n=== Active Agents Status ===');
-            if (organization_id) {
-                console.log(`Organization: ${organization_id}`);
-            }
-            console.log(`Total Active Agents: ${agents.length}`);
-            console.table(agents);
-            console.log('===========================\n');
+            logDebug('Transfers', `=== Active Agents Status === Org: ${organization_id || 'all'} | Total: ${agents.length}`, { agents });
         }
     }
 
@@ -516,7 +508,7 @@ class CallTracker {
             
             client.write(`data: ${JSON.stringify(callsData)}\n\n`);
         } catch (error) {
-            console.error('Error fetching active calls for client:', error);
+            logError('Transfers', 'Error fetching active calls for client:', error);
             client.write(`data: ${JSON.stringify([])}\n\n`);
         }
     }
@@ -527,8 +519,7 @@ class CallTracker {
 
     // Add method to register active agents
     async registerAgent(email, extension, organization_id, initialStatus = 'offline') {
-        console.log('\n=== Agent Registration ===');
-        console.log('Registering agent:', { email, extension, organization_id, initialStatus });
+        logDebug('Transfers', 'Registering agent:', { email, extension, organization_id, initialStatus });
 
         const now = new Date();
         let retryCount = 0;
@@ -543,7 +534,7 @@ class CallTracker {
             .maybeSingle();
 
         if (extensionError) {
-            console.error('Error fetching extension data:', extensionError);
+            logError('Transfers', 'Error fetching extension data:', extensionError);
             throw new Error('Failed to fetch extension data');
         }
 
@@ -583,15 +574,15 @@ class CallTracker {
             if (error) {
                     // Log error but continue if it's just the missing column
                     if (error.code === 'PGRST204' && error.message.includes('device_status')) {
-                        console.log('Ignoring device_status column error - continuing with registration');
+                        logDebug('Transfers', 'Ignoring device_status column error - continuing with registration');
                         break;
                     }
                 throw error;
             }
-                console.log('Supabase update successful:', data);
+                logDebug('Transfers', 'Supabase update successful:', data);
                 break;
         } catch (error) {
-                console.error('Error updating Supabase (attempt ' + (retryCount + 1) + '):', error);
+                logError('Transfers', `Error updating Supabase (attempt ${retryCount + 1}):`, error);
                 retryCount++;
                 if (retryCount < maxRetries) {
                     await new Promise(resolve => setTimeout(resolve, 1000 * retryCount));
@@ -602,27 +593,26 @@ class CallTracker {
         // Set up heartbeat interval only if agent is available
         if (!this.heartbeatIntervals.has(email) && initialStatus === 'available') {
             const heartbeatInterval = setInterval(() => this._checkAgentHeartbeat(email), 5000);
-            console.log(`Created heartbeat interval for ${email}`);
+            logDebug('Transfers', `Created heartbeat interval for ${email}`);
             this.heartbeatIntervals.set(email, heartbeatInterval);
         }
 
         // REMOVED: Do not store agent in this.activeAgents. Supabase is the source of truth.
         // The 'agent' variable here was a temporary payload for the upsert.
-        console.log('Agent registration processed for Supabase:', agentPayload);
-        console.log('=== Agent Registration Complete ===\n');
+        logDebug('Transfers', 'Agent registration processed for Supabase:', agentPayload);
 
         await this._broadcastAgentStatus();
 
         // If agent is available after registration, trigger transfer queue processing
         // Use initialStatus and organization_id for this check, as 'agent' is just a payload
         if (initialStatus === 'available') {
-            console.log(`[RegisterAgent] Agent ${email} (org: ${organization_id}) registered as available - triggering transfer queue processing`);
+            logDebug('Transfers', `Agent ${email} (org: ${organization_id}) registered as available - triggering transfer queue processing`);
             // Schedule processing without holding any mutexes to avoid deadlock
             setTimeout(async () => {
                 try {
                     await this.processNextQueuedTransfer(organization_id); // Pass organization_id
                 } catch (err) {
-                    console.error(`[RegisterAgent] Error processing transfer queue for org ${organization_id}:`, err.message);
+                    logError('Transfers', `Error processing transfer queue for org ${organization_id}:`, err);
                 }
             }, 0);
         }
@@ -796,7 +786,7 @@ class CallTracker {
                 };
             }
         } catch (fetchErr) {
-            console.error('Error fetching agent from Supabase:', fetchErr);
+            logError('Transfers', 'Error fetching agent from Supabase:', fetchErr);
         }
         if (!agent) return;
 
@@ -820,7 +810,7 @@ class CallTracker {
                 isInTransfer = true;
             }
         } catch (err) {
-            console.error('Error checking active transfers for agent:', agentId, err);
+            logError('Transfers', `Error checking active transfers for agent ${agentId}:`, err);
         }
 
         logTrace('HEARTBEAT', `Check for ${agentId}`, {
@@ -961,10 +951,10 @@ class CallTracker {
                     agentInfo = agentData; // Use fetched data
                 }
             } catch (fetchErr) {
-                console.error(`Error fetching agent ${agentId} (org: ${organization_id}) from Supabase:`, fetchErr.message);
+                logError('Transfers', `Error fetching agent ${agentId} (org: ${organization_id}) from Supabase:`, fetchErr);
                 // If agent not found, we might not need to proceed, or handle specific errors
                 if (fetchErr.code === 'PGRST116') { // PostgREST error for "Not Found"
-                     console.warn(`[Disconnect Handler] Agent ${agentId} (org: ${organization_id}) not found in Supabase during fetch.`);
+                     logWarn('Transfers', `Agent ${agentId} (org: ${organization_id}) not found in Supabase during fetch.`);
                 }
                 // Depending on policy, might return or continue to ensure cleanup if partial state exists
             }
@@ -972,13 +962,13 @@ class CallTracker {
             // It's possible agentInfo is null if fetch failed or agent was already removed.
             // We'll still attempt cleanup like clearing heartbeat intervals as they are keyed by agentId.
 
-            console.log(`[Disconnect Handler] Cleaning up disconnect for agent ${agentId} (org: ${organization_id})`);
+            logDebug('Transfers', `Cleaning up disconnect for agent ${agentId} (org: ${organization_id})`);
 
             // Clear heartbeat interval if exists (keyed by agentId, not org-specific map for intervals)
             if (this.heartbeatIntervals.has(agentId)) {
                 clearInterval(this.heartbeatIntervals.get(agentId));
                 this.heartbeatIntervals.delete(agentId);
-                console.log(`[Disconnect Handler] Cleared heartbeat interval for ${agentId} (org: ${organization_id})`);
+                logDebug('Transfers', `Cleared heartbeat interval for ${agentId} (org: ${organization_id})`);
             }
 
             // Update Supabase to set agent offline
@@ -993,9 +983,9 @@ class CallTracker {
                     .eq('user_email', agentId)
                     .eq('organization_id', organization_id);
                 if (updateError) throw updateError;
-                console.log(`[Disconnect Handler] Updated Supabase for agent ${agentId} (org: ${organization_id}) to offline.`);
+                logDebug('Transfers', `Updated Supabase for agent ${agentId} (org: ${organization_id}) to offline.`);
             } catch (error) {
-                console.error(`[Disconnect Handler] Failed to update Supabase for agent ${agentId} (org: ${organization_id}):`, error.message);
+                logError('Transfers', `Failed to update Supabase for agent ${agentId} (org: ${organization_id}):`, error);
             }
 
             // Reassign or re-queue any calls assigned to this agent (org-scoped)
@@ -1008,10 +998,10 @@ class CallTracker {
                     .in('transfer_status', ['waiting', 'queued', 'in-progress']);
 
                 if (callsError) {
-                    console.error(`[Disconnect Handler] Error fetching calls for agent ${agentId} (org: ${organization_id}):`, callsError.message);
+                    logError('Transfers', `Error fetching calls for agent ${agentId} (org: ${organization_id}):`, callsError);
                 } else if (callsToRequeue && callsToRequeue.length > 0) {
                     for (const call of callsToRequeue) {
-                        console.log(`[Disconnect Handler] Re-queuing call ${call.call_sid} (org: ${organization_id}) assigned to disconnected agent ${agentId}`);
+                        logDebug('Transfers', `Re-queuing call ${call.call_sid} (org: ${organization_id}) assigned to disconnected agent ${agentId}`);
                         // Update call_transfers table to mark the transfer as queued
                         await supabase
                             .from('call_transfers')
@@ -1037,24 +1027,24 @@ class CallTracker {
                                     await this._processTransferRequest(request);
                                 }
                             }, organization_id); // Pass organization_id to add method
-                            console.log(`[Disconnect Handler] Call ${call.call_sid} (org: ${organization_id}) added back to transfer queue`);
+                            logDebug('Transfers', `Call ${call.call_sid} (org: ${organization_id}) added back to transfer queue`);
                         } else {
-                            console.log(`[Disconnect Handler] Call ${call.call_sid} (org: ${organization_id}) already in transfer queue`);
+                            logDebug('Transfers', `Call ${call.call_sid} (org: ${organization_id}) already in transfer queue`);
                         }
                     }
                 }
             } catch (requeueError) {
-                console.error(`[Disconnect Handler] Error re-queuing calls for agent ${agentId} (org: ${organization_id}):`, requeueError.message);
+                logError('Transfers', `Error re-queuing calls for agent ${agentId} (org: ${organization_id}):`, requeueError);
             }
 
             // Broadcast updated status for the specific organization
             await this._broadcastAgentStatus(organization_id);
 
             // Trigger transfer queue processing for the specific organization
-            console.log(`[Disconnect Handler] Triggering transfer queue processing for org ${organization_id} after disconnect of ${agentId}`);
+            logDebug('Transfers', `Triggering transfer queue processing for org ${organization_id} after disconnect of ${agentId}`);
             setTimeout(() => {
                 this.processNextQueuedTransfer(organization_id).catch(err =>
-                    console.error(`[Disconnect Handler] Error processing transfer queue for org ${organization_id}:`, err.message)
+                    logError('Transfers', `Error processing transfer queue for org ${organization_id}:`, err)
                 );
             }, 500); // Small delay to allow DB updates to propagate if needed, and to release mutex quickly
         } finally {
@@ -1092,8 +1082,7 @@ class CallTracker {
     async updateDeviceStatus(agentId, deviceStatus, organization_id) {
         await this.agentMutex.acquire();
         try {
-        console.log('\n=== Agent Device Status Update ===');
-        console.log('Updating agent device status:', {
+        logDebug('Transfers', 'Updating agent device status:', {
             agentId,
             deviceStatus,
             organization_id,
@@ -1132,13 +1121,13 @@ class CallTracker {
                 };
             }
         } catch (fetchErr) {
-            console.error(`Error fetching agent ${agentId} (org: ${organization_id}) from Supabase:`, fetchErr.message);
+            logError('Transfers', `Error fetching agent ${agentId} (org: ${organization_id}) from Supabase:`, fetchErr);
             // If fetch fails critically, release mutex and return
             this.agentMutex.release();
             return;
         }
 
-        console.log(`Current agent DB state for ${agentId} (org: ${organization_id}):`, {
+        logDebug('Transfers', `Current agent DB state for ${agentId} (org: ${organization_id}):`, {
             exists: !!agent,
             currentDBStatus: agent?.status,
             currentDBDeviceStatus: agent?.deviceStatus,
@@ -1147,7 +1136,7 @@ class CallTracker {
         });
 
         if (!agent) {
-            console.log(`Agent ${agentId} (org: ${organization_id}) not found - attempting registration.`);
+            logDebug('Transfers', `Agent ${agentId} (org: ${organization_id}) not found - attempting registration.`);
             try {
                 // registerAgent is org-scoped. It handles upsert and returns the agent payload.
                 const registeredAgentPayload = await this.registerAgent(agentId, null, organization_id, deviceStatus === 'registered' ? 'available' : 'offline');
@@ -1165,9 +1154,9 @@ class CallTracker {
                     clientName: registeredAgentPayload.clientName,
                     organization_id: registeredAgentPayload.organization_id
                 };
-                 console.log(`Agent ${agentId} (org: ${organization_id}) successfully registered/fetched after initial miss. New status: ${agent.status}, device: ${agent.deviceStatus}`);
+                 logDebug('Transfers', `Agent ${agentId} (org: ${organization_id}) successfully registered/fetched after initial miss. New status: ${agent.status}, device: ${agent.deviceStatus}`);
             } catch (error) {
-                console.error(`Error registering agent ${agentId} (org: ${organization_id}):`, error.message);
+                logError('Transfers', `Error registering agent ${agentId} (org: ${organization_id}):`, error);
                 this.agentMutex.release();
                 return;
             }
@@ -1197,31 +1186,31 @@ class CallTracker {
                 isInTransfer = true;
             }
         } catch (err) {
-            console.error(`[Org ${organization_id}] Error checking active transfers for agent ${agentId}:`, err.message);
+            logError('Transfers', `Error checking active transfers for agent ${agentId} (org: ${organization_id}):`, err);
         }
         
         if (isInTransfer) {
             newCalculatedStatus = 'in-transfer';
-            console.log(`Agent ${agentId} (org: ${organization_id}) is in transfer - calculated status: in-transfer.`);
+            logDebug('Transfers', `Agent ${agentId} (org: ${organization_id}) is in transfer - calculated status: in-transfer.`);
         } else if (deviceStatus === 'registered') {
             newCalculatedStatus = 'available';
-            console.log(`Agent ${agentId} (org: ${organization_id}) device registered - calculated status: available.`);
+            logDebug('Transfers', `Agent ${agentId} (org: ${organization_id}) device registered - calculated status: available.`);
             if (!this.heartbeatIntervals.has(agentId)) {
                 const heartbeatInterval = setInterval(() => this._checkAgentHeartbeat(agentId, organization_id), 5000);
                 this.heartbeatIntervals.set(agentId, heartbeatInterval);
-                console.log(`Created heartbeat interval for agent ${agentId} (org: ${organization_id})`);
+                logDebug('Transfers', `Created heartbeat interval for agent ${agentId} (org: ${organization_id})`);
             }
         } else if (deviceStatus === 'offline' || deviceStatus === 'unregistered') {
             newCalculatedStatus = 'offline';
-            console.log(`Agent ${agentId} (org: ${organization_id}) device ${deviceStatus} - calculated status: offline.`);
+            logDebug('Transfers', `Agent ${agentId} (org: ${organization_id}) device ${deviceStatus} - calculated status: offline.`);
             if (this.heartbeatIntervals.has(agentId)) {
                 clearInterval(this.heartbeatIntervals.get(agentId));
                 this.heartbeatIntervals.delete(agentId);
-                console.log(`Cleared heartbeat interval for agent ${agentId} (org: ${organization_id})`);
+                logDebug('Transfers', `Cleared heartbeat interval for agent ${agentId} (org: ${organization_id})`);
             }
         }
 
-        console.log(`Status change summary for agent ${agentId} (org: ${organization_id}):`, {
+        logDebug('Transfers', `Status change summary for agent ${agentId} (org: ${organization_id}):`, {
             previousDBStatus: previousStatus,
             newCalculatedStatus: newCalculatedStatus,
             previousDBDeviceStatus: previousDeviceStatus,
@@ -1248,23 +1237,23 @@ class CallTracker {
 
                 if (updateError) {
                     if (updateError.code === 'PGRST204' && updateError.message.includes('device_status')) {
-                        console.log(`Ignoring specific error for agent ${agentId} (org: ${organization_id}) - continuing: ${updateError.message}`);
+                        logDebug('Transfers', `Ignoring specific error for agent ${agentId} (org: ${organization_id}) - continuing: ${updateError.message}`);
                         updateSuccessful = true;
                     } else {
                         throw updateError;
                     }
                 } else {
-                    console.log(`Supabase update successful for agent ${agentId} (org: ${organization_id})`);
+                    logDebug('Transfers', `Supabase update successful for agent ${agentId} (org: ${organization_id})`);
                     updateSuccessful = true;
                 }
             } catch (error) {
-                console.error(`Error updating Supabase for agent ${agentId} (org: ${organization_id}) (attempt ${retryCount + 1}):`, error.message);
+                logError('Transfers', `Error updating Supabase for agent ${agentId} (org: ${organization_id}) (attempt ${retryCount + 1}):`, error);
                 retryCount++;
                 if (retryCount < maxRetries) {
                     const delay = baseDelay * Math.pow(2, retryCount);
                     await new Promise(resolve => setTimeout(resolve, delay));
                 } else {
-                     console.error(`Max retries reached for updating Supabase for agent ${agentId} (org: ${organization_id}).`);
+                     logError('Transfers', `Max retries reached for updating Supabase for agent ${agentId} (org: ${organization_id}).`);
                 }
             }
         }
@@ -1273,12 +1262,12 @@ class CallTracker {
         const finalStatusForLogic = newCalculatedStatus;
         const finalDeviceStatusForLogic = deviceStatus;
 
-        console.log(`Final agent status for ${agentId} (org: ${organization_id}) after DB update attempt: ${finalStatusForLogic}, device: ${finalDeviceStatusForLogic}`);
+        logDebug('Transfers', `Final agent status for ${agentId} (org: ${organization_id}) after DB update attempt: ${finalStatusForLogic}, device: ${finalDeviceStatusForLogic}`);
 
         await this._broadcastAgentStatus(organization_id);
         
         if (finalStatusForLogic === 'available' && (previousStatus !== 'available' || previousDeviceStatus !== 'registered')) {
-            console.log(`Agent ${agentId} (org: ${organization_id}) became available - checking for queued transfers.`);
+            logDebug('Transfers', `Agent ${agentId} (org: ${organization_id}) became available - checking for queued transfers.`);
             setTimeout(async () => {
                 try {
                     const orgQueue = this.transferQueueSystem.pendingTransfersByOrg.get(organization_id) || [];
@@ -1296,7 +1285,7 @@ class CallTracker {
             }, 500);
         }
         
-        console.log('=== Device Status Update Complete ===\n');
+        logDebug('Transfers', 'Device Status Update Complete');
         return { agentId, status: finalStatusForLogic, deviceStatus: finalDeviceStatusForLogic, organization_id };
         } finally {
             this.agentMutex.release();
@@ -1316,7 +1305,7 @@ class CallTracker {
         }
         const { data, error } = await query;
         if (error) {
-            console.error('Error fetching available agents from Supabase:', error);
+            logError('Transfers', 'Error fetching available agents from Supabase:', error);
             return [];
         }
         return data.map(agent => ({
@@ -1477,7 +1466,7 @@ class CallTracker {
                 this._broadcastUpdate(organization_id);
             }
         } catch (error) {
-            console.error('Outer error in _processCallCheckQueue:', error.message, error.stack);
+            logError('Transfers', 'Outer error in _processCallCheckQueue:', error);
         } finally {
             this.processingCallCheckQueue = false;
             // Let the main 2.5-second interval handle processing - no aggressive re-triggering
@@ -1490,16 +1479,14 @@ class CallTracker {
         if (!organization_id) {
             throw new Error('organization_id is required for org-scoped call tracking');
         }
-        console.log('\n=== Adding Call to Tracker ===');
-        console.log('Call details:', {
+        logDebug('Transfers', 'Adding Call to Tracker:', {
             callSid,
             phoneNumber,
             leadId: leadData?.id,
             ultravoxCallId: ultravoxCallId || leadData?.ultravox_call_id,
             organization_id,
             transferMode: transferSettings?.transfer_mode,
-            transferNumber: transferSettings?.transfer_number,
-            timestamp: new Date().toISOString()
+            transferNumber: transferSettings?.transfer_number
         });
 
         try {
@@ -1509,10 +1496,9 @@ class CallTracker {
             // Store Ultravox to Twilio mapping if we have an Ultravox call ID
             const effectiveUltravoxCallId = ultravoxCallId || leadData?.ultravox_call_id;
             if (effectiveUltravoxCallId) {
-                console.log('Adding Ultravox to Twilio mapping:', {
+                logDebug('Transfers', 'Adding Ultravox to Twilio mapping:', {
                     ultravoxCallId: effectiveUltravoxCallId,
-                    twilioCallSid: callSid,
-                    timestamp: new Date().toISOString()
+                    twilioCallSid: callSid
                 });
                 this.ultravoxToTwilioMap.set(effectiveUltravoxCallId, callSid);
             }
@@ -1691,28 +1677,28 @@ class CallTracker {
         }
         const { data, error } = await query;
         if (error) {
-            console.error('Error fetching active calls from Supabase:', error);
+            logError('Transfers', 'Error fetching active calls from Supabase:', error);
             return [];
         }
         
         // Debug logging for active calls query - only log if excessive calls or in debug mode
         const callCount = data?.length || 0;
         if (callCount > 50) {
-            console.warn(`[WARNING] getActiveCalls for org ${organization_id}: Found ${callCount} active calls (created after ${thirtyMinutesAgo}) - this may indicate orphaned calls`);
+            logWarn('Transfers', `getActiveCalls for org ${organization_id}: Found ${callCount} active calls (created after ${thirtyMinutesAgo}) - this may indicate orphaned calls`);
         } else if (callCount > 0) {
             if (!DISABLE_ACTIVE_CALLS_DEBUG_LOGS) {
-                console.log(`[DEBUG] getActiveCalls for org ${organization_id}: Found ${callCount} active calls (created after ${thirtyMinutesAgo})`);
+                logDebug('Transfers', `getActiveCalls for org ${organization_id}: Found ${callCount} active calls (created after ${thirtyMinutesAgo})`);
             }
         } else {
             if (!DISABLE_ACTIVE_CALLS_DEBUG_LOGS) {
-                console.log(`[DEBUG] getActiveCalls for org ${organization_id}: No active calls found (created after ${thirtyMinutesAgo})`);
+                logDebug('Transfers', `getActiveCalls for org ${organization_id}: No active calls found (created after ${thirtyMinutesAgo})`);
             }
         }
         
         // Only log call details if there are fewer than 10 calls to avoid log flooding
         if (data && data.length > 0 && data.length <= 10) {
             if (!DISABLE_ACTIVE_CALLS_DEBUG_LOGS) {
-                console.log(`[DEBUG] Active calls statuses:`, data.map(call => ({ call_sid: call.call_sid, status: call.status, created_at: call.created_at })));
+                logDebug('Transfers', 'Active calls statuses:', data.map(call => ({ call_sid: call.call_sid, status: call.status, created_at: call.created_at })));
             }
         }
         
@@ -1768,7 +1754,7 @@ class CallTracker {
 
         const organization_id = call?.organization_id;
         if (!organization_id) {
-            console.log(`No organization_id found for call ${callSid} in updateCallStatus`);
+            logWarn('Transfers', `No organization_id found for call ${callSid} in updateCallStatus`);
             return;
         }
 
@@ -1845,7 +1831,7 @@ class CallTracker {
                 .eq('organization_id', organization_id);
 
             if (supabaseError) {
-                console.error('Error updating call status in Supabase:', supabaseError);
+                logError('Transfers', 'Error updating call status in Supabase:', supabaseError);
             } else {
                 // Only log status changes for terminal states or significant transitions to reduce log spam
                 if (terminalStates.includes(status) || (statusChanged && previousStatus !== 'in-progress')) {
@@ -1857,7 +1843,7 @@ class CallTracker {
                 
                 // Add detailed logging for call classification debugging - only log on actual status change
                 if (terminalStates.includes(status) && statusChanged) {
-                    console.log(`[CALL_CLASSIFICATION] 🎯 TERMINAL STATE UPDATE - Call ${callSid}:`, {
+                    logInfo('Transfers', `TERMINAL STATE UPDATE - Call ${callSid}:`, {
                         callId: call.id,
                         previousStatus: previousStatus,
                         newStatus: status,
@@ -1870,7 +1856,7 @@ class CallTracker {
                 }
             }
         } catch (error) {
-            console.error('Failed to update call status in Supabase:', error);
+            logError('Transfers', 'Failed to update call status in Supabase:', error);
         }
 
         // Update lead status if we have the data
@@ -1897,7 +1883,7 @@ class CallTracker {
     async getCallStatus(callSid, organization_id) {
         try {
             if (!organization_id) {
-                console.error('organization_id is required for getCallStatus');
+                logError('Transfers', 'organization_id is required for getCallStatus');
                 return null;
             }
             const { data: call, error } = await supabase
@@ -1918,7 +1904,7 @@ class CallTracker {
                 metadata: call.metadata
             };
         } catch (err) {
-            console.error('Error fetching call status from Supabase:', err);
+            logError('Transfers', 'Error fetching call status from Supabase:', err);
             return null;
         }
     }
@@ -2389,7 +2375,7 @@ class CallTracker {
                 throw new Error(`Incomplete Twilio credentials for organization ${organization_id}.`);
             }
 
-            console.log('Generating stream token with org-specific credentials:', {
+            logDebug('Transfers', 'Generating stream token with org-specific credentials:', {
                 callSid,
                 clientName: formattedClientName,
                 orgAccountSid: orgCredentials.twilio_account_sid,
@@ -2416,18 +2402,18 @@ class CallTracker {
                 .single();
 
             if (orgError || !orgData) {
-                console.error(`Error fetching TwiML App SID for organization ${organization_id}:`, orgError?.message);
+                logError('Transfers', `Error fetching TwiML App SID for organization ${organization_id}:`, orgError);
                 throw new Error(`Failed to fetch TwiML App SID for organization ${organization_id}. Cannot generate token.`);
             }
 
             const orgSpecificTwiMLAppSid = orgData.twilio_twiml_app_sid;
 
             if (!orgSpecificTwiMLAppSid) {
-                console.error(`CRITICAL: twilio_twiml_app_sid is not configured for organization ${organization_id}. Token generation aborted.`);
+                logCritical('Transfers', `twilio_twiml_app_sid is not configured for organization ${organization_id}. Token generation aborted.`);
                 throw new Error(`TwiML App SID not configured for organization ${organization_id}. Cannot generate token.`);
             }
 
-            console.log(`Using TwiML App SID ${orgSpecificTwiMLAppSid} for organization ${organization_id} in OutgoingClientScope.`);
+            logDebug('Transfers', `Using TwiML App SID ${orgSpecificTwiMLAppSid} for organization ${organization_id} in OutgoingClientScope.`);
             capability.addScope(
                 new twilio.jwt.ClientCapability.OutgoingClientScope({
                     applicationSid: orgSpecificTwiMLAppSid, // Use organization-specific SID
@@ -2436,7 +2422,7 @@ class CallTracker {
             );
 
             const token = capability.toJwt();
-            console.log('Token generated for client:', formattedClientName);
+            logDebug('Transfers', 'Token generated for client:', formattedClientName);
 
             // Create TwiML for the connection
             const twiml = new twilio.twiml.VoiceResponse();
@@ -2462,7 +2448,7 @@ class CallTracker {
                 }
             };
         } catch (error) {
-            console.error('Error generating stream token:', error);
+            logError('Transfers', 'Error generating stream token:', error);
             throw error;
         }
     }
@@ -2532,16 +2518,14 @@ class CallTracker {
      * @param {string} phoneBookEntryId - Phone book entry ID for matched contact (optional)
      */
     async initiateTransfer(callId, agentId = null, transferNotes = null, organization_id, transferMode = 'softphone', transferNumber = null, screened = false, phoneBookEntryId = null) {
-        console.log('\n=== Transfer Initiation Details ===');
-        console.log('Transfer request:', {
+        logInfo('Transfers', 'Transfer Initiation:', {
             callId,
             agentId,
             organization_id,
             hasTransferNotes: !!transferNotes,
             transferMode,
             transferNumber: transferMode === 'phone' ? transferNumber : 'N/A',
-            screened,
-            timestamp: new Date().toISOString()
+            screened
         });
 
         // Validate transfer mode and number
@@ -2556,24 +2540,22 @@ class CallTracker {
             
             // If the call ID doesn't match the Twilio SID format (CA followed by 32 hex chars)
             if (!callId.match(/^CA[0-9a-f]{32}$/)) {
-                console.log('Received non-Twilio call ID format, checking Ultravox mapping:', {
-                    originalCallId: callId,
-                    timestamp: new Date().toISOString()
+                logDebug('Transfers', 'Received non-Twilio call ID format, checking Ultravox mapping:', {
+                    originalCallId: callId
                 });
                 
                 // Look up in our mapping
-                console.log('[Transfer] Looking up Ultravox-to-Twilio mapping:', {
+                logDebug('Transfers', 'Looking up Ultravox-to-Twilio mapping:', {
                     ultravoxCallId: callId,
                     mapSize: this.ultravoxToTwilioMap.size,
-                    hasMapping: this.ultravoxToTwilioMap.has(callId),
-                    timestamp: new Date().toISOString()
+                    hasMapping: this.ultravoxToTwilioMap.has(callId)
                 });
                 
                 twilioCallSid = this.ultravoxToTwilioMap.get(callId);
                 
                 if (!twilioCallSid) {
-                    console.log('[Transfer] 🔍 Map lookup failed, trying database fallback for Ultravox ID:', callId);
-                    console.log('[Transfer] Current in-memory map contents:', Array.from(this.ultravoxToTwilioMap.entries()).slice(0, 10));
+                    logDebug('Transfers', 'Map lookup failed, trying database fallback for Ultravox ID:', callId);
+                    logDebug('Transfers', 'Current in-memory map contents:', Array.from(this.ultravoxToTwilioMap.entries()).slice(0, 10));
                     
                     // 🔧 CRITICAL FIX: Retry database lookup with backoff (race condition protection)
                     // The AMD webhook may still be updating the database when transfer is attempted
@@ -2582,7 +2564,7 @@ class CallTracker {
                     const maxRetries = 3;
                     
                     for (let attempt = 1; attempt <= maxRetries; attempt++) {
-                        console.log(`[Transfer] Database lookup attempt ${attempt}/${maxRetries} for Ultravox ID: ${callId}`);
+                        logDebug('Transfers', `Database lookup attempt ${attempt}/${maxRetries} for Ultravox ID: ${callId}`);
                         
                         const { data, error } = await supabase
                             .from('calls')
@@ -2596,68 +2578,63 @@ class CallTracker {
                         searchError = error;
                         
                         if (data && data.length > 0) {
-                            console.log(`[Transfer] ✅ Found call on attempt ${attempt}:`, data[0]);
+                            logDebug('Transfers', `Found call on attempt ${attempt}:`, data[0]);
                             break;
                         }
                         
                         // Wait before retry (exponential backoff: 100ms, 200ms, 400ms)
                         if (attempt < maxRetries) {
                             const delay = 100 * Math.pow(2, attempt - 1);
-                            console.log(`[Transfer] No results yet, waiting ${delay}ms before retry...`);
+                            logDebug('Transfers', `No results yet, waiting ${delay}ms before retry...`);
                             await new Promise(resolve => setTimeout(resolve, delay));
                         }
                     }
                     
-                    console.log('[Transfer] Final database lookup result:', {
+                    logDebug('Transfers', 'Final database lookup result:', {
                         ultravoxCallId: callId,
                         organization_id,
                         found: callsWithUltravoxId ? callsWithUltravoxId.length : 0,
                         error: searchError,
-                        results: callsWithUltravoxId,
-                        timestamp: new Date().toISOString()
+                        results: callsWithUltravoxId
                     });
                     
                     if (callsWithUltravoxId && callsWithUltravoxId.length > 0) {
                         const matchingCall = callsWithUltravoxId[0];
                         if (matchingCall) {
                             twilioCallSid = matchingCall.call_sid;
-                            console.log('[Transfer] ✅ Found matching call by Ultravox ID:', {
+                            logDebug('Transfers', 'Found matching call by Ultravox ID:', {
                                 ultravoxCallId: callId,
                                 twilioCallSid: matchingCall.call_sid,
-                                callStatus: matchingCall.status,
-                                timestamp: new Date().toISOString()
+                                callStatus: matchingCall.status
                             });
                             
-                            // 🔧 Populate the in-memory map for future lookups
+                            // Populate the in-memory map for future lookups
                             this.ultravoxToTwilioMap.set(callId, twilioCallSid);
-                            console.log('[Transfer] Added missing mapping to in-memory cache');
+                            logDebug('Transfers', 'Added missing mapping to in-memory cache');
                         }
                     }
                 }
                 
                 if (!twilioCallSid) {
-                    console.error('[Transfer] Could not find corresponding Twilio call SID:', {
+                    logError('Transfers', 'Could not find corresponding Twilio call SID:', {
                         ultravoxCallId: callId,
-                        mappings: Array.from(this.ultravoxToTwilioMap.entries()),
-                        timestamp: new Date().toISOString()
+                        mappings: Array.from(this.ultravoxToTwilioMap.entries())
                     });
                     throw new Error(`Could not find Twilio call SID for Ultravox call ID: ${callId}`);
                 }
                 
-                console.log('Successfully mapped Ultravox call ID to Twilio call SID:', {
+                logDebug('Transfers', 'Successfully mapped Ultravox call ID to Twilio call SID:', {
                     ultravoxCallId: callId,
-                    twilioCallSid,
-                    timestamp: new Date().toISOString()
+                    twilioCallSid
                 });
             }
             
             // Validate Twilio call ID format
             if (!twilioCallSid || typeof twilioCallSid !== 'string' || !twilioCallSid.startsWith('CA')) {
-                console.error('[Transfer] Invalid call ID format:', {
+                logError('Transfers', 'Invalid call ID format:', {
                     callId,
                     twilioCallSid,
-                    type: typeof twilioCallSid,
-                    timestamp: new Date().toISOString()
+                    type: typeof twilioCallSid
                 });
                 throw new Error(`Invalid call ID format: ${twilioCallSid}`);
             }
@@ -2670,11 +2647,10 @@ class CallTracker {
                 .eq('organization_id', organization_id)
                 .single();
             if (callError || !call) {
-                console.error('[Transfer] Call not found in Supabase:', {
+                logError('Transfers', 'Call not found in Supabase:', {
                     originalCallId: callId,
                     twilioCallSid,
-                    organization_id,
-                    timestamp: new Date().toISOString()
+                    organization_id
                 });
                 throw new Error(`Call not found in Supabase: ${twilioCallSid}`);
             }
@@ -2692,10 +2668,10 @@ class CallTracker {
                     .eq('organization_id', organization_id);
 
                 if (callUpdateError) {
-                    console.error('Error updating call status in Supabase:', callUpdateError);
+                    logError('Transfers', 'Error updating call status in Supabase:', callUpdateError);
                 }
             } catch (error) {
-                console.error('Failed to update call status in Supabase:', error);
+                logError('Transfers', 'Failed to update call status in Supabase:', error);
             }
 
             // Get the DID (from number) that was used for this call
@@ -2707,28 +2683,25 @@ class CallTracker {
                 const twilioCall = await orgClientForFetch.calls(twilioCallSid).fetch();
                 originalCallerNumber = twilioCall.from; // This is the DID that was used for the call
                 
-                console.log('[Transfer] Retrieved DID from Twilio call:', {
+                logDebug('Transfers', 'Retrieved DID from Twilio call:', {
                     callSid: twilioCallSid,
                     from: twilioCall.from,
                     to: twilioCall.to,
-                    direction: twilioCall.direction,
-                    timestamp: new Date().toISOString()
+                    direction: twilioCall.direction
                 });
             } catch (error) {
-                console.error('[Transfer] Error fetching Twilio call details:', {
+                logError('Transfers', 'Error fetching Twilio call details:', {
                     callSid: twilioCallSid,
-                    error: error.message,
-                    timestamp: new Date().toISOString()
+                    error: error.message
                 });
                 // Fallback to a default phone number if needed
                 originalCallerNumber = TWILIO_PHONE_NUMBER;
             }
             
-            console.log('[Transfer] Using DID for transfer:', {
+            logDebug('Transfers', 'Using DID for transfer:', {
                 originalCallerNumber,
                 leadPhoneNumber: call.leadData?.phone_number || call.phone_number || call.to_number,
-                note: 'Using organization DID, not lead phone number',
-                timestamp: new Date().toISOString()
+                note: 'Using organization DID, not lead phone number'
             });
 
             // Create unique conference name for temporary hold
@@ -2879,12 +2852,11 @@ class CallTracker {
 
             // Handle screened transfers using SmartTransferService
             if (screened && transferMode === 'phone' && transferNumber) {
-                console.log('[Transfer] Initiating screened transfer:', {
+                logDebug('Transfers', 'Initiating screened transfer:', {
                     originalCallId: callId,
                     twilioCallSid,
                     transferNumber,
-                    screened: true,
-                    timestamp: new Date().toISOString()
+                    screened: true
                 });
 
                 try {
@@ -2907,10 +2879,10 @@ class CallTracker {
                     );
 
                     if (screeningResult.bypassScreening) {
-                        console.log('[Transfer] Screening bypassed (emergency), proceeding with direct transfer');
+                        logDebug('Transfers', 'Screening bypassed (emergency), proceeding with direct transfer');
                         // Continue with normal transfer flow
                     } else if (screeningResult.success) {
-                        console.log('[Transfer] Screened transfer completed successfully:', {
+                        logDebug('Transfers', 'Screened transfer completed successfully:', {
                             transferId: screeningResult.transferId,
                             connectedTo: screeningResult.connectedTo
                         });
@@ -2936,7 +2908,7 @@ class CallTracker {
                             screened: true
                         };
                     } else if (screeningResult.transferRejected) {
-                        console.log('[Transfer] Transfer rejected by recipient:', {
+                        logDebug('Transfers', 'Transfer rejected by recipient:', {
                             reason: screeningResult.message
                         });
 
@@ -2962,7 +2934,7 @@ class CallTracker {
                         };
                     }
                 } catch (screeningError) {
-                    console.error('[Transfer] Screening error, falling back to regular transfer:', {
+                    logError('Transfers', 'Screening error, falling back to regular transfer:', {
                         error: screeningError.message,
                         callId: twilioCallSid
                     });
@@ -2970,12 +2942,11 @@ class CallTracker {
                 }
             }
 
-            console.log('[Transfer] Moving customer to temporary hold:', {
+            logDebug('Transfers', 'Moving customer to temporary hold:', {
                 originalCallId: callId,
                 twilioCallSid,
                 tempConferenceName,
-                leadPhoneNumber: originalCallerNumber,
-                timestamp: new Date().toISOString()
+                leadPhoneNumber: originalCallerNumber
             });
             
             // Move the customer to a temporary conference with hold music
@@ -3000,19 +2971,17 @@ class CallTracker {
                         </Response>
                     `
                 });
-                console.log('[Transfer] Successfully moved call to hold conference:', {
+                logDebug('Transfers', 'Successfully moved call to hold conference:', {
                     originalCallId: callId,
                     twilioCallSid,
-                    tempConferenceName,
-                    timestamp: new Date().toISOString()
+                    tempConferenceName
                 });
             } catch (error) {
-                console.error('[Transfer] Failed to move call to hold conference:', {
+                logError('Transfers', 'Failed to move call to hold conference:', {
                     error: error.message,
                     originalCallId: callId,
                     twilioCallSid,
-                    tempConferenceName,
-                    timestamp: new Date().toISOString()
+                    tempConferenceName
                 });
                 throw error;
             }
@@ -3069,9 +3038,10 @@ class CallTracker {
                         campaign_id: call.campaign_id || null
                     });
                 if (insertError) {
-                    console.error('Error inserting initial call_transfers record:', insertError);
+                    logError('Transfers', 'Error inserting initial call_transfers record:', insertError);
                 } else {
-                    console.log('✅ Inserted initial call_transfers record for call', twilioCallSid, {
+                    logDebug('Transfers', 'Inserted initial call_transfers record for call', {
+                        callSid: twilioCallSid,
                         from_number: originalCallerNumber || call.from_number,
                         to_number: call.to_number || call.to_phone,
                         transfer_number: transferNumber,
@@ -3080,7 +3050,7 @@ class CallTracker {
                     });
                 }
             } catch (insertEx) {
-                console.error('Exception inserting initial call_transfers record:', insertEx);
+                logError('Transfers', 'Exception inserting initial call_transfers record:', insertEx);
             }
 
             // Start monitoring this transfer
@@ -3114,11 +3084,10 @@ class CallTracker {
                 screening_result: screened ? 'pending' : null
             };
         } catch (error) {
-            console.error('[Transfer] Transfer initiation error:', {
+            logError('Transfers', 'Transfer initiation error:', {
                 error: error.message,
                 stack: error.stack,
-                callId,
-                timestamp: new Date().toISOString()
+                callId
             });
             throw error;
         } finally {
@@ -3127,7 +3096,7 @@ class CallTracker {
                 try {
                     await this.processNextQueuedTransfer();
                 } catch (err) {
-                    console.error('[Transfer] Error processing transfer queue after initiation:', err.message);
+                    logError('Transfers', 'Error processing transfer queue after initiation:', err);
                 }
             }, 0);
         }
@@ -3142,7 +3111,7 @@ class CallTracker {
                 timestamp: new Date().toISOString()
             });
             if (!DISABLE_ACTIVE_CALLS_DEBUG_LOGS) {
-                console.log(`[DEBUG] Transfer request object:`, request);
+                logDebug('Transfers', 'Transfer request object:', request);
             }
         
         // STEP 1: Validate call existence in active calls
@@ -3997,7 +3966,7 @@ class CallTracker {
                 .single();
 
             if (fetchError || !existingTransfer) {
-                console.error(`Error fetching existing transfer record for call ${callSid} (org: ${organization_id}):`, fetchError);
+                logError('Transfers', `Error fetching existing transfer record for call ${callSid} (org: ${organization_id}):`, fetchError);
                 throw new Error('Failed to fetch existing transfer record');
             }
 
@@ -4016,7 +3985,7 @@ class CallTracker {
                 .single();
 
             if (error) {
-                console.error('Error updating transfer status:', error);
+                logError('Transfers', 'Error updating transfer status:', error);
                 throw error;
             }
 
@@ -4032,12 +4001,12 @@ class CallTracker {
                         .eq('organization_id', organization_id)
                         .single();
                     if (fetchError) {
-                        console.error('Error fetching transfer record after update:', fetchError);
+                        logError('Transfers', 'Error fetching transfer record after update:', fetchError);
                     } else {
                         transferData = fetchedData;
                     }
                 } catch (fetchEx) {
-                    console.error('Exception fetching transfer record after update:', fetchEx);
+                    logError('Transfers', 'Exception fetching transfer record after update:', fetchEx);
                 }
             }
 
@@ -4055,7 +4024,7 @@ class CallTracker {
                         .eq('organization_id', organization_id);
                     logDebug('TRANSFER_HISTORY', `Updated call_transfers completion data for call ${callSid}`);
                 } catch (historyError) {
-                    console.error('Error updating call_transfers completion data:', historyError);
+                    logError('Transfers', 'Error updating call_transfers completion data:', historyError);
                 }
             }
 
@@ -4080,23 +4049,23 @@ class CallTracker {
                         hasOtherTransfers = true;
                     }
                 } catch (err) {
-                    console.error(`Error checking other active transfers for agent ${existingTransfer.agent_id} (org: ${organization_id}):`, err);
+                    logError('Transfers', `Error checking other active transfers for agent ${existingTransfer.agent_id} (org: ${organization_id}):`, err);
                 }
             }
 
             if (existingTransfer.agent_id) { // Ensure agent_id exists
                 if (!hasOtherTransfers) {
-                    console.log(`No other active transfers for agent ${existingTransfer.agent_id} (org: ${organization_id}) - setting to available`);
+                    logDebug('Transfers', `No other active transfers for agent ${existingTransfer.agent_id} (org: ${organization_id}) - setting to available`);
                     await this.updateAgentStatus(existingTransfer.agent_id, 'available', organization_id);
                 } else {
-                    console.log(`Agent ${existingTransfer.agent_id} (org: ${organization_id}) has other active transfers - maintaining in-transfer status`);
+                    logDebug('Transfers', `Agent ${existingTransfer.agent_id} (org: ${organization_id}) has other active transfers - maintaining in-transfer status`);
                 }
             }
 
             this._broadcastTransferUpdate(data);
             return data;
         } catch (error) {
-            console.error('Failed to update transfer status:', error);
+            logError('Transfers', 'Failed to update transfer status:', error);
             throw error;
         }
     }
@@ -4108,7 +4077,7 @@ class CallTracker {
      */
     _broadcastTransferUpdate(transferData, organization_id) {
         if (!organization_id) {
-            console.error('organization_id is required for _broadcastTransferUpdate');
+            logError('Transfers', 'organization_id is required for _broadcastTransferUpdate');
             return;
         }
         // Determine the correct phone number to use - prioritize lead data
@@ -4264,7 +4233,7 @@ class CallTracker {
                     hasActiveTransfers = true;
                 }
             } catch (err) {
-                console.error(`Error checking active transfers for agent ${agentId} (org: ${organization_id}):`, err);
+                logError('Transfers', `Error checking active transfers for agent ${agentId} (org: ${organization_id}):`, err);
             }
             
             logImportant('AGENT', `Agent ${agentId} active transfer check:`, {
@@ -4446,7 +4415,7 @@ class CallTracker {
      */
     async getTransferState(callSid, organization_id) {
         if (!organization_id) {
-            console.error('organization_id is required for getTransferState');
+            logError('Transfers', 'organization_id is required for getTransferState');
             return { /* Return default/error state */ };
         }
 
@@ -4653,7 +4622,7 @@ class CallTracker {
      */
     async updateStreamStatus(callSid, status, organization_id) {
         if (!organization_id) {
-            console.error('organization_id is required for updateStreamStatus');
+            logError('Transfers', 'organization_id is required for updateStreamStatus');
             return;
         }
 
@@ -4758,7 +4727,7 @@ class CallTracker {
                                 hasOtherActiveTransfers = true;
                             }
                         } catch (err) {
-                             console.error(`Error checking other active transfers for agent ${call.transferred_to} (org: ${organization_id}):`, err);
+                             logError('Transfers', `Error checking other active transfers for agent ${call.transferred_to} (org: ${organization_id}):`, err);
                         }
                         
                         logImportant('MONITOR', `Agent transfer check for ${call.transferred_to} (org: ${organization_id}): hasOtherActiveTransfers=${hasOtherActiveTransfers}`);
@@ -5287,7 +5256,7 @@ router.get('/active-calls', async (req, res) => {
         const activeCalls = await callTracker.getActiveCalls(organization_id);
         res.json(activeCalls);
     } catch (error) {
-        console.error('Error getting active calls:', error);
+        logError('Transfers', 'Error getting active calls:', error);
         res.status(500).json({ error: 'Failed to get active calls' });
     }
 });
@@ -5310,7 +5279,7 @@ router.post('/register-agent', async (req, res) => {
         await callTracker.registerAgent(email, extension, initialStatus || 'available', organization_id);
         res.json({ success: true });
     } catch (error) {
-        console.error('Error registering agent:', error);
+        logError('Transfers', 'Error registering agent:', error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -5517,7 +5486,7 @@ async function insertTransferHistory(callSid, call, organization_id) {
         if (!organization_id) {
             throw new Error('organization_id is required for org-scoped transfer history');
         }
-        console.log('>>> ENTERED insertTransferHistory for call', callSid);
+        logDebug('Transfers', 'Entered insertTransferHistory for call', { callSid });
         const transferStartTime = call.transferStartTime || Date.now();
         const transferNotes = call.transferNotes || null;
         logDebug('TRANSFER_HISTORY', `Preparing call_transfers insert for call ${callSid}`, {
@@ -5546,15 +5515,15 @@ async function insertTransferHistory(callSid, call, organization_id) {
             .select();
         
         if (insertError) {
-            console.error('Error inserting call_transfers record:', insertError);
+            logError('Transfers', 'Error inserting call_transfers record:', insertError);
         } else if (!insertData || insertData.length === 0) {
-            console.warn('No error but call_transfers insert returned empty data array, possible silent failure.', { payload });
+            logWarn('Transfers', 'No error but call_transfers insert returned empty data array, possible silent failure.', { payload });
         } else {
             logDebug('TRANSFER_HISTORY', `Successfully inserted into call_transfers for call ${callSid}`);
         }
-        console.log('>>> COMPLETED insertTransferHistory for call', callSid);
+        logDebug('Transfers', 'Completed insertTransferHistory for call', { callSid });
     } catch (error) {
-        console.error('Error in insertTransferHistory:', error);
+        logError('Transfers', 'Error in insertTransferHistory:', error);
     }
 }
 
@@ -5567,7 +5536,7 @@ async function getTransfersMetrics(organization_id, startDate = null, endDate = 
     const queue_length = callTracker.transferQueueSystem.getQueueLength();
 
     // Query call_transfers table for transfer completion stats with date filtering
-    console.log('DEBUG: Querying call_transfers for organization:', organization_id, 'Date range:', startDate, 'to', endDate);
+    logDebug('Transfers', 'Querying call_transfers for organization:', { organization_id, startDate, endDate });
     
     let query = supabase
       .from('call_transfers')
@@ -5584,7 +5553,7 @@ async function getTransfersMetrics(organization_id, startDate = null, endDate = 
 
     const { data: transferData, error: transferError } = await query;
 
-    console.log('DEBUG: Supabase query result:', {
+    logDebug('Transfers', 'Supabase query result:', {
       error: transferError,
       dataLength: transferData ? transferData.length : 0,
       organizationId: organization_id,
@@ -5610,7 +5579,7 @@ async function getTransfersMetrics(organization_id, startDate = null, endDate = 
     const failureStates = ['failed', 'timeout', 'canceled', 'busy', 'no-answer']; // Define failure states
 
     // Debug logging to see what data we're working with
-    console.log('DEBUG: Transfer data for metrics:', {
+    logDebug('Transfers', 'Transfer data for metrics:', {
       organizationId: organization_id,
       recordCount: transferData ? transferData.length : 0,
       dateRange: startDate ? `${startDate} to ${endDate}` : 'all time',
@@ -5628,7 +5597,7 @@ async function getTransfersMetrics(organization_id, startDate = null, endDate = 
       }
     });
 
-    console.log('DEBUG: Transfer metrics calculation:', {
+    logDebug('Transfers', 'Transfer metrics calculation:', {
       successful,
       failed,
       totalDuration,

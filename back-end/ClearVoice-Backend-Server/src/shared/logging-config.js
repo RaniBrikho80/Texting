@@ -389,6 +389,131 @@ export const shouldLog = (level) => {
   return CURRENT_LOG_LEVEL >= level;
 };
 
+// ============================================================================
+// GENERIC STRUCTURED LOGGING FUNCTIONS
+// ============================================================================
+// These functions provide a consistent, structured logging API that:
+// 1. Respects the CURRENT_LOG_LEVEL setting
+// 2. Provides a unified interface for all logging needs
+// 3. Includes category tags for easier log filtering
+// 4. Outputs structured data for log aggregation tools
+
+/**
+ * Log a DEBUG level message - detailed debugging information
+ * @param {string} category - Log category (e.g., 'Transfers', 'Autodialer')
+ * @param {string} message - Log message
+ * @param {object} data - Optional structured data
+ */
+export const logDebug = (category, message, data = null) => {
+    if (CURRENT_LOG_LEVEL >= LOG_LEVELS.DEBUG) {
+        const logLine = `[${category}] ${message}`;
+        if (data) {
+            console.log(logLine, data);
+        } else {
+            console.log(logLine);
+        }
+    }
+};
+
+/**
+ * Log an INFO level message - general information about system state
+ * @param {string} category - Log category
+ * @param {string} message - Log message
+ * @param {object} data - Optional structured data
+ */
+export const logInfo = (category, message, data = null) => {
+    if (CURRENT_LOG_LEVEL >= LOG_LEVELS.INFO) {
+        const logLine = `[${category}] ${message}`;
+        if (data) {
+            console.log(logLine, data);
+        } else {
+            console.log(logLine);
+        }
+    }
+};
+
+/**
+ * Log an IMPORTANT level message - key state transitions and significant events
+ * @param {string} category - Log category
+ * @param {string} message - Log message
+ * @param {object} data - Optional structured data
+ */
+export const logImportant = (category, message, data = null) => {
+    if (CURRENT_LOG_LEVEL >= LOG_LEVELS.IMPORTANT) {
+        const logLine = `[${category}] ${message}`;
+        if (data) {
+            console.log(logLine, data);
+        } else {
+            console.log(logLine);
+        }
+    }
+};
+
+/**
+ * Log a CRITICAL level message - always shown, for errors and failures
+ * @param {string} category - Log category
+ * @param {string} message - Log message
+ * @param {object} data - Optional structured data
+ */
+export const logCritical = (category, message, data = null) => {
+    const logLine = `[CRITICAL][${category}] ${message}`;
+    if (data) {
+        console.error(logLine, data);
+    } else {
+        console.error(logLine);
+    }
+};
+
+/**
+ * Log an ERROR - always shown, uses console.error
+ * @param {string} category - Log category
+ * @param {string} message - Log message
+ * @param {object|Error} error - Error object or structured data
+ */
+export const logError = (category, message, error = null) => {
+    const logLine = `[ERROR][${category}] ${message}`;
+    if (error) {
+        console.error(logLine, error);
+    } else {
+        console.error(logLine);
+    }
+};
+
+/**
+ * Log a WARNING - shown at INFO level and above
+ * @param {string} category - Log category
+ * @param {string} message - Log message
+ * @param {object} data - Optional structured data
+ */
+export const logWarn = (category, message, data = null) => {
+    if (CURRENT_LOG_LEVEL >= LOG_LEVELS.INFO) {
+        const logLine = `[WARN][${category}] ${message}`;
+        if (data) {
+            console.warn(logLine, data);
+        } else {
+            console.warn(logLine);
+        }
+    }
+};
+
+/**
+ * Log a TRACE level message - extremely verbose, internal state changes
+ * @param {string} category - Log category
+ * @param {string} message - Log message
+ * @param {object} data - Optional structured data
+ */
+export const logTrace = (category, message, data = null) => {
+    if (CURRENT_LOG_LEVEL >= LOG_LEVELS.TRACE) {
+        const logLine = `[TRACE][${category}] ${message}`;
+        if (data) {
+            console.log(logLine, data);
+        } else {
+            console.log(logLine);
+        }
+    }
+};
+// ============================================================================
+
 // Reporting and analytics logging functions
 export const reportingLog = (message, data = null) => {
   if (!DISABLE_REPORTING_DEBUG_LOGS && CURRENT_LOG_LEVEL >= LOG_LEVELS.DEBUG) {
