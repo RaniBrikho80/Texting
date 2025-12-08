@@ -15,6 +15,7 @@ const supabase = createClient(
 import { authenticateToken, requirePermission, isMasterAdmin } from '../../../shared/middleware/auth.js';
 import UserService from '../services/UserService.js';
 import AuditService from '../services/AuditService.js';
+import { logDebug, logInfo, logError, logWarn } from '../../../shared/logging-config.js';
 
 // Initialize services
 const userService = new UserService();
@@ -22,7 +23,7 @@ const auditService = new AuditService();
 
 // Error handling utility function
 const handleError = (res, error, message = 'An error occurred') => {
-    console.error(message, error);
+    logError('UserRoutes', message, error);
     return res.status(500).json({
         message,
         error: error.message || error,
@@ -74,7 +75,7 @@ router.post('/create-with-organization', isMasterAdmin, async (req, res) => {
         });
 
     } catch (error) {
-        console.error('Error creating user with organization:', error.message);
+        logError('UserRoutes', 'Error creating user with organization:', error);
         
         if (error.message.includes('already exists')) {
             return res.status(409).json({ message: error.message });
@@ -132,7 +133,7 @@ router.post('/', requirePermission('users:create'), async (req, res) => {
             created_at: result.user.created_at
         });
     } catch (error) {
-        console.error('Error in legacy user creation endpoint:', error);
+        logError('UserRoutes', 'Error in legacy user creation endpoint:', error);
         
         if (error.message.includes('already exists')) {
             return res.status(409).json({ message: error.message });
@@ -167,7 +168,7 @@ router.get('/', requirePermission('users:read'), async (req, res) => {
     try {
         // Since requirePermission('users:read') middleware passed, we can use service role to bypass RLS
         if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
-            console.error("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set in environment variables to use service role client.");
+            logError('UserRoutes', 'SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set in environment variables to use service role client.');
             return handleError(res, null, 'Server configuration error for master admin access.', 500);
         }
 
@@ -241,7 +242,7 @@ router.get('/', requirePermission('users:read'), async (req, res) => {
             .range(offset, offset + limit - 1);
 
         if (error) {
-            console.error('Error fetching organization users:', error);
+            logError('UserRoutes', 'Error fetching organization users:', error);
             return handleError(res, error, 'Error fetching organization users.');
         }
 
@@ -275,7 +276,6 @@ router.get('/', requirePermission('users:read'), async (req, res) => {
             page: page
         });
     } catch (error) {
-        console.error('Unexpected error fetching users:', error);
         handleError(res, error, 'Unexpected error fetching users.');
     }
 });
@@ -286,7 +286,7 @@ router.get('/me', authenticateToken, async (req, res) => {
         const userId = req.user.id;
         const userEmail = req.user.email;
         
-        console.log(`[UserRoutes] GET /me called for user: ${userEmail} (ID: ${userId})`);
+        logDebug('UserRoutes', `GET /me called for user: ${userEmail}`);
         
         // Fetch user data from the users table
         const { data: userData, error: userError } = await supabase
@@ -296,11 +296,11 @@ router.get('/me', authenticateToken, async (req, res) => {
             .single();
 
         if (userError || !userData) {
-            console.error(`[UserRoutes] Error fetching user data for ${userEmail}:`, userError);
+            logError('UserRoutes', `Error fetching user data for ${userEmail}:`, userError);
             return res.status(404).json({ error: 'User not found' });
         }
 
-        console.log(`[UserRoutes] User data retrieved for ${userEmail}`);
+        logDebug('UserRoutes', `User data retrieved for ${userEmail}`);
         
         // Return user information
         res.json({
@@ -317,7 +317,7 @@ router.get('/me', authenticateToken, async (req, res) => {
         });
 
     } catch (error) {
-        console.error('[UserRoutes] Error in GET /me:', error);
+        logError('UserRoutes', 'Error in GET /me:', error);
         return res.status(500).json({ 
             error: 'Failed to fetch user information',
             message: process.env.NODE_ENV === 'development' ? error.message : undefined 
@@ -331,7 +331,7 @@ router.get('/me/admin-status', authenticateToken, async (req, res) => {
         const userId = req.user.id;
         const userEmail = req.user.email;
         
-        console.log(`[AdminStatus] Checking admin status for user: ${userEmail} (ID: ${userId})`);
+        logDebug('UserRoutes', `Checking admin status for user: ${userEmail}`);
         
         // Check if user is master admin
         const { data: userData, error: userError } = await supabase
@@ -341,17 +341,16 @@ router.get('/me/admin-status', authenticateToken, async (req, res) => {
             .single();
 
         if (userError) {
-            console.error(`[AdminStatus] Error checking user system role for ${userEmail}:`, userError);
+            logError('UserRoutes', `Error checking user system role for ${userEmail}:`, userError);
             return res.status(500).json({ error: 'Failed to check admin status' });
         }
 
-        console.log(`[AdminStatus] User data for ${userEmail}:`, {
-            systemRole: userData?.system_role,
-            email: userData?.email
+        logDebug('UserRoutes', `User data for ${userEmail}`, {
+            systemRole: userData?.system_role
         });
 
         if (userData?.system_role === 'master_admin') {
-            console.log(`[AdminStatus] User ${userEmail} is master admin`);
+            logDebug('UserRoutes', `User ${userEmail} is master admin`);
             return res.json({
                 isAdmin: true,
                 type: 'master_admin',
@@ -378,15 +377,11 @@ router.get('/me/admin-status', authenticateToken, async (req, res) => {
             .eq('user_id', userId);
 
         if (allRolesError) {
-            console.error(`[AdminStatus] Error checking all user roles for ${userEmail}:`, allRolesError);
+            logError('UserRoutes', `Error checking all user roles for ${userEmail}:`, allRolesError);
         } else {
-            console.log(`[AdminStatus] All roles for user ${userEmail}:`, allUserRoles?.map(role => ({
-                organizationId: role.organization_id,
-                organizationName: role.organizations?.name,
-                roleSlug: role.roles?.slug,
-                isActive: role.is_active,
-                orgStatus: role.organizations?.status
-            })));
+            logDebug('UserRoutes', `All roles for user ${userEmail}`, {
+                roleCount: allUserRoles?.length || 0
+            });
         }
 
         // Check if user has organization admin role using RBAC system
@@ -409,16 +404,13 @@ router.get('/me/admin-status', authenticateToken, async (req, res) => {
             .eq('is_active', true);
 
         if (rolesError) {
-            console.error(`[AdminStatus] Error checking organization admin roles for ${userEmail}:`, rolesError);
+            logError('UserRoutes', `Error checking organization admin roles for ${userEmail}:`, rolesError);
             return res.status(500).json({ error: 'Failed to check admin status' });
         }
 
-        console.log(`[AdminStatus] Organization admin roles for user ${userEmail}:`, userRoles?.map(role => ({
-            organizationId: role.organization_id,
-            organizationName: role.organizations?.name,
-            roleSlug: role.roles?.slug,
-            orgStatus: role.organizations?.status
-        })));
+        logDebug('UserRoutes', `Organization admin roles for user ${userEmail}`, {
+            roleCount: userRoles?.length || 0
+        });
 
         // Returns user organization roles from RBAC system
         // All role checking uses the RBAC user_roles table with proper role slug validation
@@ -427,9 +419,8 @@ router.get('/me/admin-status', authenticateToken, async (req, res) => {
             // Return the first active organization admin role
             const activeRole = userRoles.find(role => role.organizations.status === 'active') || userRoles[0];
             
-            console.log(`[AdminStatus] User ${userEmail} is organization admin for:`, {
+            logDebug('UserRoutes', `User ${userEmail} is organization admin`, {
                 organizationId: activeRole.organization_id,
-                organizationName: activeRole.organizations.name,
                 totalAdminOrgs: userRoles.length
             });
             
@@ -447,7 +438,7 @@ router.get('/me/admin-status', authenticateToken, async (req, res) => {
         }
 
         // User is not an admin
-        console.log(`[AdminStatus] User ${userEmail} is NOT an admin - no organization_admin roles found`);
+        logDebug('UserRoutes', `User ${userEmail} is NOT an admin - no organization_admin roles found`);
         res.json({
             isAdmin: false,
             type: null,
@@ -455,7 +446,7 @@ router.get('/me/admin-status', authenticateToken, async (req, res) => {
         });
 
     } catch (error) {
-        console.error('Error checking admin status:', error);
+        logError('UserRoutes', 'Error checking admin status:', error);
         res.status(500).json({ error: 'Failed to check admin status' });
     }
 });
@@ -476,7 +467,7 @@ router.get('/:userId', requirePermission('users:read'), async (req, res) => {
         res.status(200).json(userData);
 
     } catch (error) {
-        console.error('Error fetching user with roles:', error.message);
+        logError('UserRoutes', 'Error fetching user with roles:', error);
         
         if (error.message.includes('not found')) {
             return res.status(404).json({ message: 'User not found.' });
@@ -528,21 +519,12 @@ router.put('/:userId/role', authenticateToken, async (req, res) => {
     const { userId } = req.params;
     const { organization_id, role_id } = req.body;
 
-    console.log(`[USER-ROUTES] PUT /:userId/role called`);
-    console.log(`[USER-ROUTES] Request params:`, { userId });
-    console.log(`[USER-ROUTES] Request body:`, { organization_id, role_id });
-    console.log(`[USER-ROUTES] Request user:`, {
-        id: req.user?.id,
-        email: req.user?.email,
-        system_role: req.user?.system_role
-    });
+    logDebug('UserRoutes', 'PUT /:userId/role called', { userId, organization_id, role_id });
 
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
     
-    console.log(`[USER-ROUTES] UUID validation - userId: ${userId}, valid: ${uuidRegex.test(userId)}`);
-    
     if (!uuidRegex.test(userId)) {
-        console.log(`[USER-ROUTES] UUID validation failed for userId`);
+        logDebug('UserRoutes', 'UUID validation failed for userId');
         return res.status(400).json({ message: 'Invalid User ID format.' });
     }
 
@@ -582,7 +564,7 @@ router.put('/:userId/role', authenticateToken, async (req, res) => {
         });
 
     } catch (error) {
-        console.error('Error updating user role:', error.message);
+        logError('UserRoutes', 'Error updating user role:', error);
         
         if (error.message.includes('not found') || error.message.includes('not a member')) {
             return res.status(404).json({ message: error.message });
@@ -602,33 +584,23 @@ router.put('/:userId/role', authenticateToken, async (req, res) => {
 router.delete('/:userId/organization/:organizationId', authenticateToken, async (req, res) => {
     const { userId, organizationId } = req.params;
 
-    console.log(`[USER-ROUTES] DELETE /:userId/organization/:organizationId called`);
-    console.log(`[USER-ROUTES] Request params:`, { userId, organizationId });
-    console.log(`[USER-ROUTES] Request user:`, {
-        id: req.user?.id,
-        email: req.user?.email,
-        system_role: req.user?.system_role
-    });
+    logDebug('UserRoutes', 'DELETE /:userId/organization/:organizationId called', { userId, organizationId });
 
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
     
-    console.log(`[USER-ROUTES] UUID validation - userId: ${userId}, valid: ${uuidRegex.test(userId)}`);
-    console.log(`[USER-ROUTES] UUID validation - organizationId: ${organizationId}, valid: ${uuidRegex.test(organizationId)}`);
-    
     if (!uuidRegex.test(userId) || !uuidRegex.test(organizationId)) {
-        console.log(`[USER-ROUTES] UUID validation failed`);
+        logDebug('UserRoutes', 'UUID validation failed');
         return res.status(400).json({ message: 'Invalid User ID or Organization ID format.' });
     }
 
     try {
-        console.log(`[USER-ROUTES] Checking permissions for user removal`);
+        logDebug('UserRoutes', 'Checking permissions for user removal');
         
         // Check if user has permission to remove users from this organization
         const isMasterAdmin = req.user.system_role === 'master_admin';
-        console.log(`[USER-ROUTES] Is Master Admin: ${isMasterAdmin}`);
         
         if (!isMasterAdmin) {
-            console.log(`[USER-ROUTES] Checking if user is Organization Admin`);
+            logDebug('UserRoutes', 'Checking if user is Organization Admin');
             // Verify user has organization admin role in RBAC system
             // Check if user is org admin of the target organization
             const { data: userRole, error: roleError } = await supabase
@@ -641,20 +613,18 @@ router.delete('/:userId/organization/:organizationId', authenticateToken, async 
                 .in('roles.slug', ['organization_admin', 'org_admin', 'law_firm_admin'])
                 .single();
 
-            console.log(`[USER-ROUTES] User role query result:`, { userRole, roleError });
-
             if (roleError || !userRole || !userRole.roles?.slug) {
-                console.log(`[USER-ROUTES] Permission denied - not organization admin`);
+                logDebug('UserRoutes', 'Permission denied - not organization admin');
                 return res.status(403).json({
                     message: 'Insufficient permissions to remove users from this organization.'
                 });
             }
-            console.log(`[USER-ROUTES] User is organization admin`);
+            logDebug('UserRoutes', 'User is organization admin');
         }
 
-        console.log(`[USER-ROUTES] Calling userService.removeUserFromOrganization`);
+        logDebug('UserRoutes', 'Calling userService.removeUserFromOrganization');
         const result = await userService.removeUserFromOrganization(userId, organizationId, req.user.id);
-        console.log(`[USER-ROUTES] User removal successful:`, result);
+        logDebug('UserRoutes', 'User removal successful');
 
         res.status(200).json({
             message: 'User removed from organization successfully',
@@ -662,7 +632,7 @@ router.delete('/:userId/organization/:organizationId', authenticateToken, async 
         });
 
     } catch (error) {
-        console.error('Error removing user from organization:', error.message);
+        logError('UserRoutes', 'Error removing user from organization:', error);
         
         if (error.message.includes('not found') || error.message.includes('not a member')) {
             return res.status(404).json({ message: error.message });
@@ -682,23 +652,17 @@ router.delete('/:userId/organization/:organizationId', authenticateToken, async 
 router.delete('/:userId/permanent', authenticateToken, isMasterAdmin, async (req, res) => {
     const { userId } = req.params;
 
-    console.log(`[USER-ROUTES] DELETE /:userId/permanent called`);
-    console.log(`[USER-ROUTES] Request params:`, { userId });
-    console.log(`[USER-ROUTES] Request user (master admin):`, {
-        id: req.user?.id,
-        email: req.user?.email,
-        system_role: req.user?.system_role
-    });
+    logDebug('UserRoutes', 'DELETE /:userId/permanent called', { userId });
 
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
     
     if (!uuidRegex.test(userId)) {
-        console.log(`[USER-ROUTES] UUID validation failed`);
+        logDebug('UserRoutes', 'UUID validation failed');
         return res.status(400).json({ message: 'Invalid User ID format.' });
     }
 
     try {
-        console.log(`[USER-ROUTES] Starting permanent user deletion for userId: ${userId}`);
+        logInfo('UserRoutes', `Starting permanent user deletion for userId: ${userId}`);
         
         // First, get all organizations this user belongs to and remove them
         const { data: userOrgs, error: orgError } = await supabase
@@ -707,13 +671,13 @@ router.delete('/:userId/permanent', authenticateToken, isMasterAdmin, async (req
             .eq('user_id', userId);
             
         if (!orgError && userOrgs) {
-            console.log(`[USER-ROUTES] User belongs to ${userOrgs.length} organizations, removing from all`);
+            logDebug('UserRoutes', `User belongs to ${userOrgs.length} organizations, removing from all`);
             for (const org of userOrgs) {
                 try {
                     await userService.removeUserFromOrganization(userId, org.organization_id, req.user.id);
-                    console.log(`[USER-ROUTES] Removed user from organization ${org.organization_id}`);
+                    logDebug('UserRoutes', `Removed user from organization ${org.organization_id}`);
                 } catch (removeError) {
-                    console.error(`[USER-ROUTES] Error removing from org ${org.organization_id}:`, removeError.message);
+                    logError('UserRoutes', `Error removing from org ${org.organization_id}:`, removeError);
                 }
             }
         }
@@ -725,7 +689,7 @@ router.delete('/:userId/permanent', authenticateToken, isMasterAdmin, async (req
             .eq('user_id', userId);
             
         if (orgUsersDeleteError) {
-            console.error(`[USER-ROUTES] Error deleting from organization_users:`, orgUsersDeleteError);
+            logError('UserRoutes', 'Error deleting from organization_users:', orgUsersDeleteError);
         }
         
         // Delete from users table
@@ -735,18 +699,18 @@ router.delete('/:userId/permanent', authenticateToken, isMasterAdmin, async (req
             .eq('id', userId);
             
         if (usersDeleteError) {
-            console.error(`[USER-ROUTES] Error deleting from users table:`, usersDeleteError);
+            logError('UserRoutes', 'Error deleting from users table:', usersDeleteError);
         }
         
         // Finally, delete from Supabase Auth
         const { error: authDeleteError } = await supabase.auth.admin.deleteUser(userId);
         
         if (authDeleteError) {
-            console.error(`[USER-ROUTES] Error deleting from Supabase Auth:`, authDeleteError);
+            logError('UserRoutes', 'Error deleting from Supabase Auth:', authDeleteError);
             throw new Error(`Failed to delete user from authentication system: ${authDeleteError.message}`);
         }
         
-        console.log(`[USER-ROUTES] User ${userId} permanently deleted successfully`);
+        logInfo('UserRoutes', `User ${userId} permanently deleted successfully`);
         
         // Log audit event
         await auditService.createAuditLog(
@@ -770,7 +734,7 @@ router.delete('/:userId/permanent', authenticateToken, isMasterAdmin, async (req
         });
 
     } catch (error) {
-        console.error('Error permanently deleting user:', error.message);
+        logError('UserRoutes', 'Error permanently deleting user:', error);
         
         return res.status(500).json({
             message: 'Error permanently deleting user account',
@@ -797,7 +761,7 @@ router.get('/organization/:organizationId/roles', requirePermission('roles:read'
         });
 
     } catch (error) {
-        console.error('Error fetching organization roles:', error.message);
+        logError('UserRoutes', 'Error fetching organization roles:', error);
         
         return res.status(500).json({
             message: 'Error fetching organization roles',
@@ -835,7 +799,7 @@ router.get('/:userId/organizations', requirePermission('users:read'), async (req
             .eq('user_id', userId);
 
         if (error) {
-            console.error(`Error fetching organizations for user ${userId}:`, error.message);
+            logError('UserRoutes', `Error fetching organizations for user ${userId}:`, error);
             return handleError(res, error, 'Error fetching user organizations.');
         }
 
@@ -947,7 +911,7 @@ router.post('/:userId/admin-reset-password', isMasterAdmin, async (req, res) => 
         });
 
     } catch (error) {
-        console.error('Error in admin password reset endpoint:', error.message);
+        logError('UserRoutes', 'Error in admin password reset endpoint:', error);
         
         // Sanitize error messages - don't expose internal details
         if (error.message.includes('not found')) {
@@ -1040,7 +1004,7 @@ router.delete('/:userId', requirePermission('users:delete'), async (req, res) =>
 // --- Cleanup orphaned users (Master Admin only) ---
 router.post('/cleanup-orphaned', isMasterAdmin, async (req, res) => {
     try {
-        console.log('[UserRoutes] Starting orphaned user cleanup...');
+        logInfo('UserRoutes', 'Starting orphaned user cleanup...');
         
         const cleanupResult = await userService.cleanupOrphanedUsers();
         
@@ -1096,7 +1060,7 @@ router.get('/admin/users', isMasterAdmin, async (req, res) => {
             .range(offset, offset + limit - 1);
 
         if (usersError) {
-            console.error('[AdminUsers] Error fetching users:', usersError);
+            logError('UserRoutes', 'Error fetching users:', usersError);
             return res.status(500).json({ 
                 message: 'Error fetching users',
                 error: usersError.message 
@@ -1111,7 +1075,7 @@ router.get('/admin/users', isMasterAdmin, async (req, res) => {
             .in('user_id', userIds);
 
         if (rolesError) {
-            console.error('[AdminUsers] Error fetching system roles:', rolesError);
+            logError('UserRoutes', 'Error fetching system roles:', rolesError);
         }
 
         // Fetch organization memberships for all users
@@ -1137,7 +1101,7 @@ router.get('/admin/users', isMasterAdmin, async (req, res) => {
             .in('user_id', userIds);
 
         if (orgError) {
-            console.error('[AdminUsers] Error fetching organization memberships:', orgError);
+            logError('UserRoutes', 'Error fetching organization memberships:', orgError);
         }
 
         // Combine data
@@ -1173,7 +1137,7 @@ router.get('/admin/users', isMasterAdmin, async (req, res) => {
         });
 
     } catch (error) {
-        console.error('[AdminUsers] Unexpected error:', error);
+        logError('UserRoutes', 'Unexpected error:', error);
         return res.status(500).json({
             message: 'Unexpected error fetching users',
             error: process.env.NODE_ENV === 'development' ? error.message : undefined
