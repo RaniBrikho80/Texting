@@ -7,6 +7,8 @@ import { fetchWithAuth } from '../lib/fetchWithAuth';
 import CampaignLeadsModal from './CampaignLeadsModal';
 import { TestAgentModal } from './TestAgentModal';
 import { MessagingPanel } from './MessagingPanel';
+import { CampaignLaunchDisclaimerModal } from './legal/CampaignLaunchDisclaimerModal';
+import { getLatestDocument } from '../lib/legalApi';
 
 interface DraftCampaignManagerProps {
   campaign: {
@@ -35,6 +37,7 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
   const isAdmin = user?.email === 'zoomvoice@clearvoice.ai'; // Admin check pattern from OutboundCallingPage
   const [showLeadsModal, setShowLeadsModal] = useState(false);
   const [showTestModal, setShowTestModal] = useState(false);
+  const [showDisclaimerModal, setShowDisclaimerModal] = useState(false);
   const [isLaunching, setIsLaunching] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
@@ -64,14 +67,29 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
   const canLaunchCampaign = isAdmin || canLaunch; // Allow admins or anyone if campaign is approved
   const canDeleteCampaign = isAdmin;
 
-  const handleLaunchCampaign = async () => {
+  const handleLaunchClick = async () => {
     if (!campaign.id || !organization?.id) return;
     
-    // Check if campaign has leads
     if (!campaign.leadCount || campaign.leadCount === 0) {
       setError('Please upload leads before launching the campaign');
       return;
     }
+
+    try {
+      const disclaimer = await getLatestDocument('campaign_launch_disclaimer');
+      if (disclaimer) {
+        setShowDisclaimerModal(true);
+      } else {
+        handleLaunchCampaign();
+      }
+    } catch (err) {
+      console.warn('[DraftCampaignManager] Could not check disclaimer status, proceeding to launch:', err);
+      handleLaunchCampaign();
+    }
+  };
+
+  const handleLaunchCampaign = async () => {
+    if (!campaign.id || !organization?.id) return;
 
     try {
       setIsLaunching(true);
@@ -95,7 +113,6 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
 
       setSuccess('Campaign launched successfully!');
       
-      // Refresh campaigns after a short delay to show success message
       setTimeout(() => {
         onRefresh();
       }, 1500);
@@ -105,6 +122,11 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
     } finally {
       setIsLaunching(false);
     }
+  };
+
+  const handleDisclaimerAccept = () => {
+    setShowDisclaimerModal(false);
+    handleLaunchCampaign();
   };
 
   const handleTestCall = () => {
@@ -240,7 +262,7 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
             </button>
             
             <button
-              onClick={handleLaunchCampaign}
+              onClick={handleLaunchClick}
               disabled={isLaunching || !canLaunch || !campaign.hasLeads || !campaign.leadCount || !canLaunchCampaign}
               title={!canLaunchCampaign ? "Admin access required to launch campaigns" : undefined}
               className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-emerald-500/80 to-teal-500/80 
@@ -696,6 +718,16 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
           campaign_agent_id: campaign.campaign_agent_id
         }}
         onSuccess={handleTestCallSuccess}
+      />
+
+      {/* Campaign Launch Disclaimer Modal */}
+      <CampaignLaunchDisclaimerModal
+        isOpen={showDisclaimerModal}
+        onClose={() => setShowDisclaimerModal(false)}
+        onAccept={handleDisclaimerAccept}
+        campaignId={campaign.id}
+        campaignName={campaign.name}
+        leadCount={campaign.leadCount || 0}
       />
     </div>
   );

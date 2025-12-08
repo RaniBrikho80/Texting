@@ -7,6 +7,7 @@ import {
   Navigate,
 } from "react-router-dom";
 import { SubscriptionGate } from "./components/subscription/SubscriptionGate.tsx";
+import { TermsGate } from "./components/legal/TermsGate.tsx";
 import { UserDashboard } from "./pages/UserDashboard.tsx";
 import { PotentialDeals } from "./pages/PotentialDeals.tsx";
 import { Clients } from "./pages/Clients.tsx";
@@ -61,16 +62,17 @@ createRoot(document.getElementById("root")!).render(
                 <Routes>
                   <Route path="/login" element={<Login />} />
 
-                  {/* All protected routes wrapped with SubscriptionGate */}
+                  {/* All protected routes wrapped with TermsGate and SubscriptionGate */}
                   <Route
                     path="/*"
                     element={
                       <ProtectedRoute>
-                        <SubscriptionGate
-                          onSubscriptionComplete={() =>
-                            window.location.reload()
-                          }
-                        >
+                        <TermsGate>
+                          <SubscriptionGate
+                            onSubscriptionComplete={() =>
+                              window.location.reload()
+                            }
+                          >
                           <Routes>
                             <Route
                               path="/select-org"
@@ -196,7 +198,8 @@ createRoot(document.getElementById("root")!).render(
                               <Route path="analytics" element={<Analytics />} />
                             </Route>
                           </Routes>
-                        </SubscriptionGate>
+                          </SubscriptionGate>
+                        </TermsGate>
                       </ProtectedRoute>
                     }
                   />
