@@ -146,6 +146,8 @@ import salesforceRetryProcessor from './src/domains/integrations/services/Salesf
 import vicidialRoutes from './src/domains/integrations/routes/vicidial-routes.js';
 import gohighlevelRoutes from './src/domains/integrations/routes/gohighlevel-routes.js';
 import campaignTransfersRoutes from './src/domains/campaigns/routes/campaign-transfers-routes.js';
+import legalRoutes from './src/domains/legal/routes/legal-routes.js';
+import { requireTermsAcceptance } from './src/domains/legal/middleware/legalGateMiddleware.js';
 import { initializeSupportSocket } from './src/domains/support/services/support-socket-handler.js';
 import { startAIFallbackMonitoring } from './src/domains/support/services/ai-fallback-service.js';
 const { VoiceResponse } = twilio.twiml;
@@ -360,7 +362,8 @@ const organizationIdMiddleware = async (req, res, next) => {
         '/api/v1/support/tickets',    // Support tickets - header optional for "All Organizations" view
         '/api/v1/salesforce',        // Salesforce OAuth callbacks and intake webhooks - org ID in state/webhook payload
         '/api/v1/integrations/vicidial',   // Vicidial integration routes - org ID from query param, internal access verification
-        '/api/v1/integrations/gohighlevel' // GoHighLevel integration routes - org ID from query param, internal access verification
+        '/api/v1/integrations/gohighlevel', // GoHighLevel integration routes - org ID from query param, internal access verification
+        '/api/v1/legal'                    // Legal document routes - T&C acceptance before org selection, uses user ID only
     ];
 
     // Check if the current request path starts with any of the noHeaderRequiredRoutes
@@ -1101,8 +1104,8 @@ app.use('/api/v1/master-admin/load-test', loadTestRoutes);
 await autodialer.StopAllOrgs(); // Call the new method to ensure all autodialers are off by default
 
 // Remove the old mass-call endpoint and replace with new autodialer routes
-app.use('/api/v1/autodialer', authenticateToken, autodialerRoutes); // Added authenticateToken middleware
-app.use('/api/v1/campaigns', authenticateToken, campaignRoutes); // Campaign management routes
+app.use('/api/v1/autodialer', authenticateToken, requireTermsAcceptance, autodialerRoutes); // Autodialer with T&C enforcement
+app.use('/api/v1/campaigns', authenticateToken, requireTermsAcceptance, campaignRoutes); // Campaign management routes with T&C enforcement
 app.use('/api/v1/campaigns', authenticateToken, campaignTransfersRoutes); // Campaign transfer history routes
 app.use('/api/v1/campaign-intake', campaignIntakeRoutes); // AI Campaign Intake Chatbot
 app.use('/api/v1/ai-agents', aiAgentsRouter); // No auth middleware - /incoming endpoint is a Twilio webhook
@@ -1274,7 +1277,7 @@ app.use('/api/v1/metering', meteringRoutes);
 app.use('/api/v1/notifications', authenticateToken, notificationRoutes);
 
 // Add texting conversation management routes
-app.use('/api/v1/texting', authenticateToken, conversationRoutes);
+app.use('/api/v1/texting', authenticateToken, requireTermsAcceptance, conversationRoutes); // Texting with T&C enforcement
 
 // Add A2P registration wizard routes
 app.use('/api/v1/texting/a2p', authenticateToken, a2pRoutes);
@@ -1287,6 +1290,9 @@ app.use('/api/v1/texting/drip-campaigns', authenticateToken, dripCampaignRoutes)
 
 // Public authentication routes (no auth required)
 app.use('/api/v1/auth', authModule.routes);
+
+// Legal documents routes (partially public for fetching docs, auth required for acceptance)
+app.use('/api/v1/legal', authenticateToken, legalRoutes);
 
 // Onboarding routes (requires authentication)
 app.use('/api/v1/onboarding', authenticateToken, onboardingRoutes);
@@ -1351,10 +1357,10 @@ app.use('/api/v1/telephony/vip-numbers', authenticateToken, vipNumbersRoutes);
 app.use('/api/v1/organizations', authenticateToken, zoomRoutes);
 
 // Client Success Portal Routes
-app.use('/api/v1/portal', authenticateToken, portalLeadRoutes);
-app.use('/api/v1/portal', authenticateToken, portalSmsRoutes);
-app.use('/api/v1/portal', authenticateToken, portalTaskRoutes);
-app.use('/api/v1/portal', authenticateToken, portalTemplateRoutes);
+app.use('/api/v1/portal', authenticateToken, requireTermsAcceptance, portalLeadRoutes); // Portal with T&C enforcement
+app.use('/api/v1/portal', authenticateToken, requireTermsAcceptance, portalSmsRoutes);
+app.use('/api/v1/portal', authenticateToken, requireTermsAcceptance, portalTaskRoutes);
+app.use('/api/v1/portal', authenticateToken, requireTermsAcceptance, portalTemplateRoutes);
 app.use('/api/v1/portal/analytics', authenticateToken, portalAnalyticsRoutes);
 app.use('/api/v1/portal/crm', authenticateToken, portalCRMRoutes);
 
@@ -3184,6 +3190,11 @@ app.use(authenticateToken, leadsRouter);
 
 // Add session tracking middleware globally for authenticated routes
 app.use('/api/v1', authenticateToken, trackUserSession);
+
+// Note: Terms & Conditions enforcement is handled by:
+// 1. Frontend TermsGate component (blocks UI access until T&C accepted)
+// 2. Campaign launch endpoint (validates disclaimer acknowledgement server-side)
+// Global middleware removed to avoid duplicate auth issues and deadlock scenarios
 
 // Add the transfers router
 app.use('/api/v1', transfersRouter);

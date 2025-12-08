@@ -12,6 +12,7 @@ import AILeadParsingService from '../../../shared/services/AILeadParsingService.
 import notificationService from '../../organizations/services/NotificationService.js';
 import checkCampaignRequirements from '../middleware/checkCampaignRequirements.js';
 import campaignSocketEmitter from '../services/CampaignSocketEmitter.js';
+import LegalDocumentService from '../../legal/services/LegalDocumentService.js';
 
 const router = express.Router();
 
@@ -664,6 +665,29 @@ router.post('/:campaignId/launch', authenticateToken, requirePermission('campaig
     }
 
     try {
+        try {
+            const disclaimerStatus = await LegalDocumentService.hasCampaignAcknowledgement(campaignId);
+            
+            if (!disclaimerStatus.acknowledged) {
+                if (disclaimerStatus.reason === 'NO_DISCLAIMER_CONFIGURED') {
+                    logInfo('CampaignRoutes', `No disclaimer configured, allowing campaign ${campaignId} launch`);
+                } else {
+                    logInfo('CampaignRoutes', `Campaign launch blocked - disclaimer not acknowledged for campaign ${campaignId}`);
+                    return res.status(409).json({
+                        success: false,
+                        message: 'Campaign launch disclaimer must be acknowledged before launching.',
+                        code: 'DISCLAIMER_NOT_ACKNOWLEDGED'
+                    });
+                }
+            }
+        } catch (legalError) {
+            if (legalError.code === '42P01' || legalError.message?.includes('does not exist')) {
+                logInfo('CampaignRoutes', `Legal tables not configured, skipping disclaimer check for campaign ${campaignId}`);
+            } else {
+                throw legalError;
+            }
+        }
+
         const campaign = await campaignService.launchCampaign(organization_id, campaignId);
         
         // Start the autodialer asynchronously (don't wait for it to complete)
