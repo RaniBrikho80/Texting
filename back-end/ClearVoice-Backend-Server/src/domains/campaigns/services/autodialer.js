@@ -84,13 +84,13 @@ class Autodialer {
         if (process.env.TWILIO_MASTER_ACCOUNT_SID && process.env.TWILIO_MASTER_AUTH_TOKEN) {
             try {
                 this.masterTwilioClient = twilio(process.env.TWILIO_MASTER_ACCOUNT_SID, process.env.TWILIO_MASTER_AUTH_TOKEN);
-                console.log('[Autodialer] Master Twilio client initialized successfully');
+                logInfo('Autodialer', 'Master Twilio client initialized successfully');
             } catch (e) {
                 logError('Autodialer', 'ERROR initializing Twilio master client:', e);
-                console.warn('[Autodialer] Twilio master client initialization failed. Campaign functionality will be limited in development mode.');
+                logWarn('Autodialer', 'Twilio master client initialization failed. Campaign functionality will be limited in development mode.');
             }
         } else {
-            console.warn('[Autodialer] Master Twilio credentials not configured. Campaign functionality will be limited in development mode.');
+            logWarn('Autodialer', 'Master Twilio credentials not configured. Campaign functionality will be limited in development mode.');
         }
         this.masterDialLoopInterval = null;
         this.cleanupInterval = null;
@@ -98,16 +98,16 @@ class Autodialer {
         // Initialize campaign services
         this.campaignEngine = new CampaignEngine(supabase);
         this.concurrencyManager = unifiedConcurrencyManager;
-        console.log('[AutodialerJS_Constructor] Campaign services initialized with UnifiedConcurrencyManager.'); // New Log 5a
+        logDebug('Autodialer', 'Campaign services initialized with UnifiedConcurrencyManager.');
         
         // Use singleton billing service instance
         this.billingService = billingService;
         
-        console.log('[AutodialerJS_Constructor] Properties initialized.'); // New Log 5
+        logDebug('Autodialer', 'Properties initialized.');
 
         // REMOVED: this._initializeAutodialer();
         // Initialization will be triggered externally via a new public initialize method
-        console.log('[AutodialerJS_Constructor] Constructor finished.'); // New Log 6
+        logDebug('Autodialer', 'Constructor finished.');
     }
 
     async initialize() { // RENAMED from _initializeAutodialer and made public
@@ -118,21 +118,10 @@ class Autodialer {
         const isDevelopment = appEnvironment === 'development';
         
         if (isDevelopment) {
-            console.log('');
-            console.log('╔══════════════════════════════════════════════════════════════════╗');
-            console.log('║  🛡️  DEVELOPMENT MODE - AUTODIALER DISABLED FOR SAFETY           ║');
-            console.log('║                                                                  ║');
-            console.log('║  The following features are DISABLED to prevent duplicate calls: ║');
-            console.log('║  • Master dial loop (no outbound calls will be initiated)        ║');
-            console.log('║  • Lead queue processing                                         ║');
-            console.log('║  • Scheduled campaign operations                                 ║');
-            console.log('║                                                                  ║');
-            console.log('║  Webhooks, APIs, and UI remain fully functional for testing.     ║');
-            console.log('║                                                                  ║');
-            console.log('║  To enable dialing, set APP_ENVIRONMENT=production               ║');
-            console.log('╚══════════════════════════════════════════════════════════════════╝');
-            console.log('');
-            logInfo('Autodialer', '🛡️ DEVELOPMENT MODE: Autodialer initialization skipped - no calls will be made');
+            logInfo('Autodialer', '🛡️ DEVELOPMENT MODE - AUTODIALER DISABLED FOR SAFETY');
+            logInfo('Autodialer', 'Disabled: Master dial loop, Lead queue processing, Scheduled campaign operations');
+            logInfo('Autodialer', 'Enabled: Webhooks, APIs, and UI remain fully functional for testing');
+            logInfo('Autodialer', 'To enable dialing, set APP_ENVIRONMENT=production');
             this.isDevelopmentMode = true;
             return; // Exit early - do not start any dialing loops
         }
@@ -1709,7 +1698,7 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
                 // Campaign prompts are saved with name pattern: campaign_{campaignId}
                 const campaignPromptName = `campaign_${lead._campaign_id}`;
                 
-                console.log(`🔍 [CAMPAIGN PROMPT] Loading approved prompt for campaign ${lead._campaign_id}:`, {
+                logDebug('Campaign', `Loading approved prompt for campaign ${lead._campaign_id}`, {
                     expectedPromptName: campaignPromptName,
                     organizationId: organization_id
                 });
@@ -1728,14 +1717,14 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
                 
                 if (campaignPrompt) {
                     selectedPrompt = campaignPrompt;
-                    console.log(`✅ [CAMPAIGN PROMPT] Using approved campaign prompt:`, {
+                    logDebug('Campaign', `Using approved campaign prompt`, {
                         promptName: selectedPrompt.prompt_name,
                         campaignId: lead._campaign_id,
                         hasContent: !!selectedPrompt.prompt_content
                     });
                 } else {
                     // Fallback: Try generic autodialer prompt
-                    console.log(`⚠️ [CAMPAIGN PROMPT] No campaign-specific prompt found, trying fallback autodialer prompt`);
+                    logDebug('Campaign', `No campaign-specific prompt found, trying fallback autodialer prompt`);
                     const autodialerAgentType = 'AUTODIALER_AGENT';
                     
                     const { data: orgPrompt, error: orgPromptError } = await supabase
@@ -1815,12 +1804,11 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
                     enable_amd: lead._campaign_enable_amd !== false // Store AMD setting for webhook handlers
                 };
                 
-                console.log(`✅ [CAMPAIGN CALL] Call details prepared:`, {
+                logDebug('Campaign', `Call details prepared`, {
                     leadId: lead.id,
                     campaignId: lead._campaign_id,
                     hasPrompt: !!selectedPrompt.prompt_content,
-                    hasVoiceConfig: !!lead._campaign_voice_config,
-                    voiceConfig: lead._campaign_voice_config
+                    hasVoiceConfig: !!lead._campaign_voice_config
                 });
                 
                 // 🔍 CRITICAL DEBUG: Log BEFORE attempting database insert
@@ -1848,50 +1836,34 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
                     .select('id')
                     .single();
 
-                // 🔍 CRITICAL DEBUG: Log database insert result
-                console.log('🔍 AUTODIALER: Database insert result:', {
+                // Log database insert result
+                logDebug('Campaign', 'Database insert result:', {
                     hasData: !!tempData,
                     hasError: !!tempError,
-                    temp_id: tempData?.id,
-                    errorCode: tempError?.code,
-                    errorMessage: tempError?.message,
-                    errorDetails: tempError?.details
+                    temp_id: tempData?.id
                 });
 
                 if (tempError) {
-                    console.error('❌ AUTODIALER: Failed to create temp_call_details:', {
+                    logError('Campaign', `Failed to create temp_call_details for lead ${lead.id}:`, {
                         lead_id: lead.id,
                         organization_id: organization_id,
-                        error: tempError
+                        errorCode: tempError?.code,
+                        errorMessage: tempError?.message
                     });
-                    logError('Campaign', `Error storing temp call details for lead ${lead.id}:`, tempError);
                     throw new Error(`Failed to store call details: ${tempError.message}`);
                 }
 
                 tempRecord = tempData; // Assign to the outer scope variable
                 
-                // 🔍 CRITICAL DEBUG: Log temp_call_details creation
-                console.log('✅ AUTODIALER: temp_call_details record created successfully:', {
+                logDebug('Campaign', `temp_call_details record created successfully`, {
                     temp_id: tempRecord.id,
-                    organization_id: organization_id,
                     lead_id: lead.id,
-                    campaign_id: lead._campaign_id,
-                    expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
-                    timestamp: new Date().toISOString()
-                });
-                
-                logInfo('Campaign', `✅ temp_call_details record created successfully:`, {
-                    temp_id: tempRecord.id,
-                    organization_id: organization_id,
-                    lead_id: lead.id,
-                    campaign_id: lead._campaign_id,
-                    expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
-                    timestamp: new Date().toISOString()
+                    campaign_id: lead._campaign_id
                 });
                 
                 // RACE CONDITION FIX: Verify record is readable before creating Twilio call
                 // This ensures AMD webhook won't fire before the record is visible in the database
-                logInfo('Campaign', `🔒 Verifying temp_call_details record ${tempRecord.id} is readable before Twilio call...`);
+                logDebug('Campaign', `Verifying temp_call_details record ${tempRecord.id} is readable before Twilio call...`);
                 const { data: verifyData, error: verifyError } = await supabase
                     .from('temp_call_details')
                     .select('id')
@@ -1899,15 +1871,14 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
                     .single();
                 
                 if (verifyError || !verifyData) {
-                    console.error('❌ RACE CONDITION DETECTED: temp_call_details record not readable after insert!', {
+                    logError('Campaign', `RACE CONDITION DETECTED: temp_call_details record not readable after insert!`, {
                         temp_id: tempRecord.id,
-                        verifyError,
-                        timestamp: new Date().toISOString()
+                        verifyError
                     });
                     throw new Error(`Database race condition: temp_call_details record ${tempRecord.id} not readable after insert`);
                 }
                 
-                logInfo('Campaign', `✅ Verified temp_call_details record ${tempRecord.id} is readable - safe to create Twilio call`);
+                logDebug('Campaign', `Verified temp_call_details record ${tempRecord.id} is readable - safe to create Twilio call`);
                 
             } catch (error) {
                 if (error.message && error.message.includes('429')) {
