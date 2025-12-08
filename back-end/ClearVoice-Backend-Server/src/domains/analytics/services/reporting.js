@@ -4,6 +4,7 @@
 import { createClient } from '@supabase/supabase-js';
 import express from 'express';
 import { requirePermission } from '../../../shared/middleware/auth.js'; // Import authentication middleware
+import { logDebug, logInfo, logError } from '../../../shared/logging-config.js';
 
 // Import required modules for metrics aggregation
 import { getTransfersMetrics, getTalkTimeMetrics } from '../../telephony/services/transfers.js';
@@ -56,7 +57,7 @@ async function getOnlineUsersMetrics(organization_id, startDate = null, endDate 
       .gte('last_activity', thirtyMinutesAgo);
 
     if (sessionsError) {
-      console.error('Error fetching online sessions:', sessionsError);
+      logError('Reporting', 'Error fetching online sessions:', sessionsError);
     }
 
     // Get phone agents from softphone_extensions for available/busy counts
@@ -67,7 +68,7 @@ async function getOnlineUsersMetrics(organization_id, startDate = null, endDate 
       .in('status', ['available', 'busy', 'in-transfer']);
 
     if (agentsError) {
-      console.error('Error fetching phone agents:', agentsError);
+      logError('Reporting', 'Error fetching phone agents:', agentsError);
     }
 
     // Get total users in the organization via organization memberships
@@ -77,7 +78,7 @@ async function getOnlineUsersMetrics(organization_id, startDate = null, endDate 
       .eq('organization_id', organization_id);
 
     if (usersError) {
-      console.error('Error fetching total users:', usersError);
+      logError('Reporting', 'Error fetching total users:', usersError);
     }
 
     // Calculate unique online users
@@ -95,7 +96,7 @@ async function getOnlineUsersMetrics(organization_id, startDate = null, endDate 
     // Calculate percentage of users online
     const onlinePercentage = totalUsersCount > 0 ? Math.round((onlineCount / totalUsersCount) * 100) : 0;
 
-    console.log(`[OnlineUsers] Org ${organization_id}: ${onlineCount} online out of ${totalUsersCount} total (${onlinePercentage}%)`);
+    logDebug('Reporting', `Org ${organization_id}: ${onlineCount} online out of ${totalUsersCount} total (${onlinePercentage}%)`);
 
     return {
       total_online: onlineCount,
@@ -107,7 +108,7 @@ async function getOnlineUsersMetrics(organization_id, startDate = null, endDate 
     };
 
   } catch (error) {
-    console.error('Error calculating online users metrics:', error);
+    logError('Reporting', 'Error calculating online users metrics:', error);
     return {
       total_online: 0,
       available_agents: 0,
@@ -158,7 +159,7 @@ export async function getReportingSummary(organization_id, range = '30days') {
   }
   
   const { startDate, endDate } = parseTimeRange(range);
-  console.log(`[Reporting] Fetching summary for organization: ${organization_id}, range: ${range} (${startDate} to ${endDate})`);
+  logDebug('Reporting', `Fetching summary for organization: ${organization_id}, range: ${range} (${startDate} to ${endDate})`);
   
   // Fetch organization data to get subscription plan info
   const { data: orgData, error: orgError } = await supabase
@@ -239,7 +240,7 @@ export async function getCampaignReportingSummary(organization_id, campaign_id) 
     throw new Error('campaign_id is required for campaign reporting');
   }
   
-  console.log(`[Reporting] Fetching campaign summary for org: ${organization_id}, campaign: ${campaign_id}`);
+  logDebug('Reporting', `Fetching campaign summary for org: ${organization_id}, campaign: ${campaign_id}`);
   
   try {
     // First verify the campaign belongs to this organization
@@ -251,11 +252,11 @@ export async function getCampaignReportingSummary(organization_id, campaign_id) 
       .single();
     
     if (campaignError || !campaign) {
-      console.error('Campaign verification error:', campaignError);
+      logError('Reporting', 'Campaign verification error:', campaignError);
       throw new Error('Campaign not found or does not belong to organization');
     }
     
-    console.log(`[Reporting] Campaign verified: ${campaign.name}, status: ${campaign.status}`);
+    logDebug('Reporting', `Campaign verified: ${campaign.name}, status: ${campaign.status}`);
     
     // Use efficient count queries instead of fetching all rows
     // 1. Get total call count
@@ -266,7 +267,7 @@ export async function getCampaignReportingSummary(organization_id, campaign_id) 
       .eq('organization_id', organization_id);
     
     if (countError) {
-      console.error('Error counting campaign calls:', countError);
+      logError('Reporting', 'Error counting campaign calls:', countError);
       throw countError;
     }
     
@@ -280,7 +281,7 @@ export async function getCampaignReportingSummary(organization_id, campaign_id) 
       .not('duration', 'is', null);
     
     if (durationError) {
-      console.error('Error fetching call durations:', durationError);
+      logError('Reporting', 'Error fetching call durations:', durationError);
       throw durationError;
     }
     
@@ -297,7 +298,7 @@ export async function getCampaignReportingSummary(organization_id, campaign_id) 
       .eq('organization_id', organization_id);
     
     if (transferError) {
-      console.error('Error counting transfers:', transferError);
+      logError('Reporting', 'Error counting transfers:', transferError);
     }
     
     // 4. Count intents identified (using AI-detected intent_identified column)
@@ -309,7 +310,7 @@ export async function getCampaignReportingSummary(organization_id, campaign_id) 
       .eq('intent_identified', true);
     
     if (intentError) {
-      console.error('Error counting intents:', intentError);
+      logError('Reporting', 'Error counting intents:', intentError);
     }
     
     // 5. Count KPIs achieved
@@ -321,10 +322,10 @@ export async function getCampaignReportingSummary(organization_id, campaign_id) 
       .eq('kpi_achieved', true);
     
     if (kpiError) {
-      console.error('Error counting KPIs:', kpiError);
+      logError('Reporting', 'Error counting KPIs:', kpiError);
     }
     
-    console.log(`[Reporting] Campaign metrics: ${totalCalls || 0} calls, ${totalIntents || 0} intents, ${transfersCompleted || 0} transfers`);
+    logDebug('Reporting', `Campaign metrics: ${totalCalls || 0} calls, ${totalIntents || 0} intents, ${transfersCompleted || 0} transfers`);
     
     return {
       campaign: {
@@ -345,14 +346,14 @@ export async function getCampaignReportingSummary(organization_id, campaign_id) 
       }
     };
   } catch (error) {
-    console.error('Error fetching campaign reporting summary:', error);
+    logError('Reporting', 'Error fetching campaign reporting summary:', error);
     throw error;
   }
 }
 
 // New function to aggregate system-wide metrics for Master Admins
 export async function getSystemWideReportingSummary() {
-  console.log('[Reporting] Fetching system-wide reporting summary.');
+  logDebug('Reporting', 'Fetching system-wide reporting summary.');
   let systemSummary = {
     transfers: { total: 0, successful: 0, failed: 0, queue_length: 0, avg_time_sec: 0 },
     potential_deals: { total_created: 0, total_converted: 0, conversion_rate: 0 },
@@ -429,7 +430,7 @@ export async function getSystemWideReportingSummary() {
         systemSummary.online_users.total_users += orgSummary.online_users.total_users || 0;
 
       } catch (orgError) {
-        console.error(`Error fetching reporting summary for organization ${org.id}:`, orgError);
+        logError('Reporting', `Error fetching reporting summary for organization ${org.id}:`, orgError);
         // Continue to next organization even if one fails
       }
     }
@@ -447,11 +448,11 @@ export async function getSystemWideReportingSummary() {
     // Recalculate overall average talk time if needed, requires summing total durations and total call counts from each org.
     // For now, avg_call_sec will remain 0 in systemSummary unless more data is passed from getReportingSummary.
 
-    console.log('[Reporting] System-wide reporting summary generated successfully.');
+    logDebug('Reporting', 'System-wide reporting summary generated successfully.');
     return systemSummary;
 
   } catch (error) {
-    console.error('Critical error generating system-wide reporting summary:', error);
+    logError('Reporting', 'Critical error generating system-wide reporting summary:', error);
     throw error;
   }
 }
@@ -468,7 +469,7 @@ router.get('/summary', requirePermission('reporting:read'), async (req, res) => 
       });
     }
 
-    console.log(`[Reporting API] Fetching summary for organization: ${organization_id}, range: ${range}`);
+    logDebug('Reporting', `Fetching summary for organization: ${organization_id}, range: ${range}`);
     const summaryData = await getReportingSummary(organization_id, range);
     
     // Return in the format expected by frontend: {summary: {...}}
@@ -476,7 +477,7 @@ router.get('/summary', requirePermission('reporting:read'), async (req, res) => 
       summary: summaryData
     });
   } catch (error) {
-    console.error('Error in /api/v1/reporting/summary endpoint:', error);
+    logError('Reporting', 'Error in /api/v1/reporting/summary endpoint:', error);
     res.status(500).json({ error: 'Failed to retrieve reporting summary.' });
   }
 });
@@ -487,7 +488,7 @@ router.get('/system-summary', requirePermission('reporting:read'), async (req, r
     const summary = await getSystemWideReportingSummary();
     res.json(summary);
   } catch (error) {
-    console.error('Error in /api/v1/master/reporting/system-summary endpoint:', error);
+    logError('Reporting', 'Error in /api/v1/master/reporting/system-summary endpoint:', error);
     res.status(500).json({ error: 'Failed to retrieve system-wide reporting summary.' });
   }
 });
@@ -514,7 +515,7 @@ router.get('/campaign/latest', requirePermission('reporting:read'), async (req, 
       .limit(1);
 
     if (campaignError) {
-      console.error('[CampaignLatest] Error fetching latest campaign:', campaignError);
+      logError('Reporting', 'Error fetching latest campaign:', campaignError);
       return res.status(500).json({ error: 'Failed to fetch latest campaign' });
     }
 
@@ -546,7 +547,7 @@ router.get('/campaign/latest', requirePermission('reporting:read'), async (req, 
       .eq('organization_id', organization_id);
 
     if (countError) {
-      console.error('[CampaignLatest] Error counting calls:', countError);
+      logError('Reporting', 'Error counting calls:', countError);
       return res.status(500).json({ error: 'Failed to count campaign calls' });
     }
 
@@ -560,7 +561,7 @@ router.get('/campaign/latest', requirePermission('reporting:read'), async (req, 
       .not('duration', 'is', null);
     
     if (durationError) {
-      console.error('[CampaignLatest] Error fetching durations:', durationError);
+      logError('Reporting', 'Error fetching durations:', durationError);
     }
     
     const totalDuration = completedCalls?.reduce((sum, call) => sum + (call.duration || 0), 0) || 0;
@@ -576,7 +577,7 @@ router.get('/campaign/latest', requirePermission('reporting:read'), async (req, 
       .eq('organization_id', organization_id);
     
     if (transferError) {
-      console.error('[CampaignLatest] Error counting transfers:', transferError);
+      logError('Reporting', 'Error counting transfers:', transferError);
     }
     
     // 4. Count calls with intent identified (using AI-detected intent_identified column)
@@ -588,7 +589,7 @@ router.get('/campaign/latest', requirePermission('reporting:read'), async (req, 
       .eq('intent_identified', true);
     
     if (intentError) {
-      console.error('[CampaignLatest] Error counting intents:', intentError);
+      logError('Reporting', 'Error counting intents:', intentError);
     }
 
     res.json({
@@ -605,7 +606,7 @@ router.get('/campaign/latest', requirePermission('reporting:read'), async (req, 
       }
     });
   } catch (error) {
-    console.error('Error in campaign latest endpoint:', error);
+    logError('Reporting', 'Error in campaign latest endpoint:', error);
     res.status(500).json({
       success: false,
       error: 'Failed to retrieve latest campaign metrics.'
@@ -631,7 +632,7 @@ router.get('/campaign/:campaignId', requirePermission('reporting:read'), async (
       });
     }
 
-    console.log(`[Reporting API] Fetching campaign summary for org: ${organization_id}, campaign: ${campaignId}`);
+    logDebug('Reporting', `Fetching campaign summary for org: ${organization_id}, campaign: ${campaignId}`);
     const campaignData = await getCampaignReportingSummary(organization_id, campaignId);
     
     res.json({
@@ -639,7 +640,7 @@ router.get('/campaign/:campaignId', requirePermission('reporting:read'), async (
       data: campaignData
     });
   } catch (error) {
-    console.error('Error in /api/v1/reporting/campaign/:campaignId endpoint:', error);
+    logError('Reporting', 'Error in /api/v1/reporting/campaign/:campaignId endpoint:', error);
     res.status(500).json({ 
       success: false,
       error: 'Failed to retrieve campaign reporting summary.' 
@@ -653,10 +654,9 @@ router.get('/organization-analytics-dashboard', requirePermission('reporting:rea
     const organization_id = req.headers['x-organization-id'] || req.query.organization_id;
     const range = req.query.range || '7days';
     
-    console.log(`[OrganizationAnalytics] Request received:`, {
+    logDebug('Reporting', `Organization analytics request received`, {
       organization_id,
-      range,
-      timestamp: new Date().toISOString()
+      range
     });
     
     if (!organization_id) {
@@ -666,22 +666,20 @@ router.get('/organization-analytics-dashboard', requirePermission('reporting:rea
     }
 
     const organizationalAnalyticsService = new OrganizationalAnalyticsService();
-    console.log(`[OrganizationAnalytics] Service initialized, calling getOrganizationAnalyticsDashboard...`);
+    logDebug('Reporting', 'Service initialized, calling getOrganizationAnalyticsDashboard...');
     
     const dashboardData = await organizationalAnalyticsService.getOrganizationAnalyticsDashboard(organization_id, range);
     
-    console.log(`[OrganizationAnalytics] Dashboard data retrieved successfully for org ${organization_id}`);
+    logDebug('Reporting', `Dashboard data retrieved successfully for org ${organization_id}`);
     res.json({
       success: true,
       data: dashboardData
     });
   } catch (error) {
-    console.error('Error in organization analytics dashboard endpoint:', {
+    logError('Reporting', 'Error in organization analytics dashboard endpoint:', {
       error: error.message,
-      stack: error.stack,
       organization_id: req.headers['x-organization-id'] || req.query.organization_id,
-      range: req.query.range,
-      timestamp: new Date().toISOString()
+      range: req.query.range
     });
     res.status(500).json({
       success: false,
@@ -710,7 +708,7 @@ router.get('/account-health', requirePermission('reporting:read'), async (req, r
       data: healthData
     });
   } catch (error) {
-    console.error('Error in account health endpoint:', error);
+    logError('Reporting', 'Error in account health endpoint:', error);
     res.status(500).json({
       success: false,
       error: 'Failed to retrieve account health data.'
@@ -826,7 +824,7 @@ router.get('/business-impact', requirePermission('reporting:read'), async (req, 
       data: businessImpact
     });
   } catch (error) {
-    console.error('Error in business impact endpoint:', error);
+    logError('Reporting', 'Error in business impact endpoint:', error);
     res.status(500).json({
       success: false,
       error: 'Failed to retrieve business impact data.'
@@ -843,11 +841,10 @@ router.get('/agent/:agent_id/analytics', requirePermission('reporting:read'), as
     const { agent_id } = req.params;
     const range = req.query.range || '7days';
     
-    console.log(`[AgentAnalytics] Request received for agent analytics:`, {
+    logDebug('Reporting', `Agent analytics request received`, {
       organization_id,
       agent_id,
-      range,
-      timestamp: new Date().toISOString()
+      range
     });
     
     if (!organization_id) {
@@ -863,23 +860,21 @@ router.get('/agent/:agent_id/analytics', requirePermission('reporting:read'), as
     }
 
     const organizationalAnalyticsService = new OrganizationalAnalyticsService();
-    console.log(`[AgentAnalytics] Service initialized, calling getAgentSpecificAnalytics...`);
+    logDebug('Reporting', 'Service initialized, calling getAgentSpecificAnalytics...');
     
     const agentAnalytics = await organizationalAnalyticsService.getAgentSpecificAnalytics(organization_id, agent_id, range);
     
-    console.log(`[AgentAnalytics] Agent analytics retrieved successfully for agent ${agent_id}`);
+    logDebug('Reporting', `Agent analytics retrieved successfully for agent ${agent_id}`);
     res.json({
       success: true,
       data: agentAnalytics
     });
   } catch (error) {
-    console.error('Error in agent analytics endpoint:', {
+    logError('Reporting', 'Error in agent analytics endpoint:', {
       error: error.message,
-      stack: error.stack,
       organization_id: req.headers['x-organization-id'] || req.query.organization_id,
       agent_id: req.params.agent_id,
-      range: req.query.range,
-      timestamp: new Date().toISOString()
+      range: req.query.range
     });
     res.status(500).json({
       success: false,
@@ -896,11 +891,10 @@ router.get('/receptionist/:agent_id/dashboard', requirePermission('reporting:rea
     const { agent_id } = req.params;
     const range = req.query.range || '7days';
     
-    console.log(`[ReceptionistDashboard] Request received:`, {
+    logDebug('Reporting', `Receptionist dashboard request received`, {
       organization_id,
       agent_id,
-      range,
-      timestamp: new Date().toISOString()
+      range
     });
     
     if (!organization_id) {
@@ -916,23 +910,21 @@ router.get('/receptionist/:agent_id/dashboard', requirePermission('reporting:rea
     }
 
     const organizationalAnalyticsService = new OrganizationalAnalyticsService();
-    console.log(`[ReceptionistDashboard] Service initialized, calling getReceptionistDashboard...`);
+    logDebug('Reporting', 'Service initialized, calling getReceptionistDashboard...');
     
     const dashboardData = await organizationalAnalyticsService.getReceptionistDashboard(organization_id, agent_id, range);
     
-    console.log(`[ReceptionistDashboard] Receptionist dashboard retrieved successfully for agent ${agent_id}`);
+    logDebug('Reporting', `Receptionist dashboard retrieved successfully for agent ${agent_id}`);
     res.json({
       success: true,
       data: dashboardData
     });
   } catch (error) {
-    console.error('Error in receptionist dashboard endpoint:', {
+    logError('Reporting', 'Error in receptionist dashboard endpoint:', {
       error: error.message,
-      stack: error.stack,
       organization_id: req.headers['x-organization-id'] || req.query.organization_id,
       agent_id: req.params.agent_id,
-      range: req.query.range,
-      timestamp: new Date().toISOString()
+      range: req.query.range
     });
     res.status(500).json({
       success: false,
