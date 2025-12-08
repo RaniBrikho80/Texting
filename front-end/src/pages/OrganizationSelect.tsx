@@ -19,7 +19,7 @@ export function OrganizationSelect() {
   const { user, signOut, systemRole, isAdmin } = useAuth();
   const [selectedOrg, setSelectedOrg] = useState<Organization | null>(null);
   const isMasterAdmin = systemRole === 'master_admin';
-  const { organization, features, setOrganization, setFeatures, setCurrentOrganizationId } = useOrganization();
+  const { organization, features, setOrganization, setFeatures, setFeaturesLoaded, setCurrentOrganizationId } = useOrganization();
   const [isExiting, setIsExiting] = useState(false);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const [hoveredOrgId, setHoveredOrgId] = useState<string | null>(null);
@@ -220,6 +220,7 @@ export function OrganizationSelect() {
       // Navigate immediately
       setOrganization(org);
       setFeatures(enabledFeatures);
+      setFeaturesLoaded(true);
       setCurrentOrganizationId(org.id);
       
       // Set flag to prevent route restoration

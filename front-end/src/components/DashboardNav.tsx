@@ -204,7 +204,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
   const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const navLinkRef = useRef<HTMLDivElement>(null);
   
-  const { organization, features } = useOrganization();
+  const { organization, features, featuresLoaded } = useOrganization();
   const { isAdmin } = useAuth();
 
   // Check if we're on mobile
@@ -280,10 +280,19 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
         }
       }
       
-      // Show item if it's a core feature (no featureKey) or if its feature is enabled
-      const hasFeature = !item.featureKey || (features && features.includes(item.featureKey));
+      // For feature-gated items, only show if features have been loaded
+      // This prevents showing items before API call completes, and prevents hiding them during page transitions
+      if (item.featureKey) {
+        // Don't show feature-gated items until we know features are loaded
+        if (!featuresLoaded) {
+          return false;
+        }
+        // Show if feature is enabled
+        return features && features.includes(item.featureKey);
+      }
       
-      return hasFeature;
+      // Show core features (no featureKey) always
+      return true;
     });
 
   // Use fixed size variant for stable, consistent sizing
