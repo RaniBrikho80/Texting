@@ -27,9 +27,10 @@ export const LOG_LEVELS = {
 };
 
 // Set the desired log level here
-// Changed from DEBUG to CRITICAL to fix server timeout issues caused by excessive logging
-// For testing business intelligence, temporarily set to INFO to see analysis logs
-export const CURRENT_LOG_LEVEL = LOG_LEVELS.INFO;
+// PRODUCTION: Use IMPORTANT (1) for normal operation - shows key events without verbose debug output
+// DEBUG: Use DEBUG (3) or INFO (2) only when actively troubleshooting
+// The higher the number, the more verbose the logging
+export const CURRENT_LOG_LEVEL = LOG_LEVELS.IMPORTANT;
 
 // Special filter for high-frequency events
 // Set to true to disable heartbeat logs entirely
@@ -53,7 +54,8 @@ export const DISABLE_HTTP_REQUEST_LOGS = true;
 export const DISABLE_AUTH_LOGS = true;
 
 // Set to true to disable debug logs from autodialer master dial loop
-export const DISABLE_AUTODIALER_DEBUG_LOGS = false;
+// PRODUCTION: Should be TRUE to reduce log volume during heavy campaign activity
+export const DISABLE_AUTODIALER_DEBUG_LOGS = true;
 
 // Set to true to disable cleanup operation logs
 export const DISABLE_CLEANUP_OPERATION_LOGS = true;
@@ -65,30 +67,43 @@ export const DISABLE_TWILIO_SYNC_LOGS = true;
 export const DISABLE_ACTIVE_CALLS_DEBUG_LOGS = true;
 
 // Campaign logging controls
-export const DISABLE_CAMPAIGN_DEBUG_LOGS = false;
+// PRODUCTION: All should be TRUE to reduce log volume during heavy campaign activity
+export const DISABLE_CAMPAIGN_DEBUG_LOGS = true;
 export const DISABLE_DID_LOOKUP_LOGS = true;
-export const DISABLE_CAMPAIGN_QUEUE_LOGS = false;
-export const DISABLE_WEBHOOK_DEBUG_LOGS = false;
+export const DISABLE_CAMPAIGN_QUEUE_LOGS = true;
+export const DISABLE_WEBHOOK_DEBUG_LOGS = true;
 
 // Set to true to disable billing debug logs
 export const DISABLE_BILLING_DEBUG_LOGS = true;
 
 // Set to true to disable receptionist debug logs
-export const DISABLE_RECEPTIONIST_DEBUG_LOGS = false;
+// PRODUCTION: Should be TRUE to reduce log volume
+export const DISABLE_RECEPTIONIST_DEBUG_LOGS = true;
 
 // Set to true to disable receptionist webhook logs
-export const DISABLE_RECEPTIONIST_WEBHOOK_LOGS = false;
+// PRODUCTION: Should be TRUE to reduce log volume
+export const DISABLE_RECEPTIONIST_WEBHOOK_LOGS = true;
 
 // Set to true to disable receptionist service logs
-export const DISABLE_RECEPTIONIST_SERVICE_LOGS = false;
+// PRODUCTION: Should be TRUE to reduce log volume
+export const DISABLE_RECEPTIONIST_SERVICE_LOGS = true;
 
 // Set to true to disable phone book service logs
-export const DISABLE_PHONE_BOOK_LOGS = false;
+// PRODUCTION: Should be TRUE to reduce log volume
+export const DISABLE_PHONE_BOOK_LOGS = true;
 
 // Business Intelligence logging controls
-export const DISABLE_BUSINESS_INTELLIGENCE_LOGS = false;
-export const DISABLE_ONBOARDING_INTELLIGENCE_LOGS = false;
-export const DISABLE_PROMPT_ENHANCEMENT_LOGS = false;
+// PRODUCTION: Should be TRUE to reduce log volume
+export const DISABLE_BUSINESS_INTELLIGENCE_LOGS = true;
+export const DISABLE_ONBOARDING_INTELLIGENCE_LOGS = true;
+export const DISABLE_PROMPT_ENHANCEMENT_LOGS = true;
+
+// Reporting and analytics logging controls
+// PRODUCTION: Should be TRUE to reduce log volume during heavy dashboard usage
+export const DISABLE_REPORTING_DEBUG_LOGS = true;
+export const DISABLE_ADMIN_STATUS_LOGS = true;
+export const DISABLE_ONLINE_USERS_LOGS = true;
+export const DISABLE_TRANSFER_METRICS_LOGS = true;
 
 // --- Reporting Implementation ---
 // Export LOGGING_CONFIG object for compatibility
@@ -116,7 +131,11 @@ export const LOGGING_CONFIG = {
   DISABLE_PHONE_BOOK_LOGS,
   DISABLE_BUSINESS_INTELLIGENCE_LOGS,
   DISABLE_ONBOARDING_INTELLIGENCE_LOGS,
-  DISABLE_PROMPT_ENHANCEMENT_LOGS
+  DISABLE_PROMPT_ENHANCEMENT_LOGS,
+  DISABLE_REPORTING_DEBUG_LOGS,
+  DISABLE_ADMIN_STATUS_LOGS,
+  DISABLE_ONLINE_USERS_LOGS,
+  DISABLE_TRANSFER_METRICS_LOGS
 };
 
 // Helper logging functions
@@ -368,6 +387,48 @@ export const phoneBookPerfLog = (operation, duration, context = {}) => {
 // Helper function to determine if a log should be shown based on the current log level
 export const shouldLog = (level) => {
   return CURRENT_LOG_LEVEL >= level;
+};
+
+// Reporting and analytics logging functions
+export const reportingLog = (message, data = null) => {
+  if (!DISABLE_REPORTING_DEBUG_LOGS && CURRENT_LOG_LEVEL >= LOG_LEVELS.DEBUG) {
+    const timestamp = new Date().toISOString();
+    if (data) {
+      console.log(`[${timestamp}] [Reporting] ${message}`, data);
+    } else {
+      console.log(`[${timestamp}] [Reporting] ${message}`);
+    }
+  }
+};
+
+export const adminStatusLog = (message, data = null) => {
+  if (!DISABLE_ADMIN_STATUS_LOGS && CURRENT_LOG_LEVEL >= LOG_LEVELS.DEBUG) {
+    if (data) {
+      console.log(`[AdminStatus] ${message}`, data);
+    } else {
+      console.log(`[AdminStatus] ${message}`);
+    }
+  }
+};
+
+export const onlineUsersLog = (message, data = null) => {
+  if (!DISABLE_ONLINE_USERS_LOGS && CURRENT_LOG_LEVEL >= LOG_LEVELS.DEBUG) {
+    if (data) {
+      console.log(`[OnlineUsers] ${message}`, data);
+    } else {
+      console.log(`[OnlineUsers] ${message}`);
+    }
+  }
+};
+
+export const transferMetricsLog = (message, data = null) => {
+  if (!DISABLE_TRANSFER_METRICS_LOGS && CURRENT_LOG_LEVEL >= LOG_LEVELS.DEBUG) {
+    if (data) {
+      console.log(`DEBUG: ${message}`, data);
+    } else {
+      console.log(`DEBUG: ${message}`);
+    }
+  }
 };
 
 // --- Reporting Implementation ---
