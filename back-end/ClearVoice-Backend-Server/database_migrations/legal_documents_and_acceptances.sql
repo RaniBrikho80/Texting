@@ -170,11 +170,7 @@ DROP POLICY IF EXISTS "legal_documents_admin_all" ON legal_documents;
 CREATE POLICY "legal_documents_admin_all" ON legal_documents
     FOR ALL
     USING (
-        EXISTS (
-            SELECT 1 FROM users 
-            WHERE users.id = auth.uid() 
-            AND users.role IN ('super_admin', 'master_admin')
-        )
+        (current_setting('request.jwt.claims', true)::json->>'system_role') IN ('super_admin', 'master_admin')
     );
 
 -- User Legal Acceptances: Users can see/create their own acceptances
@@ -187,11 +183,7 @@ DROP POLICY IF EXISTS "user_acceptances_admin_read" ON user_legal_acceptances;
 CREATE POLICY "user_acceptances_admin_read" ON user_legal_acceptances
     FOR SELECT
     USING (
-        EXISTS (
-            SELECT 1 FROM users 
-            WHERE users.id = auth.uid() 
-            AND users.role IN ('super_admin', 'master_admin')
-        )
+        (current_setting('request.jwt.claims', true)::json->>'system_role') IN ('super_admin', 'master_admin')
     );
 
 -- Campaign Acknowledgements: Users in org can see, admins can see all
@@ -213,11 +205,7 @@ DROP POLICY IF EXISTS "campaign_ack_admin_read" ON campaign_launch_acknowledgeme
 CREATE POLICY "campaign_ack_admin_read" ON campaign_launch_acknowledgements
     FOR SELECT
     USING (
-        EXISTS (
-            SELECT 1 FROM users 
-            WHERE users.id = auth.uid() 
-            AND users.role IN ('super_admin', 'master_admin')
-        )
+        (current_setting('request.jwt.claims', true)::json->>'system_role') IN ('super_admin', 'master_admin')
     );
 
 -- ============================================================================
