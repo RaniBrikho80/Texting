@@ -680,11 +680,16 @@ class SalesforceApiService {
         // Split name for Name field (Opportunity uses "Name" not FirstName/LastName)
         const fullName = intakeData.full_legal_name || 'Intake';
         
+        // Set CloseDate to 90 days from now (standard for prospective legal cases)
+        const closeDate = new Date();
+        closeDate.setDate(closeDate.getDate() + 90);
+        const closeDateStr = closeDate.toISOString().split('T')[0]; // Format: YYYY-MM-DD
+        
         const payload = {
             // Standard Opportunity fields
             Name: `${fullName} - ${intakeData.case_type || 'Intake'}`,
             AccountId: accountId,
-            // CloseDate intentionally omitted - filled when intake is fully processed by Mike Morse team
+            CloseDate: closeDateStr, // Required by Salesforce - set to 90 days out
             StageName: 'Initial Contact',
             LeadSource: intakeData.lead_source || undefined,
             Type: intakeData.case_type,
