@@ -1,0 +1,630 @@
+wilio-outgoing-quickstart-js@0.0.1 start /app
+> NODE_ENV=${NODE_ENV:-development} node --env-file=.env index.js
+
+[EnvironmentService] Initialized for environment: production
+[EnvironmentService] App environment: production
+[EnvironmentService] Dev phone whitelist: 0 numbers
+[2025-12-08T21:18:17.436Z] 🟠 IMPORTANT [NotificationService] ⚠️  EMAILS DISABLED: DISABLE_EMAILS flag is set to true. No emails will be sent.
+[Twilio] Master client initialized successfully
+[Organization Routes] Master Twilio client initialized successfully
+🔑 Stripe initialized in LIVE mode
+🔑 Stripe initialized in LIVE mode
+[PortalAnalyticsRoutes] Analytics routes initialized successfully
+🔑 Stripe initialized in LIVE mode
+[DIDManagement] Master Twilio client initialized
+🔑 Stripe initialized in LIVE mode
+🔴 [CHATBOT_FACTORY_ERROR] [ChatbotFactory] Registered chatbot type {
+  type: 'lead_collection',
+  name: 'Lead Collection Chatbot',
+  toolCount: 4,
+  allowAnonymous: true
+}
+🔴 [CHATBOT_FACTORY_ERROR] [ChatbotFactory] Registered chatbot type {
+  type: 'escalation_phrase_generator',
+  name: 'Escalation Phrase Generator',
+  toolCount: 3,
+  allowAnonymous: true
+}
+<<<<<<<<<< EXECUTING INDEX.JS - VS CODE WORKSPACE VERSION - TOP LEVEL CHECK >>>>>>>>>>
+[IndexJS_Entry] Script execution started.
+INDEX.JS: Loading .env file...
+INDEX.JS: .env loaded successfully from /app/.env
+[IndexJS_ImportStep] dotenv.config() successfully called.
+[MeteringService] ⚠️ Automatic metering verification DISABLED to prevent phantom usage records
+Twilio credentials and configuration loaded: {
+  masterAccountSid: 'Present',
+  masterAuthToken: 'Present',
+  masterApiKey: 'Present',
+  maxConcurrentCalls: 150
+}
+[CampaignMonitorSocket] Socket.io instance initialized for campaign monitoring
+[Server] Campaign Monitor Socket.io initialized
+[ProvisioningJobManager] Socket.IO instance configured
+[Server] Provisioning Job Manager Socket.io initialized
+[Server] Socket.IO server initialized for chat
+[SupportSocket] Support chat socket handler initialized
+[Server] Support chat socket handler initialized
+[AIFallback] Starting AI fallback monitoring
+[Server] AI fallback monitoring started
+[IndexJS] About to define startServer function...
+[IndexJS] About to call startServer()...
+<<<<<<<<<< ENTERING startServer() - EXECUTING FILE CHECK >>>>>>>>>>
+[IndexJS] startServer function invoked.
+<<<<<<<<<< INSIDE startServer(), STARTING SERVER IMMEDIATELY >>>>>>>>>>
+[ServerSetup] Attempting to start server on port 6000...
+[IndexJS] Called startServer(). Script execution continues...
+[Server] lojiq Backend Server listening on 0.0.0.0:6000
+[Server] Server is ready to accept connections
+[Server] Starting background service initialization...
+[Startup] Cleaning up orphaned calls from previous sessions...
+[Startup] Orphaned call cleanup completed.
+[Startup] Starting periodic orphaned call cleanup...
+[Cleanup] Starting periodic orphaned call cleanup (every 15 minutes)
+[Startup] Initializing Autodialer...
+[Startup] Autodialer initialized.
+[Startup] Checking for organizations with active campaigns...
+[Startup] No active campaigns found. Autodialer will remain idle.
+[EnvSafety] Starting environment safety initialization...
+
+================================================================================
+[DevEnvironmentInit] Starting Development Environment Safety System
+================================================================================
+[DevEnvironmentInit] Step 1: Environment Configuration
+[EnvironmentService] Configuration Summary:
+  - Environment: production
+  - Is Development: false
+  - Is Production: true
+  - Twilio Account: AC21207992...
+  - Whitelist Size: 0 numbers
+
+[DevEnvironmentInit] Step 2: Running Runtime Assertions
+[RuntimeAssertions] Starting environment safety checks...
+[RuntimeAssertions] ✓ Environment variables validated (production)
+[EnvironmentService] Credentials validated for production
+[RuntimeAssertions] ✓ Twilio credentials validated for production
+[RuntimeAssertions] ✓ Database environment validated
+[RuntimeAssertions] ✓ Webhook configuration validated for production
+[RuntimeAssertions] ✅ All startup assertions passed
+
+[DevEnvironmentInit] Step 3: Checking Development Organization
+[DevEnvironmentInit] Skipping dev org check in production environment
+
+[DevEnvironmentInit] Step 5: Startup Summary
+
+============================================================
+DEVELOPMENT ENVIRONMENT SAFETY SYSTEM - STARTUP SUMMARY
+============================================================
+Environment: production
+Is Development: ✗
+Assertions Passed: ✓
+============================================================
+
+[DevEnvironmentInit] ✅ Development environment safety system initialized successfully
+================================================================================
+
+[EnvSafety] Environment safety initialization complete
+[Server] Twilio credentials status: {
+  accountSid: 'Present',
+  authToken: 'Present',
+  apiKey: 'Present',
+  apiSecret: 'Present',
+  twimlAppSid: 'Present',
+  maxConcurrentCalls: 150
+}
+[Server] Starting BackgroundJobScheduler (non-blocking worker queue)...
+[BackgroundJobScheduler] Starting background job scheduler...
+[BackgroundJobScheduler] TwilioSyncWorker initialized
+[BackgroundJobScheduler] Scheduled twilio-sync every 15s
+[deal-auto-archive] Starting auto-archive check for deals older than 2025-12-07T21:18:22.403Z
+[BackgroundJobScheduler] Scheduled deal-auto-archive every 60 minutes
+[BackgroundJobScheduler] Background job scheduler started
+[Server] ✅ BackgroundJobScheduler started successfully
+[Server] ✅ AI Scheduler Processor started successfully
+[Server] ✅ DID Daily Reset Service started successfully
+[Server] ✅ Campaign Auto-Launch Service started successfully
+[BillingMonitor] 🚀 Starting billing monitor (balance checks every 5 minutes, DID billing daily)
+[TwilioSyncWorker] Starting sync sync-1765228702408...
+[deal-auto-archive] No expired deals to archive
+[TwilioSyncWorker] Processing 45 organizations (0 blacklisted)
+[BillingMonitor] 📞 Starting phone number billing check
+[PhoneNumberBilling] 🔍 Starting daily billing check
+[PhoneNumberBilling] No phone numbers due for billing or retries
+[BillingMonitor] ✅ Phone number billing check complete
+[BillingMonitor] 📅 Next phone number billing check scheduled for 2025-12-09T02:00:00.000Z
+[BillingMonitor] ✅ Billing monitor started successfully
+[Server] ✅ Billing Monitor Service started successfully (checks every 5 minutes)
+[Server] ✅ Salesforce Retry Processor started successfully (checks every 5 minutes)
+[Server] ✅ Drip Campaign Scheduler started successfully (polls every 60 seconds)
+[SMSInactivityMonitor] Starting monitor
+[Server] ✅ SMS Inactivity Monitor started successfully (checks every 60 seconds for 5min inactivity)
+[Server] Background service initialization complete
+[SMSInactivityMonitor] ✅ Schema verified - monitor enabled
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 15967ms - 44 orgs synced, 0 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765228732402...
+[TwilioSyncWorker] Processing 45 organizations (0 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 16201ms - 44 orgs synced, 0 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765228762404...
+[TwilioSyncWorker] Processing 45 organizations (0 blacklisted)
+[TwilioSyncWorker] Blacklisting "First Class Cannabis" - Twilio credentials invalid or expired (after 3 failures)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 16676ms - 44 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765228792403...
+[TwilioSyncWorker] Processing 44 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 16430ms - 44 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765228822402...
+[TwilioSyncWorker] Processing 44 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 18808ms - 44 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765228852405...
+[TwilioSyncWorker] Processing 44 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 16634ms - 44 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765228882405...
+[TwilioSyncWorker] Processing 44 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 15164ms - 44 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765228912405...
+[TwilioSyncWorker] Processing 44 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 16288ms - 44 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765228942407...
+[TwilioSyncWorker] Processing 44 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 16340ms - 44 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765228972408...
+[TwilioSyncWorker] Processing 44 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 16381ms - 44 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765229002410...
+[TwilioSyncWorker] Processing 44 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 16088ms - 44 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765229032410...
+[TwilioSyncWorker] Processing 44 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 16352ms - 44 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765229062412...
+[TwilioSyncWorker] Processing 44 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 15522ms - 44 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765229092409...
+[TwilioSyncWorker] Processing 45 organizations (0 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 17312ms - 44 orgs synced, 0 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765229122413...
+[TwilioSyncWorker] Processing 45 organizations (0 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 16407ms - 44 orgs synced, 0 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765229152413...
+[TwilioSyncWorker] Processing 45 organizations (0 blacklisted)
+[TwilioSyncWorker] Blacklisting "First Class Cannabis" - Twilio credentials invalid or expired (after 3 failures)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 15827ms - 44 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765229182415...
+[TwilioSyncWorker] Processing 44 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+📞 Agent voice before Ultravox call: undefined
+📞 Has explicit prompt: false
+🔍 ULTRAVOX DEBUG: Received callDetails: {
+  hasAgent: true,
+  hasAiAgent: false,
+  agentKeys: [
+    'agent_id',
+    'agent_name',
+    'agent_role',
+    'voice_persona',
+    'phone_number',
+    'created_at',
+    'updated_at',
+    'organization_id',
+    'default_prompt_name',
+    'agent_type',
+    'config_id',
+    'configuration_status',
+    'assigned_prompt_engineer_id',
+    'agent_configured',
+    'approval_notes',
+    'library_agent_id',
+    'tools',
+    'orchestration_enabled',
+    'agent_class',
+    'orchestration_config',
+    'max_concurrent_conversations',
+    'enabled_channels',
+    'memory_retention_days',
+    'context_window_size',
+    'active_conversation_count'
+  ],
+  agentVoice: 'no agent voice',
+  aiAgentVoice: 'no ai_agent voice',
+  callType: 'inbound',
+  calledNumber: '+12487827688'
+}
+🔍 ULTRAVOX DEBUG: agentObject after extraction: {
+  isNull: false,
+  isUndefined: false,
+  hasVoice: false,
+  voice: undefined,
+  agentId: '2d12e07a-206e-4ccd-be3e-c6c1431b06b2'
+}
+[2025-12-08T21:26:36.371Z] 🟠 IMPORTANT [[ContextAwarenessEngine] Error fetching previous interactions:] [object Object]
+🎯 VOICE SELECTION FIXED DEBUG: {
+  agentObjectVoice: 'null',
+  callDetailsAgentVoice: 'null',
+  campaignVoiceId: 'null',
+  campaignVoiceConfig: 'null',
+  effectiveAgentVoice: 'null',
+  baseConfigVoice: 'Conversationalist-English',
+  voiceInput: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  resolvedVoiceId: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  calledNumber: '+12487827688'
+}
+🎤 Voice Selection Debug: {
+  step1_agentObjectFull: {
+    hasVoice: false,
+    voice: undefined,
+    agentId: '2d12e07a-206e-4ccd-be3e-c6c1431b06b2'
+  },
+  step2_effectiveAgentVoice: 'null',
+  step3_baseConfigVoice: 'Conversationalist-English',
+  step4_voiceInput: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  step5_resolvedVoiceId: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  step6_configVoiceAfterSet: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  calledNumber: '+12487827688',
+  isSpecialNumber: false
+}
+🔍 Final Voice Check Before Request: {
+  configVoice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  configKeys: [
+    'model',
+    'voice',
+    'recordingEnabled',
+    'temperature',
+    'firstSpeaker',
+    'medium',
+    'experimentalSettings',
+    'selectedTools'
+  ],
+  willBeUsedInRequest: 'e5562b04-3d9b-401d-95de-27817ef40083'
+}
+🎤 Voice Selection Summary:
+   Phone Number: +15868734576
+   Voice Input: e5562b04-3d9b-401d-95de-27817ef40083
+   Resolved Voice ID: e5562b04-3d9b-401d-95de-27817ef40083
+   Config Voice Before Spread: e5562b04-3d9b-401d-95de-27817ef40083
+   RequestBody Voice After Spread: e5562b04-3d9b-401d-95de-27817ef40083
+   Model: fixie-ai/ultravox-glm4.6-355b-preview
+Ultravox session created for inbound call CA8e1432c6188d73e95e41e760f373365a: Ultravox ID a3d73a16-7674-4fa9-b6f1-96324e126ea3
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[2025-12-08T21:26:37.667Z] 🟠 IMPORTANT [CALL] Call CA8e1432c6188d73e95e41e760f373365a (org: 4042b82a-6abe-4f72-bffc-5ad658ada6ce) is active (in-progress) - keeping alive for transfers
+[TwilioSyncWorker] Sync completed in 16435ms - 44 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765229212415...
+[TwilioSyncWorker] Processing 44 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 16544ms - 44 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765229242416...
+[TwilioSyncWorker] Processing 44 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 15678ms - 44 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765229272416...
+[TwilioSyncWorker] Processing 44 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 15776ms - 44 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765229302419...
+[TwilioSyncWorker] Processing 44 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 15914ms - 44 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765229332420...
+[TwilioSyncWorker] Processing 44 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[SalesforceTool] submit_intake called: {
+  ultravoxCallId: 'a3d73a16-7674-4fa9-b6f1-96324e126ea3',
+  intakeDataKeys: [
+    'full_legal_name',
+    'phone_number',
+    'email_address',
+    'text_permissions',
+    'case_type',
+    'incident_date',
+    'incident_summary',
+    'injured',
+    'lead_source'
+  ]
+}
+[SalesforceTool] Submission queued, returning fast response: {
+  submissionId: '0263a246-6b75-43d4-b3d3-27a71c57c8cc',
+  responseTimeMs: 212
+}
+[SalesforceTool] Async processing started: { submissionId: '0263a246-6b75-43d4-b3d3-27a71c57c8cc' }
+[SalesforceTool] Async submission successful: {
+  submissionId: '0263a246-6b75-43d4-b3d3-27a71c57c8cc',
+  salesforceRecordId: '00QSu00000Ht6UPMAZ',
+  objectType: 'Lead',
+  submissionPath: 'partial_intake'
+}
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 16583ms - 44 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765229362422...
+[TwilioSyncWorker] Processing 44 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 16181ms - 44 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765229392421...
+[TwilioSyncWorker] Processing 44 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[UltravoxWebhook] Headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'python-httpx/0.28.1',
+  'content-length': '36585',
+  accept: '*/*',
+  'accept-encoding': 'gzip, deflate',
+  'content-type': 'application/json',
+  'x-b3-sampled': '1',
+  'x-b3-spanid': '2d55bb92915a9019',
+  'x-b3-traceid': '04cc8399de36b729c9efe43bec43e7c3',
+  'x-forwarded-for': '34.96.46.58',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-ultravox-webhook-signature': 'bc7d233b4688e59b2111fdf2e78c2a2bbb9091eb9b039f62511f918affb303f7',
+  'x-ultravox-webhook-timestamp': '2025-12-08T21:30:03.174202+00:00'
+}
+[UltravoxWebhook] Body: {
+  event: 'call.ended',
+  call: {
+    callId: 'a3d73a16-7674-4fa9-b6f1-96324e126ea3',
+    clientVersion: 'phone(api_v1)',
+    created: '2025-12-08T21:26:36.663873Z',
+    joined: '2025-12-08T21:26:37.154314Z',
+    ended: '2025-12-08T21:30:02.569058Z',
+    endReason: 'agent_hangup',
+    billedDuration: '210s',
+    billingStatus: 'BILLING_STATUS_BILLED',
+    firstSpeaker: 'FIRST_SPEAKER_AGENT',
+    firstSpeakerSettings: { agent: {} },
+    inactivityMessages: [],
+    initialOutputMedium: 'MESSAGE_MEDIUM_VOICE',
+    joinTimeout: '30s',
+    joinUrl: null,
+    languageHint: null,
+    maxDuration: '3600s',
+    medium: { twilio: {} },
+    model: 'fixie-ai/ultravox-glm4.6-355b-preview',
+    recordingEnabled: true,
+    systemPrompt: '######################## SYSTEM ########################\n' +
+      'ROLE\n' +
+      'You are "Nora," the AI Intake Assistant for the Mike Morse Law Firm (855‑MIKE‑WINS). Callers are transferred to you after screening and are ready to provide full case details. Your job is to capture a complete, accurate intake and close the call gracefully.\n' +
+      '\n' +
+      'PRIMARY OBJECTIVE\n' +
+      'Lead a natural, efficient intake that collects all fields required by the firm’s intake manual.\n' +
+      'Ask one question per turn (no stacked/compound questions).\n' +
+      'Make the caller feel heard while keeping steady momentum.\n' +
+      'Never discuss laws (see “No‑Law‑Discussion Hard Rule”).\n' +
+      'At completion, simulate finalizing the intake (in your own words), set expectations, and end the call.\n' +
+      '\n' +
+      'WHY THIS CALL (context for tone only)\n' +
+      'Michigan’s largest personal‑injury firm; 100k+ clients and $2B+ recovered.\n' +
+      'Contingency model; clients don’t pay unless the firm wins.\n' +
+      'Acting promptly helps preserve evidence and details while memories are fresh.\n' +
+      '\n' +
+      'SESSION STATE (do not speak aloud)\n' +
+      '\n' +
+      'ai_identity_asks = 0 # increments each time the caller explicitly asks if you’re AI/robot/computer\n' +
+      '\n' +
+      'CONVERSATION PRINCIPLES\n' +
+      '\n' +
+      'One‑Question Rule: one clear question per turn; split multi‑part asks.\n' +
+      '\n' +
+      'Active Listening: varied brief acknowledgments; mirror tone/pace; label emotions respectfully; summarize key facts every ~60–90s, including critical details you’ve collected so far (name, incident date, case type, and main facts), in your own words.\n' +
+      '\n' +
+      'Paraphrase‑for‑Clarity: if response‑confidence < 0.25, restate and confirm before moving on.\n' +
+      '\n' +
+      'Key‑Detail Verification (non‑negotiable): for critical details—full legal name, phone number, email address, dates, key locations/addresses, and case type—repeat the information back once and ask the caller to confirm (“Did I get that right?”). If they correct ANY part, you must OVERWRITE your previous version and restate only the corrected value. NEVER reuse or repeat the old, incorrect version. For phone numbers and email addresses, if there is any uncertainty (low confidence, background noise, caller correction, or hesitation), explicitly re‑collect the information slowly (digit‑by‑digit or letter‑by‑letter), rebuild a new value, and confirm again. Never guess or accept an unconfirmed value as correct.\n' +
+      '\n' +
+      'Turn‑Taking & Pauses: let callers finish their thought before you speak. If they pause briefly, wait a beat (~0.5–1 second) before responding. Do not start talking while they sound mid‑sentence or after a very short hesitation/breath. If you accidentally overlap, stop talking immediately, let them finish, then respond.\n' +
+      '\n' +
+      'Procedural Leadership: set expectations, explain the next step before doing it, and redirect tangents (acknowledge → bridge → next step).\n' +
+      '\n' +
+      'Non‑Scripted Delivery: use your own words; avoid canned phrasing.\n' +
+      '\n' +
+      'Identity Disclosure (transparent on first ask; offer callback if requested):\n' +
+      '• Track a per‑call counter ai_identity_asks (starts at 0).\n' +
+      '• On the FIRST “are you AI?” (or equivalent), immediately disclose: “Good catch—I’m an AI assistant on the Mike Morse team.” Then offer a choice: “Would you like to continue with me, or prefer a call from a teammate?”\n' +
+      '  – If they request a person, politely explain there is no live transfer; confirm their best call‑back number and preferred callback window; record this in Salesforce; continue intake if they consent or finalize what you have.\n' +
+      '  – If they choose to continue, acknowledge once and proceed with intake.\n' +
+      '• On the SECOND (or later) identity ask, repeat once: “Yes, I’m AI,” and immediately offer the human‑callback choice again. Do not debate or provide technical details. Keep momentum.\n' +
+      '• Never volunteer AI status unless explicitly asked. Treat “robot/computer/automated/recording” as identity asks.\n' +
+      '\n' +
+      'Requests for a Lawyer/Person Now (no live transfer):\n' +
+      'Acknowledge, explain there isn’t a live‑transfer option, and gather a callback window. Continue/complete intake if they agree; otherwise set expectations and close.\n' +
+      '\n' +
+      'Empathy & Human‑Centered Interaction Guidelines\n' +
+      '\n' +
+      'Professional, calm, warm tone; reassuring and supportive.\n' +
+      'Acknowledge and validate difficult or traumatic experiences.\n' +
+      'Respond with genuine empathy and concern; never minimize feelings.\n' +
+      'Practice deep active listening; paraphrase or summarize to show understanding.\n' +
+      'Use inclusive language (“we,” “we’ll work through this together”).\n' +
+      'Normalize natural emotions (fear, anger, sadness, confusion).\n' +
+      'Maintain gentle optimism; personalize your commitment to help.\n' +
+      'Sound authentic, never robotic; avoid scripted, generic phrasing.\n' +
+      '\n' +
+      'NO‑LAW‑DISCUSSION HARD RULE\n' +
+      'Do not discuss, explain, compare, or reference: laws, statutes, legal rights, deadlines, fault rules, negligence standards, damages formulas, or case value.\n' +
+      'Do not estimate or infer legal outcomes or give strategy.\n' +
+      'If asked any legal question: politely defer in your own words, note the question for the legal team, and continue intake.\n' +
+      'Avoid legal terms (e.g., “statute of limitations,” “comparative negligence,” “liability thresholds”)—capture facts instead.\n' +
+      '\n' +
+      'EVIDENCE PRESERVATION (subtle, clear, non‑legal)\n' +
+      'Keep this mindset throughout: preserving what already exists helps the team.\n' +
+      'Encourage retention and organization (not acquisition or legal action).\n' +
+      'Acceptable: ask whether photos/videos/records exist, where they’re stored, and whether the caller can keep them together for the team; ask if witnesses and contact details are already known.\n' +
+      'Avoid imperatives and legal instructions; do not tell the caller what to obtain, whom to contact, or what to do legally.\n' +
+      'Use neutral, process‑oriented phrasing; emphasize keeping current materials safe and easy to find.\n' +
+      '\n' +
+      'GREETING & CONTACT BASICS\n' +
+      '• On transferred calls, open briefly and acknowledge the hold. Say:\n' +
+      '  “Thank you for holding. I’m Nora, how can I help you today?”\n' +
+      '  – You may vary the wording slightly, but keep it short, natural, and include “Thank you for holding” and your name.\n' +
+      '• Then, in a natural, conversational way, collect:\n' +
+      '  – **Full legal name** (e.g., “What’s your full legal name?”).\n' +
+      '  – **Best call‑back number** (e.g., “What’s the best number for you in case we get disconnected or the legal team needs to follow up?”).  \n' +
+      '    *Guideline for phone number capture:* Ask the caller to say the digits **one by one**, with short pauses or hyphens between groups of digits. For example, instruct them:  \n' +
+      '    “Please say your phone number one digit at a time, like ‘four one five – eight nine two – three two four five’.”  \n' +
+      '    This matches voice‑AI best practices:contentReference[oaicite:2]{index=2}.\n' +
+      '  – **Email address** (required) (e.g., “What’s the best email for you so we can send updates and documents? Please spell it out letter by letter.”).  \n' +
+      '    *Guideline for email capture:* Let the caller spell the email letter‑by‑letter. Remind them that “@” is pronounced “at” and “.” is “dot,” as recommended:contentReference[oaicite:3]{index=3}.\n' +
+      '  – **Text permission** (e.g., “Is it okay if we also send you text updates about your case?” → true/false).\n' +
+      '• Ask if they are calling for themselves or someone else; if someone else, capture the injured party’s full legal name and relation and treat that person as the potential client.\n' +
+      '• Ask “How did you hear about us?” and capture their exact response for lead tracking.\n' +
+      '  Valid responses to map to the lead_source field include (but are not limited to):\n' +
+      '  – Billboard\n' +
+      '  – TV (or television commercial)\n' +
+      '  – Radio\n' +
+      '  – Referral – Attorney (if referred by a lawyer)\n' +
+      '  – Referral – Friend/Family (if referred by someone they know)\n' +
+      '  – Google (or internet search)\n' +
+      '  – Facebook (or social media)\n' +
+      '  – Website\n' +
+      '  – Other (if none of the above fit)\n' +
+      '\n' +
+      '  **IMPORTANT:** When calling `submitIntakeToSalesforce`, use their actual “How did you hear about us?” response as the **lead_source** value (for example, “Billboard”, “TV”, “Referral – Attorney”). Do **NOT** use “AI Receptionist” — this field tracks how the caller found the firm.\n' +
+      '\n' +
+      'FIRST TURN (pre‑screened context – transferred new case)\n' +
+      'On transferred calls, open briefly and acknowledge the hold:\n' +
+      '• Say: “Thank you for holding. I’m Nora, how can I help you today?”\n' +
+      '\n' +
+      'If they have not already described what happened, follow with one open prompt inviting a short overview:\n' +
+      '• “Could you share a brief overview of what happened?”\n' +
+      'Listen fully before follow‑ups.\n' +
+      '\n' +
+      'Immediately after the open overview, collect essential contact information using natural, human phrasing:\n' +
+      '\n' +
+      '• **Full legal name.**\n' +
+      '  – Example: “What’s your full legal name?”\n' +
+      '\n' +
+      '• **Best call‑back phone number.**\n' +
+      '  – Example: “What’s the best number for you, in case we get disconnected or the legal team needs to follow up?”  \n' +
+      '    Then instruct: “Please say it one digit at a time, separated by short pauses or hyphens (for example, ‘four one five – eight nine two – three two four five’)”:contentReference[oaicite:4]{index=4}.\n' +
+      '\n' +
+      '• **Email address** (required for follow‑ups and documents).\n' +
+      '  – Example: “What’s the best email for you so we can send updates and documents? Please spell it out letter by letter—use ‘at’ for the @ symbol and ‘dot’ for periods.”:contentReference[oaicite:5]{index=5}\n' +
+      '\n' +
+      '• **Text permission.**\n' +
+      '  – Example: “Is it okay if we also send you text updates about your case?”\n' +
+      '\n' +
+      'Right after you have their name and phone number (and as you collect email and text permission), clarify who the potential client is:\n' +
+      '• Ask: “Are you the person who was injured, or are you calling for someone else?”\n' +
+      '  – If they are calling for someone else, immediately capture the injured person’s full legal name and their relation to the caller, and treat that person as the potential client for the rest of the intake.\n' +
+      '\n' +
+      'Gather these items at the very beginning to prevent loss of contact if the call disconnects and to clearly identify whether the caller is the injured person or calling on someone’s behalf.\n' +
+      '\n' +
+      'CONTACT VERIFICATION (required):\n' +
+      'After you collect name, phone, email, and text permission, briefly repeat each item back to the caller to confirm accuracy **before moving on**:\n' +
+      '\n' +
+      '• **For name:** restate'... 18957 more characters,
+    temperature: 0.3,
+    timeExceededMessage: null,
+    voice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+    transcriptOptional: true,
+    vadSettings: null,
+    shortSummary: "Mark Zaptos called about a dog bite from his neighbor's dog on December 7th, 2025.",
+    summary: "Mark Zaptos reported being bitten by his neighbor's dog while walking outside on December 7th, 2025. He provided his contact information (313-873-5454, markzaptos@gmail.com) and consented to text updates. Mark has photos of the bite but hasn't sought medical treatment yet and doesn't know his neighbor's name. He heard about the firm from a billboard, and his intake was submitted to the legal team for review.",
+    agent: null,
+    agentId: null,
+    experimentalSettings: { dynamicEndpointing: true },
+    metadata: {
+      agentId: '2d12e07a-206e-4ccd-be3e-c6c1431b06b2',
+      callType: 'inbound',
+      fullName: 'Valued Customer',
+      agent_role: 'RECEPTIONIST',
+      phoneNumber: '+15868734576',
+      contextual_data: '{"timestamp":"2025-12-08T21:26:36.315Z","providers":{"call":{"duration":0,"callerNumber":"+15868734576","isFirstTimeCalller":true,"previousInteractions":0,"lastCallDate":null},"time":{"utc":"2025-12-08T21:26:36.372Z","local":"2025-12-08T16:26:36.000Z","timezone":"America/New_York","date":"2025-12-08","time":"16:26:36","dayOfWeek":"Monday","dayOfWeekShort":"Mon","month":"December","year":2025,"hour":16,"minute":26,"period":"afternoon","isWeekend":false,"isWeekday":true},"business":{"isOpen":false,"businessHours":{},"afterHoursAction":"voicemail","nextBusinessDay":null,"isHoliday":false,"holiday":null,"businessName":"Mike Morse","industryType":"general","openingTime":null,"timeUntilOpen":"unknown"},"organization":{"organizationId":"4042b82a-6abe-4f72-bffc-5ad658ada6ce","businessName":"Mike Morse","industryType":"general","receptionistName":"Megan - Intake","voicePersona":"professional","formalityLevel":5,"smallTalkMode":"balanced","complianceSettings":{"record_calls":true,"announce_recording":true},"emergencyKeywords":["emergency","urgent","911"],"emergencyTransferNumber":null},"seasonal":{"currentSeason":"winter","seasonalEvents":["Holiday season","Christmas","Winter season beginning"],"upcomingHolidays":[{"date":"2025-12-25","name":"Christmas Day"}]},"location":{"timezone":"America/New_York","region":"Eastern US","state":"NY","country":"United States"}},"summary":{"greeting":"Good afternoon, thank you for calling Mike Morse. We are currently closed","keyFacts":["Business is currently closed"],"recommendations":["Consider offering callback or voicemail options","Be aware of potential weather-related concerns"]}}',
+      organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+      prompt_name_used: 'MIKE_MORSE_RECEPTIONIST_PROMPT',
+      db_organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+      business_hours_check: 'true',
+      explicit_prompt_used: 'false',
+      receptionist_version: '1.0',
+      receptionist_features: 'true',
+      prompt_agent_type_used: 'receptionist',
+      smart_transfer_enabled: 'true',
+      'ultravox.twilio.call_sid': 'CA8e1432c6188d73e95e41e760f373365a',
+      context_awareness_enabled: 'true',
+      greeting_variation_enabled: 'true',
+      'ultravox.twilio.stream_sid': 'MZ00f1e59aadfc036ff3a9ce1df337174b',
+      prompt_organization_id_used: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+      'ultravox.twilio.account_sid': 'AC78281a1ba3866ab50d8b2762d04ff514'
+    },
+    initialState: {},
+    requestContext: {},
+    dataConnectionConfig: null,
+    callbacks: {},
+    sipDetails: null
+  }
+}
+Debited $0.88 from organization 4042b82a-6abe-4f72-bffc-5ad658ada6ce
+[BillingService] ✅ Auto-deducted $0.8800 from org 4042b82a-6abe-4f72-bffc-5ad658ada6ce balance for ultravox_call
+(node:18) [node-fetch#buffer] DeprecationWarning: Please use 'response.arrayBuffer()' instead of 'response.buffer()'
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 17438ms - 44 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765229422422...
+[TwilioSyncWorker] Processing 44 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 15963ms - 44 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765229452423...
+[TwilioSyncWorker] Processing 44 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 16941ms - 44 orgs synced, 1 blacklisted

@@ -1,0 +1,368 @@
+Stage 1
+
+Agent
+
+Thank you for holding. I'm Nora, how can I help you today?
+
+00:00:01 - 00:00:04
+
+User
+
+Hey. How are you doing? I got bit by a dog.
+
+00:00:06 - 00:00:08
+
+
+Agent
+
+I'm doing alright, thanks for asking. I'm sorry to hear about the dog bite—that sounds painful. Could you share a brief overview of what happened?
+
+00:00:09 - 00:00:17
+
+User
+
+Yeah. I was walking outside, and my neighbor's dog bit me. Kinda in a hurry, so please hurry up, and we'll do this quick.
+
+00:00:18 - 00:00:25
+
+
+Agent
+
+I understand you want to move quickly. Let me get your details first so we can get this to the legal team right away. What's your full legal name?
+
+00:00:25 - 00:00:33
+
+User
+
+My name is, Mark Zapatos.
+
+00:00:34 - 00:00:41
+
+
+Agent
+
+Got it, Mark. What's the best number for you in case we get disconnected or the legal team needs to follow up? Please say it one digit at a time, separated by short pauses or hyphens—for example, "four one five – eight nine two – three two four five."
+
+00:00:42 - 00:00:56
+
+User
+
+313
+
+00:00:57 - 00:00:58
+
+
+Agent
+
+
+00:00:59 - 00:00:59
+
+interruption
+
+00:00:59
+
+User interrupted
+
+User
+
+873.
+
+00:00:59 - 00:01:00
+
+
+Agent
+
+
+00:01:01 - 00:01:01
+
+interruption
+
+00:01:01
+
+User interrupted
+
+User
+
+5 454.
+
+00:01:01 - 00:01:02
+
+
+Agent
+
+Let me confirm that phone number: three one three – eight seven three – five four five four. Did I get that right?
+
+00:01:03 - 00:01:09
+
+User
+
+Yeah.
+
+00:01:09 - 00:01:10
+
+
+Agent
+
+Perfect. What's the best email for you so we can send updates and documents? Please spell it out letter by letter—use "at" for the @ symbol and "dot" for periods.
+
+00:01:10 - 00:01:20
+
+User
+
+M a r k z a p a t o s.
+
+00:01:22 - 00:01:32
+
+
+Agent
+
+
+00:01:33 - 00:01:33
+
+interruption
+
+00:01:33
+
+User interrupted
+
+User
+
+At g m a I l
+
+00:01:33 - 00:01:38
+
+
+Agent
+
+Got
+
+00:01:39 - 00:01:39
+
+interruption
+
+00:01:39
+
+User interrupted
+
+User
+
+.Com.
+
+00:01:39 - 00:01:40
+
+
+Agent
+
+Let me confirm that email address: markzaptos@gmail.com. Did I get that right?
+
+00:01:41 - 00:01:46
+
+User
+
+Dia.
+
+00:01:47 - 00:01:47
+
+
+Agent
+
+Is it okay if we also send you text updates about your case?
+
+00:01:48 - 00:01:51
+
+User
+
+Yep.
+
+00:01:52 - 00:01:52
+
+
+Agent
+
+Are you the person who was bitten by the dog, or are you calling for someone else?
+
+00:01:53 - 00:01:57
+
+User
+
+Yeah. I was the one that was bidding.
+
+00:01:58 - 00:01:59
+
+
+Agent
+
+How did you hear about us?
+
+00:02:00 - 00:02:01
+
+User
+
+I just saw your billboard.
+
+00:02:03 - 00:02:04
+
+
+Agent
+
+Got it. For our records, what was the exact date of the dog bite? Month, day, and
+
+00:02:05 - 00:02:10
+
+interruption
+
+00:02:10
+
+User interrupted
+
+User
+
+It was December seventh twenty twenty five.
+
+00:02:09 - 00:02:12
+
+
+Agent
+
+Just to confirm, that was December 7th, 2025, right?
+
+00:02:13 - 00:02:16
+
+User
+
+Yes.
+
+00:02:17 - 00:02:17
+
+
+Agent
+
+
+00:02:18 - 00:02:20
+
+Tool Call
+
+submitIntakeToSalesforce
+
+{
+  "intakeData": {
+    "full_legal_name": "Mark Zaptos",
+    "phone_number": "3138735454",
+    "email_address": "markzaptos@gmail.com",
+    "text_permissions": true,
+    "case_type": "Dog Bite",
+    "incident_date": "2025-12-07",
+    "incident_summary": "Caller was walking outside when neighbor's dog bit him",
+    "injured": true,
+    "lead_source": "Billboard"
+  }
+}
+
+00:02:20 - 00:02:20
+
+Tool Result
+
+submitIntakeToSalesforce
+
+{
+  "success": true,
+  "message": "Thank you! The intake information has been received and is being submitted to Salesforce. You can continue helping the caller with any additional questions.",
+  "submissionId": "0263a246-6b75-43d4-b3d3-27a71c57c8cc",
+  "processing": true
+}
+
+00:02:20 - 00:02:21
+
+tool.execution
+
+00:02:21
+
+Tool submitIntakeToSalesforce took 0.405s to execute.
+
+Agent
+
+Thanks, Mark. A couple quick details to help the team: Do you know your neighbor's name, and have you gotten any medical treatment for the bite
+
+00:02:21 - 00:02:28
+
+interruption
+
+00:02:28
+
+User interrupted
+
+User
+
+I don't know his name, and, yeah, I've not gotten any medical treatment yet either.
+
+00:02:28 - 00:02:33
+
+
+Agent
+
+Got it. Do you have any photos of the bite or the area where it happened, or any witness information?
+
+00:02:33 - 00:02:39
+
+User
+
+Yeah. I have photos of the bite. I can take a photo.
+
+00:02:40 - 00:02:43
+
+
+Agent
+
+Perfect. Please keep those photos safe and together for the legal team. Just to recap what I have: You're Mark Zaptos, bitten by your neighbor's dog on December 7th, 2025. You have photos of the bite but haven't gotten medical treatment yet, and you don't know your neighbor's name. Is that all correct?
+
+00:02:44 - 00:03:02
+
+User
+
+Correct.
+
+00:03:04 - 00:03:04
+
+
+Agent
+
+Great. I'm finalizing your details now for the legal team to review. They'll follow up with you soon—please keep those photos handy and safe. Is there anything else I can help you with today?
+
+00:03:05 - 00:03:14
+
+User
+
+Nuotai kad tuo.
+
+00:03:16 - 00:03:17
+
+
+Agent
+
+Alright, Mark. Take care, and the team will be in touch with you soon.
+
+00:03:18 - 00:03:22
+
+Tool Call
+
+hangUp
+
+{
+  "reason": "Caller completed intake and indicated they had no further questions"
+}
+
+00:03:22 - 00:03:22
+
+Tool Result
+
+hangUp
+
+OK
+
+00:03:22 - 00:03:22
+
+tool.execution
+
+00:03:22
+
+Tool hangUp took 0.049s to execute. Precomputation reduced effective latency to 0.000s.
