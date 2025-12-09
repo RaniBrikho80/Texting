@@ -65,6 +65,60 @@ router.get('/statistics', requireMasterAdmin, async (req, res) => {
 });
 
 /**
+ * GET /api/v1/admin/dids/export/:organizationId
+ * Export all phone numbers for an organization as a text file
+ * REQUIRES: Master Admin privileges
+ */
+router.get('/export/:organizationId', requireMasterAdmin, async (req, res) => {
+  try {
+    const { organizationId } = req.params;
+
+    if (!organizationId) {
+      return res.status(400).json({
+        success: false,
+        error: 'organizationId is required'
+      });
+    }
+
+    // Fetch all DIDs for this organization (no pagination limit for export)
+    const result = await DIDManagementService.getAllDIDs({
+      organizationId,
+      page: 1,
+      limit: 10000 // High limit to get all DIDs
+    });
+
+    // Get organization name for the filename
+    const { data: org } = await supabase
+      .from('organizations')
+      .select('name')
+      .eq('id', organizationId)
+      .single();
+
+    const orgName = org?.name || 'Unknown';
+    const sanitizedOrgName = orgName.replace(/[^a-zA-Z0-9]/g, '_');
+
+    // Extract just the phone numbers
+    const phoneNumbers = (result.dids || [])
+      .map(did => did.phoneNumber || did.phone_number)
+      .filter(Boolean);
+
+    res.json({
+      success: true,
+      organizationId,
+      organizationName: orgName,
+      phoneNumbers,
+      count: phoneNumbers.length
+    });
+  } catch (error) {
+    console.error('[DIDManagement] Error in GET /dids/export/:organizationId:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+/**
  * POST /api/v1/admin/dids/move
  * Move a DID from one account to another
  * REQUIRES: Master Admin privileges
