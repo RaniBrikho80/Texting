@@ -259,11 +259,20 @@ class Autodialer {
                 });
         }
 
+        // Get org's Twilio CPS limit (set by admin), default to 1 if not configured
+        const twilioCpsLimit = orgData.twilio_cps_limit || 1;
+        // Ensure dialingRate doesn't exceed the org's CPS limit
+        const effectiveDialingRate = Math.min(
+            orgData.autodialer_dial_rate !== null ? orgData.autodialer_dial_rate : DEFAULT_DIALING_RATE,
+            twilioCpsLimit
+        );
+
         const newConfig = {
             isActive: orgData.autodialer_is_active !== null ? orgData.autodialer_is_active : DEFAULT_IS_ACTIVE,
-            dialingRate: orgData.autodialer_dial_rate !== null ? orgData.autodialer_dial_rate : DEFAULT_DIALING_RATE,
+            dialingRate: effectiveDialingRate,
+            twilioCpsLimit: twilioCpsLimit, // Store the org's CPS limit for reference
             maxConcurrentCalls: maxConcurrent,
-            twilio_twiml_app_sid: orgData.twilio_twiml_app_sid || null, // Added
+            twilio_twiml_app_sid: orgData.twilio_twiml_app_sid || null,
             callQueue: [],
             lastDialTime: 0,
             lastEmptyFetchTime: 0, // Track when we last fetched and found no leads
@@ -404,6 +413,7 @@ class Autodialer {
             organization_id: organization_id,
             isActive: config.isActive,
             dialingRate: config.dialingRate,
+            twilioCpsLimit: config.twilioCpsLimit || 1, // Org's configured CPS limit
             maxConcurrentCalls: config.maxConcurrentCalls,
             metrics: config.metrics,
             didsConfigured: config.dids.length,
@@ -430,11 +440,19 @@ class Autodialer {
         }
 
         const minRate = 0.0083; // 1 call per 2 minutes
-        // CRITICAL: Twilio sub-accounts default to 1 CPS. The master account's CPS does NOT inherit.
-        // Organizations must contact Twilio to increase their sub-account's CPS limit before increasing this.
-        // Setting dialingRate higher than the sub-account's actual CPS causes "initiated" call backlog.
-        const maxRate = 1;    // 1 call per second (Twilio sub-account default CPS)
+        
+        // Fetch org's Twilio CPS limit from database (set by admin based on Twilio sub-account configuration)
+        const { data: orgData } = await supabase
+            .from('organizations')
+            .select('twilio_cps_limit')
+            .eq('id', organization_id)
+            .single();
+        
+        // Use org-specific CPS limit, default to 1 if not set (Twilio sub-account default)
+        const maxRate = orgData?.twilio_cps_limit || 1;
         const clampedRate = Math.max(minRate, Math.min(maxRate, rate));
+        
+        logInfo('Autodialer', `CPS limit for org ${organization_id}: ${maxRate} (requested: ${rate}, clamped: ${clampedRate})`);
 
         config.dialingRate = clampedRate;
         const { error } = await supabase
