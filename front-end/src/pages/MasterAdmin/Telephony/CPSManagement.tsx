@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Zap, Building2, Search, Edit, Save, X, CheckCircle, 
-  AlertTriangle, DollarSign, History, RefreshCw
+  AlertTriangle, DollarSign, History, RefreshCw, Download, Upload
 } from 'lucide-react';
 
 interface Organization {
@@ -56,6 +56,11 @@ const CPSManagement: React.FC = () => {
   const [showAuditModal, setShowAuditModal] = useState(false);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [selectedOrgName, setSelectedOrgName] = useState('');
+  const [syncing, setSyncing] = useState(false);
+  const [syncingOrg, setSyncingOrg] = useState<string | null>(null);
+  const [pushingOrg, setPushingOrg] = useState<string | null>(null);
+  const [showPushModal, setShowPushModal] = useState(false);
+  const [pushForm, setPushForm] = useState({ orgId: '', orgName: '', cps_limit: 1, reason: '' });
 
   useEffect(() => {
     fetchOrganizations();
@@ -146,6 +151,96 @@ const CPSManagement: React.FC = () => {
     }
   };
 
+  const syncAllFromTwilio = async () => {
+    setSyncing(true);
+    try {
+      const token = localStorage.getItem('jwt_token');
+      const response = await fetch('/api/v1/master-admin/cps/sync-all-from-twilio', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        alert(`Synced ${data.results.synced} of ${data.results.total} organizations from Twilio`);
+        await fetchOrganizations();
+      } else {
+        const error = await response.json();
+        alert(error.error || 'Failed to sync from Twilio');
+      }
+    } catch (error) {
+      console.error('Error syncing from Twilio:', error);
+      alert('Failed to sync from Twilio');
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const syncOrgFromTwilio = async (orgId: string) => {
+    setSyncingOrg(orgId);
+    try {
+      const token = localStorage.getItem('jwt_token');
+      const response = await fetch(`/api/v1/master-admin/cps/organizations/${orgId}/sync-from-twilio`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      if (response.ok) {
+        await fetchOrganizations();
+      } else {
+        const error = await response.json();
+        alert(error.error || 'Failed to sync from Twilio');
+      }
+    } catch (error) {
+      console.error('Error syncing org from Twilio:', error);
+      alert('Failed to sync from Twilio');
+    } finally {
+      setSyncingOrg(null);
+    }
+  };
+
+  const openPushModal = (org: Organization) => {
+    setPushForm({
+      orgId: org.id,
+      orgName: org.name,
+      cps_limit: org.twilio_cps_limit || 1,
+      reason: ''
+    });
+    setShowPushModal(true);
+  };
+
+  const pushCpsToTwilio = async () => {
+    setPushingOrg(pushForm.orgId);
+    try {
+      const token = localStorage.getItem('jwt_token');
+      const response = await fetch(`/api/v1/master-admin/cps/organizations/${pushForm.orgId}/push-cps-to-twilio`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          cps_limit: pushForm.cps_limit,
+          reason: pushForm.reason
+        })
+      });
+      
+      if (response.ok) {
+        alert('CPS limit pushed to Twilio successfully');
+        setShowPushModal(false);
+        await fetchOrganizations();
+      } else {
+        const error = await response.json();
+        alert(error.error || 'Failed to push to Twilio');
+      }
+    } catch (error) {
+      console.error('Error pushing to Twilio:', error);
+      alert('Failed to push to Twilio');
+    } finally {
+      setPushingOrg(null);
+    }
+  };
+
   const formatCurrency = (cents: number) => {
     return `$${(cents / 100).toFixed(2)}`;
   };
@@ -174,13 +269,27 @@ const CPSManagement: React.FC = () => {
             Configure calls-per-second limits for each organization's Twilio sub-account
           </p>
         </div>
-        <button
-          onClick={fetchOrganizations}
-          className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg flex items-center gap-2 transition-colors"
-        >
-          <RefreshCw className="w-4 h-4" />
-          Refresh
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={syncAllFromTwilio}
+            disabled={syncing}
+            className="px-4 py-2 bg-blue-600 hover:bg-blue-500 disabled:bg-blue-800 disabled:opacity-50 text-white rounded-lg flex items-center gap-2 transition-colors"
+          >
+            {syncing ? (
+              <RefreshCw className="w-4 h-4 animate-spin" />
+            ) : (
+              <Download className="w-4 h-4" />
+            )}
+            {syncing ? 'Syncing...' : 'Sync All from Twilio'}
+          </button>
+          <button
+            onClick={fetchOrganizations}
+            className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg flex items-center gap-2 transition-colors"
+          >
+            <RefreshCw className="w-4 h-4" />
+            Refresh
+          </button>
+        </div>
       </div>
 
       <div className="bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700 p-4">
@@ -346,6 +455,25 @@ const CPSManagement: React.FC = () => {
                       ) : (
                         <>
                           <button
+                            onClick={() => syncOrgFromTwilio(org.id)}
+                            disabled={syncingOrg === org.id}
+                            className="p-2 bg-blue-600/30 hover:bg-blue-600/50 text-blue-400 rounded transition-colors disabled:opacity-50"
+                            title="Sync from Twilio"
+                          >
+                            {syncingOrg === org.id ? (
+                              <RefreshCw className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <Download className="w-4 h-4" />
+                            )}
+                          </button>
+                          <button
+                            onClick={() => openPushModal(org)}
+                            className="p-2 bg-orange-600/30 hover:bg-orange-600/50 text-orange-400 rounded transition-colors"
+                            title="Push CPS to Twilio"
+                          >
+                            <Upload className="w-4 h-4" />
+                          </button>
+                          <button
                             onClick={() => startEditing(org)}
                             className="p-2 bg-slate-600/50 hover:bg-slate-600 text-slate-300 rounded transition-colors"
                             title="Edit CPS"
@@ -429,6 +557,108 @@ const CPSManagement: React.FC = () => {
                   ))}
                 </div>
               )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showPushModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4"
+            onClick={() => setShowPushModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-slate-800 rounded-xl border border-slate-700 p-6 max-w-md w-full"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                  <Upload className="w-5 h-5 text-orange-500" />
+                  Push CPS to Twilio
+                </h2>
+                <button
+                  onClick={() => setShowPushModal(false)}
+                  className="p-2 hover:bg-slate-700 rounded-lg transition-colors"
+                >
+                  <X className="w-5 h-5 text-slate-400" />
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <p className="text-slate-400 text-sm mb-1">Organization</p>
+                  <p className="text-white font-medium">{pushForm.orgName}</p>
+                </div>
+
+                <div>
+                  <label className="block text-slate-400 text-sm mb-2">CPS Limit (1-100)</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="100"
+                    value={pushForm.cps_limit}
+                    onChange={(e) => setPushForm(prev => ({ 
+                      ...prev, 
+                      cps_limit: parseInt(e.target.value) || 1 
+                    }))}
+                    className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-slate-400 text-sm mb-2">Reason (optional)</label>
+                  <input
+                    type="text"
+                    placeholder="Why are you changing this?"
+                    value={pushForm.reason}
+                    onChange={(e) => setPushForm(prev => ({ 
+                      ...prev, 
+                      reason: e.target.value 
+                    }))}
+                    className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white"
+                  />
+                </div>
+
+                <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">
+                  <p className="text-amber-400 text-sm flex items-start gap-2">
+                    <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                    This will update the CPS limit directly on the Twilio sub-account. Make sure Twilio has approved this limit increase.
+                  </p>
+                </div>
+
+                <div className="flex gap-3 pt-2">
+                  <button
+                    onClick={() => setShowPushModal(false)}
+                    className="flex-1 px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={pushCpsToTwilio}
+                    disabled={pushingOrg === pushForm.orgId}
+                    className="flex-1 px-4 py-2 bg-orange-500 hover:bg-orange-400 disabled:bg-orange-800 disabled:opacity-50 text-white rounded-lg flex items-center justify-center gap-2 transition-colors"
+                  >
+                    {pushingOrg === pushForm.orgId ? (
+                      <>
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                        Pushing...
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="w-4 h-4" />
+                        Push to Twilio
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
             </motion.div>
           </motion.div>
         )}

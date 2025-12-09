@@ -261,11 +261,26 @@ class Autodialer {
 
         // Get org's Twilio CPS limit (set by admin), default to 1 if not configured
         const twilioCpsLimit = orgData.twilio_cps_limit || 1;
-        // Ensure dialingRate doesn't exceed the org's CPS limit
-        const effectiveDialingRate = Math.min(
-            orgData.autodialer_dial_rate !== null ? orgData.autodialer_dial_rate : DEFAULT_DIALING_RATE,
-            twilioCpsLimit
-        );
+        
+        // NEW: Calculate effective dial rate from active/running campaigns' dial_rates
+        // This replaces the org-level autodialer_dial_rate with campaign-level control
+        // Include both 'active' and 'running' statuses to match validation logic
+        const { data: activeCampaigns, error: campaignsError } = await supabase
+            .from('campaigns')
+            .select('id, dial_rate')
+            .eq('organization_id', organization_id)
+            .in('status', ['active', 'running']);
+        
+        let effectiveDialingRate = DEFAULT_DIALING_RATE;
+        if (!campaignsError && activeCampaigns && activeCampaigns.length > 0) {
+            // Sum all active campaign dial_rates, capped by org's CPS limit
+            const totalCampaignRate = activeCampaigns.reduce((sum, c) => sum + (parseFloat(c.dial_rate) || 0), 0);
+            effectiveDialingRate = Math.min(totalCampaignRate, twilioCpsLimit);
+            logInfo('Autodialer', `Calculated effective dial rate for org ${organization_id}: ${effectiveDialingRate} CPS from ${activeCampaigns.length} active campaigns (limit: ${twilioCpsLimit})`);
+        } else {
+            // Fallback to DEFAULT_DIALING_RATE if no active campaigns or dial_rate column doesn't exist yet
+            effectiveDialingRate = Math.min(DEFAULT_DIALING_RATE, twilioCpsLimit);
+        }
 
         const newConfig = {
             isActive: orgData.autodialer_is_active !== null ? orgData.autodialer_is_active : DEFAULT_IS_ACTIVE,
@@ -305,6 +320,58 @@ class Autodialer {
             logInfo('Autodialer', `Successfully loaded/reloaded config for organization: ${organization_id}`);
         }
         return config;
+    }
+
+    /**
+     * Refresh the effective dial rate for an organization based on active campaigns' dial_rates.
+     * Call this when a campaign is started, paused, or its dial_rate is changed.
+     * @param {string} organization_id - The ID of the organization.
+     */
+    async refreshDialRate(organization_id) {
+        const config = this.orgConfigs.get(organization_id);
+        if (!config || !config.isLoaded) {
+            logWarn('Autodialer', `Cannot refresh dial rate for org ${organization_id}: config not loaded`);
+            return;
+        }
+
+        try {
+            const { data: org } = await supabase
+                .from('organizations')
+                .select('twilio_cps_limit')
+                .eq('id', organization_id)
+                .single();
+
+            const twilioCpsLimit = org?.twilio_cps_limit || 1;
+
+            // Include both 'active' and 'running' statuses to match the validation logic in dial-rate endpoint
+            const { data: activeCampaigns, error: campaignsError } = await supabase
+                .from('campaigns')
+                .select('id, dial_rate, name, status')
+                .eq('organization_id', organization_id)
+                .in('status', ['active', 'running']);
+
+            let newDialingRate = DEFAULT_DIALING_RATE;
+            if (!campaignsError && activeCampaigns && activeCampaigns.length > 0) {
+                const totalCampaignRate = activeCampaigns.reduce((sum, c) => sum + (parseFloat(c.dial_rate) || 0), 0);
+                newDialingRate = Math.min(totalCampaignRate, twilioCpsLimit);
+            } else {
+                newDialingRate = Math.min(DEFAULT_DIALING_RATE, twilioCpsLimit);
+            }
+
+            const previousRate = config.dialingRate;
+            config.dialingRate = newDialingRate;
+            config.twilioCpsLimit = twilioCpsLimit;
+
+            if (previousRate !== newDialingRate) {
+                logInfo('Autodialer', `Dial rate refreshed for org ${organization_id}: ${previousRate} -> ${newDialingRate} CPS`, {
+                    activeCampaigns: activeCampaigns?.length || 0,
+                    campaignDetails: activeCampaigns?.map(c => ({ name: c.name, dial_rate: c.dial_rate })) || [],
+                    twilioCpsLimit
+                });
+            }
+        } catch (error) {
+            logError('Autodialer', `Error refreshing dial rate for org ${organization_id}:`, error);
+        }
     }
 
     async start(organization_id) {
@@ -591,13 +658,13 @@ class Autodialer {
                 logInfo('Campaign', `[FETCH] Added ${transformedCallRequests.length} high-priority call requests to queue`);
             }
 
-            // CAMPAIGN-ONLY AUTODIALER: Only process leads from active campaigns
-            logInfo('Campaign', `[FETCH] Step 1: Fetching active campaigns for org ${organization_id}...`);
+            // CAMPAIGN-ONLY AUTODIALER: Only process leads from active/running campaigns
+            logInfo('Campaign', `[FETCH] Step 1: Fetching active/running campaigns for org ${organization_id}...`);
             const { data: activeCampaigns, error: campaignError} = await supabase
                 .from('campaigns')
                 .select('id, name, max_concurrent_calls, transfer_mode, transfer_phone_number, caller_id_mode, enable_amd, voice_config')
                 .eq('organization_id', organization_id)
-                .eq('status', 'active');
+                .in('status', ['active', 'running']);
 
             if (campaignError) {
                 logError('Campaign', `[FETCH] Error fetching active campaigns for org ${organization_id}:`, campaignError);

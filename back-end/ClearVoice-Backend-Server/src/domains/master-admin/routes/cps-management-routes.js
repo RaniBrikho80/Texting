@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
 import { requireMasterAdmin } from '../../../shared/middleware/auth.js';
 import { logInfo, logError } from '../../../../logger.js';
+import twilioCPSService from '../services/TwilioCPSService.js';
 
 dotenv.config();
 
@@ -335,6 +336,154 @@ router.post('/pricing-tiers', requireMasterAdmin, async (req, res) => {
 
     } catch (error) {
         logError('CPSManagement', 'Error creating pricing tier', { error: error.message });
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+router.post('/sync-all-from-twilio', requireMasterAdmin, async (req, res) => {
+    try {
+        logInfo('CPSManagement', 'Starting bulk CPS sync from Twilio');
+        
+        const result = await twilioCPSService.syncAllOrganizationsCPS();
+        
+        if (!result.success) {
+            return res.status(500).json({ error: result.error });
+        }
+
+        logInfo('CPSManagement', 'Bulk CPS sync completed', result.results);
+
+        res.json({
+            success: true,
+            message: `Synced ${result.results.synced} of ${result.results.total} organizations`,
+            results: result.results
+        });
+
+    } catch (error) {
+        logError('CPSManagement', 'Error syncing CPS from Twilio', { error: error.message });
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+router.get('/organizations/:organizationId/twilio-cps', requireMasterAdmin, async (req, res) => {
+    try {
+        const { organizationId } = req.params;
+        
+        const result = await twilioCPSService.getCPSLimitFromTwilio(organizationId);
+        
+        if (!result.success) {
+            return res.status(400).json({ error: result.error });
+        }
+
+        res.json({
+            success: true,
+            cps_limit: result.cpsLimit,
+            account_sid: result.accountSid,
+            account_status: result.accountStatus,
+            friendly_name: result.friendlyName
+        });
+
+    } catch (error) {
+        logError('CPSManagement', 'Error fetching CPS from Twilio', { error: error.message });
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+router.post('/organizations/:organizationId/push-cps-to-twilio', requireMasterAdmin, async (req, res) => {
+    try {
+        const { organizationId } = req.params;
+        const { cps_limit, reason } = req.body;
+        const userId = req.user?.id;
+
+        if (!cps_limit || !Number.isInteger(cps_limit) || cps_limit < 1 || cps_limit > 100) {
+            return res.status(400).json({ error: 'CPS limit must be an integer between 1 and 100' });
+        }
+
+        const result = await twilioCPSService.pushCPSToTwilio(organizationId, cps_limit, userId, reason);
+        
+        if (!result.success) {
+            return res.status(400).json({ error: result.error });
+        }
+
+        logInfo('CPSManagement', 'CPS pushed to Twilio', {
+            organizationId,
+            previousCps: result.previousCps,
+            newCps: result.newCps
+        });
+
+        res.json({
+            success: true,
+            message: 'CPS limit pushed to Twilio successfully',
+            previous_cps: result.previousCps,
+            new_cps: result.newCps
+        });
+
+    } catch (error) {
+        logError('CPSManagement', 'Error pushing CPS to Twilio', { error: error.message });
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+router.post('/organizations/:organizationId/sync-from-twilio', requireMasterAdmin, async (req, res) => {
+    try {
+        const { organizationId } = req.params;
+        
+        const result = await twilioCPSService.getCPSLimitFromTwilio(organizationId);
+        
+        if (!result.success) {
+            return res.status(400).json({ error: result.error });
+        }
+
+        const { data: currentOrg } = await supabase
+            .from('organizations')
+            .select('twilio_cps_limit')
+            .eq('id', organizationId)
+            .single();
+
+        const previousCps = currentOrg?.twilio_cps_limit || 1;
+
+        if (result.cpsLimit !== previousCps) {
+            await supabase
+                .from('organizations')
+                .update({ 
+                    twilio_cps_limit: result.cpsLimit,
+                    cps_verified_with_twilio: true,
+                    cps_last_updated_at: new Date().toISOString()
+                })
+                .eq('id', organizationId);
+
+            await supabase.from('cps_audit_log').insert({
+                organization_id: organizationId,
+                previous_cps: previousCps,
+                new_cps: result.cpsLimit,
+                change_reason: 'Synced from Twilio sub-account',
+                verified_with_twilio: true
+            });
+        } else {
+            await supabase
+                .from('organizations')
+                .update({ 
+                    cps_verified_with_twilio: true,
+                    cps_last_updated_at: new Date().toISOString()
+                })
+                .eq('id', organizationId);
+        }
+
+        logInfo('CPSManagement', 'Synced CPS from Twilio for org', {
+            organizationId,
+            previousCps,
+            currentCps: result.cpsLimit
+        });
+
+        res.json({
+            success: true,
+            message: 'CPS synced from Twilio successfully',
+            previous_cps: previousCps,
+            current_cps: result.cpsLimit,
+            changed: result.cpsLimit !== previousCps
+        });
+
+    } catch (error) {
+        logError('CPSManagement', 'Error syncing CPS from Twilio', { error: error.message });
         res.status(500).json({ error: 'Internal server error' });
     }
 });

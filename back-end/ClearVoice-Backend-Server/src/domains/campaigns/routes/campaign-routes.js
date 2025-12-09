@@ -484,6 +484,157 @@ router.patch('/:campaignId/config', authenticateToken, requirePermission('campai
     }
 });
 
+// Get organization CPS budget info
+router.get('/cps-budget', authenticateToken, async (req, res) => {
+    const organization_id = req.organization_id;
+
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    try {
+        const { data: org, error: orgError } = await campaignService.supabase
+            .from('organizations')
+            .select('twilio_cps_limit')
+            .eq('id', organization_id)
+            .single();
+
+        if (orgError) throw orgError;
+
+        const cpsLimit = org?.twilio_cps_limit || 1;
+
+        const { data: activeCampaigns, error: campaignsError } = await campaignService.supabase
+            .from('campaigns')
+            .select('id, name, dial_rate, status')
+            .eq('organization_id', organization_id)
+            .in('status', ['active', 'running']);
+
+        if (campaignsError) throw campaignsError;
+
+        const usedCps = (activeCampaigns || []).reduce((sum, c) => sum + (parseFloat(c.dial_rate) || 0), 0);
+        const availableCps = Math.max(cpsLimit - usedCps, 0);
+
+        res.json({
+            success: true,
+            cps_limit: cpsLimit,
+            used_cps: usedCps,
+            available_cps: availableCps,
+            active_campaigns: (activeCampaigns || []).map(c => ({
+                id: c.id,
+                name: c.name,
+                dial_rate: parseFloat(c.dial_rate) || 0,
+                status: c.status
+            }))
+        });
+    } catch (error) {
+        logError('CampaignRoutes', `Error fetching CPS budget for org ${organization_id}`, error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to fetch CPS budget',
+            error: error.message
+        });
+    }
+});
+
+// Update campaign dial rate
+router.patch('/:campaignId/dial-rate', authenticateToken, requirePermission('campaigns:update'), async (req, res) => {
+    const organization_id = req.organization_id;
+    const { campaignId } = req.params;
+    const { dial_rate } = req.body;
+
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    if (dial_rate === undefined || typeof dial_rate !== 'number' || dial_rate < 0.01 || dial_rate > 100) {
+        return res.status(400).json({ 
+            success: false, 
+            message: 'dial_rate must be a number between 0.01 and 100' 
+        });
+    }
+
+    try {
+        const { data: org, error: orgError } = await campaignService.supabase
+            .from('organizations')
+            .select('twilio_cps_limit')
+            .eq('id', organization_id)
+            .single();
+
+        if (orgError) throw orgError;
+
+        const cpsLimit = org?.twilio_cps_limit || 1;
+
+        const { data: otherActiveCampaigns, error: campaignsError } = await campaignService.supabase
+            .from('campaigns')
+            .select('id, dial_rate')
+            .eq('organization_id', organization_id)
+            .in('status', ['active', 'running'])
+            .neq('id', campaignId);
+
+        if (campaignsError) throw campaignsError;
+
+        const usedByOthers = (otherActiveCampaigns || []).reduce((sum, c) => sum + (parseFloat(c.dial_rate) || 0), 0);
+        const availableCps = cpsLimit - usedByOthers;
+
+        if (dial_rate > availableCps) {
+            return res.status(400).json({
+                success: false,
+                message: `Requested dial rate (${dial_rate}) exceeds available CPS budget (${availableCps.toFixed(2)}). Total org limit is ${cpsLimit} CPS.`,
+                available_cps: availableCps,
+                cps_limit: cpsLimit,
+                used_by_others: usedByOthers
+            });
+        }
+
+        const { data: updatedCampaign, error: updateError } = await campaignService.supabase
+            .from('campaigns')
+            .update({ dial_rate: dial_rate })
+            .eq('id', campaignId)
+            .eq('organization_id', organization_id)
+            .select()
+            .single();
+
+        if (updateError) throw updateError;
+
+        logInfo('CampaignRoutes', `Updated dial rate for campaign ${campaignId} to ${dial_rate} CPS`);
+
+        // Refresh the autodialer's effective dial rate for this org
+        try {
+            await autodialer.refreshDialRate(organization_id);
+        } catch (refreshError) {
+            logError('CampaignRoutes', `Error refreshing autodialer dial rate after update`, refreshError);
+            // Don't fail the request if refresh fails
+        }
+
+        res.json({
+            success: true,
+            message: 'Dial rate updated successfully',
+            campaign: {
+                id: updatedCampaign.id,
+                name: updatedCampaign.name,
+                dial_rate: parseFloat(updatedCampaign.dial_rate)
+            },
+            cps_budget: {
+                cps_limit: cpsLimit,
+                used_cps: usedByOthers + dial_rate,
+                available_cps: cpsLimit - usedByOthers - dial_rate
+            }
+        });
+    } catch (error) {
+        logError('CampaignRoutes', `Error updating dial rate for campaign ${campaignId}`, error);
+        
+        if (error.message?.includes('not found')) {
+            res.status(404).json({ success: false, message: 'Campaign not found' });
+        } else {
+            res.status(500).json({
+                success: false,
+                message: 'Failed to update dial rate',
+                error: error.message
+            });
+        }
+    }
+});
+
 // Publish campaign to customer (triggers email notification)
 router.post('/:campaignId/publish', authenticateToken, requirePermission('campaigns:update'), async (req, res) => {
     const organization_id = req.organization_id;
