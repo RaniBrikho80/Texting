@@ -1,0 +1,272 @@
+
+[EnvironmentService] Initialized for environment: production
+[EnvironmentService] App environment: production
+[EnvironmentService] Dev phone whitelist: 0 numbers
+[2025-12-09T15:20:38.761Z] 🟠 IMPORTANT [NotificationService] ⚠️  EMAILS DISABLED: DISABLE_EMAILS flag is set to true. No emails will be sent.
+[Twilio] Master client initialized successfully
+[Organization Routes] Master Twilio client initialized successfully
+🔑 Stripe initialized in LIVE mode
+🔑 Stripe initialized in LIVE mode
+[PortalAnalyticsRoutes] Analytics routes initialized successfully
+🔑 Stripe initialized in LIVE mode
+[DIDManagement] Master Twilio client initialized
+🔑 Stripe initialized in LIVE mode
+🔴 [CHATBOT_FACTORY_ERROR] [ChatbotFactory] Registered chatbot type {
+  type: 'lead_collection',
+  name: 'Lead Collection Chatbot',
+  toolCount: 4,
+  allowAnonymous: true
+}
+🔴 [CHATBOT_FACTORY_ERROR] [ChatbotFactory] Registered chatbot type {
+  type: 'escalation_phrase_generator',
+  name: 'Escalation Phrase Generator',
+  toolCount: 3,
+  allowAnonymous: true
+}
+<<<<<<<<<< EXECUTING INDEX.JS - VS CODE WORKSPACE VERSION - TOP LEVEL CHECK >>>>>>>>>>
+[IndexJS_Entry] Script execution started.
+INDEX.JS: Loading .env file...
+INDEX.JS: .env loaded successfully from /app/.env
+[IndexJS_ImportStep] dotenv.config() successfully called.
+[MeteringService] ⚠️ Automatic metering verification DISABLED to prevent phantom usage records
+Twilio credentials and configuration loaded: {
+  masterAccountSid: 'Present',
+  masterAuthToken: 'Present',
+  masterApiKey: 'Present',
+  maxConcurrentCalls: 150
+}
+[CampaignMonitorSocket] Socket.io instance initialized for campaign monitoring
+[Server] Campaign Monitor Socket.io initialized
+[ProvisioningJobManager] Socket.IO instance configured
+[Server] Provisioning Job Manager Socket.io initialized
+[Server] Socket.IO server initialized for chat
+[SupportSocket] Support chat socket handler initialized
+[Server] Support chat socket handler initialized
+[AIFallback] Starting AI fallback monitoring
+[Server] AI fallback monitoring started
+[IndexJS] About to define startServer function...
+[IndexJS] About to call startServer()...
+<<<<<<<<<< ENTERING startServer() - EXECUTING FILE CHECK >>>>>>>>>>
+[IndexJS] startServer function invoked.
+<<<<<<<<<< INSIDE startServer(), STARTING SERVER IMMEDIATELY >>>>>>>>>>
+[ServerSetup] Attempting to start server on port 6000...
+[IndexJS] Called startServer(). Script execution continues...
+[Server] lojiq Backend Server listening on 0.0.0.0:6000
+[Server] Server is ready to accept connections
+[Server] Starting background service initialization...
+[Startup] Cleaning up orphaned calls from previous sessions...
+[Startup] Orphaned call cleanup completed.
+[Startup] Starting periodic orphaned call cleanup...
+[Cleanup] Starting periodic orphaned call cleanup (every 15 minutes)
+[Startup] Initializing Autodialer...
+[Startup] Autodialer initialized.
+[Startup] Checking for organizations with active campaigns...
+[Startup] No active campaigns found. Autodialer will remain idle.
+[EnvSafety] Starting environment safety initialization...
+
+================================================================================
+[DevEnvironmentInit] Starting Development Environment Safety System
+================================================================================
+[DevEnvironmentInit] Step 1: Environment Configuration
+[EnvironmentService] Configuration Summary:
+  - Environment: production
+  - Is Development: false
+  - Is Production: true
+  - Twilio Account: AC21207992...
+  - Whitelist Size: 0 numbers
+
+[DevEnvironmentInit] Step 2: Running Runtime Assertions
+[RuntimeAssertions] Starting environment safety checks...
+[RuntimeAssertions] ✓ Environment variables validated (production)
+[EnvironmentService] Credentials validated for production
+[RuntimeAssertions] ✓ Twilio credentials validated for production
+[RuntimeAssertions] ✓ Database environment validated
+[RuntimeAssertions] ✓ Webhook configuration validated for production
+[RuntimeAssertions] ✅ All startup assertions passed
+
+[DevEnvironmentInit] Step 3: Checking Development Organization
+[DevEnvironmentInit] Skipping dev org check in production environment
+
+[DevEnvironmentInit] Step 5: Startup Summary
+
+============================================================
+DEVELOPMENT ENVIRONMENT SAFETY SYSTEM - STARTUP SUMMARY
+============================================================
+Environment: production
+Is Development: ✗
+Assertions Passed: ✓
+============================================================
+
+[DevEnvironmentInit] ✅ Development environment safety system initialized successfully
+================================================================================
+
+[EnvSafety] Environment safety initialization complete
+[Server] Twilio credentials status: {
+  accountSid: 'Present',
+  authToken: 'Present',
+  apiKey: 'Present',
+  apiSecret: 'Present',
+  twimlAppSid: 'Present',
+  maxConcurrentCalls: 150
+}
+[Server] Starting BackgroundJobScheduler (non-blocking worker queue)...
+[BackgroundJobScheduler] Starting background job scheduler...
+[BackgroundJobScheduler] TwilioSyncWorker initialized
+[BackgroundJobScheduler] Scheduled twilio-sync every 15s
+[deal-auto-archive] Starting auto-archive check for deals older than 2025-12-08T15:20:43.327Z
+[BackgroundJobScheduler] Scheduled deal-auto-archive every 60 minutes
+[BackgroundJobScheduler] Background job scheduler started
+[Server] ✅ BackgroundJobScheduler started successfully
+[Server] ✅ AI Scheduler Processor started successfully
+[Server] ✅ DID Daily Reset Service started successfully
+[Server] ✅ Campaign Auto-Launch Service started successfully
+[BillingMonitor] 🚀 Starting billing monitor (balance checks every 5 minutes, DID billing daily)
+[TwilioSyncWorker] Starting sync sync-1765293643331...
+[TwilioSyncWorker] Processing 45 organizations (0 blacklisted)
+[deal-auto-archive] No expired deals to archive
+[BillingMonitor] 📞 Starting phone number billing check
+[PhoneNumberBilling] 🔍 Starting daily billing check
+[PhoneNumberBilling] No phone numbers due for billing or retries
+[BillingMonitor] ✅ Phone number billing check complete
+[BillingMonitor] 📅 Next phone number billing check scheduled for 2025-12-10T02:00:00.000Z
+[BillingMonitor] ✅ Billing monitor started successfully
+[Server] ✅ Billing Monitor Service started successfully (checks every 5 minutes)
+[Server] ✅ Salesforce Retry Processor started successfully (checks every 5 minutes)
+[Server] ✅ Drip Campaign Scheduler started successfully (polls every 60 seconds)
+[SMSInactivityMonitor] Starting monitor
+[Server] ✅ SMS Inactivity Monitor started successfully (checks every 60 seconds for 5min inactivity)
+[Server] Background service initialization complete
+[SMSInactivityMonitor] ✅ Schema verified - monitor enabled
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 17497ms - 44 orgs synced, 0 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765293673326...
+[TwilioSyncWorker] Processing 45 organizations (0 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 15958ms - 44 orgs synced, 0 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765293703326...
+[TwilioSyncWorker] Processing 45 organizations (0 blacklisted)
+[TwilioSyncWorker] Blacklisting "First Class Cannabis" - Twilio credentials invalid or expired (after 3 failures)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 16764ms - 44 orgs synced, 1 blacklisted
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+📞 Agent voice before Ultravox call: undefined
+📞 Has explicit prompt: false
+🔍 ULTRAVOX DEBUG: Received callDetails: {
+  hasAgent: true,
+  hasAiAgent: false,
+  agentKeys: [
+    'agent_id',
+    'agent_name',
+    'agent_role',
+    'voice_persona',
+    'phone_number',
+    'created_at',
+    'updated_at',
+    'organization_id',
+    'default_prompt_name',
+    'agent_type',
+    'config_id',
+    'configuration_status',
+    'assigned_prompt_engineer_id',
+    'agent_configured',
+    'approval_notes',
+    'library_agent_id',
+    'tools',
+    'orchestration_enabled',
+    'agent_class',
+    'orchestration_config',
+    'max_concurrent_conversations',
+    'enabled_channels',
+    'memory_retention_days',
+    'context_window_size',
+    'active_conversation_count'
+  ],
+  agentVoice: 'no agent voice',
+  aiAgentVoice: 'no ai_agent voice',
+  callType: 'inbound',
+  calledNumber: '+18105108038'
+}
+🔍 ULTRAVOX DEBUG: agentObject after extraction: {
+  isNull: false,
+  isUndefined: false,
+  hasVoice: false,
+  voice: undefined,
+  agentId: '292f1b6b-039c-4a42-8859-9a42e52c7ab7'
+}
+[2025-12-09T15:22:12.527Z] 🟠 IMPORTANT [[ContextAwarenessEngine] Error fetching previous interactions:] [object Object]
+🔄 VOICE RESOLUTION: Converted database id "237e3a96-3330-4857-a702-2ffb4cea3c52" to voice_id "Conversationalist-English"
+🎯 VOICE SELECTION FIXED DEBUG: {
+  agentObjectVoice: 'null',
+  callDetailsAgentVoice: 'null',
+  campaignVoiceId: 'null',
+  campaignVoiceConfig: 'null',
+  effectiveAgentVoice: 'null',
+  baseConfigVoice: 'Conversationalist-English',
+  voiceInput: '237e3a96-3330-4857-a702-2ffb4cea3c52',
+  resolvedVoiceId: 'Conversationalist-English',
+  calledNumber: '+18105108038'
+}
+🎤 Voice Selection Debug: {
+  step1_agentObjectFull: {
+    hasVoice: false,
+    voice: undefined,
+    agentId: '292f1b6b-039c-4a42-8859-9a42e52c7ab7'
+  },
+  step2_effectiveAgentVoice: 'null',
+  step3_baseConfigVoice: 'Conversationalist-English',
+  step4_voiceInput: '237e3a96-3330-4857-a702-2ffb4cea3c52',
+  step5_resolvedVoiceId: 'Conversationalist-English',
+  step6_configVoiceAfterSet: 'Conversationalist-English',
+  calledNumber: '+18105108038',
+  isSpecialNumber: false
+}
+🔍 Final Voice Check Before Request: {
+  configVoice: 'Conversationalist-English',
+  configKeys: [
+    'model',
+    'voice',
+    'recordingEnabled',
+    'temperature',
+    'firstSpeaker',
+    'medium',
+    'experimentalSettings',
+    'selectedTools'
+  ],
+  willBeUsedInRequest: 'Conversationalist-English'
+}
+🎤 Voice Selection Summary:
+   Phone Number: +15868734576
+   Voice Input: 237e3a96-3330-4857-a702-2ffb4cea3c52
+   Resolved Voice ID: Conversationalist-English
+   Config Voice Before Spread: Conversationalist-English
+   RequestBody Voice After Spread: Conversationalist-English
+   Model: fixie-ai/ultravox-glm4.6-355b-preview
+[2025-12-09T15:22:12.932Z] 🟠 IMPORTANT [❌ ULTRAVOX API ERROR:] [object Object]
+[2025-12-09T15:22:12.933Z] 🟠 IMPORTANT [AI_AGENTS] [CAb46750321219fb6391edac09a8f4c9b1] Critical error in incoming webhook {
+  error: 'Ultravox API error: 402 - {"detail":"Inactive subscription."}',
+  stack: 'Error: Ultravox API error: 402 - {"detail":"Inactive subscription."}\n' +
+    '    at IncomingMessage.<anonymous> (file:///app/src/domains/telephony/services/ultravox.js:1259:35)\n' +
+    '    at IncomingMessage.emit (node:events:536:35)\n' +
+    '    at endReadableNT (node:internal/streams/readable:1698:12)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:82:21)',
+  calledNumber: '+18105108038',
+  callerId: '+15868734576',
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  processingTime: 653,
+  timestamp: '2025-12-09T15:22:12.933Z'
+}
+[2025-12-09T15:22:12.934Z] 🟠 IMPORTANT [AI_AGENTS] [CAb46750321219fb6391edac09a8f4c9b1] Even fallback TwiML generation failed {
+  error: 'receptionistConfigId is not defined',
+  stack: 'ReferenceError: receptionistConfigId is not defined\n' +
+    '    at file:///app/src/domains/agents/services/ai-agents.js:1649:30\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)'
+}
+[TwilioSyncWorker] Starting sync sync-1765293733327...
+[TwilioSyncWorker] Processing 44 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
