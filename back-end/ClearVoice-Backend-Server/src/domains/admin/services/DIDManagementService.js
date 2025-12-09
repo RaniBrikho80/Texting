@@ -65,48 +65,28 @@ class DIDManagementService {
    */
   async getAllDIDs({ search, organizationId, status, page = 1, limit = 100 }) {
     try {
-      console.log('[DIDManagement] Fetching all DIDs across all accounts');
-
-      // Get all organizations with Twilio credentials
-      const { data: orgs, error: orgError } = await supabase
-        .from('organizations')
-        .select('id, name, twilio_account_sid, twilio_auth_token, twilio_api_key, twilio_api_secret')
-        .not('twilio_account_sid', 'is', null);
-
-      if (orgError) throw orgError;
-
       const allDIDs = [];
 
-      // Fetch DIDs from master account
-      if (this.masterClient) {
-        try {
-          const masterNumbers = await this.masterClient.incomingPhoneNumbers.list({ limit: 1000 });
-          masterNumbers.forEach(number => {
-            allDIDs.push({
-              phoneNumber: number.phoneNumber,
-              friendlyName: number.friendlyName,
-              sid: number.sid,
-              accountSid: TWILIO_MASTER_ACCOUNT_SID,
-              organizationId: null,
-              organizationName: 'Master Account',
-              capabilities: number.capabilities,
-              addressRequirements: number.addressRequirements,
-              beta: number.beta,
-              voiceUrl: number.voiceUrl,
-              smsUrl: number.smsUrl,
-              statusCallback: number.statusCallback,
-              dateCreated: number.dateCreated,
-              dateUpdated: number.dateUpdated
-            });
-          });
-          console.log(`[DIDManagement] Fetched ${masterNumbers.length} DIDs from master account`);
-        } catch (error) {
-          console.error('[DIDManagement] Error fetching master account DIDs:', error.message);
-        }
-      }
+      // Optimization: If filtering by a specific organization, ONLY fetch from that org's Twilio
+      if (organizationId) {
+        console.log(`[DIDManagement] Fetching DIDs for specific organization: ${organizationId}`);
+        
+        const { data: org, error: orgError } = await supabase
+          .from('organizations')
+          .select('id, name, twilio_account_sid, twilio_auth_token, twilio_api_key, twilio_api_secret')
+          .eq('id', organizationId)
+          .single();
 
-      // Fetch DIDs from each sub-account
-      for (const org of orgs) {
+        if (orgError) {
+          console.error(`[DIDManagement] Error fetching org ${organizationId}:`, orgError);
+          throw orgError;
+        }
+
+        if (!org || !org.twilio_account_sid) {
+          console.log(`[DIDManagement] Organization ${organizationId} has no Twilio credentials`);
+          return { dids: [], total: 0, page, limit };
+        }
+
         try {
           const client = await this.getTwilioClientForOrg(org.id);
           const numbers = await client.incomingPhoneNumbers.list({ limit: 1000 });
@@ -132,6 +112,75 @@ class DIDManagementService {
           console.log(`[DIDManagement] Fetched ${numbers.length} DIDs from ${org.name}`);
         } catch (error) {
           console.error(`[DIDManagement] Error fetching DIDs for ${org.name}:`, error.message);
+        }
+      } else {
+        // Fetch from all accounts when no specific org filter
+        console.log('[DIDManagement] Fetching all DIDs across all accounts');
+
+        // Get all organizations with Twilio credentials
+        const { data: orgs, error: orgError } = await supabase
+          .from('organizations')
+          .select('id, name, twilio_account_sid, twilio_auth_token, twilio_api_key, twilio_api_secret')
+          .not('twilio_account_sid', 'is', null);
+
+        if (orgError) throw orgError;
+
+        // Fetch DIDs from master account
+        if (this.masterClient) {
+          try {
+            const masterNumbers = await this.masterClient.incomingPhoneNumbers.list({ limit: 1000 });
+            masterNumbers.forEach(number => {
+              allDIDs.push({
+                phoneNumber: number.phoneNumber,
+                friendlyName: number.friendlyName,
+                sid: number.sid,
+                accountSid: TWILIO_MASTER_ACCOUNT_SID,
+                organizationId: null,
+                organizationName: 'Master Account',
+                capabilities: number.capabilities,
+                addressRequirements: number.addressRequirements,
+                beta: number.beta,
+                voiceUrl: number.voiceUrl,
+                smsUrl: number.smsUrl,
+                statusCallback: number.statusCallback,
+                dateCreated: number.dateCreated,
+                dateUpdated: number.dateUpdated
+              });
+            });
+            console.log(`[DIDManagement] Fetched ${masterNumbers.length} DIDs from master account`);
+          } catch (error) {
+            console.error('[DIDManagement] Error fetching master account DIDs:', error.message);
+          }
+        }
+
+        // Fetch DIDs from each sub-account
+        for (const org of orgs) {
+          try {
+            const client = await this.getTwilioClientForOrg(org.id);
+            const numbers = await client.incomingPhoneNumbers.list({ limit: 1000 });
+            
+            numbers.forEach(number => {
+              allDIDs.push({
+                phoneNumber: number.phoneNumber,
+                friendlyName: number.friendlyName,
+                sid: number.sid,
+                accountSid: org.twilio_account_sid,
+                organizationId: org.id,
+                organizationName: org.name,
+                capabilities: number.capabilities,
+                addressRequirements: number.addressRequirements,
+                beta: number.beta,
+                voiceUrl: number.voiceUrl,
+                smsUrl: number.smsUrl,
+                statusCallback: number.statusCallback,
+                dateCreated: number.dateCreated,
+                dateUpdated: number.dateUpdated
+              });
+            });
+            console.log(`[DIDManagement] Fetched ${numbers.length} DIDs from ${org.name}`);
+          } catch (error) {
+            console.error(`[DIDManagement] Error fetching DIDs for ${org.name}:`, error.message);
+          }
         }
       }
 
@@ -183,7 +232,7 @@ class DIDManagementService {
           totalDIDs: allDIDs.length,
           masterAccountDIDs: allDIDs.filter(d => d.organizationId === null).length,
           subAccountDIDs: allDIDs.filter(d => d.organizationId !== null).length,
-          organizationCount: orgs.length
+          organizationCount: organizationId ? 1 : allDIDs.length
         }
       };
     } catch (error) {
