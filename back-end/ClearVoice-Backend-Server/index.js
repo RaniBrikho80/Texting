@@ -6554,14 +6554,46 @@ app.post('/api/v1/amd-result', async (req, res) => {
             console.log(`[AMD] Human detected - updating existing call record for ${isCampaignCall ? 'campaign' : 'manual'} call ${callSid}`);
             
             try {
-                // Check if call record already exists (for campaign calls)
-                // 🔧 RLS FIX: Use supabaseServiceRole to bypass RLS in webhook context (no user auth)
-                const { data: existingCall, error: checkError } = await supabaseServiceRole
-                    .from('calls')
-                    .select('id, amd_pending')
-                    .eq('call_sid', callSid)
-                    .eq('organization_id', organizationId)
-                    .single();
+                // 🔧 RACE CONDITION FIX: For campaign calls, try to find record by temp_id FIRST
+                // The call record is created with temp_id before Twilio responds with call_sid
+                // AMD webhook may fire before call_sid is updated on the record
+                let existingCall = null;
+                let checkError = null;
+                
+                if (isCampaignCall && tempId) {
+                    console.log(`[AMD] 🔍 Campaign call - checking for record by temp_id first: ${tempId}`);
+                    const tempIdResult = await supabaseServiceRole
+                        .from('calls')
+                        .select('id, amd_pending, call_sid, temp_id')
+                        .eq('temp_id', tempId)
+                        .eq('organization_id', organizationId)
+                        .single();
+                    
+                    if (tempIdResult.data) {
+                        existingCall = tempIdResult.data;
+                        console.log(`[AMD] ✅ Found call record by temp_id:`, {
+                            id: existingCall.id,
+                            temp_id: existingCall.temp_id,
+                            call_sid: existingCall.call_sid || 'NOT YET SET',
+                            amd_pending: existingCall.amd_pending
+                        });
+                    } else {
+                        console.log(`[AMD] ⚠️ No record found by temp_id, falling back to call_sid lookup`);
+                    }
+                }
+                
+                // Fallback to call_sid lookup if temp_id lookup failed or not a campaign call
+                if (!existingCall) {
+                    const callSidResult = await supabaseServiceRole
+                        .from('calls')
+                        .select('id, amd_pending, call_sid, temp_id')
+                        .eq('call_sid', callSid)
+                        .eq('organization_id', organizationId)
+                        .single();
+                    
+                    existingCall = callSidResult.data;
+                    checkError = callSidResult.error;
+                }
                 
                 if (checkError || !existingCall) {
                     // Call record doesn't exist (manual calls only) - create it
@@ -6586,69 +6618,63 @@ app.post('/api/v1/amd-result', async (req, res) => {
                         );
                         console.log(`[AMD] New call record created for manual call ${callSid}`);
                     } else {
-                        console.log(`[AMD] Campaign call ${callSid} should have existing record - this may indicate a race condition`);
+                        console.log(`[AMD] ❌ CRITICAL: Campaign call ${callSid} has no record even by temp_id ${tempId} - this should not happen`);
                         
-                        // Even in race condition, we should update the database with the ultravox_call_id
+                        // Last resort: Insert a new record for this campaign call
                         if (ultravoxCallId) {
-                            console.log(`[AMD] Updating database with Ultravox ID despite race condition:`, {
+                            console.log(`[AMD] 🚨 EMERGENCY: Creating call record for orphaned campaign call:`, {
                                 callSid,
+                                tempId,
                                 ultravoxCallId,
                                 organizationId,
                                 timestamp: new Date().toISOString()
                             });
                             
-                            // Use service role client to bypass RLS for webhook operations
-                            const updateData = {
+                            const emergencyRecord = {
+                                call_sid: callSid,
+                                temp_id: tempId,
                                 ultravox_call_id: ultravoxCallId,
+                                organization_id: organizationId,
+                                campaign_id: callDetails?.campaign_id || null,
+                                lead_id: callDetails?.lead?.id || null,
+                                to_number: callDetails?.lead?.phone_number || To,
+                                from_number: callDetails?.from_did || From,
                                 answered_by: 'human',
                                 machine_detection_duration: MachineDetectionDuration,
                                 call_connected: true,
                                 call_outcome: 'human_answered',
                                 human_answer_timestamp: new Date().toISOString(),
-                                // BUG FIX #5: Store joinUrl in metadata for idempotency on retries
+                                status: 'in-progress',
+                                amd_pending: false,
+                                billing_status: 'pending',
+                                transfer_mode: transferMode || 'softphone',
+                                transfer_number: transferNumber || null,
+                                caller_id_mode: callerIdMode || 'lojiq_number',
                                 metadata: {
                                     joinUrl: ultravoxJoinUrl,
-                                    ai_agent_id: callDetails?.ai_agent_id || null
-                                }
+                                    ai_agent_id: callDetails?.ai_agent_id || null,
+                                    emergency_insert: true,
+                                    reason: 'AMD race condition - no record found'
+                                },
+                                created_at: new Date().toISOString()
                             };
                             
-                            // Copy transfer settings from temp_call_details if available
-                            if (transferMode) {
-                                updateData.transfer_mode = transferMode;
-                                console.log(`[AMD] ✅ Copying transfer_mode from temp_call_details: ${transferMode}`);
-                            }
-                            if (transferNumber) {
-                                updateData.transfer_number = transferNumber;
-                                console.log(`[AMD] ✅ Copying transfer_number from temp_call_details: ${transferNumber}`);
-                            }
-                            if (callerIdMode) {
-                                updateData.caller_id_mode = callerIdMode;
-                                console.log(`[AMD] ✅ Copying caller_id_mode from temp_call_details: ${callerIdMode}`);
-                            }
-                            
-                            const { error: updateError } = await supabaseServiceRole
+                            const { data: insertedCall, error: insertError } = await supabaseServiceRole
                                 .from('calls')
-                                .update(updateData)
-                                .eq('call_sid', callSid)
-                                .eq('organization_id', organizationId);
+                                .insert(emergencyRecord)
+                                .select('id')
+                                .single();
                             
-                            if (updateError) {
-                                console.error(`[AMD] Failed to update call with Ultravox ID:`, updateError);
+                            if (insertError) {
+                                console.error(`[AMD] ❌ Emergency insert failed:`, insertError);
                             } else {
-                                console.log(`[AMD] Successfully updated call with Ultravox ID in database`);
+                                console.log(`[AMD] ✅ Emergency call record created with id: ${insertedCall.id}`);
                                 
-                                // Also add to the in-memory maps
+                                // Add to in-memory maps
                                 if (callTracker && callTracker.ultravoxToTwilioMap) {
-                                    console.log(`[AMD] Adding Ultravox-to-Twilio mapping for race condition campaign call:`, {
-                                        ultravoxCallId,
-                                        twilioCallSid: callSid,
-                                        timestamp: new Date().toISOString()
-                                    });
                                     callTracker.ultravoxToTwilioMap.set(ultravoxCallId, callSid);
-                                    console.log(`[AMD] Mapping added successfully. Total mappings: ${callTracker.ultravoxToTwilioMap.size}`);
+                                    console.log(`[AMD] ✅ Added to ultravoxToTwilioMap`);
                                     
-                                    // 🔥 CRITICAL FIX: Also add to activeCalls (race condition path)
-                                    console.log(`[AMD] 🔥 CRITICAL FIX: Adding call to activeCalls (race condition path)`);
                                     const callObject = {
                                         callSid: callSid,
                                         ultravoxCallId: ultravoxCallId,
@@ -6660,26 +6686,22 @@ app.post('/api/v1/amd-result', async (req, res) => {
                                         status: 'in-progress',
                                         answered_by: 'human',
                                         startTime: Date.now(),
-                                        metadata: {
-                                            joinUrl: ultravoxJoinUrl,
-                                            ai_agent_id: callDetails?.ai_agent_id || null,
-                                            transfer_mode: transferMode,
-                                            transfer_number: transferNumber,
-                                            caller_id_mode: callerIdMode
-                                        },
+                                        metadata: emergencyRecord.metadata,
                                         transfer_mode: transferMode,
                                         transfer_number: transferNumber,
                                         caller_id_mode: callerIdMode
                                     };
                                     callTracker.activeCalls.set(ultravoxCallId, callObject);
-                                    console.log(`[AMD] ✅ Call added to activeCalls (race condition). Total: ${callTracker.activeCalls.size}`);
+                                    console.log(`[AMD] ✅ Added to activeCalls (emergency). Total: ${callTracker.activeCalls.size}`);
                                 }
                             }
                         }
                     }
                 } else {
                     // Call record exists (campaign calls) - update it
-                    console.log(`[AMD] Updating existing call record for ${callSid} (amd_pending: ${existingCall.amd_pending})`);
+                    // 🔧 RACE CONDITION FIX: Use record ID for update, not call_sid
+                    // call_sid may not exist on record yet if AMD fired before Twilio callback
+                    console.log(`[AMD] Updating existing call record id=${existingCall.id} for ${callSid} (amd_pending: ${existingCall.amd_pending})`);
                     
                     const updateData = {
                         answered_by: 'human',
@@ -6691,6 +6713,12 @@ app.post('/api/v1/amd-result', async (req, res) => {
                         call_outcome: 'human_answered',
                         human_answer_timestamp: new Date().toISOString()
                     };
+                    
+                    // 🔧 RACE CONDITION FIX: Also set call_sid if it wasn't set yet
+                    if (!existingCall.call_sid && callSid) {
+                        updateData.call_sid = callSid;
+                        console.log(`[AMD] ✅ Setting call_sid on record (was not set): ${callSid}`);
+                    }
                     
                     // 🚀 CAMPAIGN TRANSFER FIX: Copy transfer settings from temp_call_details
                     // This ensures campaign calls use phone transfer mode instead of defaulting to softphone
@@ -6708,6 +6736,7 @@ app.post('/api/v1/amd-result', async (req, res) => {
                     }
                     
                     console.log(`[AMD] 🔍 DIAGNOSTIC: About to update database with ultravox_call_id:`, {
+                        recordId: existingCall.id,
                         callSid,
                         ultravoxCallId,
                         organizationId,
@@ -6715,12 +6744,13 @@ app.post('/api/v1/amd-result', async (req, res) => {
                         timestamp: new Date().toISOString()
                     });
                     
-                    // 🔧 RLS FIX: Use supabaseServiceRole to bypass RLS in webhook context (no user auth)
-                    const { error: updateError } = await supabaseServiceRole
+                    // 🔧 RACE CONDITION FIX: Update by record ID, not call_sid
+                    // This ensures we update the correct record even if call_sid isn't set yet
+                    const { data: updateResult, error: updateError, count } = await supabaseServiceRole
                         .from('calls')
                         .update(updateData)
-                        .eq('call_sid', callSid)
-                        .eq('organization_id', organizationId);
+                        .eq('id', existingCall.id)
+                        .select('id, ultravox_call_id, call_sid');
                     
                     if (updateError) {
                         console.error(`[AMD] ❌ DATABASE UPDATE FAILED:`, {
@@ -6728,32 +6758,27 @@ app.post('/api/v1/amd-result', async (req, res) => {
                             code: updateError.code,
                             details: updateError.details,
                             hint: updateError.hint,
+                            recordId: existingCall.id,
                             callSid,
                             ultravoxCallId,
                             organizationId
                         });
+                    } else if (!updateResult || updateResult.length === 0) {
+                        // 🔧 RACE CONDITION FIX: Detect silent failures (0 rows updated)
+                        console.error(`[AMD] ❌ DATABASE UPDATE RETURNED 0 ROWS - SILENT FAILURE:`, {
+                            recordId: existingCall.id,
+                            callSid,
+                            ultravoxCallId,
+                            organizationId,
+                            updateResult,
+                            timestamp: new Date().toISOString()
+                        });
                     } else {
-                        console.log(`[AMD] ✅ Database update successful for ${callSid}`);
-                        
-                        // VERIFY the update worked by reading it back
-                        // 🔧 RLS FIX: Use supabaseServiceRole for verification read as well
-                        const { data: verifyRecord, error: verifyError } = await supabaseServiceRole
-                            .from('calls')
-                            .select('ultravox_call_id, status, call_sid')
-                            .eq('call_sid', callSid)
-                            .eq('organization_id', organizationId)
-                            .single();
-                        
-                        if (verifyError) {
-                            console.error(`[AMD] ❌ Could not verify database update:`, verifyError);
-                        } else {
-                            console.log(`[AMD] 🔍 VERIFICATION: Database record after update:`, {
-                                call_sid: verifyRecord.call_sid,
-                                ultravox_call_id: verifyRecord.ultravox_call_id,
-                                status: verifyRecord.status,
-                                matches: verifyRecord.ultravox_call_id === ultravoxCallId
-                            });
-                        }
+                        console.log(`[AMD] ✅ Database update successful for record id=${existingCall.id}:`, {
+                            updatedRows: updateResult.length,
+                            ultravox_call_id: updateResult[0]?.ultravox_call_id,
+                            call_sid: updateResult[0]?.call_sid
+                        });
                     }
                     
                     // IMPORTANT: Add the Ultravox-to-Twilio mapping for campaign calls
@@ -7073,13 +7098,42 @@ app.post('/api/v1/amd-result', async (req, res) => {
             console.log(`[AMD] Unknown/undefined AMD result '${AnsweredBy}' for ${isCampaignCall ? 'campaign' : 'manual'} call ${callSid} - setting answered_by to 'human'`);
             
             try {
-                // Check if call record already exists (for campaign calls)
-                const { data: existingCall, error: checkError } = await supabase
-                    .from('calls')
-                    .select('id, amd_pending')
-                    .eq('call_sid', callSid)
-                    .eq('organization_id', organizationId)
-                    .single();
+                // 🔧 RACE CONDITION FIX: For campaign calls, try to find record by temp_id FIRST
+                let existingCall = null;
+                let checkError = null;
+                
+                if (isCampaignCall && tempId) {
+                    console.log(`[AMD Unknown] 🔍 Campaign call - checking for record by temp_id first: ${tempId}`);
+                    const tempIdResult = await supabaseServiceRole
+                        .from('calls')
+                        .select('id, amd_pending, call_sid, temp_id')
+                        .eq('temp_id', tempId)
+                        .eq('organization_id', organizationId)
+                        .single();
+                    
+                    if (tempIdResult.data) {
+                        existingCall = tempIdResult.data;
+                        console.log(`[AMD Unknown] ✅ Found call record by temp_id:`, {
+                            id: existingCall.id,
+                            temp_id: existingCall.temp_id,
+                            call_sid: existingCall.call_sid || 'NOT YET SET',
+                            amd_pending: existingCall.amd_pending
+                        });
+                    }
+                }
+                
+                // Fallback to call_sid lookup
+                if (!existingCall) {
+                    const callSidResult = await supabaseServiceRole
+                        .from('calls')
+                        .select('id, amd_pending, call_sid, temp_id')
+                        .eq('call_sid', callSid)
+                        .eq('organization_id', organizationId)
+                        .single();
+                    
+                    existingCall = callSidResult.data;
+                    checkError = callSidResult.error;
+                }
                 
                 if (checkError || !existingCall) {
                     // Call record doesn't exist (manual calls only) - create it
@@ -7104,73 +7158,80 @@ app.post('/api/v1/amd-result', async (req, res) => {
                         );
                         console.log(`[AMD] New call record created with answered_by='human' for ${callSid}`);
                     } else {
-                        console.log(`[AMD] Campaign call ${callSid} should have existing record - this may indicate a race condition`);
+                        console.log(`[AMD Unknown] ❌ CRITICAL: Campaign call has no record even by temp_id ${tempId}`);
                         
-                        // Even in race condition, we should update the database with transfer settings and Ultravox ID
+                        // Emergency insert for orphaned campaign call
                         if (ultravoxCallId) {
-                            console.log(`[AMD] Updating database for unknown AMD race condition:`, {
-                                callSid,
-                                ultravoxCallId,
-                                organizationId,
-                                timestamp: new Date().toISOString()
-                            });
+                            console.log(`[AMD Unknown] 🚨 EMERGENCY: Creating call record for orphaned campaign call`);
                             
-                            // Use service role client to bypass RLS for webhook operations
-                            const updateData = {
+                            const emergencyRecord = {
+                                call_sid: callSid,
+                                temp_id: tempId,
                                 ultravox_call_id: ultravoxCallId,
+                                organization_id: organizationId,
+                                campaign_id: callDetails?.campaign_id || null,
+                                lead_id: callDetails?.lead?.id || null,
+                                to_number: callDetails?.lead?.phone_number || To,
+                                from_number: callDetails?.from_did || From,
                                 answered_by: 'human',
                                 machine_detection_duration: MachineDetectionDuration,
                                 call_connected: true,
                                 call_outcome: 'human_answered',
                                 human_answer_timestamp: new Date().toISOString(),
-                                // BUG FIX #5: Store joinUrl in metadata for idempotency on retries
+                                status: 'in-progress',
+                                amd_pending: false,
+                                billing_status: 'pending',
+                                transfer_mode: transferMode || 'softphone',
+                                transfer_number: transferNumber || null,
+                                caller_id_mode: callerIdMode || 'lojiq_number',
                                 metadata: {
-                                    joinUrl: ultravoxJoinUrl,
-                                    ai_agent_id: callDetails?.ai_agent_id || null
-                                }
+                                    joinUrl: ultravoxResponse.joinUrl,
+                                    ai_agent_id: callDetails?.ai_agent_id || null,
+                                    emergency_insert: true,
+                                    reason: 'Unknown AMD race condition - no record found'
+                                },
+                                created_at: new Date().toISOString()
                             };
                             
-                            // Copy transfer settings from temp_call_details if available
-                            if (transferMode) {
-                                updateData.transfer_mode = transferMode;
-                                console.log(`[AMD] ✅ Copying transfer_mode from temp_call_details: ${transferMode}`);
-                            }
-                            if (transferNumber) {
-                                updateData.transfer_number = transferNumber;
-                                console.log(`[AMD] ✅ Copying transfer_number from temp_call_details: ${transferNumber}`);
-                            }
-                            if (callerIdMode) {
-                                updateData.caller_id_mode = callerIdMode;
-                                console.log(`[AMD] ✅ Copying caller_id_mode from temp_call_details: ${callerIdMode}`);
-                            }
-                            
-                            const { error: updateError } = await supabaseServiceRole
+                            const { data: insertedCall, error: insertError } = await supabaseServiceRole
                                 .from('calls')
-                                .update(updateData)
-                                .eq('call_sid', callSid)
-                                .eq('organization_id', organizationId);
+                                .insert(emergencyRecord)
+                                .select('id')
+                                .single();
                             
-                            if (updateError) {
-                                console.error(`[AMD] Failed to update call with Ultravox ID (unknown AMD):`, updateError);
+                            if (insertError) {
+                                console.error(`[AMD Unknown] ❌ Emergency insert failed:`, insertError);
                             } else {
-                                console.log(`[AMD] Successfully updated call with Ultravox ID in database (unknown AMD)`);
+                                console.log(`[AMD Unknown] ✅ Emergency call record created with id: ${insertedCall.id}`);
                                 
-                                // Also add to the in-memory map
                                 if (callTracker && callTracker.ultravoxToTwilioMap) {
-                                    console.log(`[AMD] Adding Ultravox-to-Twilio mapping for race condition unknown AMD call:`, {
-                                        ultravoxCallId,
-                                        twilioCallSid: callSid,
-                                        timestamp: new Date().toISOString()
-                                    });
                                     callTracker.ultravoxToTwilioMap.set(ultravoxCallId, callSid);
-                                    console.log(`[AMD] Mapping added successfully. Total mappings: ${callTracker.ultravoxToTwilioMap.size}`);
+                                    
+                                    const callObject = {
+                                        callSid: callSid,
+                                        ultravoxCallId: ultravoxCallId,
+                                        phoneNumber: callDetails?.lead?.phone_number || To,
+                                        joinUrl: ultravoxResponse.joinUrl,
+                                        leadData: callDetails?.lead || null,
+                                        organization_id: organizationId,
+                                        campaign_id: callDetails?.campaign_id || null,
+                                        status: 'in-progress',
+                                        answered_by: 'human',
+                                        startTime: Date.now(),
+                                        metadata: emergencyRecord.metadata,
+                                        transfer_mode: transferMode,
+                                        transfer_number: transferNumber,
+                                        caller_id_mode: callerIdMode
+                                    };
+                                    callTracker.activeCalls.set(ultravoxCallId, callObject);
+                                    console.log(`[AMD Unknown] ✅ Added to activeCalls (emergency). Total: ${callTracker.activeCalls.size}`);
                                 }
                             }
                         }
                     }
                 } else {
-                    // Call record exists (campaign calls) - update it
-                    console.log(`[AMD] Updating existing call record with answered_by='human' for ${callSid} (was: ${AnsweredBy})`);
+                    // Call record exists (campaign calls) - update it by ID
+                    console.log(`[AMD Unknown] Updating existing call record id=${existingCall.id} with answered_by='human' for ${callSid}`);
                     
                     const updateData = {
                         answered_by: finalAnsweredBy, // Always 'human' for unknown AMD
@@ -7182,6 +7243,12 @@ app.post('/api/v1/amd-result', async (req, res) => {
                         call_outcome: 'human_answered',
                         human_answer_timestamp: new Date().toISOString()
                     };
+                    
+                    // Set call_sid if not set yet
+                    if (!existingCall.call_sid && callSid) {
+                        updateData.call_sid = callSid;
+                        console.log(`[AMD Unknown] ✅ Setting call_sid on record: ${callSid}`);
+                    }
                     
                     // 🚀 CRITICAL FIX: Copy transfer settings from temp_call_details for unknown AMD results too!
                     // This ensures campaign calls with unknown AMD get proper transfer configuration
@@ -7198,12 +7265,20 @@ app.post('/api/v1/amd-result', async (req, res) => {
                         console.log(`[AMD] ✅ Copying caller_id_mode from temp_call_details: ${callerIdMode}`);
                     }
                     
-                    await supabase
+                    // 🔧 RACE CONDITION FIX: Update by record ID, not call_sid
+                    const { data: updateResult, error: updateError } = await supabaseServiceRole
                         .from('calls')
                         .update(updateData)
-                        .eq('call_sid', callSid)
-                        .eq('organization_id', organizationId);
-                    console.log(`[AMD] Existing call record updated with answered_by='human' for ${callSid}`);
+                        .eq('id', existingCall.id)
+                        .select('id, ultravox_call_id, call_sid');
+                    
+                    if (updateError) {
+                        console.error(`[AMD Unknown] ❌ Database update failed:`, updateError);
+                    } else if (!updateResult || updateResult.length === 0) {
+                        console.error(`[AMD Unknown] ❌ Database update returned 0 rows - silent failure`);
+                    } else {
+                        console.log(`[AMD Unknown] ✅ Database update successful for record id=${existingCall.id}`);
+                    }
                     
                     // IMPORTANT: Add the Ultravox-to-Twilio mapping for unknown AMD campaign calls
                     if (ultravoxCallId && callTracker && callTracker.ultravoxToTwilioMap) {
