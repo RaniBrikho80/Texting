@@ -126,11 +126,7 @@ CREATE POLICY "cps_pricing_tiers_select" ON cps_pricing_tiers
 CREATE POLICY "cps_pricing_tiers_admin" ON cps_pricing_tiers
     FOR ALL TO authenticated
     USING (
-        EXISTS (
-            SELECT 1 FROM users 
-            WHERE users.id = auth.uid() 
-            AND users.role IN ('super_admin', 'master_admin')
-        )
+        (current_setting('request.jwt.claims', true)::json->>'system_role') IN ('super_admin', 'master_admin', 'lojiq_internal')
     );
 
 -- CPS Audit Log - Org members can view their own, admins can view all
@@ -140,21 +136,13 @@ CREATE POLICY "cps_audit_log_org_view" ON cps_audit_log
         organization_id IN (
             SELECT organization_id FROM users WHERE id = auth.uid()
         )
-        OR EXISTS (
-            SELECT 1 FROM users 
-            WHERE users.id = auth.uid() 
-            AND users.role IN ('super_admin', 'master_admin')
-        )
+        OR (current_setting('request.jwt.claims', true)::json->>'system_role') IN ('super_admin', 'master_admin', 'lojiq_internal')
     );
 
 CREATE POLICY "cps_audit_log_admin_insert" ON cps_audit_log
     FOR INSERT TO authenticated
     WITH CHECK (
-        EXISTS (
-            SELECT 1 FROM users 
-            WHERE users.id = auth.uid() 
-            AND users.role IN ('super_admin', 'master_admin')
-        )
+        (current_setting('request.jwt.claims', true)::json->>'system_role') IN ('super_admin', 'master_admin', 'lojiq_internal')
     );
 
 -- CPS Billing Records - Org members can view their own, admins can view all
@@ -164,21 +152,13 @@ CREATE POLICY "cps_billing_records_org_view" ON cps_billing_records
         organization_id IN (
             SELECT organization_id FROM users WHERE id = auth.uid()
         )
-        OR EXISTS (
-            SELECT 1 FROM users 
-            WHERE users.id = auth.uid() 
-            AND users.role IN ('super_admin', 'master_admin')
-        )
+        OR (current_setting('request.jwt.claims', true)::json->>'system_role') IN ('super_admin', 'master_admin', 'lojiq_internal')
     );
 
 CREATE POLICY "cps_billing_records_admin_write" ON cps_billing_records
     FOR ALL TO authenticated
     USING (
-        EXISTS (
-            SELECT 1 FROM users 
-            WHERE users.id = auth.uid() 
-            AND users.role IN ('super_admin', 'master_admin')
-        )
+        (current_setting('request.jwt.claims', true)::json->>'system_role') IN ('super_admin', 'master_admin', 'lojiq_internal')
     );
 
 -- ============================================
