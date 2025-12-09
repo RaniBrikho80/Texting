@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Building2, Users, Phone, DollarSign, Search, Filter, 
   MoreVertical, Edit, Trash2, Power, Eye, Settings,
-  AlertCircle, CheckCircle, X, Star, Crown
+  AlertCircle, CheckCircle, X, Star, Crown, Download, Loader2
 } from 'lucide-react';
 
 interface Organization {
@@ -39,6 +39,7 @@ const OrganizationsList: React.FC<OrganizationsListProps> = ({ onNavigateToCreat
   const [showEnterpriseModal, setShowEnterpriseModal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isConverting, setIsConverting] = useState(false);
+  const [isExportingPhones, setIsExportingPhones] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     industry: '',
@@ -176,6 +177,54 @@ const OrganizationsList: React.FC<OrganizationsListProps> = ({ onNavigateToCreat
       fetchOrganizations();
     } catch (error) {
       console.error('Failed to update organization status:', error);
+    }
+  };
+
+  const handleExportPhoneNumbers = async (org: Organization) => {
+    setIsExportingPhones(true);
+    try {
+      const token = localStorage.getItem('jwt_token');
+      const response = await fetch(`/api/v1/admin/dids/export/${org.id}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch phone numbers');
+      }
+
+      const data = await response.json();
+      
+      if (!data.success) {
+        throw new Error(data.error || 'Failed to export phone numbers');
+      }
+
+      // Create text content with one phone number per line
+      const textContent = data.phoneNumbers.join('\n');
+      
+      // Create and download the file
+      const blob = new Blob([textContent], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      
+      // Sanitize org name for filename
+      const sanitizedName = org.name.replace(/[^a-zA-Z0-9]/g, '_');
+      link.download = `${sanitizedName}_phone_numbers.txt`;
+      
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      console.log(`Exported ${data.count} phone numbers for ${org.name}`);
+    } catch (error) {
+      console.error('Failed to export phone numbers:', error);
+      alert('Failed to export phone numbers. Please try again.');
+    } finally {
+      setIsExportingPhones(false);
     }
   };
 
@@ -858,6 +907,33 @@ const OrganizationsList: React.FC<OrganizationsListProps> = ({ onNavigateToCreat
                       </div>
                     )}
                   </div>
+                </div>
+                
+                {/* Export Actions */}
+                <div className="bg-slate-800/50 rounded-xl p-6">
+                  <h3 className="text-lg font-semibold text-white mb-4">Export Data</h3>
+                  <div className="flex flex-wrap gap-3">
+                    <button
+                      onClick={() => handleExportPhoneNumbers(selectedOrg)}
+                      disabled={isExportingPhones}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-800 disabled:cursor-not-allowed text-white rounded-lg transition-colors font-medium"
+                    >
+                      {isExportingPhones ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          Exporting...
+                        </>
+                      ) : (
+                        <>
+                          <Download className="w-4 h-4" />
+                          Export Phone Numbers
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-2">
+                    Downloads a text file with all phone numbers assigned to this organization
+                  </p>
                 </div>
               </div>
             </motion.div>
