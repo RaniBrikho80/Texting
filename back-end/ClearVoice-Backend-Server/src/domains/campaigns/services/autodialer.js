@@ -262,14 +262,13 @@ class Autodialer {
         // Get org's Twilio CPS limit (set by admin), default to 1 if not configured
         const twilioCpsLimit = orgData.twilio_cps_limit || 1;
         
-        // NEW: Calculate effective dial rate from active/running campaigns' dial_rates
+        // NEW: Calculate effective dial rate from active campaigns' dial_rates
         // This replaces the org-level autodialer_dial_rate with campaign-level control
-        // Include both 'active' and 'running' statuses to match validation logic
         const { data: activeCampaigns, error: campaignsError } = await supabase
             .from('campaigns')
             .select('id, dial_rate')
             .eq('organization_id', organization_id)
-            .in('status', ['active', 'running']);
+            .eq('status', 'active');
         
         let effectiveDialingRate = DEFAULT_DIALING_RATE;
         if (!campaignsError && activeCampaigns && activeCampaigns.length > 0) {
@@ -343,12 +342,11 @@ class Autodialer {
 
             const twilioCpsLimit = org?.twilio_cps_limit || 1;
 
-            // Include both 'active' and 'running' statuses to match the validation logic in dial-rate endpoint
             const { data: activeCampaigns, error: campaignsError } = await supabase
                 .from('campaigns')
-                .select('id, dial_rate, name, status')
+                .select('id, dial_rate, name')
                 .eq('organization_id', organization_id)
-                .in('status', ['active', 'running']);
+                .eq('status', 'active');
 
             let newDialingRate = DEFAULT_DIALING_RATE;
             if (!campaignsError && activeCampaigns && activeCampaigns.length > 0) {
@@ -658,13 +656,13 @@ class Autodialer {
                 logInfo('Campaign', `[FETCH] Added ${transformedCallRequests.length} high-priority call requests to queue`);
             }
 
-            // CAMPAIGN-ONLY AUTODIALER: Only process leads from active/running campaigns
-            logInfo('Campaign', `[FETCH] Step 1: Fetching active/running campaigns for org ${organization_id}...`);
+            // CAMPAIGN-ONLY AUTODIALER: Only process leads from active campaigns
+            logInfo('Campaign', `[FETCH] Step 1: Fetching active campaigns for org ${organization_id}...`);
             const { data: activeCampaigns, error: campaignError} = await supabase
                 .from('campaigns')
                 .select('id, name, max_concurrent_calls, transfer_mode, transfer_phone_number, caller_id_mode, enable_amd, voice_config')
                 .eq('organization_id', organization_id)
-                .in('status', ['active', 'running']);
+                .eq('status', 'active');
 
             if (campaignError) {
                 logError('Campaign', `[FETCH] Error fetching active campaigns for org ${organization_id}:`, campaignError);

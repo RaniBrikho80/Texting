@@ -507,7 +507,7 @@ router.get('/cps-budget', authenticateToken, async (req, res) => {
             .from('campaigns')
             .select('id, name, dial_rate, status')
             .eq('organization_id', organization_id)
-            .in('status', ['active', 'running']);
+            .eq('status', 'active');
 
         if (campaignsError) throw campaignsError;
 
@@ -568,7 +568,7 @@ router.patch('/:campaignId/dial-rate', authenticateToken, requirePermission('cam
             .from('campaigns')
             .select('id, dial_rate')
             .eq('organization_id', organization_id)
-            .in('status', ['active', 'running'])
+            .eq('status', 'active')
             .neq('id', campaignId);
 
         if (campaignsError) throw campaignsError;
