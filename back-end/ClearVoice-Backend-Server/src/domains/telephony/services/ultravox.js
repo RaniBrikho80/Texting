@@ -51,7 +51,7 @@ if (!BASE_URL) {
 // Define BASE callConfig at the top level - these are the defaults
 export const baseCallConfig = {
     // systemPrompt will be selected dynamically
-    model: 'fixie-ai/ultravox-glm4.6-355b-preview', // Default model
+    model: 'fixie-ai/ultravox-v0.7', // Default model
     voice: 'Conversationalist-English', // Default voice (girl voice is e5562b04-3d9b-401d-95de-27817ef40083)
     recordingEnabled: true,
     temperature: 0.3, // Default temperature
