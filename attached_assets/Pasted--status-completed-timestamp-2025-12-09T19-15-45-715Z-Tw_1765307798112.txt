@@ -1,0 +1,760 @@
+  status: 'completed',
+  timestamp: '2025-12-09T19:15:45.715Z'
+}
+[TwilioWebhook] ✅ AMD/Voicemail billing complete: 9s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CA622fb82e3403e6871de319beea702009, 9s, $0.0400
+  📞 ⚡ Fast DID selected: +12342035574 for area 203 (93ms, fallback)
+Debited $0.03 from organization 7187482b-cf6e-4a5c-af77-d627e94e050c
+[BillingService] ✅ Auto-deducted $0.0300 from org 7187482b-cf6e-4a5c-af77-d627e94e050c balance for twilio_call
+  📞 ⚡ Fast DID selected: +12394454907 for area 203 (93ms, fallback)
+Debited $0.01 from organization 7187482b-cf6e-4a5c-af77-d627e94e050c
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+⏸ 7:15:46 PM Org 7187482b-cf6e-4a5c-af77-d627e94e050c PAUSED: rate_limit (798ms < 1000ms)
+[BillingService] ✅ Auto-deducted $0.0100 from org 7187482b-cf6e-4a5c-af77-d627e94e050c balance for twilio_connection_fee
+[TwilioWebhook] ✅ AMD/Voicemail billing complete: 9s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CA618812afae6ce0119d6d5c1e748c2daf, 9s, $0.0400
+🔍 AMD Webhook: Querying temp_call_details for temp_id: b136c555-70b9-4e0a-8e95-e8a5748bd88b
+[DB Query] Starting query with 3000ms timeout {
+  operation: 'temp_call_details_query',
+  tempId: 'b136c555-70b9-4e0a-8e95-e8a5748bd88b',
+  callSid: 'CA1b63e383f16b528480612fe98a0bd2c7',
+  timestamp: '2025-12-09T19:15:46.461Z'
+}
+✅ [DB Query] Completed in 41ms {
+  operation: 'temp_call_details_query',
+  tempId: 'b136c555-70b9-4e0a-8e95-e8a5748bd88b',
+  callSid: 'CA1b63e383f16b528480612fe98a0bd2c7',
+  duration: 41,
+  timestamp: '2025-12-09T19:15:46.502Z'
+}
+🔍 AMD Webhook: Query result for temp_id b136c555-70b9-4e0a-8e95-e8a5748bd88b: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  created_at: '2025-12-09T19:15:38.230289+00:00',
+  expires_at: '2025-12-09T19:45:38.204+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '+12482365157',
+  caller_id_mode: 'customer_number'
+}
+🔒 AMD RACE FIX: Using transfer settings from calls table (primary source): {
+  callSid: 'CA1b63e383f16b528480612fe98a0bd2c7',
+  transfer_mode: 'phone',
+  transfer_number: '+12482365157',
+  caller_id_mode: 'customer_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: 'b136c555-70b9-4e0a-8e95-e8a5748bd88b',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '+12482365157',
+  caller_id_mode: 'customer_number',
+  age_seconds: 8
+}
+✅ AMD Webhook: Campaign "Run #2: Cookie Data" is active - proceeding with AMD result
+✅ AMD Webhook: Keeping temp_call_details record b136c555-70b9-4e0a-8e95-e8a5748bd88b for billing webhook
+Voicemail detected for call CA1b63e383f16b528480612fe98a0bd2c7 - playing message and hanging up
+[AMD] Voicemail detected for campaign call CA1b63e383f16b528480612fe98a0bd2c7
+[AMD] Campaign call CA1b63e383f16b528480612fe98a0bd2c7 should have existing record - this may indicate a race condition
+[AMD] Voicemail call record processing completed for CA1b63e383f16b528480612fe98a0bd2c7
+[Campaign AMD] Voicemail - updating lead 6a8ca38d-1b02-4fa2-9679-64d47ce0229d status for retry eligibility
+[Campaign AMD] Lead status updated to voicemail for retry eligibility - lead 6a8ca38d-1b02-4fa2-9679-64d47ce0229d
+Successfully updated call status in Supabase: {
+  callSid: 'CA813968966f295c2e8cc1e4701736721a',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-12-09T19:15:46.793Z'
+}
+Call status updated successfully: {
+  callSid: 'CA813968966f295c2e8cc1e4701736721a',
+  status: 'ringing',
+  timestamp: '2025-12-09T19:15:46.837Z'
+}
+Successfully updated call status in Supabase: {
+  callSid: 'CA2921fa6213c327e61b495819b3f9a4dc',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-12-09T19:15:46.901Z'
+}
+Call status updated successfully: {
+  callSid: 'CA2921fa6213c327e61b495819b3f9a4dc',
+  status: 'initiated',
+  timestamp: '2025-12-09T19:15:46.938Z'
+}
+  📞 ⚡ Fast DID selected: +12484663196 for area 404 (82ms, fallback)
+  📞 ⚡ Fast DID selected: +12523975584 for area 404 (78ms, fallback)
+⏸ 7:15:48 PM Org 7187482b-cf6e-4a5c-af77-d627e94e050c PAUSED: rate_limit (825ms < 1000ms)
+[TwilioSyncWorker] Sync completed in 17245ms - 44 orgs synced, 1 blacklisted
+Successfully updated call status in Supabase: {
+  callSid: 'CA05f805546eeef89d4ae2259f834d2ac6',
+  status: 'completed',
+  duration: 10,
+  timestamp: '2025-12-09T19:15:48.596Z'
+}
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+Updated lead 59153898-11b2-4bf5-a3e5-66b5c7f35593 status to 'contacted'
+Call status updated successfully: {
+  callSid: 'CA05f805546eeef89d4ae2259f834d2ac6',
+  status: 'completed',
+  timestamp: '2025-12-09T19:15:48.668Z'
+}
+Debited $0.03 from organization 7187482b-cf6e-4a5c-af77-d627e94e050c
+[BillingService] ✅ Auto-deducted $0.0300 from org 7187482b-cf6e-4a5c-af77-d627e94e050c balance for twilio_call
+Successfully updated call status in Supabase: {
+  callSid: 'CA8a5f4b883018a10d5ed006728a36c303',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-12-09T19:15:48.974Z'
+}
+Call status updated successfully: {
+  callSid: 'CA8a5f4b883018a10d5ed006728a36c303',
+  status: 'initiated',
+  timestamp: '2025-12-09T19:15:49.016Z'
+}
+Debited $0.01 from organization 7187482b-cf6e-4a5c-af77-d627e94e050c
+[BillingService] ✅ Auto-deducted $0.0100 from org 7187482b-cf6e-4a5c-af77-d627e94e050c balance for twilio_connection_fee
+[TwilioWebhook] ✅ AMD/Voicemail billing complete: 10s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CA05f805546eeef89d4ae2259f834d2ac6, 10s, $0.0400
+Successfully updated call status in Supabase: {
+  callSid: 'CA2921fa6213c327e61b495819b3f9a4dc',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-12-09T19:15:49.453Z'
+}
+Call status updated successfully: {
+  callSid: 'CA2921fa6213c327e61b495819b3f9a4dc',
+  status: 'ringing',
+  timestamp: '2025-12-09T19:15:49.500Z'
+}
+  📞 ⚡ Fast DID selected: +16514099058 for area 651 (73ms, exact match)
+  📞 ⚡ Fast DID selected: +16514099058 for area 651 (77ms, exact match)
+⏸ 7:15:50 PM Org 7187482b-cf6e-4a5c-af77-d627e94e050c PAUSED: rate_limit (821ms < 1000ms)
+Successfully updated call status in Supabase: {
+  callSid: 'CA7c0061a1c0a06a97fe2c37f22372a9b0',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-12-09T19:15:50.617Z'
+}
+Call status updated successfully: {
+  callSid: 'CA7c0061a1c0a06a97fe2c37f22372a9b0',
+  status: 'initiated',
+  timestamp: '2025-12-09T19:15:50.655Z'
+}
+Successfully updated call status in Supabase: {
+  callSid: 'CA8a5f4b883018a10d5ed006728a36c303',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-12-09T19:15:51.491Z'
+}
+Call status updated successfully: {
+  callSid: 'CA8a5f4b883018a10d5ed006728a36c303',
+  status: 'ringing',
+  timestamp: '2025-12-09T19:15:51.542Z'
+}
+Successfully updated call status in Supabase: {
+  callSid: 'CA7c0061a1c0a06a97fe2c37f22372a9b0',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-12-09T19:15:51.637Z'
+}
+Call status updated successfully: {
+  callSid: 'CA7c0061a1c0a06a97fe2c37f22372a9b0',
+  status: 'ringing',
+  timestamp: '2025-12-09T19:15:51.676Z'
+}
+  📞 ⚡ Fast DID selected: +12536934620 for area 602 (72ms, fallback)
+  📞 ⚡ Fast DID selected: +12542847336 for area 602 (87ms, fallback)
+⏸ 7:15:52 PM Org 7187482b-cf6e-4a5c-af77-d627e94e050c PAUSED: rate_limit (711ms < 1000ms)
+Successfully updated call status in Supabase: {
+  callSid: 'CA249e12c24e719b722afcce0aaa69241a',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-12-09T19:15:52.834Z'
+}
+Successfully updated call status in Supabase: {
+  callSid: 'CA813968966f295c2e8cc1e4701736721a',
+  status: 'in-progress',
+  duration: undefined,
+  timestamp: '2025-12-09T19:15:52.877Z'
+}
+Call status updated successfully: {
+  callSid: 'CA249e12c24e719b722afcce0aaa69241a',
+  status: 'initiated',
+  timestamp: '2025-12-09T19:15:52.890Z'
+}
+Call status updated successfully: {
+  callSid: 'CA813968966f295c2e8cc1e4701736721a',
+  status: 'in-progress',
+  timestamp: '2025-12-09T19:15:52.916Z'
+}
+Successfully updated call status in Supabase: {
+  callSid: 'CA1b63e383f16b528480612fe98a0bd2c7',
+  status: 'completed',
+  duration: 9,
+  timestamp: '2025-12-09T19:15:53.141Z'
+}
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+Updated lead 6a8ca38d-1b02-4fa2-9679-64d47ce0229d status to 'contacted'
+Call status updated successfully: {
+  callSid: 'CA1b63e383f16b528480612fe98a0bd2c7',
+  status: 'completed',
+  timestamp: '2025-12-09T19:15:53.207Z'
+}
+Successfully updated call status in Supabase: {
+  callSid: 'CA249e12c24e719b722afcce0aaa69241a',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-12-09T19:15:53.406Z'
+}
+Debited $0.03 from organization 7187482b-cf6e-4a5c-af77-d627e94e050c
+[BillingService] ✅ Auto-deducted $0.0300 from org 7187482b-cf6e-4a5c-af77-d627e94e050c balance for twilio_call
+Call status updated successfully: {
+  callSid: 'CA249e12c24e719b722afcce0aaa69241a',
+  status: 'ringing',
+  timestamp: '2025-12-09T19:15:53.452Z'
+}
+Debited $0.01 from organization 7187482b-cf6e-4a5c-af77-d627e94e050c
+[BillingService] ✅ Auto-deducted $0.0100 from org 7187482b-cf6e-4a5c-af77-d627e94e050c balance for twilio_connection_fee
+[TwilioWebhook] ✅ AMD/Voicemail billing complete: 9s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CA1b63e383f16b528480612fe98a0bd2c7, 9s, $0.0400
+  📞 ⚡ Fast DID selected: +12698956213 for area 505 (77ms, fallback)
+  📞 ⚡ Fast DID selected: +12722687125 for area 505 (90ms, fallback)
+⏸ 7:15:54 PM Org 7187482b-cf6e-4a5c-af77-d627e94e050c PAUSED: rate_limit (757ms < 1000ms)
+[ChatHandler] [ChatWebSocket] Connection closed { connectionId: 'xnlQIObkTVgvTuCFAAAB', reason: 'transport close' }
+[Socket.IO] Client disconnected: {
+  id: 'xnlQIObkTVgvTuCFAAAB',
+  user: 'anonymous',
+  reason: 'transport close'
+}
+Successfully updated call status in Supabase: {
+  callSid: 'CAe0698292c5c42e868a28eb6dffec4983',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-12-09T19:15:54.841Z'
+}
+Call status updated successfully: {
+  callSid: 'CAe0698292c5c42e868a28eb6dffec4983',
+  status: 'initiated',
+  timestamp: '2025-12-09T19:15:54.882Z'
+}
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 5e07ff6f-d159-4c0d-9756-75dc99e8c22c
+[DB Query] Starting query with 3000ms timeout {
+  operation: 'temp_call_details_query',
+  tempId: '5e07ff6f-d159-4c0d-9756-75dc99e8c22c',
+  callSid: 'CA813968966f295c2e8cc1e4701736721a',
+  timestamp: '2025-12-09T19:15:55.573Z'
+}
+✅ [DB Query] Completed in 39ms {
+  operation: 'temp_call_details_query',
+  tempId: '5e07ff6f-d159-4c0d-9756-75dc99e8c22c',
+  callSid: 'CA813968966f295c2e8cc1e4701736721a',
+  duration: 39,
+  timestamp: '2025-12-09T19:15:55.612Z'
+}
+🔍 AMD Webhook: Query result for temp_id 5e07ff6f-d159-4c0d-9756-75dc99e8c22c: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  created_at: '2025-12-09T19:15:44.265304+00:00',
+  expires_at: '2025-12-09T19:45:44.234+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '+12482365157',
+  caller_id_mode: 'customer_number'
+}
+🔒 AMD RACE FIX: Using transfer settings from calls table (primary source): {
+  callSid: 'CA813968966f295c2e8cc1e4701736721a',
+  transfer_mode: 'phone',
+  transfer_number: '+12482365157',
+  caller_id_mode: 'customer_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '5e07ff6f-d159-4c0d-9756-75dc99e8c22c',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '+12482365157',
+  caller_id_mode: 'customer_number',
+  age_seconds: 11
+}
+✅ AMD Webhook: Campaign "Run #2: Cookie Data" is active - proceeding with AMD result
+✅ AMD Webhook: Keeping temp_call_details record 5e07ff6f-d159-4c0d-9756-75dc99e8c22c for billing webhook
+Human detected for call CA813968966f295c2e8cc1e4701736721a - creating Ultravox call and connecting
+
+=== Creating Ultravox Call (Human Detected) ===
+[Retry] Attempt 1/2 for createUltravoxCall {
+  operation: 'createUltravoxCall',
+  callSid: 'CA813968966f295c2e8cc1e4701736721a',
+  tempId: '5e07ff6f-d159-4c0d-9756-75dc99e8c22c',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  callType: 'campaign',
+  attempt: 1,
+  timestamp: '2025-12-09T19:15:55.728Z'
+}
+🔍 ULTRAVOX DEBUG: Received callDetails: {
+  hasAgent: false,
+  hasAiAgent: false,
+  agentKeys: 'null',
+  agentVoice: 'no agent voice',
+  aiAgentVoice: 'no ai_agent voice',
+  callType: 'autodialer',
+  calledNumber: undefined
+}
+🔍 ULTRAVOX DEBUG: agentObject after extraction: {
+  isNull: false,
+  isUndefined: true,
+  hasVoice: false,
+  voice: undefined,
+  agentId: undefined
+}
+🎯 VOICE SELECTION FIXED DEBUG: {
+  agentObjectVoice: 'null',
+  callDetailsAgentVoice: 'null',
+  campaignVoiceId: 'Conversationalist-English',
+  campaignVoiceConfig: { voice_id: 'Conversationalist-English', voice_name: 'Kyle' },
+  effectiveAgentVoice: 'null',
+  baseConfigVoice: 'Conversationalist-English',
+  voiceInput: 'Conversationalist-English',
+  resolvedVoiceId: 'Conversationalist-English',
+  calledNumber: undefined
+}
+🎤 Voice Selection Debug: {
+  step1_agentObjectFull: 'null',
+  step2_effectiveAgentVoice: 'null',
+  step3_baseConfigVoice: 'Conversationalist-English',
+  step4_voiceInput: 'Conversationalist-English',
+  step5_resolvedVoiceId: 'Conversationalist-English',
+  step6_configVoiceAfterSet: 'Conversationalist-English',
+  calledNumber: undefined,
+  isSpecialNumber: false
+}
+🔍 Final Voice Check Before Request: {
+  configVoice: 'Conversationalist-English',
+  configKeys: [
+    'model',
+    'voice',
+    'recordingEnabled',
+    'temperature',
+    'firstSpeaker',
+    'medium',
+    'experimentalSettings',
+    'selectedTools'
+  ],
+  willBeUsedInRequest: 'Conversationalist-English'
+}
+🎤 Voice Selection Summary:
+   Phone Number: +14804153770
+   Voice Input: Conversationalist-English
+   Resolved Voice ID: Conversationalist-English
+   Config Voice Before Spread: Conversationalist-English
+   RequestBody Voice After Spread: Conversationalist-English
+   Model: fixie-ai/ultravox-v0.7
+  📞 ⚡ Fast DID selected: +19048673184 for area 904 (75ms, exact match)
+Successfully updated call status in Supabase: {
+  callSid: 'CA2749a624f2313491b0faff0be7e53e08',
+  status: 'in-progress',
+  duration: undefined,
+  timestamp: '2025-12-09T19:15:55.974Z'
+}
+Call status updated successfully: {
+  callSid: 'CA2749a624f2313491b0faff0be7e53e08',
+  status: 'in-progress',
+  timestamp: '2025-12-09T19:15:56.021Z'
+}
+✅ Ultravox call created for human: 74893386-00a4-44e9-8496-7857cb420b07
+Using Ultravox joinUrl: wss://voice.ultravox.ai/calls/74893386-00a4-44e9-8496-7857cb420b07/telephony
+  📞 ⚡ Fast DID selected: +19048673184 for area 904 (76ms, exact match)
+✅ AMD Webhook: Updated temp_call_details 5e07ff6f-d159-4c0d-9756-75dc99e8c22c with ultravox_call_id 74893386-00a4-44e9-8496-7857cb420b07
+[AMD] Human detected - updating existing call record for campaign call CA813968966f295c2e8cc1e4701736721a
+[AMD] Updating existing call record for CA813968966f295c2e8cc1e4701736721a (amd_pending: false)
+[AMD] ✅ Copying transfer_mode from temp_call_details: phone
+[AMD] ✅ Copying transfer_number from temp_call_details: +12482365157
+[AMD] ✅ Copying caller_id_mode from temp_call_details: customer_number
+[AMD] 🔍 DIAGNOSTIC: About to update database with ultravox_call_id: {
+  callSid: 'CA813968966f295c2e8cc1e4701736721a',
+  ultravoxCallId: '74893386-00a4-44e9-8496-7857cb420b07',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  updateData: {
+    answered_by: 'human',
+    machine_detection_duration: '2789',
+    ultravox_call_id: '74893386-00a4-44e9-8496-7857cb420b07',
+    status: 'in-progress',
+    amd_pending: false,
+    call_connected: true,
+    call_outcome: 'human_answered',
+    human_answer_timestamp: '2025-12-09T19:15:56.197Z',
+    transfer_mode: 'phone',
+    transfer_number: '+12482365157',
+    caller_id_mode: 'customer_number'
+  },
+  timestamp: '2025-12-09T19:15:56.197Z'
+}
+[AMD] ✅ Database update successful for CA813968966f295c2e8cc1e4701736721a
+[AMD] 🔍 VERIFICATION: Database record after update: {
+  call_sid: 'CA813968966f295c2e8cc1e4701736721a',
+  ultravox_call_id: '74893386-00a4-44e9-8496-7857cb420b07',
+  status: 'in-progress',
+  matches: true
+}
+[AMD] Checking mapping conditions: {
+  ultravoxCallId: '74893386-00a4-44e9-8496-7857cb420b07',
+  hasCallTracker: true,
+  hasUltravoxToTwilioMap: true,
+  timestamp: '2025-12-09T19:15:56.267Z'
+}
+[AMD] Adding Ultravox-to-Twilio mapping for campaign call: {
+  ultravoxCallId: '74893386-00a4-44e9-8496-7857cb420b07',
+  twilioCallSid: 'CA813968966f295c2e8cc1e4701736721a',
+  timestamp: '2025-12-09T19:15:56.267Z'
+}
+[AMD] ✅ Mapping added successfully. Total mappings: 2
+[AMD] 🔥 CRITICAL FIX: Adding call to callTracker.activeCalls for ultravox_call_id: 74893386-00a4-44e9-8496-7857cb420b07
+[AMD] ✅ Call added to activeCalls. Total active calls: 1
+[AMD] 🔍 Call object structure: {
+  ultravoxCallId: '74893386-00a4-44e9-8496-7857cb420b07',
+  callSid: 'CA813968966f295c2e8cc1e4701736721a',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  campaign_id: '639a0939-0f1f-411d-a41f-40e3dae85d21',
+  has_leadData: true,
+  transfer_mode: 'phone',
+  transfer_number: '+12482365157'
+}
+[AMD] Call record processing completed successfully for CA813968966f295c2e8cc1e4701736721a
+[Campaign AMD] Campaign attempt already recorded during call initiation for lead cd1123fd-bfe2-4d67-9542-efa8302446fa
+⏸ 7:15:56 PM Org 7187482b-cf6e-4a5c-af77-d627e94e050c PAUSED: rate_limit (817ms < 1000ms)
+[Socket.IO Auth] Token extraction: {
+  hasAuthToken: true,
+  hasQueryToken: false,
+  tokenPreview: 'eyJhbGciOiJIUzI1NiIs...'
+}
+Stream status updated successfully in Supabase: {
+  callSid: 'CA813968966f295c2e8cc1e4701736721a',
+  streamSid: 'MZ7ee07d54d8dd47f43288f73c6b471064',
+  status: 'stream-started',
+  timestamp: '2025-12-09T19:15:56.447Z'
+}
+[Socket.IO Auth] User lookup failed, downgrading to anonymous
+[Socket.IO Auth] User lookup failed: {
+  code: 'PGRST116',
+  details: 'The result contains 0 rows',
+  hint: null,
+  message: 'JSON object requested, multiple (or no) rows returned'
+}
+[Socket.IO] Client connected: { id: 'WPVKy2YToyF9_0p7AAAD', user: 'anonymous', isAnonymous: true }
+========================================
+[ChatHandler] NEW CONNECTION ESTABLISHED
+Connection ID: WPVKy2YToyF9_0p7AAAD
+User ID: anonymous
+Is Anonymous: true
+========================================
+[Socket.IO] Anonymous user attempted to join organization room: 7187482b-cf6e-4a5c-af77-d627e94e050c
+Successfully updated call status in Supabase: {
+  callSid: 'CA27c32336781670a41f16d87d876d486c',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-12-09T19:15:56.834Z'
+}
+Call status updated successfully: {
+  callSid: 'CA27c32336781670a41f16d87d876d486c',
+  status: 'initiated',
+  timestamp: '2025-12-09T19:15:56.869Z'
+}
+Successfully updated call status in Supabase: {
+  callSid: 'CAe0698292c5c42e868a28eb6dffec4983',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-12-09T19:15:57.218Z'
+}
+Call status updated successfully: {
+  callSid: 'CAe0698292c5c42e868a28eb6dffec4983',
+  status: 'ringing',
+  timestamp: '2025-12-09T19:15:57.253Z'
+}
+  📞 ⚡ Fast DID selected: +16107728723 for area 610 (73ms, exact match)
+  📞 ⚡ Fast DID selected: +16107728723 for area 610 (78ms, exact match)
+Successfully updated call status in Supabase: {
+  callSid: 'CA4a7f33c5254fdb70e5f3096e65dd0c88',
+  status: 'in-progress',
+  duration: undefined,
+  timestamp: '2025-12-09T19:15:58.162Z'
+}
+Call status updated successfully: {
+  callSid: 'CA4a7f33c5254fdb70e5f3096e65dd0c88',
+  status: 'in-progress',
+  timestamp: '2025-12-09T19:15:58.197Z'
+}
+⏸ 7:15:58 PM Org 7187482b-cf6e-4a5c-af77-d627e94e050c PAUSED: rate_limit (839ms < 1000ms)
+🔍 AMD Webhook: Querying temp_call_details for temp_id: fee78d4e-effb-42c1-a569-41a68a7288db
+[DB Query] Starting query with 3000ms timeout {
+  operation: 'temp_call_details_query',
+  tempId: 'fee78d4e-effb-42c1-a569-41a68a7288db',
+  callSid: 'CA2749a624f2313491b0faff0be7e53e08',
+  timestamp: '2025-12-09T19:15:58.606Z'
+}
+✅ [DB Query] Completed in 38ms {
+  operation: 'temp_call_details_query',
+  tempId: 'fee78d4e-effb-42c1-a569-41a68a7288db',
+  callSid: 'CA2749a624f2313491b0faff0be7e53e08',
+  duration: 38,
+  timestamp: '2025-12-09T19:15:58.644Z'
+}
+🔍 AMD Webhook: Query result for temp_id fee78d4e-effb-42c1-a569-41a68a7288db: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  created_at: '2025-12-09T19:15:42.297383+00:00',
+  expires_at: '2025-12-09T19:45:42.265+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '+12482365157',
+  caller_id_mode: 'customer_number'
+}
+🔒 AMD RACE FIX: Using transfer settings from calls table (primary source): {
+  callSid: 'CA2749a624f2313491b0faff0be7e53e08',
+  transfer_mode: 'phone',
+  transfer_number: '+12482365157',
+  caller_id_mode: 'customer_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: 'fee78d4e-effb-42c1-a569-41a68a7288db',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '+12482365157',
+  caller_id_mode: 'customer_number',
+  age_seconds: 16
+}
+✅ AMD Webhook: Campaign "Run #2: Cookie Data" is active - proceeding with AMD result
+✅ AMD Webhook: Keeping temp_call_details record fee78d4e-effb-42c1-a569-41a68a7288db for billing webhook
+Unknown/undefined AMD result 'unknown' for call CA2749a624f2313491b0faff0be7e53e08 - treating as HUMAN
+
+=== Creating Ultravox Call (Unknown AMD Result -> Human) ===
+[Retry] Attempt 1/2 for createUltravoxCall_unknown_amd {
+  operation: 'createUltravoxCall_unknown_amd',
+  callSid: 'CA2749a624f2313491b0faff0be7e53e08',
+  tempId: 'fee78d4e-effb-42c1-a569-41a68a7288db',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  answeredBy: 'unknown',
+  attempt: 1,
+  timestamp: '2025-12-09T19:15:58.717Z'
+}
+🔍 ULTRAVOX DEBUG: Received callDetails: {
+  hasAgent: false,
+  hasAiAgent: false,
+  agentKeys: 'null',
+  agentVoice: 'no agent voice',
+  aiAgentVoice: 'no ai_agent voice',
+  callType: 'autodialer',
+  calledNumber: undefined
+}
+🔍 ULTRAVOX DEBUG: agentObject after extraction: {
+  isNull: false,
+  isUndefined: true,
+  hasVoice: false,
+  voice: undefined,
+  agentId: undefined
+}
+Successfully updated call status in Supabase: {
+  callSid: 'CAd000a1296fc4a1f7d07241579c94c3a4',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-12-09T19:15:58.739Z'
+}
+🎯 VOICE SELECTION FIXED DEBUG: {
+  agentObjectVoice: 'null',
+  callDetailsAgentVoice: 'null',
+  campaignVoiceId: 'Conversationalist-English',
+  campaignVoiceConfig: { voice_id: 'Conversationalist-English', voice_name: 'Kyle' },
+  effectiveAgentVoice: 'null',
+  baseConfigVoice: 'Conversationalist-English',
+  voiceInput: 'Conversationalist-English',
+  resolvedVoiceId: 'Conversationalist-English',
+  calledNumber: undefined
+}
+🎤 Voice Selection Debug: {
+  step1_agentObjectFull: 'null',
+  step2_effectiveAgentVoice: 'null',
+  step3_baseConfigVoice: 'Conversationalist-English',
+  step4_voiceInput: 'Conversationalist-English',
+  step5_resolvedVoiceId: 'Conversationalist-English',
+  step6_configVoiceAfterSet: 'Conversationalist-English',
+  calledNumber: undefined,
+  isSpecialNumber: false
+}
+🔍 Final Voice Check Before Request: {
+  configVoice: 'Conversationalist-English',
+  configKeys: [
+    'model',
+    'voice',
+    'recordingEnabled',
+    'temperature',
+    'firstSpeaker',
+    'medium',
+    'experimentalSettings',
+    'selectedTools'
+  ],
+  willBeUsedInRequest: 'Conversationalist-English'
+}
+🎤 Voice Selection Summary:
+   Phone Number: +16268183176
+   Voice Input: Conversationalist-English
+   Resolved Voice ID: Conversationalist-English
+   Config Voice Before Spread: Conversationalist-English
+   RequestBody Voice After Spread: Conversationalist-English
+   Model: fixie-ai/ultravox-v0.7
+Call status updated successfully: {
+  callSid: 'CAd000a1296fc4a1f7d07241579c94c3a4',
+  status: 'initiated',
+  timestamp: '2025-12-09T19:15:58.770Z'
+}
+Successfully updated call status in Supabase: {
+  callSid: 'CA27c32336781670a41f16d87d876d486c',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-12-09T19:15:58.791Z'
+}
+Call status updated successfully: {
+  callSid: 'CA27c32336781670a41f16d87d876d486c',
+  status: 'ringing',
+  timestamp: '2025-12-09T19:15:58.822Z'
+}
+Ultravox call created for unknown AMD result (treating as human): 83cd72a6-a5ba-4c02-9346-71369dc6e290
+✅ AMD Webhook (unknown): Updated temp_call_details fee78d4e-effb-42c1-a569-41a68a7288db with ultravox_call_id 83cd72a6-a5ba-4c02-9346-71369dc6e290
+[AMD] Unknown/undefined AMD result 'unknown' for campaign call CA2749a624f2313491b0faff0be7e53e08 - setting answered_by to 'human'
+[AMD] Campaign call CA2749a624f2313491b0faff0be7e53e08 should have existing record - this may indicate a race condition
+[AMD] Updating database for unknown AMD race condition: {
+  callSid: 'CA2749a624f2313491b0faff0be7e53e08',
+  ultravoxCallId: '83cd72a6-a5ba-4c02-9346-71369dc6e290',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  timestamp: '2025-12-09T19:15:59.137Z'
+}
+[AMD] Error handling unknown AMD result for CA2749a624f2313491b0faff0be7e53e08: ReferenceError: ultravoxJoinUrl is not defined
+    at file:///app/index.js:7128:46
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+Stream status updated successfully in Supabase: {
+  callSid: 'CA2749a624f2313491b0faff0be7e53e08',
+  streamSid: 'MZ048fce207326bfeb4c9d99571deb0585',
+  status: 'stream-started',
+  timestamp: '2025-12-09T19:15:59.305Z'
+}
+  📞 ⚡ Fast DID selected: +19048673184 for area 904 (85ms, exact match)
+  📞 ⚡ Fast DID selected: +19048673184 for area 904 (73ms, exact match)
+⏸ 7:16:00 PM Org 7187482b-cf6e-4a5c-af77-d627e94e050c PAUSED: rate_limit (837ms < 1000ms)
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 49fa0621-1252-4a43-bd4f-e01b0f496b61
+[DB Query] Starting query with 3000ms timeout {
+  operation: 'temp_call_details_query',
+  tempId: '49fa0621-1252-4a43-bd4f-e01b0f496b61',
+  callSid: 'CA4a7f33c5254fdb70e5f3096e65dd0c88',
+  timestamp: '2025-12-09T19:16:00.757Z'
+}
+✅ [DB Query] Completed in 49ms {
+  operation: 'temp_call_details_query',
+  tempId: '49fa0621-1252-4a43-bd4f-e01b0f496b61',
+  callSid: 'CA4a7f33c5254fdb70e5f3096e65dd0c88',
+  duration: 49,
+  timestamp: '2025-12-09T19:16:00.806Z'
+}
+🔍 AMD Webhook: Query result for temp_id 49fa0621-1252-4a43-bd4f-e01b0f496b61: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  created_at: '2025-12-09T19:15:36.359182+00:00',
+  expires_at: '2025-12-09T19:45:36.331+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '+12482365157',
+  caller_id_mode: 'customer_number'
+}
+Successfully updated call status in Supabase: {
+  callSid: 'CAaae424f9203cda0f3df8743e41bba5d5',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-12-09T19:16:00.813Z'
+}
+🔒 AMD RACE FIX: Using transfer settings from calls table (primary source): {
+  callSid: 'CA4a7f33c5254fdb70e5f3096e65dd0c88',
+  transfer_mode: 'phone',
+  transfer_number: '+12482365157',
+  caller_id_mode: 'customer_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '49fa0621-1252-4a43-bd4f-e01b0f496b61',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '+12482365157',
+  caller_id_mode: 'customer_number',
+  age_seconds: 24
+}
+Call status updated successfully: {
+  callSid: 'CAaae424f9203cda0f3df8743e41bba5d5',
+  status: 'initiated',
+  timestamp: '2025-12-09T19:16:00.848Z'
+}
+Successfully updated call status in Supabase: {
+  callSid: 'CAd000a1296fc4a1f7d07241579c94c3a4',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-12-09T19:16:00.894Z'
+}
+Call status updated successfully: {
+  callSid: 'CAd000a1296fc4a1f7d07241579c94c3a4',
+  status: 'ringing',
+  timestamp: '2025-12-09T19:16:00.931Z'
+}
+✅ AMD Webhook: Campaign "Run #2: Cookie Data" is active - proceeding with AMD result
+✅ AMD Webhook: Keeping temp_call_details record 49fa0621-1252-4a43-bd4f-e01b0f496b61 for billing webhook
+Voicemail detected for call CA4a7f33c5254fdb70e5f3096e65dd0c88 - playing message and hanging up
+[AMD] Voicemail detected for campaign call CA4a7f33c5254fdb70e5f3096e65dd0c88
+[AMD] Campaign call CA4a7f33c5254fdb70e5f3096e65dd0c88 should have existing record - this may indicate a race condition
+[AMD] Voicemail call record processing completed for CA4a7f33c
