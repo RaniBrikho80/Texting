@@ -155,7 +155,7 @@ export default class VoiceSubAgentHandler {
           
           const callConfig = {
             systemPrompt,
-            model: 'fixie-ai/ultravox-glm4.6-355b-preview',
+            model: 'fixie-ai/ultravox-v0.7',
             voice: agent.voice_persona || 'Conversationalist-English',
             recordingEnabled: true,
             temperature: 0.3,
