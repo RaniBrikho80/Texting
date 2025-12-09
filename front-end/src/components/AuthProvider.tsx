@@ -15,7 +15,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isOrganizationAdmin, setIsOrganizationAdmin] = useState<boolean>(false);
   const [adminOrganizations, setAdminOrganizations] = useState<string[]>([]);
   const [adminType, setAdminType] = useState<string | null>(null);
-  const [adminLoading, setAdminLoading] = useState<boolean>(false);
+  const [adminLoading, setAdminLoading] = useState<boolean>(true);
   const [adminError, setAdminError] = useState<string | null>(null);
   const navigate = useNavigate();
 
@@ -418,10 +418,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       adminLoading
     });
     
-    if (!loading && user && currentOrgId && !adminLoading) {
-      console.log('[AdminStatus] Calling checkAdminStatus for organization:', currentOrgId);
+    if (!loading && user) {
+      // Call checkAdminStatus even without org - needed for master admin detection
+      // checkAdminStatus internally handles the adminLoading state
+      console.log('[AdminStatus] Calling checkAdminStatus for organization:', currentOrgId || 'none');
       checkAdminStatus(currentOrgId);
-    } else if (!user) {
+    } else if (!user && !loading) {
+      // Only reset if auth loading is complete and there's no user
       console.log('[AdminStatus] No user found, resetting admin states');
       setIsAdmin(false);
       setIsMasterAdmin(false);
