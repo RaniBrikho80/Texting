@@ -201,11 +201,14 @@ const sectionToPath = (sectionId: string): string => {
 const MasterAdminPanel: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { isMasterAdmin, loading: authLoading } = useAuth();
+  const { isMasterAdmin, loading: authLoading, adminLoading } = useAuth();
   const [activeSection, setActiveSection] = useState(() => pathToSection(location.pathname));
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Combined loading state - must wait for both auth AND admin status to be resolved
+  const isLoading = authLoading || adminLoading;
 
   useEffect(() => {
     // Sync activeSection with URL pathname
@@ -216,13 +219,13 @@ const MasterAdminPanel: React.FC = () => {
   }, [location.pathname]);
 
   useEffect(() => {
-    // Redirect if not master admin
-    if (!authLoading && !isMasterAdmin) {
+    // Redirect if not master admin - only after BOTH auth and admin loading are complete
+    if (!isLoading && !isMasterAdmin) {
       navigate('/select-org');
     }
-  }, [isMasterAdmin, authLoading, navigate]);
+  }, [isMasterAdmin, isLoading, navigate]);
 
-  if (authLoading) {
+  if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900/10 to-slate-900">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-500" />
