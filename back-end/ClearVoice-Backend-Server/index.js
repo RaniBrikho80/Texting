@@ -1100,6 +1100,10 @@ app.use('/api/v1/master-admin', authenticateToken, liveStatsRoutes);
 import loadTestRoutes from './src/domains/master-admin/routes/load-test-routes.js';
 app.use('/api/v1/master-admin/load-test', loadTestRoutes);
 
+// Master Admin CPS Management Routes
+import cpsManagementRoutes from './src/domains/master-admin/routes/cps-management-routes.js';
+app.use('/api/v1/master-admin/cps', authenticateToken, cpsManagementRoutes);
+
 // Ensure autodialer starts inactive
 await autodialer.StopAllOrgs(); // Call the new method to ensure all autodialers are off by default
 
