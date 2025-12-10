@@ -776,7 +776,7 @@ const TWILIO_MASTER_API_KEY = process.env.TWILIO_MASTER_API_KEY; // Renamed
 const TWILIO_MASTER_API_SECRET = process.env.TWILIO_MASTER_API_SECRET; // Renamed
 const TWILIO_TWIML_APP_SID = process.env.TWILIO_TWIML_APP_SID; // Usage needs review for multi-tenancy
 const TWILIO_PHONE_NUMBER = process.env.TWILIO_PHONE_NUMBER; // Usage needs review for multi-tenancy
-const MAX_CONCURRENT_CALLS = parseInt(process.env.MAX_CONCURRENT_CALLS) || 45;
+const MAX_CONCURRENT_CALLS = parseInt(process.env.MAX_CONCURRENT_CALLS) || 5000;
 
 // Validate Master Credentials explicitly
 if (!TWILIO_MASTER_ACCOUNT_SID || !TWILIO_MASTER_AUTH_TOKEN) {
