@@ -56,62 +56,6 @@ externalPort = 80
 localPort = 6000
 externalPort = 6000
 
-[[ports]]
-localPort = 35639
-externalPort = 8080
-
-[[ports]]
-localPort = 37265
-externalPort = 8000
-
-[[ports]]
-localPort = 37771
-externalPort = 3000
-
-[[ports]]
-localPort = 37797
-externalPort = 4200
-
-[[ports]]
-localPort = 37923
-externalPort = 5173
-
-[[ports]]
-localPort = 38065
-externalPort = 8099
-
-[[ports]]
-localPort = 38169
-externalPort = 8081
-
-[[ports]]
-localPort = 38451
-externalPort = 6800
-
-[[ports]]
-localPort = 38937
-externalPort = 5000
-
-[[ports]]
-localPort = 39393
-externalPort = 3003
-
-[[ports]]
-localPort = 39969
-externalPort = 3002
-
-[[ports]]
-localPort = 43253
-externalPort = 9000
-
-[[ports]]
-localPort = 43533
-externalPort = 3001
-
-[[ports]]
-localPort = 46059
-externalPort = 8008
-
 [deployment]
 deploymentTarget = "vm"
 run = ["sh", "-c", "cd back-end/ClearVoice-Backend-Server && npm start"]

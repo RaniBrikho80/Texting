@@ -876,7 +876,7 @@ class Autodialer {
             });
         } finally {
             config.queueMutex.unlock();
-            logInfo('Campaign', `=== Lead Fetching Complete for Organization: ${organization_id} ===`);
+            logDebug('Campaign', `=== Lead Fetching Complete for Organization: ${organization_id} ===`);
         }
     }
 
@@ -997,8 +997,8 @@ class Autodialer {
                 blocksThisLoop[blockReason] = (blocksThisLoop[blockReason] || 0) + 1;
                 this.dialerMetrics.blockedReasons[blockReason] = (this.dialerMetrics.blockedReasons[blockReason] || 0) + 1;
                 
-                // Log with more detail for debugging
-                logInfo('Autodialer', `[BLOCKED] org=${organization_id.substring(0,8)}... reason="${blockReason}" queue=${config.callQueue.length} checkTime=${concurrencyCheckDuration}ms`, dialingCheck.details || {});
+                // Debug-level logging for blocked orgs (too frequent for production logs)
+                logDebug('Autodialer', `[BLOCKED] org=${organization_id.substring(0,8)}... reason="${blockReason}" queue=${config.callQueue.length} checkTime=${concurrencyCheckDuration}ms`, dialingCheck.details || {});
                 continue; // Skip this organization when limits are reached or rate limited
             }
 
@@ -1009,16 +1009,16 @@ class Autodialer {
                 const activeCallsDuration = Date.now() - activeCallsStart;
                 config.metrics.activeCalls = activeCallsForOrg.length;
 
-                // Debug logging to diagnose slow dialing
+                // Debug-level logging for concurrency checks (too frequent for production logs)
                 if (config.callQueue.length > 0) {
-                    logInfo('Autodialer', `[CONCURRENCY CHECK] org=${organization_id.substring(0,8)}... active=${activeCallsForOrg.length} max=${config.maxConcurrentCalls} queue=${config.callQueue.length} rate=${config.dialingRate}/s activeCallsQueryMs=${activeCallsDuration}`);
+                    logDebug('Autodialer', `[CONCURRENCY CHECK] org=${organization_id.substring(0,8)}... active=${activeCallsForOrg.length} max=${config.maxConcurrentCalls} queue=${config.callQueue.length} rate=${config.dialingRate}/s activeCallsQueryMs=${activeCallsDuration}`);
                 }
 
                 if (activeCallsForOrg.length >= config.maxConcurrentCalls) {
                     const blockReason = `max_concurrent_reached (${activeCallsForOrg.length}/${config.maxConcurrentCalls})`;
                     blocksThisLoop[blockReason] = (blocksThisLoop[blockReason] || 0) + 1;
                     this.dialerMetrics.blockedReasons['max_concurrent_reached'] = (this.dialerMetrics.blockedReasons['max_concurrent_reached'] || 0) + 1;
-                    CampaignLogger.logRateLimit(organization_id, blockReason);
+                    // Block reasons are tracked in metrics and logged in summary - no need to log each occurrence
                     continue; // Unlock will happen in finally
                 }
 
@@ -1026,10 +1026,9 @@ class Autodialer {
                 const minInterval = 1000 / config.dialingRate;
 
                 if (timeSinceLastDial < minInterval) {
-                    const blockReason = `rate_limit (${Math.round(timeSinceLastDial)}ms < ${Math.round(minInterval)}ms)`;
                     blocksThisLoop['rate_limit'] = (blocksThisLoop['rate_limit'] || 0) + 1;
                     this.dialerMetrics.blockedReasons['rate_limit'] = (this.dialerMetrics.blockedReasons['rate_limit'] || 0) + 1;
-                    CampaignLogger.logRateLimit(organization_id, blockReason);
+                    // Block reasons are tracked in metrics and logged in summary - no need to log each occurrence
                     continue; // Unlock will happen in finally
                 }
 
@@ -1132,8 +1131,8 @@ class Autodialer {
                 // Track call initiation timing
                 const callInitiationStart = Date.now();
                 
-                // Process campaign lead with campaign-specific logic
-                logInfo('Campaign', `[DIAL LOOP] Initiating call for lead ${lead.id}`, {
+                // Debug-level logging for call initiation (too frequent for production logs)
+                logDebug('Campaign', `[DIAL LOOP] Initiating call for lead ${lead.id}`, {
                     transfer_mode: lead._campaign_transfer_mode,
                     transfer_number: lead._campaign_transfer_number,
                     org: organization_id.substring(0, 8),
@@ -1149,7 +1148,7 @@ class Autodialer {
                 this._processCampaignLead(lead, organization_id, config)
                     .then(() => {
                         const callInitiationDuration = Date.now() - callInitiationStart;
-                        logInfo('Autodialer', `[CALL INITIATED] lead=${lead.id} duration=${callInitiationDuration}ms org=${organization_id.substring(0,8)}`);
+                        logDebug('Autodialer', `[CALL INITIATED] lead=${lead.id} duration=${callInitiationDuration}ms org=${organization_id.substring(0,8)}`);
                         // Remove from processing set when complete
                         config.processingLeadIds.delete(lead.id);
                     })
@@ -1192,8 +1191,8 @@ class Autodialer {
         this.dialerMetrics.avgLoopTimeMs = 
             (this.dialerMetrics.avgLoopTimeMs * (this.dialerMetrics.loopCount - 1) + loopDuration) / this.dialerMetrics.loopCount;
         
-        // Log every 10 seconds with detailed metrics
-        const shouldLogDetailed = !this.dialerMetrics.lastDetailedLog || (now - this.dialerMetrics.lastDetailedLog > 10000);
+        // Log every 60 seconds with detailed metrics (reduced from 10s to minimize spam)
+        const shouldLogDetailed = !this.dialerMetrics.lastDetailedLog || (now - this.dialerMetrics.lastDetailedLog > 60000);
         if (shouldLogDetailed && (callsInitiatedThisLoop > 0 || Object.keys(blocksThisLoop).length > 0)) {
             logInfo('Autodialer', `[DIAL LOOP COMPLETE]`, {
                 loopDurationMs: loopDuration,
@@ -1625,15 +1624,15 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
             }
 
             // ✅ All prerequisites passed - proceed with call initiation
-            logInfo('Campaign', `✅ Pre-flight checks passed for lead ${lead.id}. Initiating call with DID: ${fromDID}`);
+            logDebug('Campaign', `✅ Pre-flight checks passed for lead ${lead.id}. Initiating call with DID: ${fromDID}`);
 
             const callInitiationStart = Date.now();
             const callResult = await this._initiateCallForCampaign(lead, organization_id, config);
             timings.callInitiation = Date.now() - callInitiationStart;
             
-            // Log total processing time and breakdown
+            // Log total processing time and breakdown (debug level to reduce spam)
             const totalProcessingTime = Date.now() - processStartTime;
-            logInfo('Campaign', `[LEAD PROCESSING COMPLETE] lead=${lead.id} total=${totalProcessingTime}ms`, {
+            logDebug('Campaign', `[LEAD PROCESSING COMPLETE] lead=${lead.id} total=${totalProcessingTime}ms`, {
                 timings,
                 success: callResult.success
             });
@@ -1644,8 +1643,8 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
             }
             
             if (callResult.success) {
-                logInfo('Campaign', `Call initiated with AMD-first approach for lead ${lead.id}`);
-                logInfo('Campaign', `Twilio call created: ${callResult.twilioCallSid}, temp_id: ${callResult.tempId}`);
+                logDebug('Campaign', `Call initiated with AMD-first approach for lead ${lead.id}`);
+                logDebug('Campaign', `Twilio call created: ${callResult.twilioCallSid}, temp_id: ${callResult.tempId}`);
 
                 // Record successful call attempt in database
                 const callData = {
@@ -1660,7 +1659,7 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
                     lead.id,
                     callData
                 );
-                logInfo('Campaign', `✅ Call record created: attempt #${attemptResult.attemptNumber} for lead ${lead.id}`);
+                logDebug('Campaign', `✅ Call record created: attempt #${attemptResult.attemptNumber} for lead ${lead.id}`);
                 
             } else {
                 // Call failed during actual Twilio call creation (after passing all prerequisites)
@@ -1848,7 +1847,7 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
                 }
                 // --- End Select AI Agent ---
                 
-                logInfo('Campaign', `🟢🟢🟢 STEP 2: _initiateCallForCampaign EXECUTING for lead ${lead.id}`, {
+                logDebug('Campaign', `STEP 2: _initiateCallForCampaign EXECUTING for lead ${lead.id}`, {
                     organization_id,
                     lead_id: lead.id,
                     campaign_id: lead._campaign_id,
@@ -1864,7 +1863,7 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
                     logInfo('Campaign', `Marked call request ${lead._call_request_id} as processing`);
                 }
                 
-                logInfo('Campaign', `[AMD PATH] Using campaign transfer settings from lead:`, {
+                logDebug('Campaign', `[AMD PATH] Using campaign transfer settings from lead:`, {
                     leadId: lead.id,
                     campaignId: lead._campaign_id,
                     transfer_mode: campaignSettings.transfer_mode,
@@ -1894,8 +1893,8 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
                     hasVoiceConfig: !!lead._campaign_voice_config
                 });
                 
-                // 🔍 CRITICAL DEBUG: Log BEFORE attempting database insert
-                logInfo('Campaign', `🟢🟢🟢 STEP 3: About to create temp_call_details record for lead ${lead.id}`, {
+                // Debug: Log before database insert
+                logDebug('Campaign', `STEP 3: About to create temp_call_details record for lead ${lead.id}`, {
                     organization_id: organization_id,
                     lead_id: lead.id,
                     campaign_id: lead._campaign_id,
@@ -2018,8 +2017,8 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
                 // With sync AMD, Twilio calls this URL AFTER AMD completes with AMD result in POST params
                 callOptions.url = `${webhookBaseUrl}/api/v1/amd-result?temp_id=${tempRecord.id}&type=campaign`;
                 
-                // 🔍 CRITICAL DEBUG: Log the exact URLs being sent to Twilio
-                logInfo('Campaign', `📞 Twilio call URLs configured:`, {
+                // Debug: Log the exact URLs being sent to Twilio
+                logDebug('Campaign', `📞 Twilio call URLs configured:`, {
                     temp_id: tempRecord.id,
                     statusCallback: callOptions.statusCallback,
                     amdResultUrl: callOptions.url,
@@ -2029,13 +2028,13 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
                     routingTo: isDevOrg ? 'DEV' : 'PRODUCTION'
                 });
                 
-                logInfo('Campaign', `Sync AMD enabled for campaign ${lead._campaign_name} - call will be screened for voicemail`);
+                logDebug('Campaign', `Sync AMD enabled for campaign ${lead._campaign_name} - call will be screened for voicemail`);
             } else {
                 // Skip AMD and connect directly to Ultravox
                 callOptions.url = `${webhookBaseUrl}/api/v1/amd-result?temp_id=${tempRecord.id}&type=campaign&skipAMD=true`;
                 
-                // 🔍 CRITICAL DEBUG: Log the exact URLs being sent to Twilio
-                logInfo('Campaign', `📞 Twilio call URLs configured (AMD disabled):`, {
+                // Debug: Log the exact URLs being sent to Twilio
+                logDebug('Campaign', `📞 Twilio call URLs configured (AMD disabled):`, {
                     temp_id: tempRecord.id,
                     statusCallback: callOptions.statusCallback,
                     amdResultUrl: callOptions.url,
@@ -2045,7 +2044,7 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
                     routingTo: isDevOrg ? 'DEV' : 'PRODUCTION'
                 });
                 
-                logInfo('Campaign', `AMD disabled for campaign ${lead._campaign_name} - bypassing voicemail detection`);
+                logDebug('Campaign', `AMD disabled for campaign ${lead._campaign_name} - bypassing voicemail detection`);
             }
 
             // Campaign calls use URL-based TwiML (AMD result handler) instead of ApplicationSid
@@ -2087,7 +2086,7 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
                     return { success: false, reason: 'Monthly call limit exceeded' };
                 }
                 
-                logInfo('Campaign', `Call limit check passed for org ${organization_id}: ${limitCheck.currentCount}/${limitCheck.maxCalls} calls used this month`);
+                logDebug('Campaign', `Call limit check passed for org ${organization_id}: ${limitCheck.currentCount}/${limitCheck.maxCalls} calls used this month`);
                 
             } catch (error) {
                 if (error.message && error.message.includes('Monthly call limit exceeded')) {
@@ -2107,7 +2106,7 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
             // RACE CONDITION FIX: Create database record BEFORE Twilio call
             // This ensures webhooks can find the record immediately via temp_id
             // CRITICAL: Include transfer settings directly in call record to prevent AMD race condition
-            logInfo('Campaign', `Creating call record with temp_id AND transfer settings BEFORE Twilio call to prevent AMD race condition`);
+            logDebug('Campaign', `Creating call record with temp_id AND transfer settings BEFORE Twilio call to prevent AMD race condition`);
             const callRecord = {
                 temp_id: tempRecord.id,
                 to_number: phoneNumber,
@@ -2125,7 +2124,7 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
                 created_at: new Date().toISOString()
             };
             
-            logInfo('Campaign', `🔒 AMD RACE FIX: Call record includes transfer settings:`, {
+            logDebug('Campaign', `🔒 AMD RACE FIX: Call record includes transfer settings:`, {
                 transfer_mode: callRecord.transfer_mode,
                 transfer_number: callRecord.transfer_number,
                 caller_id_mode: callRecord.caller_id_mode,
@@ -2144,13 +2143,13 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
                 throw new Error(`Database insert failed: ${insertError.message}`);
             }
             
-            logInfo('Campaign', `Call record created with id ${insertedCall.id} and temp_id ${tempRecord.id}`);
+            logDebug('Campaign', `Call record created with id ${insertedCall.id} and temp_id ${tempRecord.id}`);
             
             // Now create Twilio call - webhooks can find the record via temp_id
             let call;
             try {
                 call = await orgTwilioClient.calls.create(callOptions);
-                logInfo('Campaign', `Twilio call created for org ${organization_id}:`, {
+                logDebug('Campaign', `Twilio call created for org ${organization_id}:`, {
                     leadId: lead.id,
                     twilioCallSid: call.sid,
                     tempId: tempRecord.id,
@@ -2210,7 +2209,7 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
             }
             
             // Update database record with call_sid (record already exists with temp_id)
-            logInfo('Campaign', `Updating call record with call_sid ${call.sid}`);
+            logDebug('Campaign', `Updating call record with call_sid ${call.sid}`);
             try {
                 const { error: updateError } = await supabase
                     .from('calls')
@@ -2225,21 +2224,21 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
                     logError('Campaign', `Error updating call record with call_sid:`, updateError);
                     // Don't fail - the record exists with temp_id which webhooks can use
                 } else {
-                    logInfo('Campaign', `Call record updated successfully with call_sid ${call.sid}`);
+                    logDebug('Campaign', `Call record updated successfully with call_sid ${call.sid}`);
                 }
             } catch (updateError) {
                 logError('Campaign', `Exception updating call record:`, updateError);
             }
             
             // Add to in-memory call tracker
-            logInfo('Campaign', `Adding call to in-memory tracker`);
+            logDebug('Campaign', `Adding call to in-memory tracker`);
             try {
                 const transferSettings = {
                     transfer_mode: lead._campaign_transfer_mode || 'softphone',
                     transfer_number: lead._campaign_transfer_number || null
                 };
                 
-                logInfo('Campaign', `[AMD PATH] Adding call to tracker with transfer settings:`, {
+                logDebug('Campaign', `[AMD PATH] Adding call to tracker with transfer settings:`, {
                     callSid: call.sid,
                     leadId: lead.id,
                     campaignId: lead._campaign_id,
