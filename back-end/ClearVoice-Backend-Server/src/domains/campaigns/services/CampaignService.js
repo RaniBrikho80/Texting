@@ -96,6 +96,51 @@ class CampaignService {
                 throw new Error('Campaign name is required');
             }
 
+            // Validate and process dial_rate if provided
+            let validatedDialRate = 1; // Default to 1 CPS
+            if (campaignData.dial_rate !== undefined) {
+                const dialRate = parseFloat(campaignData.dial_rate);
+                if (isNaN(dialRate) || dialRate < 0.01 || dialRate > 100) {
+                    throw new Error('dial_rate must be a number between 0.01 and 100');
+                }
+                
+                // Get organization's CPS limit
+                const { data: orgData, error: orgError } = await this.supabase
+                    .from('organizations')
+                    .select('twilio_cps_limit')
+                    .eq('id', organizationId)
+                    .single();
+                
+                if (orgError) {
+                    logError('CampaignService', `Failed to fetch org CPS limit: ${orgError.message}`);
+                    throw new Error('Failed to validate dial rate against organization limits');
+                }
+                
+                const cpsLimit = orgData?.twilio_cps_limit || 1;
+                
+                // Get current CPS usage from active campaigns
+                const { data: activeCampaigns, error: campaignsError } = await this.supabase
+                    .from('campaigns')
+                    .select('id, dial_rate')
+                    .eq('organization_id', organizationId)
+                    .eq('status', 'active');
+                
+                if (campaignsError) {
+                    logError('CampaignService', `Failed to fetch active campaigns: ${campaignsError.message}`);
+                    throw new Error('Failed to validate dial rate against current usage');
+                }
+                
+                const usedCps = (activeCampaigns || []).reduce((sum, c) => sum + (parseFloat(c.dial_rate) || 0), 0);
+                const availableCps = Math.max(cpsLimit - usedCps, 0);
+                
+                if (dialRate > availableCps) {
+                    throw new Error(`Requested dial rate (${dialRate} CPS) exceeds available budget (${availableCps.toFixed(2)} CPS). Total org limit is ${cpsLimit} CPS.`);
+                }
+                
+                validatedDialRate = dialRate;
+                logInfo('CampaignService', `Dial rate validated: ${dialRate} CPS (available: ${availableCps}, limit: ${cpsLimit})`);
+            }
+
             // Check if creating from library agent
             const isLibraryAgent = !!campaignData.library_agent_id;
             let libraryAgent = null;
@@ -137,7 +182,8 @@ class CampaignService {
                 scheduled_launch_date: campaignData.scheduled_launch_date || null,
                 auto_start_enabled: campaignData.auto_start_enabled || false,
                 voice_config: campaignData.voice_config || (libraryAgent ? libraryAgent.voice_config : null),
-                created_by: userId
+                created_by: userId,
+                dial_rate: validatedDialRate
             };
 
             // If using library agent, set campaign to ready-for-testing state
