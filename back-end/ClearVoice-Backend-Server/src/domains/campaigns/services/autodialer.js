@@ -275,10 +275,16 @@ class Autodialer {
             // Sum all active campaign dial_rates, capped by org's CPS limit
             const totalCampaignRate = activeCampaigns.reduce((sum, c) => sum + (parseFloat(c.dial_rate) || 0), 0);
             effectiveDialingRate = Math.min(totalCampaignRate, twilioCpsLimit);
-            logInfo('Autodialer', `Calculated effective dial rate for org ${organization_id}: ${effectiveDialingRate} CPS from ${activeCampaigns.length} active campaigns (limit: ${twilioCpsLimit})`);
+            logInfo('Autodialer', `[DIAL RATE INIT] org=${organization_id.substring(0,8)}... rate=${effectiveDialingRate} CPS`, {
+                twilioCpsLimit,
+                campaignCount: activeCampaigns.length,
+                campaignRates: activeCampaigns.map(c => ({ id: c.id?.substring(0,8), dial_rate: c.dial_rate })),
+                formula: `min(${totalCampaignRate}, cpsLimit=${twilioCpsLimit}) = ${effectiveDialingRate}`
+            });
         } else {
             // Fallback to DEFAULT_DIALING_RATE if no active campaigns or dial_rate column doesn't exist yet
             effectiveDialingRate = Math.min(DEFAULT_DIALING_RATE, twilioCpsLimit);
+            logInfo('Autodialer', `[DIAL RATE INIT] org=${organization_id.substring(0,8)}... using default rate=${effectiveDialingRate} CPS (no active campaigns)`, { twilioCpsLimit });
         }
 
         const newConfig = {
@@ -360,13 +366,15 @@ class Autodialer {
             config.dialingRate = newDialingRate;
             config.twilioCpsLimit = twilioCpsLimit;
 
-            if (previousRate !== newDialingRate) {
-                logInfo('Autodialer', `Dial rate refreshed for org ${organization_id}: ${previousRate} -> ${newDialingRate} CPS`, {
-                    activeCampaigns: activeCampaigns?.length || 0,
-                    campaignDetails: activeCampaigns?.map(c => ({ name: c.name, dial_rate: c.dial_rate })) || [],
-                    twilioCpsLimit
-                });
-            }
+            // Always log dial rate info for diagnostics (helps troubleshoot CPS issues)
+            logInfo('Autodialer', `[DIAL RATE CONFIG] org=${organization_id.substring(0,8)}... rate=${newDialingRate} CPS (prev=${previousRate})`, {
+                twilioCpsLimit,
+                activeCampaignCount: activeCampaigns?.length || 0,
+                campaigns: activeCampaigns?.map(c => ({ name: c.name, dial_rate: c.dial_rate })) || [],
+                formula: activeCampaigns?.length > 0 
+                    ? `min(sum(${activeCampaigns.map(c => c.dial_rate).join('+')}), cpsLimit=${twilioCpsLimit}) = ${newDialingRate}` 
+                    : `default(${DEFAULT_DIALING_RATE})`
+            });
         } catch (error) {
             logError('Autodialer', `Error refreshing dial rate for org ${organization_id}:`, error);
         }
@@ -911,14 +919,25 @@ class Autodialer {
         if (shouldLogSummary) {
             const activeOrgs = Array.from(this.orgConfigs.entries()).filter(([_, config]) => config.isActive);
             const orgsWithLeads = activeOrgs.filter(([_, config]) => config.callQueue.length > 0);
-            logInfo('Autodialer', `[MASTER DIAL LOOP SUMMARY]`, {
+            
+            // Build per-org dial rate diagnostics (only for active orgs with leads)
+            const orgDialRateDiag = orgsWithLeads.map(([orgId, config]) => ({
+                orgId: orgId.substring(0, 8) + '...',
+                configuredCPS: config.dialingRate,
+                twilioCpsLimit: config.twilioCpsLimit || 1,
+                maxConcurrent: config.maxConcurrentCalls,
+                queueSize: config.callQueue.length,
+                activeCalls: config.metrics?.activeCalls || 0
+            }));
+            
+            logInfo('Autodialer', `[DIAL LOOP SUMMARY - 30s]`, {
                 activeOrgs: activeOrgs.length,
-                totalOrgs: this.orgConfigs.size,
                 orgsWithLeads: orgsWithLeads.length,
-                callsPerSecond: this.dialerMetrics.callsInitiatedLastSecond,
-                totalCallsInitiated: this.dialerMetrics.totalCallsInitiated,
+                actualCPS: this.dialerMetrics.callsInitiatedLastSecond,
+                totalCallsThisPeriod: this.dialerMetrics.totalCallsInitiated,
                 avgLoopTimeMs: Math.round(this.dialerMetrics.avgLoopTimeMs),
-                blockedReasons: this.dialerMetrics.blockedReasons
+                bottlenecks: this.dialerMetrics.blockedReasons,
+                orgDiagnostics: orgDialRateDiag.length > 0 ? orgDialRateDiag : 'No active orgs with leads'
             });
             // Reset blocked reasons after logging
             this.dialerMetrics.blockedReasons = {};

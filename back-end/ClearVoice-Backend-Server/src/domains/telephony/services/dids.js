@@ -889,7 +889,8 @@ async function getAvailableDIDByAreaCode(areaCode, organization_id, suppressLogs
         
         if (optimalResult) {
             const duration = Date.now() - startTime;
-            if (!suppressLogs) {
+            // Only log DID selection if both suppressLogs is false AND DISABLE_DID_LOOKUP_LOGS is false
+            if (!suppressLogs && !DISABLE_DID_LOOKUP_LOGS) {
                 CampaignLogger.logDIDSelection(
                     `⚡ Fast DID selected: ${optimalResult.didNumber} for area ${areaCode} (${duration}ms, ${optimalResult.isMatchingAreaCode ? 'exact match' : 'fallback'})`
                 );

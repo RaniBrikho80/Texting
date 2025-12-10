@@ -2548,14 +2548,11 @@ app.post('/api/v1/call-status', async (req, res) => {
             }
         }
 
-        console.log('Call status updated successfully:', {
-            callSid: CallSid,
-            status: CallStatus,
-            timestamp: new Date().toISOString()
-        });
-        
-        if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
-            console.log('=== Call Status Webhook Complete ===\n');
+        // Only log status updates for terminal states to reduce noise
+        // (initiated/ringing/in-progress happen frequently)
+        const callTerminalStates = ['completed', 'busy', 'no-answer', 'canceled', 'failed'];
+        if (callTerminalStates.includes(CallStatus)) {
+            logDebug('StatusWebhook', `Call ${CallSid} ended: ${CallStatus}`);
         }
     } catch (error) {
         console.error('Error processing call status webhook:', error);
