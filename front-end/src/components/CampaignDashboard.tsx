@@ -1810,23 +1810,28 @@ export function CampaignDashboard() {
       )}
 
       {activeCampaign && (
-        <>
-          <CampaignSettingsModal
-            isOpen={showSettingsModal}
-            onClose={() => setShowSettingsModal(false)}
-            campaign={activeCampaign}
-            onSuccess={fetchCampaigns}
-          />
+        <CampaignSettingsModal
+          isOpen={showSettingsModal}
+          onClose={() => setShowSettingsModal(false)}
+          campaign={activeCampaign}
+          onSuccess={fetchCampaigns}
+        />
+      )}
 
-          {campaignStats && (
-            <CampaignAnalyticsModal
-              isOpen={showAnalyticsModal}
-              onClose={() => setShowAnalyticsModal(false)}
-              campaign={activeCampaign}
-              stats={campaignStats}
-            />
-          )}
-        </>
+      {/* Analytics Modal - uses selectedCampaign for viewing any campaign's analytics, or activeCampaign as fallback */}
+      {(selectedCampaign || activeCampaign) && (
+        <CampaignAnalyticsModal
+          isOpen={showAnalyticsModal}
+          onClose={() => {
+            setShowAnalyticsModal(false);
+            // Clear selectedCampaign when closing analytics modal if we're viewing a non-active campaign
+            if (selectedCampaign && selectedCampaign.id !== activeCampaign?.id) {
+              setSelectedCampaign(null);
+            }
+          }}
+          campaign={selectedCampaign || activeCampaign!}
+          stats={campaignStats}
+        />
       )}
 
       {/* Leads Modal */}
