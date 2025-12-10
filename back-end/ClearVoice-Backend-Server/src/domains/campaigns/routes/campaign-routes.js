@@ -546,10 +546,11 @@ router.patch('/:campaignId/dial-rate', authenticateToken, requirePermission('cam
         return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
     }
 
-    if (dial_rate === undefined || typeof dial_rate !== 'number' || dial_rate < 0.01 || dial_rate > 100) {
+    const parsedDialRate = Math.round(dial_rate);
+    if (dial_rate === undefined || typeof dial_rate !== 'number' || parsedDialRate < 1 || parsedDialRate > 100) {
         return res.status(400).json({ 
             success: false, 
-            message: 'dial_rate must be a number between 0.01 and 100' 
+            message: 'dial_rate must be an integer between 1 and 100' 
         });
     }
 
@@ -576,11 +577,11 @@ router.patch('/:campaignId/dial-rate', authenticateToken, requirePermission('cam
         const usedByOthers = (otherActiveCampaigns || []).reduce((sum, c) => sum + (parseFloat(c.dial_rate) || 0), 0);
         const availableCps = cpsLimit - usedByOthers;
 
-        if (dial_rate > availableCps) {
+        if (parsedDialRate > availableCps) {
             return res.status(400).json({
                 success: false,
-                message: `Requested dial rate (${dial_rate}) exceeds available CPS budget (${availableCps.toFixed(2)}). Total org limit is ${cpsLimit} CPS.`,
-                available_cps: availableCps,
+                message: `Requested dial rate (${parsedDialRate}) exceeds available CPS budget (${Math.floor(availableCps)}). Total org limit is ${cpsLimit} CPS.`,
+                available_cps: Math.floor(availableCps),
                 cps_limit: cpsLimit,
                 used_by_others: usedByOthers
             });
@@ -588,7 +589,7 @@ router.patch('/:campaignId/dial-rate', authenticateToken, requirePermission('cam
 
         const { data: updatedCampaign, error: updateError } = await campaignService.supabase
             .from('campaigns')
-            .update({ dial_rate: dial_rate })
+            .update({ dial_rate: parsedDialRate })
             .eq('id', campaignId)
             .eq('organization_id', organization_id)
             .select()
@@ -596,7 +597,7 @@ router.patch('/:campaignId/dial-rate', authenticateToken, requirePermission('cam
 
         if (updateError) throw updateError;
 
-        logInfo('CampaignRoutes', `Updated dial rate for campaign ${campaignId} to ${dial_rate} CPS`);
+        logInfo('CampaignRoutes', `Updated dial rate for campaign ${campaignId} to ${parsedDialRate} CPS`);
 
         // Refresh the autodialer's effective dial rate for this org
         try {

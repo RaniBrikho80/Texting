@@ -99,9 +99,9 @@ class CampaignService {
             // Validate and process dial_rate if provided
             let validatedDialRate = 1; // Default to 1 CPS
             if (campaignData.dial_rate !== undefined) {
-                const dialRate = parseFloat(campaignData.dial_rate);
-                if (isNaN(dialRate) || dialRate < 0.01 || dialRate > 100) {
-                    throw new Error('dial_rate must be a number between 0.01 and 100');
+                const dialRate = Math.round(parseFloat(campaignData.dial_rate));
+                if (isNaN(dialRate) || dialRate < 1 || dialRate > 100) {
+                    throw new Error('dial_rate must be an integer between 1 and 100');
                 }
                 
                 // Get organization's CPS limit
