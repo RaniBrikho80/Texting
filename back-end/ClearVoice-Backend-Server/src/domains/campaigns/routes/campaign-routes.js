@@ -844,11 +844,18 @@ router.post('/:campaignId/launch', authenticateToken, requirePermission('campaig
         
         // Start the autodialer asynchronously (don't wait for it to complete)
         logInfo('CampaignRoutes', `Starting autodialer for organization ${organization_id} due to campaign launch`);
-        autodialer.start(organization_id).then(autodialerStarted => {
+        autodialer.start(organization_id).then(async autodialerStarted => {
             if (autodialerStarted) {
                 logInfo('CampaignRoutes', `Autodialer started successfully for organization ${organization_id}`);
             } else {
                 logInfo('CampaignRoutes', `Autodialer was already running for organization ${organization_id}`);
+            }
+            // Refresh dial rate after campaign launch to include the new campaign's dial_rate
+            try {
+                await autodialer.refreshDialRate(organization_id);
+                logInfo('CampaignRoutes', `Dial rate refreshed after campaign launch for organization ${organization_id}`);
+            } catch (refreshError) {
+                logError('CampaignRoutes', `Error refreshing dial rate after campaign launch`, refreshError);
             }
         }).catch(autodialerError => {
             logError('CampaignRoutes', `Failed to start autodialer for organization ${organization_id}`, autodialerError);
@@ -900,6 +907,13 @@ router.post('/:campaignId/pause', authenticateToken, requirePermission('campaign
             } else {
                 logInfo('CampaignRoutes', `Autodialer was already stopped for organization ${organization_id}`);
             }
+            // Refresh dial rate after campaign pause to exclude the paused campaign's dial_rate
+            try {
+                await autodialer.refreshDialRate(organization_id);
+                logInfo('CampaignRoutes', `Dial rate refreshed after campaign pause for organization ${organization_id}`);
+            } catch (refreshError) {
+                logError('CampaignRoutes', `Error refreshing dial rate after campaign pause`, refreshError);
+            }
         } catch (autodialerError) {
             logError('CampaignRoutes', `Failed to stop autodialer for organization ${organization_id}`, autodialerError);
             // Don't fail the campaign pause if autodialer fails to stop
@@ -942,11 +956,18 @@ router.post('/:campaignId/resume', authenticateToken, requirePermission('campaig
         
         // Start the autodialer asynchronously (don't wait for it to complete)
         logInfo('CampaignRoutes', `Starting autodialer for organization ${organization_id} due to campaign resume`);
-        autodialer.start(organization_id).then(autodialerStarted => {
+        autodialer.start(organization_id).then(async autodialerStarted => {
             if (autodialerStarted) {
                 logInfo('CampaignRoutes', `Autodialer started successfully for organization ${organization_id}`);
             } else {
                 logInfo('CampaignRoutes', `Autodialer was already running for organization ${organization_id}`);
+            }
+            // Refresh dial rate after campaign resume to include the resumed campaign's dial_rate
+            try {
+                await autodialer.refreshDialRate(organization_id);
+                logInfo('CampaignRoutes', `Dial rate refreshed after campaign resume for organization ${organization_id}`);
+            } catch (refreshError) {
+                logError('CampaignRoutes', `Error refreshing dial rate after campaign resume`, refreshError);
             }
         }).catch(autodialerError => {
             logError('CampaignRoutes', `Failed to start autodialer for organization ${organization_id}`, autodialerError);
@@ -1003,6 +1024,13 @@ router.post('/:campaignId/complete', authenticateToken, requirePermission('campa
                 logInfo('CampaignRoutes', `Autodialer stopped successfully for organization ${organization_id}`);
             } else {
                 logInfo('CampaignRoutes', `Autodialer was already stopped for organization ${organization_id}`);
+            }
+            // Refresh dial rate after campaign completion to exclude the completed campaign's dial_rate
+            try {
+                await autodialer.refreshDialRate(organization_id);
+                logInfo('CampaignRoutes', `Dial rate refreshed after campaign completion for organization ${organization_id}`);
+            } catch (refreshError) {
+                logError('CampaignRoutes', `Error refreshing dial rate after campaign completion`, refreshError);
             }
         } catch (autodialerError) {
             logError('CampaignRoutes', `Failed to stop autodialer for organization ${organization_id}`, autodialerError);
