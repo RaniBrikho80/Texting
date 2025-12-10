@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X, BarChart3, Phone, Users, Clock, Target, Download, RefreshCcw, ChevronDown, CheckCircle2, PhoneCall, Voicemail, PhoneOff, AlertCircle, Sparkles } from 'lucide-react';
 import { useOrganization } from '../lib/context';
@@ -131,24 +131,18 @@ interface CampaignAnalyticsModalProps {
 export function CampaignAnalyticsModal({ isOpen, onClose, campaign }: CampaignAnalyticsModalProps) {
   const [analytics, setAnalytics] = useState<CampaignAnalytics | null>(null);
   const [loading, setLoading] = useState(false);
-  const [initialLoad, setInitialLoad] = useState(true);
+  const [currentCampaignId, setCurrentCampaignId] = useState<string | null>(null);
 
   const { organization } = useOrganization();
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   
-  // Cache for optimistic loading - show stale data while fetching fresh data
+  // Cache for optimistic loading - keyed by campaign ID
   const analyticsCache = useState(() => new Map<string, CampaignAnalytics>())[0];
-
-  // Fetch data immediately when modal opens
-  useEffect(() => { 
-    console.log('[CampaignAnalyticsModal] isOpen changed:', isOpen);
-    if (isOpen) {
-      console.log('[CampaignAnalyticsModal] Attempting to call fetchAnalytics...');
-      fetchAnalytics();
-    }
-  }, [isOpen]);
+  
+  // Request guard to prevent stale responses from overwriting newer data
+  const requestIdRef = useRef(0);
 
   // Mouse tracking for parallax effects
   useEffect(() => {
@@ -163,82 +157,159 @@ export function CampaignAnalyticsModal({ isOpen, onClose, campaign }: CampaignAn
     return () => window.removeEventListener('mousemove', handleMouseMove);
   }, []);
 
+  // Single consolidated effect for fetching analytics
   useEffect(() => {
-    if (isOpen && campaign) {
-      fetchAnalytics();
-      // Set up auto-refresh every 30 seconds
-      const interval = setInterval(fetchAnalytics, 30000);
-      return () => clearInterval(interval);
+    if (!isOpen || !campaign?.id || !organization?.id) {
+      return;
     }
-  }, [isOpen, campaign]);
-
-  if (!isOpen) return null;
-
-  const fetchAnalytics = async () => {
-    console.log('[CampaignAnalyticsModal] fetchAnalytics called - START');
     
-    // OPTIMISTIC LOADING: Check cache first and show immediately
-    const cacheKey = `${organization?.id}-${campaign.id}`;
-    const cachedData = analyticsCache.get(cacheKey);
+    const campaignId = campaign.id;
+    const cacheKey = `${organization.id}-${campaignId}`;
     
-    if (cachedData && initialLoad) {
-      console.log('[CampaignAnalyticsModal] Using cached data for instant display');
-      setAnalytics(cachedData);
-      setInitialLoad(false);
+    // Check if we're switching campaigns
+    if (currentCampaignId !== campaignId) {
+      console.log('[CampaignAnalyticsModal] Campaign changed from', currentCampaignId, 'to', campaignId);
+      setCurrentCampaignId(campaignId);
+      
+      // Check cache for THIS campaign
+      const cachedData = analyticsCache.get(cacheKey);
+      if (cachedData) {
+        console.log('[CampaignAnalyticsModal] Using cached data for campaign:', campaignId);
+        setAnalytics(cachedData);
+      } else {
+        // Clear previous campaign's data immediately
+        setAnalytics(null);
+      }
     }
+    
+    // Shared fetch function - each call gets its own request ID
+    const fetchAnalytics = async () => {
+      // Increment request ID for THIS fetch - allows manual refresh to cancel this one
+      const thisRequestId = ++requestIdRef.current;
+      console.log('[CampaignAnalyticsModal] fetchAnalytics called for campaign:', campaignId, 'requestId:', thisRequestId);
+      
+      try {
+        // Only show loading spinner if we don't have cached data for THIS campaign
+        const cachedData = analyticsCache.get(cacheKey);
+        if (!cachedData) {
+          setLoading(true);
+        }
+        
+        const token = localStorage.getItem('jwt_token');
+
+        if (!token) {
+          console.warn('[CampaignAnalyticsModal] Missing token, cannot fetch analytics.');
+          throw new Error('Authentication required');
+        }
+
+        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaignId}/analytics/comprehensive`, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'X-Organization-ID': organization.id,
+            'Content-Type': 'application/json'
+          }
+        });
+
+        // Check if this request is still current (not superseded by another fetch)
+        if (requestIdRef.current !== thisRequestId) {
+          console.log('[CampaignAnalyticsModal] Ignoring stale response for requestId:', thisRequestId, 'current:', requestIdRef.current);
+          return;
+        }
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error('[CampaignAnalyticsModal] API error response:', errorText);
+          throw new Error(`Failed to fetch analytics data: ${response.status} - ${errorText}`);
+        }
+
+        const rawData = await response.json();
+        console.log('[CampaignAnalyticsModal] Raw API data for campaign:', campaignId);
+        
+        // Extract the actual analytics object if it's nested
+        const analyticsData = rawData.analytics || rawData; 
+        const normalizedData = normalizeAnalytics(analyticsData);
+        
+        // Double-check this is still the current request before updating state
+        if (requestIdRef.current !== thisRequestId) {
+          console.log('[CampaignAnalyticsModal] Ignoring stale data after processing');
+          return;
+        }
+        
+        // Update both state and cache
+        setAnalytics(normalizedData);
+        analyticsCache.set(cacheKey, normalizedData);
+        setLastUpdated(new Date());
+        console.log('[CampaignAnalyticsModal] Analytics data set successfully for campaign:', campaignId);
+      } catch (error) {
+        console.error('Error fetching analytics:', error);
+        // Only set mock data if this is still the current request and no cache exists
+        if (requestIdRef.current === thisRequestId && !analyticsCache.get(cacheKey)) {
+          setAnalytics(mockData);
+        }
+      } finally {
+        if (requestIdRef.current === thisRequestId) {
+          setLoading(false);
+        }
+      }
+    };
+    
+    // Fetch immediately
+    fetchAnalytics();
+    
+    // Set up auto-refresh every 30 seconds
+    const interval = setInterval(fetchAnalytics, 30000);
+    return () => clearInterval(interval);
+  }, [isOpen, campaign?.id, organization?.id]);
+
+  // Manual refresh handler - reuses the same pattern but with loading state
+  const handleManualRefresh = async () => {
+    if (!campaign?.id || !organization?.id) return;
+    
+    const campaignId = campaign.id;
+    const cacheKey = `${organization.id}-${campaignId}`;
+    const thisRequestId = ++requestIdRef.current;
+    
+    setLoading(true);
     
     try {
-      // Show loading only if no cached data
-      if (!cachedData) {
-        setLoading(true);
-      }
-      
       const token = localStorage.getItem('jwt_token');
-
-      if (!token || !organization?.id) {
-        console.warn('[CampaignAnalyticsModal] Missing token or organization ID, cannot fetch analytics.');
+      if (!token) {
         throw new Error('Authentication required');
       }
 
-      console.log('[CampaignAnalyticsModal] Attempting API call...');
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaign.id}/analytics/comprehensive`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaignId}/analytics/comprehensive`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organization.id,
           'Content-Type': 'application/json'
         }
       });
-      console.log('[CampaignAnalyticsModal] API response received:', response.status);
+
+      if (requestIdRef.current !== thisRequestId) return;
 
       if (!response.ok) {
-        const errorText = await response.text();
-        console.error('[CampaignAnalyticsModal] API error response:', errorText);
-        throw new Error(`Failed to fetch analytics data: ${response.status} - ${errorText}`);
+        throw new Error(`Failed to fetch: ${response.status}`);
       }
 
       const rawData = await response.json();
-      console.log('[CampaignAnalyticsModal] Raw API data:', rawData);
-      
-      // Extract the actual analytics object if it's nested
-      const analyticsData = rawData.analytics || rawData; 
+      const analyticsData = rawData.analytics || rawData;
       const normalizedData = normalizeAnalytics(analyticsData);
       
-      // Update both state and cache
-      setAnalytics(normalizedData);
-      analyticsCache.set(cacheKey, normalizedData);
-      setLastUpdated(new Date());
-      console.log('[CampaignAnalyticsModal] Analytics data set successfully.');
-    } catch (error) {
-      console.error('Error fetching analytics:', error);
-      if (!cachedData) {
-        setAnalytics(mockData); // Fallback to mock data on error only if no cache
+      if (requestIdRef.current === thisRequestId) {
+        setAnalytics(normalizedData);
+        analyticsCache.set(cacheKey, normalizedData);
+        setLastUpdated(new Date());
       }
+    } catch (error) {
+      console.error('Manual refresh failed:', error);
     } finally {
-      setLoading(false);
-      setInitialLoad(false);
-      console.log('[CampaignAnalyticsModal] fetchAnalytics - END');
+      if (requestIdRef.current === thisRequestId) {
+        setLoading(false);
+      }
     }
   };
+
+  if (!isOpen) return null;
 
   const handleExport = async (type: 'pdf' | 'csv' | 'leads') => {
     try {
@@ -525,7 +596,7 @@ export function CampaignAnalyticsModal({ isOpen, onClose, campaign }: CampaignAn
                     transition={{ delay: 0.4, duration: 0.3 }}
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
-                    onClick={fetchAnalytics}
+                    onClick={handleManualRefresh}
                     disabled={loading}
                     className="p-4 rounded-xl bg-slate-700/50 border border-slate-600/50 text-slate-300
                              hover:text-white hover:bg-slate-600/50 transition-all duration-300
