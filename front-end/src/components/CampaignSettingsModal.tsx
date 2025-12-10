@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { X, Settings, Loader2, AlertCircle, Clock, Target, Phone, MessageSquare } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useOrganization } from '../lib/context';
+import CampaignDialRateControl from './CampaignDialRateControl';
 
 interface Campaign {
   id: string;
@@ -20,6 +21,7 @@ interface Campaign {
   supercharge_with_texting?: boolean;
   voicemail_followup_enabled?: boolean;
   voicemail_followup_delay_minutes?: number;
+  dial_rate?: number;
 }
 
 interface CampaignSettingsModalProps {
@@ -734,6 +736,19 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
                                 </motion.li>
                               ))}
                             </ul>
+                          </motion.div>
+
+                          {/* Dial Rate Control */}
+                          <motion.div
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: 0.4 }}
+                          >
+                            <CampaignDialRateControl
+                              campaignId={campaign.id}
+                              currentDialRate={campaign.dial_rate || 1}
+                              isActive={campaign.status === 'active'}
+                            />
                           </motion.div>
                         </motion.div>
                       )}

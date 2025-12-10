@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Target, Phone, Zap, Sparkles, Building2, Calendar, Upload, AlertCircle, CheckCircle, Info, Mic, FileText, MessageSquare } from 'lucide-react';
+import { X, Target, Phone, Zap, Sparkles, Building2, Calendar, Upload, AlertCircle, CheckCircle, Info, Mic, FileText, MessageSquare, Gauge } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useOrganization } from '../lib/context';
 import { useAuth } from '../lib/auth';
@@ -48,6 +48,8 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   const [maxAttempts, setMaxAttempts] = useState(3);
   const [attemptSpacing, setAttemptSpacing] = useState(60);
   const [autoFlagThreshold] = useState(3);
+  const [dialRate, setDialRate] = useState(1);
+  const [cpsBudget, setCpsBudget] = useState<{ cps_limit: number; available_cps: number; used_cps: number } | null>(null);
   const [timezone, setTimezone] = useState('America/New_York');
   const [transferMode, setTransferMode] = useState<'softphone' | 'phone'>('phone');
   const [transferNumber, setTransferNumber] = useState('');
@@ -168,6 +170,39 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
     };
     
     checkRequirements();
+  }, [isOpen, organization?.id]);
+
+  // Fetch CPS budget when modal opens
+  useEffect(() => {
+    const fetchCpsBudget = async () => {
+      if (!isOpen || !organization?.id) return;
+      
+      try {
+        const token = localStorage.getItem('jwt_token');
+        const response = await fetch(
+          `${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/cps-budget`,
+          {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'X-Organization-ID': organization.id
+            }
+          }
+        );
+        
+        if (response.ok) {
+          const data = await response.json();
+          setCpsBudget(data);
+          // Set default dial rate to 1 or max available if less than 1
+          if (data.available_cps < dialRate) {
+            setDialRate(Math.min(1, data.available_cps));
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching CPS budget:', error);
+      }
+    };
+    
+    fetchCpsBudget();
   }, [isOpen, organization?.id]);
 
   // Reset state when modal opens to prevent stale state from previous sessions
@@ -534,6 +569,11 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
         throw new Error('Phone number is required when transfer mode is set to phone');
       }
 
+      // Validate dial rate against CPS budget
+      if (cpsBudget && dialRate > cpsBudget.available_cps) {
+        throw new Error(`Dial rate (${dialRate} CPS) exceeds available budget (${cpsBudget.available_cps.toFixed(1)} CPS). Please reduce the dial rate.`);
+      }
+
       // Validate scheduled launch date (must be at least 36 hours in advance)
       let scheduledLaunchDateTime = null;
       if (scheduledLaunchDate && scheduledLaunchTime) {
@@ -571,6 +611,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
         auto_flag_non_responsive: true,
         voice_config: voiceConfig,
         caller_id_mode: callerIdMode,
+        dial_rate: dialRate,
       };
 
       // If reusing an agent, pass library_agent_id to backend
@@ -722,6 +763,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
     setWeeklySchedule(getDefaultSchedule());
     setMaxAttempts(3);
     setAttemptSpacing(60);
+    setDialRate(1);
     setTransferMode('phone');
     setTransferNumber('');
     setVoiceConfig(null);
@@ -1310,6 +1352,86 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       </div>
                     </div>
                   )}
+
+                  {/* Dial Rate Control */}
+                  <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-5 space-y-4">
+                    <h4 className="text-sm font-medium text-gray-300 flex items-center gap-2">
+                      <Gauge className="w-4 h-4 text-orange-500" />
+                      Dial Rate (Calls Per Second)
+                    </h4>
+                    
+                    {cpsBudget && (
+                      <div className="space-y-2">
+                        <div className="flex justify-between text-sm">
+                          <span className="text-gray-400">Organization CPS Budget</span>
+                          <span className="text-white font-medium">
+                            {cpsBudget.used_cps.toFixed(1)} / {cpsBudget.cps_limit} CPS used
+                          </span>
+                        </div>
+                        <div className="h-2 bg-[#2A3F5F] rounded-full overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all ${
+                              (cpsBudget.used_cps / cpsBudget.cps_limit) * 100 > 90 ? 'bg-red-500' : 
+                              (cpsBudget.used_cps / cpsBudget.cps_limit) * 100 > 70 ? 'bg-amber-500' : 
+                              'bg-green-500'
+                            }`}
+                            style={{ width: `${Math.min((cpsBudget.used_cps / cpsBudget.cps_limit) * 100, 100)}%` }}
+                          />
+                        </div>
+                        <div className="flex justify-between text-xs">
+                          <span className="text-gray-500">Used by other campaigns: {cpsBudget.used_cps.toFixed(1)}</span>
+                          <span className="text-green-400">Available: {cpsBudget.available_cps.toFixed(1)} CPS</span>
+                        </div>
+                      </div>
+                    )}
+                    
+                    <div>
+                      <div className="flex items-center gap-2 mb-2">
+                        <label className="text-sm font-medium text-gray-300">
+                          Campaign Dial Rate
+                        </label>
+                        <div className="group relative">
+                          <Info className="w-4 h-4 text-gray-500 cursor-help" />
+                          <div className="absolute left-0 bottom-full mb-2 hidden group-hover:block w-72 p-3 bg-[#1A2332] border border-[#3D5573] rounded-lg shadow-xl z-50">
+                            <p className="text-xs text-gray-300">
+                              <strong>Calls Per Second (CPS)</strong>: Controls how fast the AI agent dials leads. Higher values = more calls per second. Must fit within your organization's CPS budget.
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <input
+                          type="range"
+                          min="0.1"
+                          max={Math.max(cpsBudget?.available_cps || 1, 1)}
+                          step="0.1"
+                          value={dialRate}
+                          onChange={(e) => {
+                            const maxCps = cpsBudget?.available_cps || 1;
+                            const newRate = Math.min(parseFloat(e.target.value), maxCps);
+                            setDialRate(Math.max(0.1, newRate));
+                          }}
+                          className="flex-1 h-2 bg-[#2A3F5F] rounded-lg appearance-none cursor-pointer accent-orange-500"
+                        />
+                        <input
+                          type="number"
+                          min="0.1"
+                          max={Math.max(cpsBudget?.available_cps || 100, 100)}
+                          step="0.1"
+                          value={dialRate}
+                          onChange={(e) => {
+                            const maxCps = cpsBudget?.available_cps || 100;
+                            const newRate = Math.min(parseFloat(e.target.value) || 0.1, maxCps);
+                            setDialRate(Math.max(0.1, newRate));
+                          }}
+                          className="w-20 px-3 py-2 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-lg text-white text-center"
+                        />
+                      </div>
+                      <p className="text-xs text-gray-500 mt-2">
+                        {dialRate < 1 ? `~${Math.round(60 / dialRate)} seconds per call` : `${dialRate} calls per second`}
+                      </p>
+                    </div>
+                  </div>
 
                   {/* Campaign Info */}
                   <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-4">

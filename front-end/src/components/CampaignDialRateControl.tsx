@@ -63,8 +63,23 @@ export default function CampaignDialRateControl({
     }
   };
 
+  const maxAvailable = cpsBudget 
+    ? cpsBudget.available_cps + (isActive ? currentDialRate : 0) 
+    : 1;
+
+  const handleDialRateChange = (newRate: number) => {
+    const clampedRate = Math.max(0.1, Math.min(newRate, maxAvailable));
+    setDialRate(clampedRate);
+    setError(null);
+  };
+
   const handleSave = async () => {
     if (!organization?.id) return;
+    
+    if (dialRate > maxAvailable) {
+      setError(`Dial rate (${dialRate} CPS) exceeds available budget (${maxAvailable.toFixed(1)} CPS)`);
+      return;
+    }
     
     setSaving(true);
     setError(null);
@@ -98,10 +113,6 @@ export default function CampaignDialRateControl({
       setSaving(false);
     }
   };
-
-  const maxAvailable = cpsBudget 
-    ? cpsBudget.available_cps + (isActive ? currentDialRate : 0) 
-    : 1;
 
   const usedPercentage = cpsBudget 
     ? ((cpsBudget.used_cps - (isActive ? currentDialRate : 0) + dialRate) / cpsBudget.cps_limit) * 100 
@@ -162,7 +173,7 @@ export default function CampaignDialRateControl({
               max={Math.max(maxAvailable, 1)}
               step="0.1"
               value={dialRate}
-              onChange={(e) => setDialRate(parseFloat(e.target.value))}
+              onChange={(e) => handleDialRateChange(parseFloat(e.target.value))}
               className="flex-1 h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-orange-500"
             />
             <input
@@ -171,7 +182,7 @@ export default function CampaignDialRateControl({
               max={Math.max(maxAvailable, 100)}
               step="0.1"
               value={dialRate}
-              onChange={(e) => setDialRate(parseFloat(e.target.value) || 0.1)}
+              onChange={(e) => handleDialRateChange(parseFloat(e.target.value) || 0.1)}
               className="w-20 px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white text-center"
             />
           </div>
