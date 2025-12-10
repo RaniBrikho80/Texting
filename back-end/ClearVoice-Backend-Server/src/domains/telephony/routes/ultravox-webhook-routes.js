@@ -8,11 +8,14 @@ import { logInfo } from '../../../../logger.js';
 
 const router = express.Router();
 
-// Log all incoming webhook requests for debugging
+// Log incoming webhook requests (minimal logging for production)
 router.use((req, res, next) => {
-    logInfo('UltravoxWebhookRouter', `Received ${req.method} request to ${req.path}`);
-    console.log('[UltravoxWebhook] Headers:', req.headers);
-    console.log('[UltravoxWebhook] Body:', req.body);
+    // Only log at debug level to reduce noise in production
+    // Use DEBUG=ultravox to enable verbose logging
+    if (process.env.DEBUG?.includes('ultravox')) {
+        console.log('[UltravoxWebhook] Headers:', req.headers);
+        console.log('[UltravoxWebhook] Body:', req.body);
+    }
     next();
 });
 

@@ -1042,23 +1042,54 @@ class CampaignService {
 
             const totalLeads = totalLeadsCount || 0;
 
-            // Get attempted leads count (leads with at least one call attempt)
-            const { data: attemptedLeadsData, error: attemptedError, count: attemptedLeadsCount } = await this.supabase
-                .from('leads')
-                .select(`
-                    id,
-                    calls!inner(id)
-                `, { count: 'exact' })
+            // Get campaign max_attempts setting
+            const { data: campaignData } = await this.supabase
+                .from('campaigns')
+                .select('max_attempts')
+                .eq('id', campaignId)
                 .eq('organization_id', organizationId)
-                .eq('campaign_id', campaignId);
+                .single();
+            
+            const maxAttempts = campaignData?.max_attempts || 3;
+
+            // Get leads that are TRULY complete (no more attempts will be made)
+            // A lead is complete when:
+            // 1. Status = 'contacted' (successfully reached) OR
+            // 2. Status = 'do_not_call' (blocked from calling) OR
+            // 3. Status indicates terminal error (error_no_did, error_call_limit_exceeded) OR
+            // 4. campaign_attempts >= max_attempts (exhausted all retries)
+            const { count: completedLeadsCount, error: completedError } = await this.supabase
+                .from('leads')
+                .select('id', { count: 'exact' })
+                .eq('organization_id', organizationId)
+                .eq('campaign_id', campaignId)
+                .or(`status.eq.contacted,status.eq.do_not_call,status.eq.error_no_did,status.eq.error_call_limit_exceeded,campaign_attempts.gte.${maxAttempts}`);
+
+            if (completedError) {
+                throw new Error(`Failed to get completed leads count: ${completedError.message}`);
+            }
+
+            const leadsCompleted = completedLeadsCount || 0;
+
+            // Get attempted leads count (leads with at least one call attempt - for "in progress" tracking)
+            const { count: attemptedLeadsCount, error: attemptedError } = await this.supabase
+                .from('leads')
+                .select('id', { count: 'exact' })
+                .eq('organization_id', organizationId)
+                .eq('campaign_id', campaignId)
+                .gt('campaign_attempts', 0);
 
             if (attemptedError) {
                 throw new Error(`Failed to get attempted leads count: ${attemptedError.message}`);
             }
 
             const leadsAttempted = attemptedLeadsCount || 0;
-            const leadsRemaining = Math.max(0, totalLeads - leadsAttempted);
-            const completionPercentage = totalLeads > 0 ? (leadsAttempted / totalLeads) * 100 : 0;
+            // Leads in progress = attempted but not yet complete (clamp to 0 in case leads marked done before any attempt)
+            const leadsInProgress = Math.max(0, leadsAttempted - leadsCompleted);
+            // Leads remaining = total - completed (those still needing work)
+            const leadsRemaining = Math.max(0, totalLeads - leadsCompleted);
+            // Progress bar shows percentage of COMPLETED leads (not just attempted)
+            const completionPercentage = totalLeads > 0 ? (leadsCompleted / totalLeads) * 100 : 0;
 
             // Get call count first - use direct campaign_id filter instead of expensive join
             const { data: callCountData, error: callCountError, count: totalCallsCount } = await this.supabase
@@ -1186,9 +1217,12 @@ class CampaignService {
 
             const result = {
                 totalLeads,
-                leadsAttempted,
-                leadsRemaining,
-                completionPercentage: Math.round(completionPercentage * 100) / 100,
+                leadsCompleted, // Truly finished leads (contacted, DNC, exhausted attempts)
+                leadsInProgress, // Leads currently being retried
+                leadsAttempted, // Total leads that have been called at least once
+                leadsRemaining, // Leads still to process (totalLeads - leadsCompleted)
+                completionPercentage: Math.round(completionPercentage * 100) / 100, // Based on leadsCompleted
+                maxAttempts, // Campaign's retry limit for context
                 totalCalls,
                 averageCallDuration: Math.round(averageCallDuration * 100) / 100,
                 intentIdentified, // NEW KPI: Calls where AI detected intent to visit/do business
