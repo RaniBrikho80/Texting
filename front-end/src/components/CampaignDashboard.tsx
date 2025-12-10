@@ -60,7 +60,10 @@ interface Campaign {
 interface CampaignProgress {
   totalLeads: number;
   leadsAttempted: number;
+  leadsCompleted: number;
+  leadsInProgress: number;
   leadsRemaining: number;
+  maxAttempts: number;
   completionPercentage: number;
   totalCalls: number;
   averageCallDuration: number;
@@ -289,9 +292,11 @@ export function CampaignDashboard() {
       console.log('[CampaignDashboard] Joining campaign room:', activeCampaign.id);
       socket.emit('join-campaign', activeCampaign.id);
       
-      // Initial fetch when joining a campaign
-      fetchCampaignProgress(activeCampaign.id);
-      fetchCampaignStats(activeCampaign.id);
+      // Initial fetch when joining a campaign (parallel fetch)
+      Promise.all([
+        fetchCampaignProgress(activeCampaign.id),
+        fetchCampaignStats(activeCampaign.id)
+      ]);
     }
 
     // Cleanup: leave room when campaign changes or unmounts
@@ -301,6 +306,7 @@ export function CampaignDashboard() {
         socket.emit('leave-campaign', activeCampaign.id);
       }
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeCampaign?.id]);
 
   // Use custom interval hook for more reliable polling
@@ -325,8 +331,10 @@ export function CampaignDashboard() {
     () => {
       if (activeCampaign?.id && !socketConnected) {
         console.log('[CampaignDashboard] Socket.IO disconnected, using fallback polling');
-        fetchCampaignProgress(activeCampaign.id);
-        fetchCampaignStats(activeCampaign.id);
+        Promise.all([
+          fetchCampaignProgress(activeCampaign.id),
+          fetchCampaignStats(activeCampaign.id)
+        ]);
       }
     },
     activeCampaign && !socketConnected ? 30000 : null,
@@ -507,8 +515,11 @@ export function CampaignDashboard() {
       setActiveCampaign(active || null);
 
       if (active) {
-        fetchCampaignStats(active.id);
-        fetchCampaignProgress(active.id);
+        // Fetch stats and progress in parallel
+        Promise.all([
+          fetchCampaignProgress(active.id),
+          fetchCampaignStats(active.id)
+        ]);
       }
     } catch (error) {
       console.error("Error fetching campaigns:", error);
@@ -1175,6 +1186,37 @@ export function CampaignDashboard() {
                   </div>
                 )}
               </div>
+              {/* Detailed lead breakdown */}
+              {campaignProgress && (campaignProgress.leadsCompleted !== undefined || campaignProgress.leadsInProgress !== undefined) && (
+                <div className={`mt-4 pt-4 border-t ${theme === 'dark' ? 'border-slate-700/50' : 'border-gray-200'}`}>
+                  <div className="grid grid-cols-3 gap-4 text-center">
+                    <div>
+                      <div className={`text-lg font-semibold ${theme === 'dark' ? 'text-emerald-400' : 'text-emerald-600'}`}>
+                        {campaignProgress.leadsCompleted ?? 0}
+                      </div>
+                      <div className={`text-xs ${theme === 'dark' ? 'text-slate-400' : 'text-gray-500'}`}>
+                        Completed
+                      </div>
+                    </div>
+                    <div>
+                      <div className={`text-lg font-semibold ${theme === 'dark' ? 'text-amber-400' : 'text-amber-600'}`}>
+                        {campaignProgress.leadsInProgress ?? 0}
+                      </div>
+                      <div className={`text-xs ${theme === 'dark' ? 'text-slate-400' : 'text-gray-500'}`}>
+                        In Progress
+                      </div>
+                    </div>
+                    <div>
+                      <div className={`text-lg font-semibold ${theme === 'dark' ? 'text-slate-300' : 'text-gray-700'}`}>
+                        {campaignProgress.leadsRemaining}
+                      </div>
+                      <div className={`text-xs ${theme === 'dark' ? 'text-slate-400' : 'text-gray-500'}`}>
+                        Remaining
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
