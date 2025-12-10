@@ -1402,33 +1402,33 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       <div className="flex items-center gap-3">
                         <input
                           type="range"
-                          min="0.1"
-                          max={Math.max(cpsBudget?.available_cps || 1, 1)}
-                          step="0.1"
+                          min="1"
+                          max={Math.max(Math.floor(cpsBudget?.available_cps || 1), 1)}
+                          step="1"
                           value={dialRate}
                           onChange={(e) => {
-                            const maxCps = cpsBudget?.available_cps || 1;
-                            const newRate = Math.min(parseFloat(e.target.value), maxCps);
-                            setDialRate(Math.max(0.1, newRate));
+                            const maxCps = Math.floor(cpsBudget?.available_cps || 1);
+                            const newRate = Math.min(parseInt(e.target.value), maxCps);
+                            setDialRate(Math.max(1, newRate));
                           }}
                           className="flex-1 h-2 bg-[#2A3F5F] rounded-lg appearance-none cursor-pointer accent-orange-500"
                         />
                         <input
                           type="number"
-                          min="0.1"
-                          max={Math.max(cpsBudget?.available_cps || 100, 100)}
-                          step="0.1"
+                          min="1"
+                          max={Math.max(Math.floor(cpsBudget?.available_cps || 100), 100)}
+                          step="1"
                           value={dialRate}
                           onChange={(e) => {
-                            const maxCps = cpsBudget?.available_cps || 100;
-                            const newRate = Math.min(parseFloat(e.target.value) || 0.1, maxCps);
-                            setDialRate(Math.max(0.1, newRate));
+                            const maxCps = Math.floor(cpsBudget?.available_cps || 100);
+                            const newRate = Math.min(parseInt(e.target.value) || 1, maxCps);
+                            setDialRate(Math.max(1, newRate));
                           }}
                           className="w-20 px-3 py-2 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-lg text-white text-center"
                         />
                       </div>
                       <p className="text-xs text-gray-500 mt-2">
-                        {dialRate < 1 ? `~${Math.round(60 / dialRate)} seconds per call` : `${dialRate} calls per second`}
+                        {dialRate} calls per second
                       </p>
                     </div>
                   </div>

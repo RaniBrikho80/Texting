@@ -68,7 +68,7 @@ export default function CampaignDialRateControl({
     : 1;
 
   const handleDialRateChange = (newRate: number) => {
-    const clampedRate = Math.max(0.1, Math.min(newRate, maxAvailable));
+    const clampedRate = Math.max(1, Math.min(Math.round(newRate), Math.floor(maxAvailable)));
     setDialRate(clampedRate);
     setError(null);
   };
@@ -169,20 +169,20 @@ export default function CampaignDialRateControl({
           <div className="flex items-center gap-3">
             <input
               type="range"
-              min="0.1"
-              max={Math.max(maxAvailable, 1)}
-              step="0.1"
+              min="1"
+              max={Math.max(Math.floor(maxAvailable), 1)}
+              step="1"
               value={dialRate}
-              onChange={(e) => handleDialRateChange(parseFloat(e.target.value))}
+              onChange={(e) => handleDialRateChange(parseInt(e.target.value))}
               className="flex-1 h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-orange-500"
             />
             <input
               type="number"
-              min="0.1"
-              max={Math.max(maxAvailable, 100)}
-              step="0.1"
+              min="1"
+              max={Math.max(Math.floor(maxAvailable), 100)}
+              step="1"
               value={dialRate}
-              onChange={(e) => handleDialRateChange(parseFloat(e.target.value) || 0.1)}
+              onChange={(e) => handleDialRateChange(parseInt(e.target.value) || 1)}
               className="w-20 px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white text-center"
             />
           </div>
@@ -204,7 +204,7 @@ export default function CampaignDialRateControl({
 
         <div className="flex justify-between items-center">
           <span className="text-xs text-slate-500">
-            {dialRate < 1 ? `~${Math.round(60 / dialRate)} seconds per call` : `${dialRate} calls per second`}
+            {dialRate} calls per second
           </span>
           <button
             onClick={handleSave}
