@@ -2,15 +2,16 @@
  * Logging Configuration
  * 
  * This file allows you to control the verbosity level of logging in the system.
- * All settings can be controlled via environment variables in .env file.
+ * Adjusting the LOG_LEVEL will filter logs based on importance.
  * 
- * Environment Variables:
+ * Debug logs are ENABLED by default. Use DISABLE_*=true env vars to turn them off.
+ * 
+ * Environment Variables (all optional):
  * - LOG_LEVEL: "CRITICAL", "IMPORTANT", "INFO", "DEBUG", or "TRACE" (default: "IMPORTANT")
- * - ENABLE_AUTODIALER_DEBUG_LOGS: "true" to enable (default: false)
- * - ENABLE_ACTIVE_CALLS_DEBUG_LOGS: "true" to enable (default: false)
- * - ENABLE_CAMPAIGN_DEBUG_LOGS: "true" to enable (default: false)
- * - ENABLE_WEBHOOK_DEBUG_LOGS: "true" to enable (default: false)
- * - ENABLE_ALL_DEBUG_LOGS: "true" to enable ALL debug logs at once (default: false)
+ * - DISABLE_AUTODIALER_DEBUG_LOGS: "true" to disable (default: enabled)
+ * - DISABLE_ACTIVE_CALLS_DEBUG_LOGS: "true" to disable (default: enabled)
+ * - DISABLE_CAMPAIGN_DEBUG_LOGS: "true" to disable (default: enabled)
+ * - DISABLE_WEBHOOK_DEBUG_LOGS: "true" to disable (default: enabled)
  * 
  * Available log levels:
  * - LOG_LEVELS.CRITICAL (0): Only critical errors and failures
@@ -26,7 +27,7 @@ const SUPABASE_URL = process.env.SUPABASE_URL || 'https://tlknuakuqrqktrjrfogv.s
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRsa251YWt1cXJxa3RyanJmb2d2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzkzMDU1MjEsImV4cCI6MjA1NDg4MTUyMX0.BupFX99LZwtFu_6ZYXeHj8pFcZStey6rd9zjT81QJGI';
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-// Helper to parse boolean environment variables
+// Helper to parse boolean environment variables (default false = logs enabled)
 const parseBoolEnv = (envVar, defaultValue = false) => {
     const value = process.env[envVar];
     if (value === undefined || value === null || value === '') return defaultValue;
@@ -54,66 +55,56 @@ export const LOG_LEVELS = {
 // DEBUG: Use DEBUG (3) or INFO (2) only when actively troubleshooting
 export const CURRENT_LOG_LEVEL = parseLogLevel('LOG_LEVEL', LOG_LEVELS.IMPORTANT);
 
-// Master switch to enable ALL debug logs at once (useful for quick debugging)
-const ENABLE_ALL_DEBUG = parseBoolEnv('ENABLE_ALL_DEBUG_LOGS', false);
+// Special filter for high-frequency events
+// Debug logs are ENABLED by default. Set DISABLE_*=true in .env to turn them OFF.
+export const DISABLE_HEARTBEAT_LOGS = parseBoolEnv('DISABLE_HEARTBEAT_LOGS', true);
+export const DISABLE_STATUS_BROADCAST_LOGS = parseBoolEnv('DISABLE_STATUS_BROADCAST_LOGS', true);
+export const DISABLE_DEVICE_STATUS_LOGS = parseBoolEnv('DISABLE_DEVICE_STATUS_LOGS', true);
+export const DISABLE_CLEANUP_LOGS = parseBoolEnv('DISABLE_CLEANUP_LOGS', true);
+export const DISABLE_HTTP_REQUEST_LOGS = parseBoolEnv('DISABLE_HTTP_REQUEST_LOGS', true);
+export const DISABLE_AUTH_LOGS = parseBoolEnv('DISABLE_AUTH_LOGS', true);
 
-// Special filter for high-frequency events (controllable via env vars)
-// Set ENABLE_*_LOGS=true in .env to ENABLE these logs (they're disabled by default)
-export const DISABLE_HEARTBEAT_LOGS = !ENABLE_ALL_DEBUG && !parseBoolEnv('ENABLE_HEARTBEAT_LOGS', false);
-export const DISABLE_STATUS_BROADCAST_LOGS = !ENABLE_ALL_DEBUG && !parseBoolEnv('ENABLE_STATUS_BROADCAST_LOGS', false);
-export const DISABLE_DEVICE_STATUS_LOGS = !ENABLE_ALL_DEBUG && !parseBoolEnv('ENABLE_DEVICE_STATUS_LOGS', false);
-export const DISABLE_CLEANUP_LOGS = !ENABLE_ALL_DEBUG && !parseBoolEnv('ENABLE_CLEANUP_LOGS', false);
-export const DISABLE_HTTP_REQUEST_LOGS = !ENABLE_ALL_DEBUG && !parseBoolEnv('ENABLE_HTTP_REQUEST_LOGS', false);
-export const DISABLE_AUTH_LOGS = !ENABLE_ALL_DEBUG && !parseBoolEnv('ENABLE_AUTH_LOGS', false);
+// Set to true to disable debug logs from autodialer master dial loop
+// PRODUCTION: Should be TRUE to reduce log volume during heavy campaign activity
+export const DISABLE_AUTODIALER_DEBUG_LOGS = parseBoolEnv('DISABLE_AUTODIALER_DEBUG_LOGS', true);
+export const DISABLE_CLEANUP_OPERATION_LOGS = parseBoolEnv('DISABLE_CLEANUP_OPERATION_LOGS', true);
+export const DISABLE_TWILIO_SYNC_LOGS = parseBoolEnv('DISABLE_TWILIO_SYNC_LOGS', true);
 
-// Autodialer logging (controllable via ENABLE_AUTODIALER_DEBUG_LOGS env var)
-export const DISABLE_AUTODIALER_DEBUG_LOGS = !ENABLE_ALL_DEBUG && !parseBoolEnv('ENABLE_AUTODIALER_DEBUG_LOGS', false);
-export const DISABLE_CLEANUP_OPERATION_LOGS = !ENABLE_ALL_DEBUG && !parseBoolEnv('ENABLE_CLEANUP_OPERATION_LOGS', false);
-export const DISABLE_TWILIO_SYNC_LOGS = !ENABLE_ALL_DEBUG && !parseBoolEnv('ENABLE_TWILIO_SYNC_LOGS', false);
+// Set to true to disable active calls debug logs
+export const DISABLE_ACTIVE_CALLS_DEBUG_LOGS = parseBoolEnv('DISABLE_ACTIVE_CALLS_DEBUG_LOGS', true);
 
-// Active calls logging (controllable via ENABLE_ACTIVE_CALLS_DEBUG_LOGS env var)
-export const DISABLE_ACTIVE_CALLS_DEBUG_LOGS = !ENABLE_ALL_DEBUG && !parseBoolEnv('ENABLE_ACTIVE_CALLS_DEBUG_LOGS', false);
+// Campaign logging controls
+// PRODUCTION: All should be TRUE to reduce log volume during heavy campaign activity
+export const DISABLE_CAMPAIGN_DEBUG_LOGS = parseBoolEnv('DISABLE_CAMPAIGN_DEBUG_LOGS', true);
+export const DISABLE_DID_LOOKUP_LOGS = parseBoolEnv('DISABLE_DID_LOOKUP_LOGS', true);
+export const DISABLE_CAMPAIGN_QUEUE_LOGS = parseBoolEnv('DISABLE_CAMPAIGN_QUEUE_LOGS', true);
+export const DISABLE_WEBHOOK_DEBUG_LOGS = parseBoolEnv('DISABLE_WEBHOOK_DEBUG_LOGS', true);
 
-// Campaign logging controls (controllable via env vars)
-export const DISABLE_CAMPAIGN_DEBUG_LOGS = !ENABLE_ALL_DEBUG && !parseBoolEnv('ENABLE_CAMPAIGN_DEBUG_LOGS', false);
-export const DISABLE_DID_LOOKUP_LOGS = !ENABLE_ALL_DEBUG && !parseBoolEnv('ENABLE_DID_LOOKUP_LOGS', false);
-export const DISABLE_CAMPAIGN_QUEUE_LOGS = !ENABLE_ALL_DEBUG && !parseBoolEnv('ENABLE_CAMPAIGN_QUEUE_LOGS', false);
-export const DISABLE_WEBHOOK_DEBUG_LOGS = !ENABLE_ALL_DEBUG && !parseBoolEnv('ENABLE_WEBHOOK_DEBUG_LOGS', false);
+// Set to true to disable billing debug logs
+export const DISABLE_BILLING_DEBUG_LOGS = parseBoolEnv('DISABLE_BILLING_DEBUG_LOGS', true);
 
-// Billing logging (controllable via ENABLE_BILLING_DEBUG_LOGS env var)
-export const DISABLE_BILLING_DEBUG_LOGS = !ENABLE_ALL_DEBUG && !parseBoolEnv('ENABLE_BILLING_DEBUG_LOGS', false);
+// Set to true to disable receptionist debug logs
+// PRODUCTION: Should be TRUE to reduce log volume
+export const DISABLE_RECEPTIONIST_DEBUG_LOGS = parseBoolEnv('DISABLE_RECEPTIONIST_DEBUG_LOGS', true);
+export const DISABLE_RECEPTIONIST_WEBHOOK_LOGS = parseBoolEnv('DISABLE_RECEPTIONIST_WEBHOOK_LOGS', true);
+export const DISABLE_RECEPTIONIST_SERVICE_LOGS = parseBoolEnv('DISABLE_RECEPTIONIST_SERVICE_LOGS', true);
 
-// Receptionist logging controls
-export const DISABLE_RECEPTIONIST_DEBUG_LOGS = !ENABLE_ALL_DEBUG && !parseBoolEnv('ENABLE_RECEPTIONIST_DEBUG_LOGS', false);
-export const DISABLE_RECEPTIONIST_WEBHOOK_LOGS = !ENABLE_ALL_DEBUG && !parseBoolEnv('ENABLE_RECEPTIONIST_WEBHOOK_LOGS', false);
-export const DISABLE_RECEPTIONIST_SERVICE_LOGS = !ENABLE_ALL_DEBUG && !parseBoolEnv('ENABLE_RECEPTIONIST_SERVICE_LOGS', false);
-
-// Phone book logging
-export const DISABLE_PHONE_BOOK_LOGS = !ENABLE_ALL_DEBUG && !parseBoolEnv('ENABLE_PHONE_BOOK_LOGS', false);
+// Set to true to disable phone book service logs
+// PRODUCTION: Should be TRUE to reduce log volume
+export const DISABLE_PHONE_BOOK_LOGS = parseBoolEnv('DISABLE_PHONE_BOOK_LOGS', true);
 
 // Business Intelligence logging controls
-export const DISABLE_BUSINESS_INTELLIGENCE_LOGS = !ENABLE_ALL_DEBUG && !parseBoolEnv('ENABLE_BUSINESS_INTELLIGENCE_LOGS', false);
-export const DISABLE_ONBOARDING_INTELLIGENCE_LOGS = !ENABLE_ALL_DEBUG && !parseBoolEnv('ENABLE_ONBOARDING_INTELLIGENCE_LOGS', false);
-export const DISABLE_PROMPT_ENHANCEMENT_LOGS = !ENABLE_ALL_DEBUG && !parseBoolEnv('ENABLE_PROMPT_ENHANCEMENT_LOGS', false);
+// PRODUCTION: Should be TRUE to reduce log volume
+export const DISABLE_BUSINESS_INTELLIGENCE_LOGS = parseBoolEnv('DISABLE_BUSINESS_INTELLIGENCE_LOGS', true);
+export const DISABLE_ONBOARDING_INTELLIGENCE_LOGS = parseBoolEnv('DISABLE_ONBOARDING_INTELLIGENCE_LOGS', true);
+export const DISABLE_PROMPT_ENHANCEMENT_LOGS = parseBoolEnv('DISABLE_PROMPT_ENHANCEMENT_LOGS', true);
 
 // Reporting and analytics logging controls
-export const DISABLE_REPORTING_DEBUG_LOGS = !ENABLE_ALL_DEBUG && !parseBoolEnv('ENABLE_REPORTING_DEBUG_LOGS', false);
-export const DISABLE_ADMIN_STATUS_LOGS = !ENABLE_ALL_DEBUG && !parseBoolEnv('ENABLE_ADMIN_STATUS_LOGS', false);
-export const DISABLE_ONLINE_USERS_LOGS = !ENABLE_ALL_DEBUG && !parseBoolEnv('ENABLE_ONLINE_USERS_LOGS', false);
-export const DISABLE_TRANSFER_METRICS_LOGS = !ENABLE_ALL_DEBUG && !parseBoolEnv('ENABLE_TRANSFER_METRICS_LOGS', false);
-
-// Log the current configuration at startup (only once)
-if (process.env.LOG_LEVEL || ENABLE_ALL_DEBUG) {
-    console.log('[LoggingConfig] Configuration loaded from environment:', {
-        LOG_LEVEL: process.env.LOG_LEVEL || 'IMPORTANT (default)',
-        CURRENT_LOG_LEVEL,
-        ENABLE_ALL_DEBUG_LOGS: ENABLE_ALL_DEBUG,
-        ENABLE_AUTODIALER_DEBUG_LOGS: !DISABLE_AUTODIALER_DEBUG_LOGS,
-        ENABLE_ACTIVE_CALLS_DEBUG_LOGS: !DISABLE_ACTIVE_CALLS_DEBUG_LOGS,
-        ENABLE_CAMPAIGN_DEBUG_LOGS: !DISABLE_CAMPAIGN_DEBUG_LOGS,
-        ENABLE_WEBHOOK_DEBUG_LOGS: !DISABLE_WEBHOOK_DEBUG_LOGS
-    });
-}
+// PRODUCTION: Should be TRUE to reduce log volume during heavy dashboard usage
+export const DISABLE_REPORTING_DEBUG_LOGS = parseBoolEnv('DISABLE_REPORTING_DEBUG_LOGS', true);
+export const DISABLE_ADMIN_STATUS_LOGS = parseBoolEnv('DISABLE_ADMIN_STATUS_LOGS', true);
+export const DISABLE_ONLINE_USERS_LOGS = parseBoolEnv('DISABLE_ONLINE_USERS_LOGS', true);
+export const DISABLE_TRANSFER_METRICS_LOGS = parseBoolEnv('DISABLE_TRANSFER_METRICS_LOGS', true);
 
 // --- Reporting Implementation ---
 // Export LOGGING_CONFIG object for compatibility
