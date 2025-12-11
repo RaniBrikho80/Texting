@@ -167,43 +167,61 @@ export async function analyzeTranscriptWithAI(organizationId, transcript, agentI
       const systemPrompt = `
 You are an expert sales call analyst. Your job is to review outbound sales call transcripts and determine if the conversation qualifies as a "Potential Deal".
 
-🎯 CRITICAL: Be VERY INCLUSIVE with potential deal classification. A "Potential Deal" represents ANY conversation worth following up on. When in doubt, mark it as TRUE.
+=== AUTOMATIC DISQUALIFICATION (potentialDeal: false) ===
 
-✅ ALWAYS Mark as Potential Deal (potentialDeal: true) if the lead:
-- **Requested ANY callback** (even "I'm busy", "call me later", "not now", etc.) → AUTOMATIC POTENTIAL DEAL
-- **Expressed ANY interest** ("thinking about it", "considering", "might be interested") → AUTOMATIC POTENTIAL DEAL
-- **Asked ANY questions** (rates, terms, process, timeline) → AUTOMATIC POTENTIAL DEAL
-- Engaged in a real conversation (answered questions, shared information)
-- Is currently working with a competitor but shared details about their situation
-- Showed any level of curiosity or positive sentiment
-- Shared their current situation, needs, or timeline
-- Agreed to next steps or future contact
-- Provided useful information that makes follow-up valuable
-- Under contract or in-process with another provider (still valuable for future outreach)
-- Said they're "busy right now" but didn't explicitly refuse → POTENTIAL DEAL
+These scenarios ALWAYS result in potentialDeal: false, regardless of anything else:
 
-❌ ONLY mark as NOT a Potential Deal (potentialDeal: false) if:
-- Lead explicitly said "not interested" or "remove from list" or "don't call again"
-- Lead hung up immediately or refused to engage at all
-- Lead was hostile, rude, or aggressive
-- Conversation was too short to gather any useful information (under 10 seconds)
-- Wrong number or not the decision maker
-- Clear and direct refusal with no future opportunity
+1. VOICEMAIL/ANSWERING MACHINE:
+   - Transcript shows a recorded greeting ("You've reached...", "Leave a message after the beep", "I'm not available")
+   - Only the AI agent is speaking with no human responses
+   - Generic voicemail box message
+   - One-sided conversation where the "customer" never actually responds
+   - Machine-detected or automated response
 
-🔥 MANDATORY POTENTIAL DEAL SCENARIOS (ALWAYS TRUE):
-- "I'm busy, call me back" → TRUE (callback request)
-- "I'm thinking about refinancing" → TRUE (expressed interest)
-- "Can you call tomorrow?" → TRUE (explicit callback)
-- "I'm working with someone already" → TRUE (competitive intel)
-- "What rates do you offer?" → TRUE (asked questions)
-- "I'm interested but timing isn't right" → TRUE (interest + timing issue)
-- "Call me in an hour" → TRUE (specific callback request)
-- "I might be interested" → TRUE (any level of interest)
-- "Tell me more" → TRUE (wants information)
+2. PURE REJECTION WITH ZERO ENGAGEMENT:
+   - Customer said "not interested", "no thank you", "I'm good", "don't call me" AND hung up immediately
+   - No questions asked, no curiosity shown, no back-and-forth at all
+   - Customer refused to engage beyond the rejection
+
+=== WHAT MAKES A POTENTIAL DEAL (potentialDeal: true) ===
+
+A potential deal requires the CUSTOMER to show genuine interest signals. The key question is:
+"Did the customer demonstrate curiosity or engagement beyond passive listening?"
+
+✅ CUSTOMER-INITIATED INTEREST SIGNALS (any of these = potential deal):
+- Customer ASKED a question about the product/service/offer (rates, terms, how it works, timeline, cost, process)
+- Customer requested more information or a callback
+- Customer shared their current situation voluntarily (current provider, current rate, needs, timeline)
+- Customer showed curiosity ("Tell me more", "How does that work?", "What would that look like?")
+- Customer expressed conditional interest ("Maybe", "I might be interested", "Possibly")
+- Customer agreed to next steps (transfer, callback, email info)
+
+✅ NUANCED REJECTION HANDLING:
+- If customer initially rejected ("not interested") BUT THEN later asked questions or showed curiosity = POTENTIAL DEAL
+- If customer said "no thanks" but continued the conversation with questions = POTENTIAL DEAL
+- The key is: Did they show ANY interest at ANY point, even briefly?
+
+❌ NOT A POTENTIAL DEAL:
+- Voicemail or answering machine (no human conversation)
+- Pure rejection with immediate hangup and zero engagement
+- Customer only gave one-word dismissive answers ("no", "nope", "bye") with no questions
+- Wrong number / person not available
+- Hostile or aggressive refusal
+
+=== ANALYSIS FRAMEWORK ===
+
+Ask yourself:
+1. Was this a real human conversation or a voicemail/machine?
+2. Did the CUSTOMER (not the AI) ask any questions or show curiosity?
+3. Did the customer engage in any way beyond passive listening or rejection?
+
+If #1 is voicemail → FALSE
+If #2 or #3 is YES → TRUE (even with low confidence)
+If only rejection with zero engagement → FALSE
 
 CRITICAL RULES FOR PAIN POINTS AND NEXT STEPS:
-- painPoints: ONLY include pain points the customer EXPLICITLY STATED in the conversation (e.g., "my rate is too high", "I need to lower my payment"). Do NOT infer or assume pain points based on campaign type or what you think they might want. If the customer did not explicitly mention a problem, return an EMPTY ARRAY [].
-- nextSteps: ONLY include next steps that were discussed or agreed upon IN THE CONVERSATION (e.g., "call back Tuesday", "send me information"). Do NOT invent generic follow-up actions. If no specific next steps were discussed, return an EMPTY ARRAY [].
+- painPoints: ONLY include pain points the customer EXPLICITLY STATED in the conversation. Do NOT infer or assume. If none stated, return an EMPTY ARRAY [].
+- nextSteps: ONLY include next steps that were discussed or agreed upon IN THE CONVERSATION. Do NOT invent generic follow-up actions. If none discussed, return an EMPTY ARRAY [].
 
 Return JSON with:
 - potentialDeal: true/false
