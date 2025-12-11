@@ -599,11 +599,12 @@ router.patch('/:campaignId/dial-rate', authenticateToken, requirePermission('cam
 
         logInfo('CampaignRoutes', `Updated dial rate for campaign ${campaignId} to ${parsedDialRate} CPS`);
 
-        // Refresh the autodialer's effective dial rate for this org
+        // Refresh the autodialer's effective dial rate and max concurrent calls for this org
         try {
             await autodialer.refreshDialRate(organization_id);
+            await autodialer.refreshMaxConcurrentCalls(organization_id);
         } catch (refreshError) {
-            logError('CampaignRoutes', `Error refreshing autodialer dial rate after update`, refreshError);
+            logError('CampaignRoutes', `Error refreshing autodialer config after update`, refreshError);
             // Don't fail the request if refresh fails
         }
 
@@ -850,12 +851,13 @@ router.post('/:campaignId/launch', authenticateToken, requirePermission('campaig
             } else {
                 logInfo('CampaignRoutes', `Autodialer was already running for organization ${organization_id}`);
             }
-            // Refresh dial rate after campaign launch to include the new campaign's dial_rate
+            // Refresh dial rate and max concurrent calls after campaign launch
             try {
                 await autodialer.refreshDialRate(organization_id);
-                logInfo('CampaignRoutes', `Dial rate refreshed after campaign launch for organization ${organization_id}`);
+                await autodialer.refreshMaxConcurrentCalls(organization_id);
+                logInfo('CampaignRoutes', `Dial rate and max concurrent calls refreshed after campaign launch for organization ${organization_id}`);
             } catch (refreshError) {
-                logError('CampaignRoutes', `Error refreshing dial rate after campaign launch`, refreshError);
+                logError('CampaignRoutes', `Error refreshing autodialer config after campaign launch`, refreshError);
             }
         }).catch(autodialerError => {
             logError('CampaignRoutes', `Failed to start autodialer for organization ${organization_id}`, autodialerError);
@@ -907,12 +909,13 @@ router.post('/:campaignId/pause', authenticateToken, requirePermission('campaign
             } else {
                 logInfo('CampaignRoutes', `Autodialer was already stopped for organization ${organization_id}`);
             }
-            // Refresh dial rate after campaign pause to exclude the paused campaign's dial_rate
+            // Refresh dial rate and max concurrent calls after campaign pause
             try {
                 await autodialer.refreshDialRate(organization_id);
-                logInfo('CampaignRoutes', `Dial rate refreshed after campaign pause for organization ${organization_id}`);
+                await autodialer.refreshMaxConcurrentCalls(organization_id);
+                logInfo('CampaignRoutes', `Dial rate and max concurrent calls refreshed after campaign pause for organization ${organization_id}`);
             } catch (refreshError) {
-                logError('CampaignRoutes', `Error refreshing dial rate after campaign pause`, refreshError);
+                logError('CampaignRoutes', `Error refreshing autodialer config after campaign pause`, refreshError);
             }
         } catch (autodialerError) {
             logError('CampaignRoutes', `Failed to stop autodialer for organization ${organization_id}`, autodialerError);
@@ -962,12 +965,13 @@ router.post('/:campaignId/resume', authenticateToken, requirePermission('campaig
             } else {
                 logInfo('CampaignRoutes', `Autodialer was already running for organization ${organization_id}`);
             }
-            // Refresh dial rate after campaign resume to include the resumed campaign's dial_rate
+            // Refresh dial rate and max concurrent calls after campaign resume
             try {
                 await autodialer.refreshDialRate(organization_id);
-                logInfo('CampaignRoutes', `Dial rate refreshed after campaign resume for organization ${organization_id}`);
+                await autodialer.refreshMaxConcurrentCalls(organization_id);
+                logInfo('CampaignRoutes', `Dial rate and max concurrent calls refreshed after campaign resume for organization ${organization_id}`);
             } catch (refreshError) {
-                logError('CampaignRoutes', `Error refreshing dial rate after campaign resume`, refreshError);
+                logError('CampaignRoutes', `Error refreshing autodialer config after campaign resume`, refreshError);
             }
         }).catch(autodialerError => {
             logError('CampaignRoutes', `Failed to start autodialer for organization ${organization_id}`, autodialerError);
@@ -1025,12 +1029,13 @@ router.post('/:campaignId/complete', authenticateToken, requirePermission('campa
             } else {
                 logInfo('CampaignRoutes', `Autodialer was already stopped for organization ${organization_id}`);
             }
-            // Refresh dial rate after campaign completion to exclude the completed campaign's dial_rate
+            // Refresh dial rate and max concurrent calls after campaign completion
             try {
                 await autodialer.refreshDialRate(organization_id);
-                logInfo('CampaignRoutes', `Dial rate refreshed after campaign completion for organization ${organization_id}`);
+                await autodialer.refreshMaxConcurrentCalls(organization_id);
+                logInfo('CampaignRoutes', `Dial rate and max concurrent calls refreshed after campaign completion for organization ${organization_id}`);
             } catch (refreshError) {
-                logError('CampaignRoutes', `Error refreshing dial rate after campaign completion`, refreshError);
+                logError('CampaignRoutes', `Error refreshing autodialer config after campaign completion`, refreshError);
             }
         } catch (autodialerError) {
             logError('CampaignRoutes', `Failed to stop autodialer for organization ${organization_id}`, autodialerError);
