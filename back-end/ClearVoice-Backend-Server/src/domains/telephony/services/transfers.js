@@ -1667,7 +1667,8 @@ class CallTracker {
         // This prevents old orphaned calls from being counted as active
         const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000).toISOString();
         
-        // Query active calls - lead_name is stored directly on the call record
+        // Query active calls - lead_name is NOT stored on the call record
+        // We fetch lead names in a separate query below using lead_id to avoid joins
         // NOTE: Do NOT use leads(full_name) join - it requires a foreign key relationship
         // that may not exist in production, causing the entire query to fail with 400 error
         let query = supabase.from('calls')
@@ -1682,6 +1683,27 @@ class CallTracker {
         if (error) {
             logError('Transfers', 'Error fetching active calls from Supabase:', error);
             return [];
+        }
+        
+        // Fetch lead names separately to avoid problematic joins
+        // The calls table doesn't have lead_name column, so we look it up via lead_id
+        let leadNamesMap = {};
+        if (data && data.length > 0) {
+            const leadIds = [...new Set(data.filter(c => c.lead_id).map(c => c.lead_id))];
+            if (leadIds.length > 0) {
+                const { data: leads, error: leadsError } = await supabase
+                    .from('leads')
+                    .select('id, full_name, first_name, last_name')
+                    .in('id', leadIds);
+                
+                if (!leadsError && leads) {
+                    leads.forEach(lead => {
+                        leadNamesMap[lead.id] = lead.full_name || 
+                            (lead.first_name && lead.last_name ? `${lead.first_name} ${lead.last_name}` : lead.first_name) || 
+                            'Unknown';
+                    });
+                }
+            }
         }
         
         // Debug logging for active calls query - only log if excessive calls or in debug mode
@@ -1705,8 +1727,11 @@ class CallTracker {
             }
         }
         
-        // Calculate real-time duration for active calls
+        // Calculate real-time duration for active calls and add lead_name from lookup
         const callsWithDuration = data?.map(call => {
+            // Add lead_name from our separate lookup
+            const lead_name = call.lead_id ? (leadNamesMap[call.lead_id] || 'Unknown') : null;
+            
             // For in-progress calls, calculate duration dynamically
             if (call.status === 'in-progress') {
                 const startTime = call.answered_at || call.created_at;
@@ -1716,6 +1741,7 @@ class CallTracker {
                 
                 return {
                     ...call,
+                    lead_name,
                     duration: durationSeconds,
                     duration_calculated: true
                 };
@@ -1725,6 +1751,7 @@ class CallTracker {
             if (call.status === 'ringing' || call.status === 'initiated') {
                 return {
                     ...call,
+                    lead_name,
                     duration: 0,
                     duration_calculated: false
                 };
@@ -1733,6 +1760,7 @@ class CallTracker {
             // For other statuses (shouldn't happen based on query), use stored duration
             return {
                 ...call,
+                lead_name,
                 duration: call.duration || 0,
                 duration_calculated: false
             };
