@@ -186,10 +186,13 @@ function transformCallForFrontend(call) {
     const now = new Date();
     const durationSeconds = Math.floor((now - startTime) / 1000);
     
+    // Get lead name from: direct field -> joined leads table -> to_number fallback -> Unknown
+    const leadName = call.lead_name || call.leadName || call.leads?.full_name || 'Unknown';
+    
     return {
         callSid: call.call_sid || call.callSid || '',
-        phoneNumber: call.phone_number || call.phoneNumber || '',
-        leadName: call.lead_name || call.leadName || 'Unknown',
+        phoneNumber: call.phone_number || call.phoneNumber || call.to_number || '',
+        leadName: leadName,
         status: call.status || 'unknown',
         startTime: startTimeValue || new Date().toISOString(),
         duration: durationSeconds
