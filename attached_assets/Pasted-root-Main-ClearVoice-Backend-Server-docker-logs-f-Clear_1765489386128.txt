@@ -1,0 +1,335 @@
+root@Main:~/ClearVoice-Backend-Server# docker logs -f ClearVoice-Backend
+
+> twilio-outgoing-quickstart-js@0.0.1 start /app
+> NODE_ENV=${NODE_ENV:-development} node --env-file=.env index.js
+
+[EnvironmentService] Initialized for environment: production
+[EnvironmentService] App environment: production
+[EnvironmentService] Dev phone whitelist: 0 numbers
+[2025-12-11T21:41:40.224Z] 🟠 IMPORTANT [NotificationService] ⚠️  EMAILS DISABLED: DISABLE_EMAILS flag is set to true. No emails will be sent.
+[Twilio] Master client initialized successfully
+[Organization Routes] Master Twilio client initialized successfully
+🔑 Stripe initialized in LIVE mode
+🔑 Stripe initialized in LIVE mode
+[PortalAnalyticsRoutes] Analytics routes initialized successfully
+🔑 Stripe initialized in LIVE mode
+[DIDManagement] Master Twilio client initialized
+🔑 Stripe initialized in LIVE mode
+🔴 [CHATBOT_FACTORY_ERROR] [ChatbotFactory] Registered chatbot type {
+  type: 'lead_collection',
+  name: 'Lead Collection Chatbot',
+  toolCount: 4,
+  allowAnonymous: true
+}
+🔴 [CHATBOT_FACTORY_ERROR] [ChatbotFactory] Registered chatbot type {
+  type: 'escalation_phrase_generator',
+  name: 'Escalation Phrase Generator',
+  toolCount: 3,
+  allowAnonymous: true
+}
+<<<<<<<<<< EXECUTING INDEX.JS - VS CODE WORKSPACE VERSION - TOP LEVEL CHECK >>>>>>>>>>
+[IndexJS_Entry] Script execution started.
+INDEX.JS: Loading .env file...
+INDEX.JS: .env loaded successfully from /app/.env
+[IndexJS_ImportStep] dotenv.config() successfully called.
+[MeteringService] ⚠️ Automatic metering verification DISABLED to prevent phantom usage records
+Twilio credentials and configuration loaded: {
+  masterAccountSid: 'Present',
+  masterAuthToken: 'Present',
+  masterApiKey: 'Present',
+  maxConcurrentCalls: 15000
+}
+[CampaignMonitorSocket] Socket.io instance initialized for campaign monitoring
+[Server] Campaign Monitor Socket.io initialized
+[ProvisioningJobManager] Socket.IO instance configured
+[Server] Provisioning Job Manager Socket.io initialized
+[Server] Socket.IO server initialized for chat
+[SupportSocket] Support chat socket handler initialized
+[Server] Support chat socket handler initialized
+[AIFallback] Starting AI fallback monitoring
+[Server] AI fallback monitoring started
+[IndexJS] About to define startServer function...
+[IndexJS] About to call startServer()...
+<<<<<<<<<< ENTERING startServer() - EXECUTING FILE CHECK >>>>>>>>>>
+[IndexJS] startServer function invoked.
+<<<<<<<<<< INSIDE startServer(), STARTING SERVER IMMEDIATELY >>>>>>>>>>
+[ServerSetup] Attempting to start server on port 6000...
+[IndexJS] Called startServer(). Script execution continues...
+[Server] lojiq Backend Server listening on 0.0.0.0:6000
+[Server] Server is ready to accept connections
+[Server] Starting background service initialization...
+[Startup] Cleaning up orphaned calls from previous sessions...
+[Startup] Orphaned call cleanup completed.
+[Startup] Starting periodic orphaned call cleanup...
+[Cleanup] Starting periodic orphaned call cleanup (every 15 minutes)
+[Startup] Initializing Autodialer...
+[Startup] Autodialer initialized.
+[Startup] Checking for organizations with active campaigns...
+[Startup] No active campaigns found. Autodialer will remain idle.
+[EnvSafety] Starting environment safety initialization...
+
+================================================================================
+[DevEnvironmentInit] Starting Development Environment Safety System
+================================================================================
+[DevEnvironmentInit] Step 1: Environment Configuration
+[EnvironmentService] Configuration Summary:
+  - Environment: production
+  - Is Development: false
+  - Is Production: true
+  - Twilio Account: AC21207992...
+  - Whitelist Size: 0 numbers
+
+[DevEnvironmentInit] Step 2: Running Runtime Assertions
+[RuntimeAssertions] Starting environment safety checks...
+[RuntimeAssertions] ✓ Environment variables validated (production)
+[EnvironmentService] Credentials validated for production
+[RuntimeAssertions] ✓ Twilio credentials validated for production
+[RuntimeAssertions] ✓ Database environment validated
+[RuntimeAssertions] ✓ Webhook configuration validated for production
+[RuntimeAssertions] ✅ All startup assertions passed
+
+[DevEnvironmentInit] Step 3: Checking Development Organization
+[DevEnvironmentInit] Skipping dev org check in production environment
+
+[DevEnvironmentInit] Step 5: Startup Summary
+
+============================================================
+DEVELOPMENT ENVIRONMENT SAFETY SYSTEM - STARTUP SUMMARY
+============================================================
+Environment: production
+Is Development: ✗
+Assertions Passed: ✓
+============================================================
+
+[DevEnvironmentInit] ✅ Development environment safety system initialized successfully
+================================================================================
+
+[EnvSafety] Environment safety initialization complete
+[Server] Twilio credentials status: {
+  accountSid: 'Present',
+  authToken: 'Present',
+  apiKey: 'Present',
+  apiSecret: 'Present',
+  twimlAppSid: 'Present',
+  maxConcurrentCalls: 15000
+}
+[Server] Starting BackgroundJobScheduler (non-blocking worker queue)...
+[BackgroundJobScheduler] Starting background job scheduler...
+[BackgroundJobScheduler] TwilioSyncWorker initialized
+[BackgroundJobScheduler] Scheduled twilio-sync every 15s
+[deal-auto-archive] Starting auto-archive check for deals older than 2025-12-10T21:41:47.395Z
+[BackgroundJobScheduler] Scheduled deal-auto-archive every 60 minutes
+[BackgroundJobScheduler] Background job scheduler started
+[Server] ✅ BackgroundJobScheduler started successfully
+[Server] ✅ AI Scheduler Processor started successfully
+[Server] ✅ DID Daily Reset Service started successfully
+[Server] ✅ Campaign Auto-Launch Service started successfully
+[BillingMonitor] 🚀 Starting billing monitor (balance checks every 5 minutes, DID billing daily)
+[TwilioSyncWorker] Starting sync sync-1765489307403...
+[deal-auto-archive] Found 7 deals to auto-archive
+[TwilioSyncWorker] Processing 46 organizations (0 blacklisted)
+[deal-auto-archive] Successfully auto-archived 7 deals
+[BillingMonitor] 📞 Starting phone number billing check
+[PhoneNumberBilling] 🔍 Starting daily billing check
+[PhoneNumberBilling] No phone numbers due for billing or retries
+[BillingMonitor] ✅ Phone number billing check complete
+[BillingMonitor] 📅 Next phone number billing check scheduled for 2025-12-12T02:00:00.000Z
+[BillingMonitor] ✅ Billing monitor started successfully
+[Server] ✅ Billing Monitor Service started successfully (checks every 5 minutes)
+[Server] ✅ Salesforce Retry Processor started successfully (checks every 5 minutes)
+[Server] ✅ Drip Campaign Scheduler started successfully (polls every 60 seconds)
+[SMSInactivityMonitor] Starting monitor
+[Server] ✅ SMS Inactivity Monitor started successfully (checks every 60 seconds for 5min inactivity)
+[Server] Background service initialization complete
+[SMSInactivityMonitor] ✅ Schema verified - monitor enabled
+[Socket.IO Auth] Token extraction: {
+  hasAuthToken: true,
+  hasQueryToken: false,
+  tokenPreview: 'eyJhbGciOiJIUzI1NiIs...'
+}
+[Socket.IO Auth] User lookup failed: {
+  code: 'PGRST116',
+  details: 'The result contains 0 rows',
+  hint: null,
+  message: 'JSON object requested, multiple (or no) rows returned'
+}
+[Socket.IO Auth] User lookup failed, downgrading to anonymous
+[Socket.IO] Client connected: { id: 'uZk-1W_Mtn5JCU5TAAAB', user: 'anonymous', isAnonymous: true }
+========================================
+[ChatHandler] NEW CONNECTION ESTABLISHED
+Connection ID: uZk-1W_Mtn5JCU5TAAAB
+User ID: anonymous
+Is Anonymous: true
+========================================
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[Socket.IO] Anonymous user attempted to join organization room: 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[ChatHandler] [ChatWebSocket] Connection closed { connectionId: 'uZk-1W_Mtn5JCU5TAAAB', reason: 'transport close' }
+[Socket.IO] Client disconnected: {
+  id: 'uZk-1W_Mtn5JCU5TAAAB',
+  user: 'anonymous',
+  reason: 'transport close'
+}
+[Socket.IO Auth] Token extraction: {
+  hasAuthToken: true,
+  hasQueryToken: false,
+  tokenPreview: 'eyJhbGciOiJIUzI1NiIs...'
+}
+[Socket.IO Auth] User lookup failed: {
+  code: 'PGRST116',
+  details: 'The result contains 0 rows',
+  hint: null,
+  message: 'JSON object requested, multiple (or no) rows returned'
+}
+[Socket.IO Auth] User lookup failed, downgrading to anonymous
+[Socket.IO] Client connected: { id: '7ibJmf7UQIN6dp2WAAAD', user: 'anonymous', isAnonymous: true }
+========================================
+[ChatHandler] NEW CONNECTION ESTABLISHED
+Connection ID: 7ibJmf7UQIN6dp2WAAAD
+User ID: anonymous
+Is Anonymous: true
+========================================
+[Socket.IO] Anonymous user attempted to join organization room: 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[TwilioSyncWorker] Sync completed in 25218ms - 45 orgs synced, 0 blacklisted
+[ChatHandler] [ChatWebSocket] Connection closed { connectionId: '7ibJmf7UQIN6dp2WAAAD', reason: 'transport close' }
+[Socket.IO] Client disconnected: {
+  id: '7ibJmf7UQIN6dp2WAAAD',
+  user: 'anonymous',
+  reason: 'transport close'
+}
+[TwilioSyncWorker] Starting sync sync-1765489337395...
+[TwilioSyncWorker] Processing 46 organizations (0 blacklisted)
+[Socket.IO Auth] Token extraction: {
+  hasAuthToken: true,
+  hasQueryToken: false,
+  tokenPreview: 'eyJhbGciOiJIUzI1NiIs...'
+}
+[Socket.IO Auth] User lookup failed: {
+  code: 'PGRST116',
+  details: 'The result contains 0 rows',
+  hint: null,
+  message: 'JSON object requested, multiple (or no) rows returned'
+}
+[Socket.IO Auth] User lookup failed, downgrading to anonymous
+[Socket.IO] Client connected: { id: 'aWOU7Esxs0VRGgUKAAAF', user: 'anonymous', isAnonymous: true }
+========================================
+[ChatHandler] NEW CONNECTION ESTABLISHED
+Connection ID: aWOU7Esxs0VRGgUKAAAF
+User ID: anonymous
+Is Anonymous: true
+========================================
+[Socket.IO] Anonymous user attempted to join organization room: 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[2025-12-11T21:42:19.964Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 21684ms
+[2025-12-11T21:42:19.999Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 4709ms
+[2025-12-11T21:42:20.037Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 20757ms
+[2025-12-11T21:42:20.069Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 19789ms
+[2025-12-11T21:42:20.108Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 18827ms
+[2025-12-11T21:42:20.143Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 3854ms
+[2025-12-11T21:42:20.182Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 17900ms
+[2025-12-11T21:42:20.218Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 16935ms
+[2025-12-11T21:42:20.256Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 15972ms
+[2025-12-11T21:42:20.291Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 15005ms
+[2025-12-11T21:42:20.332Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 3043ms
+[2025-12-11T21:42:20.374Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 14088ms
+[2025-12-11T21:42:20.402Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 13116ms
+[2025-12-11T21:42:20.432Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 12145ms
+[2025-12-11T21:42:20.468Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 2179ms
+[2025-12-11T21:42:20.557Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 11269ms
+[2025-12-11T21:42:20.616Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 10329ms
+[2025-12-11T21:42:20.689Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 9402ms
+[2025-12-11T21:42:20.719Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 1430ms
+[2025-12-11T21:42:20.755Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 8467ms
+[2025-12-11T21:42:20.797Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 7508ms
+[2025-12-11T21:42:20.827Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 6538ms
+[2025-12-11T21:42:20.863Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 573ms
+[2025-12-11T21:42:21.612Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 323ms
+[2025-12-11T21:42:22.479Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 190ms
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[2025-12-11T21:42:23.566Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 278ms
+[2025-12-11T21:42:24.520Z] 🟠 IMPORTANT [Autodialer] [SLOW DB] Campaign status check took 55ms for campaign f10996a0-5227-469b-a4c0-6b2e62e9fb7b
+[2025-12-11T21:42:24.594Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 304ms
+[2025-12-11T21:42:25.468Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 178ms
+[2025-12-11T21:42:26.516Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 226ms
+[2025-12-11T21:42:27.463Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 173ms
+[2025-12-11T21:42:28.461Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 171ms
+[2025-12-11T21:42:29.465Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 175ms
+[2025-12-11T21:42:30.458Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 167ms
+[2025-12-11T21:42:31.488Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 196ms
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[2025-12-11T21:42:32.505Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 212ms
+[2025-12-11T21:42:33.501Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 207ms
+[2025-12-11T21:42:34.535Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 241ms
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[2025-12-11T21:42:35.499Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 204ms
+[2025-12-11T21:42:36.515Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 220ms
+[2025-12-11T21:42:37.533Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 238ms
+[2025-12-11T21:42:38.478Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 183ms
+[TwiMLHandler] Received inbound call request {
+  CallSid: 'CA75eedfda2d3a4d150987f48aa4496333',
+  Direction: 'inbound',
+  To: '+14088821803',
+  From: '+14082055235',
+  timestamp: '2025-12-11T21:42:38.894Z'
+}
+[TwiMLHandler] Inbound call detected, delegating to /ai-agents/incoming
+[TwiMLHandler] Redirecting inbound call to: https://clearaivoice.com/api/v1/ai-agents/incoming
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+No specific AI agent found for +14088821803 in org 81301372-0aa2-43ff-bdfe-3965f18883c8. Attempting fallback. Error: undefined
+No fallback CUSTOMER_SERVICE agent found for org 81301372-0aa2-43ff-bdfe-3965f18883c8. Error: undefined
+[2025-12-11T21:42:39.495Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 200ms
+[2025-12-11T21:42:40.465Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 169ms
+[2025-12-11T21:42:41.483Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 187ms
+[2025-12-11T21:42:42.490Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 194ms
+[ChatHandler] [ChatWebSocket] Connection closed { connectionId: 'aWOU7Esxs0VRGgUKAAAF', reason: 'transport close' }
+[Socket.IO] Client disconnected: {
+  id: 'aWOU7Esxs0VRGgUKAAAF',
+  user: 'anonymous',
+  reason: 'transport close'
+}
+[TwilioSyncWorker] Sync completed in 25504ms - 45 orgs synced, 0 blacklisted
+[2025-12-11T21:42:43.465Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 168ms
+[Socket.IO Auth] Token extraction: {
+  hasAuthToken: true,
+  hasQueryToken: false,
+  tokenPreview: 'eyJhbGciOiJIUzI1NiIs...'
+}
+[Socket.IO Auth] User lookup failed: {
+  code: 'PGRST116',
+  details: 'The result contains 0 rows',
+  hint: null,
+  message: 'JSON object requested, multiple (or no) rows returned'
+}
+[Socket.IO Auth] User lookup failed, downgrading to anonymous
+[Socket.IO] Client connected: { id: 'in3y-J5V30yzWeFKAAAH', user: 'anonymous', isAnonymous: true }
+========================================
+[ChatHandler] NEW CONNECTION ESTABLISHED
+Connection ID: in3y-J5V30yzWeFKAAAH
+User ID: anonymous
+Is Anonymous: true
+========================================
+[2025-12-11T21:42:44.462Z] 🟠 IMPORTANT [Autodialer] [SLOW DB] Campaign status check took 67ms for campaign f10996a0-5227-469b-a4c0-6b2e62e9fb7b
+[2025-12-11T21:42:44.500Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 203ms
+[Socket.IO] Anonymous user attempted to join organization room: 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[2025-12-11T21:42:45.480Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 183ms
+[2025-12-11T21:42:46.500Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 203ms
+[TwilioSyncWorker] Starting sync sync-1765489367398...
+[TwilioSyncWorker] Processing 46 organizations (0 blacklisted)
+[2025-12-11T21:42:47.482Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 185ms
+[2025-12-11T21:42:48.507Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 209ms
+[2025-12-11T21:42:49.478Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 180ms
+[2025-12-11T21:42:50.481Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 181ms
+[2025-12-11T21:42:51.463Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 163ms
+[2025-12-11T21:42:52.495Z] 🟠 IMPORTANT [Autodialer] [SLOW DB] Campaign status check took 100ms for campaign f10996a0-5227-469b-a4c0-6b2e62e9fb7b
+[2025-12-11T21:42:52.535Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 235ms
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Blacklisting "First Class Cannabis" - Twilio credentials invalid or expired (after 3 failures)
+[2025-12-11T21:42:53.498Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 198ms
+[2025-12-11T21:42:54.487Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 186ms
+[2025-12-11T21:42:55.483Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 182ms
+[2025-12-11T21:42:56.497Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 195ms
+[2025-12-11T21:42:57.521Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 219ms
+[2025-12-11T21:42:58.491Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 188ms
+[2025-12-11T21:42:59.531Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 228ms
+[2025-12-11T21:43:00.519Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 214ms
+[2025-12-11T21:43:01.548Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 39f2c6df... took 242ms
