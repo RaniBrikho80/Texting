@@ -11,65 +11,69 @@ const HTTP_REFERER = "https://clearaivoice.com";
  * MANDATORY BASELINE RULES
  * 
  * These rules are ALWAYS included in every campaign-specific prompt.
- * They ensure we never miss callbacks, engagement, or follow-up opportunities.
- * Campaign-specific analysis can ONLY ADD to these rules, never restrict them.
+ * They focus on detecting CUSTOMER-INITIATED interest signals.
+ * Campaign-specific analysis can ADD industry-relevant signals to these rules.
  */
 const MANDATORY_BASELINE_RULES = `
-=== MANDATORY BASELINE RULES (CANNOT BE OVERRIDDEN) ===
+=== AUTOMATIC DISQUALIFICATION (potentialDeal: false) ===
 
-These signals ALWAYS result in potentialDeal: true, regardless of campaign type or context:
+These scenarios ALWAYS result in potentialDeal: false, regardless of anything else:
 
-1. CALLBACK REQUESTS (ANY form):
-   - "Call me back" / "Try again later" / "I'm busy right now"
-   - "Can you call tomorrow?" / "Call me next week"
-   - "Not a good time" (implies they'd be open at a better time)
-   - "I'm driving" / "I'm at work" / "I'm in a meeting"
-   - Any mention of calling at a different time = POTENTIAL DEAL
+1. VOICEMAIL/ANSWERING MACHINE:
+   - Transcript shows a recorded greeting ("You've reached...", "Leave a message after the beep", "I'm not available")
+   - Only the AI agent is speaking with no human responses
+   - Generic voicemail box message
+   - One-sided conversation where the "customer" never actually responds
+   - Machine-detected or automated response
 
-2. FOLLOW-UP INTEREST:
-   - "Send me information" / "Email me details"
-   - "Let me think about it" (shows consideration)
-   - "I need to talk to my spouse/partner/accountant"
-   - "I'll call you back"
-   - Any request for more information = POTENTIAL DEAL
+2. PURE REJECTION WITH ZERO ENGAGEMENT:
+   - Customer said "not interested", "no thank you", "I'm good", "don't call me" AND hung up immediately
+   - No questions asked, no curiosity shown, no back-and-forth at all
+   - Customer refused to engage beyond the rejection
 
-3. ENGAGEMENT SIGNALS:
-   - Asked questions about the product/service
-   - Shared personal situation or needs
-   - Back-and-forth conversation (not just one-word answers)
-   - Mentioned timeline or timeframe
-   - Discussed pricing, costs, or rates = POTENTIAL DEAL
+=== WHAT MAKES A POTENTIAL DEAL (potentialDeal: true) ===
 
-4. SOFT INTEREST:
-   - Listened to the pitch without hanging up
-   - Gave thoughtful responses
-   - Any positive or curious response
-   - "Tell me more" / "How does that work?"
-   - Agreed to be transferred or connected = POTENTIAL DEAL
+A potential deal requires the CUSTOMER to show genuine interest signals. The key question is:
+"Did the customer demonstrate curiosity or engagement beyond passive listening?"
 
-=== ONLY DISQUALIFY FOR THESE EXPLICIT REJECTIONS ===
+CUSTOMER-INITIATED INTEREST SIGNALS (any of these = potential deal):
+- Customer ASKED a question about the product/service/offer (rates, terms, how it works, timeline, cost, process)
+- Customer requested more information or a callback
+- Customer shared their current situation voluntarily (current provider, current rate, needs, timeline)
+- Customer showed curiosity ("Tell me more", "How does that work?", "What would that look like?")
+- Customer expressed conditional interest ("Maybe", "I might be interested", "Possibly")
+- Customer agreed to next steps (transfer, callback, email info)
 
-ONLY mark as NOT a deal if there is an EXPLICIT, UNAMBIGUOUS rejection:
-- "Take me off your list" / "Don't call again" / "Stop calling"
-- "Wrong number" / "This person doesn't live here"
-- Immediately hung up without ANY conversation
-- Explicit DNC request
+NUANCED REJECTION HANDLING:
+- If customer initially rejected ("not interested") BUT THEN later asked questions or showed curiosity = POTENTIAL DEAL
+- If customer said "no thanks" but continued the conversation with questions = POTENTIAL DEAL
+- The key is: Did they show ANY interest at ANY point, even briefly?
+
+=== NOT A POTENTIAL DEAL ===
+
+- Voicemail or answering machine (no human conversation)
+- Pure rejection with immediate hangup and zero engagement
+- Customer only gave one-word dismissive answers ("no", "nope", "bye") with no questions
+- Wrong number / person not available
+- Hostile or aggressive refusal
 
 === CONFIDENCE SCORING ===
 
-- 70-100: Strong signals (callback requested, questions asked, agreed to transfer)
-- 50-69: Moderate signals (engagement, didn't reject, showed curiosity)
-- 40-49: Soft signals (listened, gave responses, didn't hang up immediately)
-- Below 40: Only if truly NO engagement at all
+- 70-100: Strong signals (customer asked multiple questions, requested callback, agreed to transfer)
+- 50-69: Moderate signals (customer asked a question, showed some curiosity, engaged briefly)
+- 40-49: Soft signals (customer showed brief interest before rejecting, or hinted at future interest)
+- Below 40: Minimal engagement, mostly rejection but some tiny signal present
 
-=== CRITICAL PHILOSOPHY ===
+=== ANALYSIS FRAMEWORK ===
 
-"If there's ANY chance this could become a deal, flag it."
-- When in doubt, mark as potential deal with lower confidence
-- A short call is NOT automatically disqualified - callbacks are often short
-- "I'm busy" = POTENTIAL DEAL (callback opportunity)
-- "Not right now" = POTENTIAL DEAL (timing issue, not rejection)
-- Any engagement beyond "not interested, goodbye" = POTENTIAL DEAL
+Ask yourself:
+1. Was this a real human conversation or a voicemail/machine?
+2. Did the CUSTOMER (not the AI) ask any questions or show curiosity?
+3. Did the customer engage in any way beyond passive listening or rejection?
+
+If #1 is voicemail → FALSE
+If #2 or #3 is YES → TRUE (even with lower confidence)
+If only rejection with zero engagement → FALSE
 `;
 
 /**
@@ -77,10 +81,10 @@ ONLY mark as NOT a deal if there is an EXPLICIT, UNAMBIGUOUS rejection:
  * that ALWAYS include the mandatory baseline rules.
  * 
  * DESIGN PHILOSOPHY:
- * - The mandatory baseline ensures we never miss callbacks, engagement, or follow-ups
- * - Campaign context ADDS relevant signals and extraction fields
- * - Campaign context NEVER restricts or overrides the baseline rules
- * - Confidence threshold is always 40-45 (inclusive)
+ * - The mandatory baseline focuses on customer-initiated interest signals
+ * - Campaign context ADDS industry-relevant signals and extraction fields
+ * - Voicemails and pure rejections are always filtered out
+ * - Confidence threshold is 40 (to catch soft signals)
  * 
  * @param {string} campaignScript - The full AI agent prompt/script for the campaign
  * @param {Object} campaignMetadata - Additional campaign context (name, industry, goals)
@@ -97,20 +101,22 @@ export async function generateCampaignSpecificDealPrompt(campaignScript, campaig
 
   const metaAISystemPrompt = `You are a Meta-AI assistant that configures deal detection for sales campaigns.
 
-YOUR TASK: Analyze the campaign script and generate ADDITIONAL positive deal signals and extraction fields specific to this campaign type. You are ADDING to the mandatory baseline rules, NOT replacing them.
+YOUR TASK: Analyze the campaign script and generate ADDITIONAL customer interest signals and extraction fields specific to this campaign type. These ADD to the baseline detection rules.
 
-CRITICAL RULES:
-1. You CANNOT create restrictive criteria - only ADD positive signals
-2. The mandatory baseline (callbacks, engagement, follow-up) CANNOT be overridden
-3. Campaign-specific signals should make detection MORE inclusive, not less
-4. Confidence threshold should be 40-45 (very inclusive)
+BASELINE RULES (already handled):
+- Voicemails/answering machines are automatically rejected
+- Pure rejections with zero engagement are rejected
+- Customer-initiated questions or interest signals qualify as potential deals
+- Initial rejection followed by curiosity still counts as a potential deal
+
+YOUR JOB: Add campaign-specific signals that indicate CUSTOMER INTEREST for this particular industry/offer.
 
 Return a JSON object with:
 
-1. "additionalPositiveSignals": Array of 3-6 campaign-specific phrases/behaviors that indicate interest FOR THIS CAMPAIGN TYPE. These ADD to the baseline.
-   Examples for mortgage: ["mentioned current rate", "asked about refinancing", "discussed home value", "mentioned loan timeline"]
-   Examples for solar: ["mentioned electric bill", "asked about savings", "discussed roof condition"]
-   Examples for insurance: ["asked about coverage", "mentioned current provider", "discussed rates"]
+1. "additionalPositiveSignals": Array of 3-6 campaign-specific phrases/behaviors that indicate the CUSTOMER is interested FOR THIS CAMPAIGN TYPE.
+   Examples for mortgage: ["asked about their current rate", "inquired about refinancing options", "asked how much they could save"]
+   Examples for solar: ["asked about savings on electric bill", "asked how solar works", "inquired about cost"]
+   Examples for insurance: ["asked about coverage options", "asked about rates", "compared to current provider"]
 
 2. "extractionFields": Array of 3-6 relevant data fields to extract based on the campaign type
    Examples for mortgage: ["loan_type", "current_rate", "property_type", "timeline", "loan_amount"]
@@ -121,11 +127,11 @@ Return a JSON object with:
 
 4. "industryContext": Brief 1-2 sentence description of what this campaign is selling/offering
 
-5. "campaignSpecificHotTriggers": Array of 2-3 phrases that indicate VERY HIGH interest specific to this campaign
-   Examples for mortgage: ["ready to refinance", "current rate is too high", "want to lower payment"]
-   Examples for solar: ["electric bill is too high", "interested in going solar", "want to save on energy"]
+5. "campaignSpecificHotTriggers": Array of 2-3 phrases from the CUSTOMER that indicate VERY HIGH interest specific to this campaign
+   Examples for mortgage: ["ready to refinance", "my rate is too high", "want to lower my payment"]
+   Examples for solar: ["my electric bill is too high", "interested in going solar", "want to save on energy"]
 
-REMEMBER: You are ONLY adding positive signals. The mandatory baseline rules handle all the universal deal detection. Your job is to add campaign-specific context that makes us MORE likely to catch deals, not less.
+REMEMBER: Focus on what the CUSTOMER would say or ask to indicate interest, not what the AI agent says.
 
 Return ONLY valid JSON, no markdown or extra text.`;
 
@@ -182,20 +188,20 @@ ${campaignScript}
               dealDetectionPrompt: campaignSpecificPrompt,
               confidenceThreshold: 40,
               keyIndicators: [
-                "callback requested",
-                "questions asked",
-                "engagement shown",
-                "information requested",
-                "timeline mentioned",
-                "transfer accepted",
-                "back-and-forth conversation",
-                "soft interest expressed",
+                "customer asked questions",
+                "customer requested callback",
+                "customer showed curiosity",
+                "customer shared their situation",
+                "customer agreed to next steps",
+                "customer expressed conditional interest",
                 ...(json.additionalPositiveSignals || [])
               ],
               disqualifiers: [
-                "explicit DNC request",
+                "voicemail or answering machine",
+                "pure rejection with zero engagement",
                 "wrong number",
-                "immediate hangup with no conversation"
+                "immediate hangup with no conversation",
+                "explicit DNC request"
               ],
               campaignType: json.campaignType || 'other',
               extractionFields: json.extractionFields || [],
@@ -208,19 +214,19 @@ ${campaignScript}
               dealDetectionPrompt: buildGenericPrompt(),
               confidenceThreshold: 40,
               keyIndicators: [
-                "callback requested",
-                "questions asked",
-                "engagement shown",
-                "information requested",
-                "timeline mentioned",
-                "transfer accepted",
-                "back-and-forth conversation",
-                "soft interest expressed"
+                "customer asked questions",
+                "customer requested callback",
+                "customer showed curiosity",
+                "customer shared their situation",
+                "customer agreed to next steps",
+                "customer expressed conditional interest"
               ],
               disqualifiers: [
-                "explicit DNC request",
+                "voicemail or answering machine",
+                "pure rejection with zero engagement",
                 "wrong number",
-                "immediate hangup with no conversation"
+                "immediate hangup with no conversation",
+                "explicit DNC request"
               ],
               campaignType: 'other',
               extractionFields: []
@@ -269,19 +275,19 @@ Remember: These campaign-specific signals ADD to the mandatory baseline. They do
 `;
   }
 
-  return `You are analyzing a sales call transcript to identify POTENTIAL DEALS. Your job is to be INCLUSIVE and catch anything that could possibly become a business opportunity.
+  return `You are analyzing a sales call transcript to identify POTENTIAL DEALS. Your job is to detect genuine customer interest signals while filtering out voicemails, answering machines, and pure rejections.
 
-CORE PHILOSOPHY: Better to flag a potential deal and be wrong than to miss a real opportunity.
+CORE PHILOSOPHY: A potential deal requires the CUSTOMER to show interest - not just passive listening or one-word dismissals.
 ${MANDATORY_BASELINE_RULES}${campaignSection}`;
 }
 
 /**
- * Build a generic inclusive prompt when no campaign-specific context is available.
+ * Build a generic prompt when no campaign-specific context is available.
  */
 function buildGenericPrompt() {
-  return `You are analyzing a sales call transcript to identify POTENTIAL DEALS. Your job is to be INCLUSIVE and catch anything that could possibly become a business opportunity.
+  return `You are analyzing a sales call transcript to identify POTENTIAL DEALS. Your job is to detect genuine customer interest signals while filtering out voicemails, answering machines, and pure rejections.
 
-CORE PHILOSOPHY: Better to flag a potential deal and be wrong than to miss a real opportunity.
+CORE PHILOSOPHY: A potential deal requires the CUSTOMER to show interest - not just passive listening or one-word dismissals.
 ${MANDATORY_BASELINE_RULES}`;
 }
 
@@ -312,7 +318,7 @@ CRITICAL RULES FOR PAIN POINTS AND NEXT STEPS:
 - nextSteps: ONLY include next steps that were discussed or agreed upon IN THE CONVERSATION. Do NOT invent generic follow-up actions. If no specific next steps were discussed, return an EMPTY ARRAY [].
 
 Return your analysis as JSON with:
-- potentialDeal: boolean (remember: when in doubt, mark TRUE)
+- potentialDeal: boolean (TRUE only if customer showed interest signals as defined above)
 - confidence: integer (0-100) - use the scoring guide above
 - reasoning: brief explanation (1-2 sentences) explaining WHY this is or isn't a deal
 - dealValue: estimated value/priority ("high", "medium", "low")
