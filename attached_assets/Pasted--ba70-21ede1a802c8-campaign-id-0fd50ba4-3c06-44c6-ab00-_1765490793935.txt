@@ -1,0 +1,674 @@
+-ba70-21ede1a802c8',
+  campaign_id: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  timestamp: '2025-12-11T22:06:27.071Z'
+}
+[2025-12-11T22:06:27.071Z] ⚪ DEBUG [Campaign] [AMD PATH] Using campaign transfer settings from lead: {
+  leadId: '5d98e7a5-eab7-4e8c-ba70-21ede1a802c8',
+  campaignId: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  transfer_mode: 'phone',
+  transfer_number: '+18337110812',
+  lead_name: 'Annie Smith'
+}
+[2025-12-11T22:06:27.071Z] ⚪ DEBUG [Campaign] Call details prepared {
+  leadId: '5d98e7a5-eab7-4e8c-ba70-21ede1a802c8',
+  campaignId: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  hasPrompt: true,
+  hasVoiceConfig: true
+}
+[2025-12-11T22:06:27.071Z] ⚪ DEBUG [Campaign] STEP 3: About to create temp_call_details record for lead 5d98e7a5-eab7-4e8c-ba70-21ede1a802c8 {
+  organization_id: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+  lead_id: '5d98e7a5-eab7-4e8c-ba70-21ede1a802c8',
+  campaign_id: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  lead_phone: '+18145716135',
+  timestamp: '2025-12-11T22:06:27.071Z'
+}
+[2025-12-11T22:06:27.104Z] ⚪ DEBUG [Autodialer] [DIAL LOOP] Processing org 7e4567b3-ab05-46f6-ac60-67a4c282b44c: queue=150
+[2025-12-11T22:06:27.124Z] ⚪ DEBUG [Campaign] Database insert result: {
+  hasData: true,
+  hasError: false,
+  temp_id: 'e13ce799-5558-4184-84df-df33fb61979c'
+}
+[2025-12-11T22:06:27.124Z] ⚪ DEBUG [Campaign] temp_call_details record created successfully {
+  temp_id: 'e13ce799-5558-4184-84df-df33fb61979c',
+  lead_id: '5d98e7a5-eab7-4e8c-ba70-21ede1a802c8',
+  campaign_id: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9'
+}
+[2025-12-11T22:06:27.124Z] ⚪ DEBUG [Campaign] Verifying temp_call_details record e13ce799-5558-4184-84df-df33fb61979c is readable before Twilio call...
+[2025-12-11T22:06:27.157Z] ⚪ DEBUG [Campaign] Verified temp_call_details record e13ce799-5558-4184-84df-df33fb61979c is readable - safe to create Twilio call
+[2025-12-11T22:06:27.157Z] 🔵 INFO [Campaign] 🌍 Webhook routing configured: {
+  organization_id: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+  isDevOrg: false,
+  webhookBaseUrl: 'https://clearaivoice.com',
+  hasDevBackendUrl: true
+}
+[2025-12-11T22:06:27.158Z] ⚪ DEBUG [Campaign] 📞 Twilio call URLs configured: {
+  temp_id: 'e13ce799-5558-4184-84df-df33fb61979c',
+  statusCallback: 'https://clearaivoice.com/api/v1/call-status?temp_id=e13ce799-5558-4184-84df-df33fb61979c',
+  amdResultUrl: 'https://clearaivoice.com/api/v1/amd-result?temp_id=e13ce799-5558-4184-84df-df33fb61979c&type=campaign',
+  lead_id: '5d98e7a5-eab7-4e8c-ba70-21ede1a802c8',
+  phone: '+18145716135',
+  isDevOrg: false,
+  routingTo: 'PRODUCTION'
+}
+[2025-12-11T22:06:27.158Z] ⚪ DEBUG [Campaign] Sync AMD enabled for campaign Run #1: Cookies Data Lending Force 12/11 - call will be screened for voicemail
+[2025-12-11T22:06:27.201Z] ⚪ DEBUG [Transfers] getActiveCalls for org 7e4567b3-ab05-46f6-ac60-67a4c282b44c: No active calls found (created after 2025-12-11T21:36:27.165Z)
+[2025-12-11T22:06:27.201Z] ⚪ DEBUG [Autodialer] [CONCURRENCY CHECK] org=7e4567b3... active=0 max=150 queue=150 rate=3/s activeCallsQueryMs=36
+[2025-12-11T22:06:27.240Z] ⚪ DEBUG [Campaign] ✅ Campaign status verified: "Run #1: Cookies Data Lending Force 12/11" is active - proceeding with call (check took 39ms) {
+  lead_id: '03cd24fe-762d-4198-8530-c9e969b55315',
+  campaign_id: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  campaign_name: 'Run #1: Cookies Data Lending Force 12/11'
+}
+[2025-12-11T22:06:27.265Z] ⚪ DEBUG [Campaign] Call limit check passed for org 7e4567b3-ab05-46f6-ac60-67a4c282b44c: 7788/1000000 calls used this month
+[2025-12-11T22:06:27.265Z] ⚪ DEBUG [Campaign] Creating call record with temp_id AND transfer settings BEFORE Twilio call to prevent AMD race condition
+[2025-12-11T22:06:27.265Z] ⚪ DEBUG [Campaign] 🔒 AMD RACE FIX: Call record includes transfer settings: {
+  transfer_mode: 'phone',
+  transfer_number: '+18337110812',
+  caller_id_mode: 'customer_number',
+  leadId: '5d98e7a5-eab7-4e8c-ba70-21ede1a802c8',
+  campaignId: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9'
+}
+[2025-12-11T22:06:27.290Z] ⚪ DEBUG [Campaign] [DIAL LOOP] Initiating call for lead 03cd24fe-762d-4198-8530-c9e969b55315 {
+  transfer_mode: 'phone',
+  transfer_number: '+18337110812',
+  org: '7e4567b3',
+  queue_remaining: 149
+}
+[2025-12-11T22:06:27.290Z] 🔵 INFO [Campaign] 🟢 Processing campaign lead 03cd24fe-762d-4198-8530-c9e969b55315 for campaign 0fd50ba4-3c06-44c6-ab00-ddc4995163d9
+[2025-12-11T22:06:27.290Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 7e4567b3... took 186ms
+[2025-12-11T22:06:27.299Z] 🟠 IMPORTANT [Campaign] Failed to create call record before Twilio call: {
+  code: 'PGRST204',
+  details: null,
+  hint: null,
+  message: "Could not find the 'lead_name' column of 'calls' in the schema cache"
+}
+[2025-12-11T22:06:27.300Z] 🟠 IMPORTANT [Campaign] Error in _initiateCallForCampaign for lead 5d98e7a5-eab7-4e8c-ba70-21ede1a802c8: Error: Database insert failed: Could not find the 'lead_name' column of 'calls' in the schema cache
+    at Autodialer._initiateCallForCampaign (file:///app/src/domains/campaigns/services/autodialer.js:2200:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///app/src/domains/campaigns/services/autodialer.js:1686:32)
+[2025-12-11T22:06:27.300Z] 🟠 IMPORTANT [Campaign] Error processing campaign lead 5d98e7a5-eab7-4e8c-ba70-21ede1a802c8: Error: Database insert failed: Could not find the 'lead_name' column of 'calls' in the schema cache
+    at Autodialer._initiateCallForCampaign (file:///app/src/domains/campaigns/services/autodialer.js:2200:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///app/src/domains/campaigns/services/autodialer.js:1686:32)
+[2025-12-11T22:06:27.300Z] 🟠 IMPORTANT [Campaign] Error during campaign call for lead 5d98e7a5-eab7-4e8c-ba70-21ede1a802c8 of org 7e4567b3-ab05-46f6-ac60-67a4c282b44c: Database insert failed: Could not find the 'lead_name' column of 'calls' in the schema cache {
+  stack: "Error: Database insert failed: Could not find the 'lead_name' column of 'calls' in the schema cache\n" +
+    '    at Autodialer._initiateCallForCampaign (file:///app/src/domains/campaigns/services/autodialer.js:2200:23)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n' +
+    '    at async Autodialer._processCampaignLead (file:///app/src/domains/campaigns/services/autodialer.js:1686:32)',
+  leadData: {
+    id: '5d98e7a5-eab7-4e8c-ba70-21ede1a802c8',
+    full_name: 'Annie Smith',
+    phone_number: '+18145716135',
+    created_at: '2025-12-11T16:31:14.176',
+    credit_score: null,
+    email_address: null,
+    property_address: null,
+    annual_income: null,
+    notes: null,
+    status: 'pending',
+    call_duration: null,
+    last_call_attempt: null,
+    organization_id: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+    campaign_id: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+    campaign_attempts: 0,
+    last_campaign_attempt_at: null,
+    campaign_disposition_id: null,
+    is_suppressed: false,
+    suppressed_at: null,
+    suppressed_reason: null,
+    first_name: 'Annie',
+    last_name: 'Smith',
+    city: null,
+    state: null,
+    postal_code: null,
+    ssn: null,
+    name_of_lender: null,
+    _campaign_id: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+    _campaign_name: 'Run #1: Cookies Data Lending Force 12/11',
+    _is_campaign_lead: true,
+    _campaign_transfer_mode: 'phone',
+    _campaign_transfer_number: '+18337110812',
+    _campaign_caller_id_mode: 'customer_number',
+    _campaign_enable_amd: true,
+    _campaign_voice_config: { voice_id: 'Conversationalist-English', voice_name: 'Kyle' }
+  }
+}
+[2025-12-11T22:06:27.543Z] ⚪ DEBUG [CampaignEngine] Using cached campaign 0fd50ba4-3c06-44c6-ab00-ddc4995163d9 with status: active
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: +14072852511 (Area Code: 407) for Organization ID: 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+Looking for available DID matching area code 407 for Org ID: 7e4567b3-ab05-46f6-ac60-67a4c282b44c.
+[2025-12-11T22:06:27.699Z] ⚪ DEBUG [DIDCallLimitService] 🔄 Selecting optimal DID for area code 407
+[2025-12-11T22:06:27.780Z] 🔵 INFO [DIDCallLimitService] ✅ Fallback DID selected: +12523903531 (80/200 calls, area: 252)
+[2025-12-11T22:06:27.780Z] 🔵 INFO [DIDCallLimitService] ⚡ Optimal DID selected: +12523903531 (81ms, 80/200 calls)
+  📞 ⚡ Fast DID selected: +12523903531 for area 407 (81ms, fallback)
+Using available DID matching area code 407: +12523903531
+[2025-12-11T22:06:27.812Z] ⚪ DEBUG [DIDCallLimitService] Incrementing call count for DID +12523903531 on 2025-12-11
+[2025-12-11T22:06:27.846Z] 🔵 INFO [DIDCallLimitService] DID +12523903531 call count incremented to 81 on 2025-12-11
+  └─ Using DID: area code match (407) (null match)
+[2025-12-11T22:06:27.846Z] ⚪ DEBUG [Campaign] ✅ Pre-flight checks passed for lead 03cd24fe-762d-4198-8530-c9e969b55315. Initiating call with DID: +12523903531
+[2025-12-11T22:06:27.879Z] 🔵 INFO [Campaign] ✅ [BUG FIX #9] Refreshed campaign settings for 0fd50ba4-3c06-44c6-ab00-ddc4995163d9: {
+  transfer_mode: 'phone',
+  transfer_number: '+18337110812',
+  caller_id_mode: 'customer_number'
+}
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: +14072852511 (Area Code: 407) for Organization ID: 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+Looking for available DID matching area code 407 for Org ID: 7e4567b3-ab05-46f6-ac60-67a4c282b44c.
+[2025-12-11T22:06:27.879Z] ⚪ DEBUG [DIDCallLimitService] 🔄 Selecting optimal DID for area code 407
+[2025-12-11T22:06:27.954Z] 🔵 INFO [DIDCallLimitService] ✅ Fallback DID selected: +12536838891 (80/200 calls, area: 253)
+[2025-12-11T22:06:27.954Z] 🔵 INFO [DIDCallLimitService] ⚡ Optimal DID selected: +12536838891 (75ms, 80/200 calls)
+  📞 ⚡ Fast DID selected: +12536838891 for area 407 (75ms, fallback)
+Using available DID matching area code 407: +12536838891
+[2025-12-11T22:06:28.001Z] ⚪ DEBUG [DIDCallLimitService] Incrementing call count for DID +12536838891 on 2025-12-11
+[2025-12-11T22:06:28.059Z] 🔵 INFO [DIDCallLimitService] DID +12536838891 call count incremented to 81 on 2025-12-11
+  └─ Using DID: area code match (407) (null match)
+[2025-12-11T22:06:28.059Z] ⚪ DEBUG [Campaign] Loading approved prompt for campaign 0fd50ba4-3c06-44c6-ab00-ddc4995163d9 {
+  expectedPromptName: 'campaign_0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  organizationId: '7e4567b3-ab05-46f6-ac60-67a4c282b44c'
+}
+[2025-12-11T22:06:28.096Z] ⚪ DEBUG [Campaign] Using approved campaign prompt {
+  promptName: 'campaign_0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  campaignId: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  hasContent: true
+}
+[2025-12-11T22:06:28.096Z] ⚪ DEBUG [Campaign] STEP 2: _initiateCallForCampaign EXECUTING for lead 03cd24fe-762d-4198-8530-c9e969b55315 {
+  organization_id: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+  lead_id: '03cd24fe-762d-4198-8530-c9e969b55315',
+  campaign_id: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  timestamp: '2025-12-11T22:06:28.096Z'
+}
+[2025-12-11T22:06:28.096Z] ⚪ DEBUG [Campaign] [AMD PATH] Using campaign transfer settings from lead: {
+  leadId: '03cd24fe-762d-4198-8530-c9e969b55315',
+  campaignId: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  transfer_mode: 'phone',
+  transfer_number: '+18337110812',
+  lead_name: 'Williams Sherman'
+}
+[2025-12-11T22:06:28.096Z] ⚪ DEBUG [Campaign] Call details prepared {
+  leadId: '03cd24fe-762d-4198-8530-c9e969b55315',
+  campaignId: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  hasPrompt: true,
+  hasVoiceConfig: true
+}
+[2025-12-11T22:06:28.096Z] ⚪ DEBUG [Campaign] STEP 3: About to create temp_call_details record for lead 03cd24fe-762d-4198-8530-c9e969b55315 {
+  organization_id: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+  lead_id: '03cd24fe-762d-4198-8530-c9e969b55315',
+  campaign_id: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  lead_phone: '+14072852511',
+  timestamp: '2025-12-11T22:06:28.096Z'
+}
+[2025-12-11T22:06:28.103Z] ⚪ DEBUG [Autodialer] [DIAL LOOP] Processing org 7e4567b3-ab05-46f6-ac60-67a4c282b44c: queue=149
+[2025-12-11T22:06:28.135Z] ⚪ DEBUG [Campaign] Database insert result: {
+  hasData: true,
+  hasError: false,
+  temp_id: '52b583d2-68f7-4c68-b550-6761a2b6860e'
+}
+[2025-12-11T22:06:28.136Z] ⚪ DEBUG [Campaign] temp_call_details record created successfully {
+  temp_id: '52b583d2-68f7-4c68-b550-6761a2b6860e',
+  lead_id: '03cd24fe-762d-4198-8530-c9e969b55315',
+  campaign_id: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9'
+}
+[2025-12-11T22:06:28.136Z] ⚪ DEBUG [Campaign] Verifying temp_call_details record 52b583d2-68f7-4c68-b550-6761a2b6860e is readable before Twilio call...
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[2025-12-11T22:06:28.165Z] ⚪ DEBUG [Campaign] Verified temp_call_details record 52b583d2-68f7-4c68-b550-6761a2b6860e is readable - safe to create Twilio call
+[2025-12-11T22:06:28.165Z] 🔵 INFO [Campaign] 🌍 Webhook routing configured: {
+  organization_id: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+  isDevOrg: false,
+  webhookBaseUrl: 'https://clearaivoice.com',
+  hasDevBackendUrl: true
+}
+[2025-12-11T22:06:28.166Z] ⚪ DEBUG [Campaign] 📞 Twilio call URLs configured: {
+  temp_id: '52b583d2-68f7-4c68-b550-6761a2b6860e',
+  statusCallback: 'https://clearaivoice.com/api/v1/call-status?temp_id=52b583d2-68f7-4c68-b550-6761a2b6860e',
+  amdResultUrl: 'https://clearaivoice.com/api/v1/amd-result?temp_id=52b583d2-68f7-4c68-b550-6761a2b6860e&type=campaign',
+  lead_id: '03cd24fe-762d-4198-8530-c9e969b55315',
+  phone: '+14072852511',
+  isDevOrg: false,
+  routingTo: 'PRODUCTION'
+}
+[2025-12-11T22:06:28.166Z] ⚪ DEBUG [Campaign] Sync AMD enabled for campaign Run #1: Cookies Data Lending Force 12/11 - call will be screened for voicemail
+[2025-12-11T22:06:28.231Z] ⚪ DEBUG [Transfers] getActiveCalls for org 7e4567b3-ab05-46f6-ac60-67a4c282b44c: No active calls found (created after 2025-12-11T21:36:28.197Z)
+[2025-12-11T22:06:28.231Z] ⚪ DEBUG [Autodialer] [CONCURRENCY CHECK] org=7e4567b3... active=0 max=150 queue=149 rate=3/s activeCallsQueryMs=34
+[2025-12-11T22:06:28.263Z] ⚪ DEBUG [Campaign] ✅ Campaign status verified: "Run #1: Cookies Data Lending Force 12/11" is active - proceeding with call (check took 32ms) {
+  lead_id: '78c48175-d436-4f82-bd0b-2be32dd088fc',
+  campaign_id: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  campaign_name: 'Run #1: Cookies Data Lending Force 12/11'
+}
+[2025-12-11T22:06:28.281Z] ⚪ DEBUG [Campaign] Call limit check passed for org 7e4567b3-ab05-46f6-ac60-67a4c282b44c: 7788/1000000 calls used this month
+[2025-12-11T22:06:28.281Z] ⚪ DEBUG [Campaign] Creating call record with temp_id AND transfer settings BEFORE Twilio call to prevent AMD race condition
+[2025-12-11T22:06:28.281Z] ⚪ DEBUG [Campaign] 🔒 AMD RACE FIX: Call record includes transfer settings: {
+  transfer_mode: 'phone',
+  transfer_number: '+18337110812',
+  caller_id_mode: 'customer_number',
+  leadId: '03cd24fe-762d-4198-8530-c9e969b55315',
+  campaignId: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9'
+}
+[2025-12-11T22:06:28.300Z] ⚪ DEBUG [Campaign] [DIAL LOOP] Initiating call for lead 78c48175-d436-4f82-bd0b-2be32dd088fc {
+  transfer_mode: 'phone',
+  transfer_number: '+18337110812',
+  org: '7e4567b3',
+  queue_remaining: 148
+}
+[2025-12-11T22:06:28.300Z] 🔵 INFO [Campaign] 🟢 Processing campaign lead 78c48175-d436-4f82-bd0b-2be32dd088fc for campaign 0fd50ba4-3c06-44c6-ab00-ddc4995163d9
+[2025-12-11T22:06:28.300Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 7e4567b3... took 197ms
+[2025-12-11T22:06:28.332Z] 🟠 IMPORTANT [Campaign] Failed to create call record before Twilio call: {
+  code: 'PGRST204',
+  details: null,
+  hint: null,
+  message: "Could not find the 'lead_name' column of 'calls' in the schema cache"
+}
+[2025-12-11T22:06:28.332Z] 🟠 IMPORTANT [Campaign] Error in _initiateCallForCampaign for lead 03cd24fe-762d-4198-8530-c9e969b55315: Error: Database insert failed: Could not find the 'lead_name' column of 'calls' in the schema cache
+    at Autodialer._initiateCallForCampaign (file:///app/src/domains/campaigns/services/autodialer.js:2200:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///app/src/domains/campaigns/services/autodialer.js:1686:32)
+[2025-12-11T22:06:28.332Z] 🟠 IMPORTANT [Campaign] Error processing campaign lead 03cd24fe-762d-4198-8530-c9e969b55315: Error: Database insert failed: Could not find the 'lead_name' column of 'calls' in the schema cache
+    at Autodialer._initiateCallForCampaign (file:///app/src/domains/campaigns/services/autodialer.js:2200:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///app/src/domains/campaigns/services/autodialer.js:1686:32)
+[2025-12-11T22:06:28.332Z] 🟠 IMPORTANT [Campaign] Error during campaign call for lead 03cd24fe-762d-4198-8530-c9e969b55315 of org 7e4567b3-ab05-46f6-ac60-67a4c282b44c: Database insert failed: Could not find the 'lead_name' column of 'calls' in the schema cache {
+  stack: "Error: Database insert failed: Could not find the 'lead_name' column of 'calls' in the schema cache\n" +
+    '    at Autodialer._initiateCallForCampaign (file:///app/src/domains/campaigns/services/autodialer.js:2200:23)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n' +
+    '    at async Autodialer._processCampaignLead (file:///app/src/domains/campaigns/services/autodialer.js:1686:32)',
+  leadData: {
+    id: '03cd24fe-762d-4198-8530-c9e969b55315',
+    full_name: 'Williams Sherman',
+    phone_number: '+14072852511',
+    created_at: '2025-12-11T16:31:14.176',
+    credit_score: null,
+    email_address: null,
+    property_address: null,
+    annual_income: null,
+    notes: null,
+    status: 'pending',
+    call_duration: null,
+    last_call_attempt: null,
+    organization_id: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+    campaign_id: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+    campaign_attempts: 0,
+    last_campaign_attempt_at: null,
+    campaign_disposition_id: null,
+    is_suppressed: false,
+    suppressed_at: null,
+    suppressed_reason: null,
+    first_name: 'Williams',
+    last_name: 'Sherman',
+    city: null,
+    state: null,
+    postal_code: null,
+    ssn: null,
+    name_of_lender: null,
+    _campaign_id: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+    _campaign_name: 'Run #1: Cookies Data Lending Force 12/11',
+    _is_campaign_lead: true,
+    _campaign_transfer_mode: 'phone',
+    _campaign_transfer_number: '+18337110812',
+    _campaign_caller_id_mode: 'customer_number',
+    _campaign_enable_amd: true,
+    _campaign_voice_config: { voice_id: 'Conversationalist-English', voice_name: 'Kyle' }
+  }
+}
+[2025-12-11T22:06:28.617Z] ⚪ DEBUG [CampaignEngine] Using cached campaign 0fd50ba4-3c06-44c6-ab00-ddc4995163d9 with status: active
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: +18563055935 (Area Code: 856) for Organization ID: 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+Looking for available DID matching area code 856 for Org ID: 7e4567b3-ab05-46f6-ac60-67a4c282b44c.
+[2025-12-11T22:06:28.789Z] ⚪ DEBUG [DIDCallLimitService] 🔄 Selecting optimal DID for area code 856
+[2025-12-11T22:06:28.879Z] 🔵 INFO [DIDCallLimitService] ✅ Fallback DID selected: +18563865259 (122/200 calls, area: 856)
+[2025-12-11T22:06:28.879Z] 🔵 INFO [DIDCallLimitService] ⚡ Optimal DID selected: +18563865259 (90ms, 122/200 calls)
+  📞 ⚡ Fast DID selected: +18563865259 for area 856 (91ms, exact match)
+Using available DID matching area code 856: +18563865259
+[2025-12-11T22:06:28.880Z] ⚪ DEBUG [DIDCallLimitService] Incrementing call count for DID +18563865259 on 2025-12-11
+[2025-12-11T22:06:28.919Z] 🔵 INFO [DIDCallLimitService] DID +18563865259 call count incremented to 123 on 2025-12-11
+  └─ Using DID: area code match (856) (null match)
+[2025-12-11T22:06:28.919Z] ⚪ DEBUG [Campaign] ✅ Pre-flight checks passed for lead 78c48175-d436-4f82-bd0b-2be32dd088fc. Initiating call with DID: +18563865259
+[2025-12-11T22:06:28.965Z] 🔵 INFO [Campaign] ✅ [BUG FIX #9] Refreshed campaign settings for 0fd50ba4-3c06-44c6-ab00-ddc4995163d9: {
+  transfer_mode: 'phone',
+  transfer_number: '+18337110812',
+  caller_id_mode: 'customer_number'
+}
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: +18563055935 (Area Code: 856) for Organization ID: 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+Looking for available DID matching area code 856 for Org ID: 7e4567b3-ab05-46f6-ac60-67a4c282b44c.
+[2025-12-11T22:06:28.965Z] ⚪ DEBUG [DIDCallLimitService] 🔄 Selecting optimal DID for area code 856
+[2025-12-11T22:06:29.041Z] 🔵 INFO [DIDCallLimitService] ✅ Fallback DID selected: +18563865259 (123/200 calls, area: 856)
+[2025-12-11T22:06:29.041Z] 🔵 INFO [DIDCallLimitService] ⚡ Optimal DID selected: +18563865259 (76ms, 123/200 calls)
+  📞 ⚡ Fast DID selected: +18563865259 for area 856 (76ms, exact match)
+Using available DID matching area code 856: +18563865259
+[2025-12-11T22:06:29.041Z] ⚪ DEBUG [DIDCallLimitService] Incrementing call count for DID +18563865259 on 2025-12-11
+[2025-12-11T22:06:29.079Z] 🔵 INFO [DIDCallLimitService] DID +18563865259 call count incremented to 124 on 2025-12-11
+  └─ Using DID: area code match (856) (null match)
+[2025-12-11T22:06:29.083Z] ⚪ DEBUG [Campaign] Loading approved prompt for campaign 0fd50ba4-3c06-44c6-ab00-ddc4995163d9 {
+  expectedPromptName: 'campaign_0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  organizationId: '7e4567b3-ab05-46f6-ac60-67a4c282b44c'
+}
+[2025-12-11T22:06:29.103Z] ⚪ DEBUG [Autodialer] [DIAL LOOP] Processing org 7e4567b3-ab05-46f6-ac60-67a4c282b44c: queue=148
+[2025-12-11T22:06:29.134Z] ⚪ DEBUG [Campaign] Using approved campaign prompt {
+  promptName: 'campaign_0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  campaignId: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  hasContent: true
+}
+[2025-12-11T22:06:29.134Z] ⚪ DEBUG [Campaign] STEP 2: _initiateCallForCampaign EXECUTING for lead 78c48175-d436-4f82-bd0b-2be32dd088fc {
+  organization_id: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+  lead_id: '78c48175-d436-4f82-bd0b-2be32dd088fc',
+  campaign_id: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  timestamp: '2025-12-11T22:06:29.134Z'
+}
+[2025-12-11T22:06:29.134Z] ⚪ DEBUG [Campaign] [AMD PATH] Using campaign transfer settings from lead: {
+  leadId: '78c48175-d436-4f82-bd0b-2be32dd088fc',
+  campaignId: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  transfer_mode: 'phone',
+  transfer_number: '+18337110812',
+  lead_name: 'Cicily Jeannette'
+}
+[2025-12-11T22:06:29.134Z] ⚪ DEBUG [Campaign] Call details prepared {
+  leadId: '78c48175-d436-4f82-bd0b-2be32dd088fc',
+  campaignId: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  hasPrompt: true,
+  hasVoiceConfig: true
+}
+[2025-12-11T22:06:29.134Z] ⚪ DEBUG [Campaign] STEP 3: About to create temp_call_details record for lead 78c48175-d436-4f82-bd0b-2be32dd088fc {
+  organization_id: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+  lead_id: '78c48175-d436-4f82-bd0b-2be32dd088fc',
+  campaign_id: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  lead_phone: '+18563055935',
+  timestamp: '2025-12-11T22:06:29.134Z'
+}
+[2025-12-11T22:06:29.174Z] ⚪ DEBUG [Campaign] Database insert result: {
+  hasData: true,
+  hasError: false,
+  temp_id: '40a52836-8354-40c3-a101-d78553810359'
+}
+[2025-12-11T22:06:29.174Z] ⚪ DEBUG [Campaign] temp_call_details record created successfully {
+  temp_id: '40a52836-8354-40c3-a101-d78553810359',
+  lead_id: '78c48175-d436-4f82-bd0b-2be32dd088fc',
+  campaign_id: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9'
+}
+[2025-12-11T22:06:29.174Z] ⚪ DEBUG [Campaign] Verifying temp_call_details record 40a52836-8354-40c3-a101-d78553810359 is readable before Twilio call...
+[2025-12-11T22:06:29.209Z] ⚪ DEBUG [Campaign] Verified temp_call_details record 40a52836-8354-40c3-a101-d78553810359 is readable - safe to create Twilio call
+[2025-12-11T22:06:29.209Z] 🔵 INFO [Campaign] 🌍 Webhook routing configured: {
+  organization_id: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+  isDevOrg: false,
+  webhookBaseUrl: 'https://clearaivoice.com',
+  hasDevBackendUrl: true
+}
+[2025-12-11T22:06:29.209Z] ⚪ DEBUG [Campaign] 📞 Twilio call URLs configured: {
+  temp_id: '40a52836-8354-40c3-a101-d78553810359',
+  statusCallback: 'https://clearaivoice.com/api/v1/call-status?temp_id=40a52836-8354-40c3-a101-d78553810359',
+  amdResultUrl: 'https://clearaivoice.com/api/v1/amd-result?temp_id=40a52836-8354-40c3-a101-d78553810359&type=campaign',
+  lead_id: '78c48175-d436-4f82-bd0b-2be32dd088fc',
+  phone: '+18563055935',
+  isDevOrg: false,
+  routingTo: 'PRODUCTION'
+}
+[2025-12-11T22:06:29.209Z] ⚪ DEBUG [Campaign] Sync AMD enabled for campaign Run #1: Cookies Data Lending Force 12/11 - call will be screened for voicemail
+[2025-12-11T22:06:29.229Z] ⚪ DEBUG [Transfers] getActiveCalls for org 7e4567b3-ab05-46f6-ac60-67a4c282b44c: No active calls found (created after 2025-12-11T21:36:29.187Z)
+[2025-12-11T22:06:29.229Z] ⚪ DEBUG [Autodialer] [CONCURRENCY CHECK] org=7e4567b3... active=0 max=150 queue=148 rate=3/s activeCallsQueryMs=42
+[2025-12-11T22:06:29.269Z] ⚪ DEBUG [Campaign] ✅ Campaign status verified: "Run #1: Cookies Data Lending Force 12/11" is active - proceeding with call (check took 40ms) {
+  lead_id: 'a94a322a-e031-4b3d-8135-0d7a93fffb39',
+  campaign_id: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  campaign_name: 'Run #1: Cookies Data Lending Force 12/11'
+}
+[2025-12-11T22:06:29.315Z] ⚪ DEBUG [Campaign] [DIAL LOOP] Initiating call for lead a94a322a-e031-4b3d-8135-0d7a93fffb39 {
+  transfer_mode: 'phone',
+  transfer_number: '+18337110812',
+  org: '7e4567b3',
+  queue_remaining: 147
+}
+[2025-12-11T22:06:29.315Z] 🔵 INFO [Campaign] 🟢 Processing campaign lead a94a322a-e031-4b3d-8135-0d7a93fffb39 for campaign 0fd50ba4-3c06-44c6-ab00-ddc4995163d9
+[2025-12-11T22:06:29.316Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 7e4567b3... took 213ms
+[2025-12-11T22:06:29.348Z] ⚪ DEBUG [Campaign] Call limit check passed for org 7e4567b3-ab05-46f6-ac60-67a4c282b44c: 7788/1000000 calls used this month
+[2025-12-11T22:06:29.348Z] ⚪ DEBUG [Campaign] Creating call record with temp_id AND transfer settings BEFORE Twilio call to prevent AMD race condition
+[2025-12-11T22:06:29.348Z] ⚪ DEBUG [Campaign] 🔒 AMD RACE FIX: Call record includes transfer settings: {
+  transfer_mode: 'phone',
+  transfer_number: '+18337110812',
+  caller_id_mode: 'customer_number',
+  leadId: '78c48175-d436-4f82-bd0b-2be32dd088fc',
+  campaignId: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9'
+}
+[2025-12-11T22:06:29.381Z] 🟠 IMPORTANT [Campaign] Failed to create call record before Twilio call: {
+  code: 'PGRST204',
+  details: null,
+  hint: null,
+  message: "Could not find the 'lead_name' column of 'calls' in the schema cache"
+}
+[2025-12-11T22:06:29.381Z] 🟠 IMPORTANT [Campaign] Error in _initiateCallForCampaign for lead 78c48175-d436-4f82-bd0b-2be32dd088fc: Error: Database insert failed: Could not find the 'lead_name' column of 'calls' in the schema cache
+    at Autodialer._initiateCallForCampaign (file:///app/src/domains/campaigns/services/autodialer.js:2200:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///app/src/domains/campaigns/services/autodialer.js:1686:32)
+[2025-12-11T22:06:29.381Z] 🟠 IMPORTANT [Campaign] Error processing campaign lead 78c48175-d436-4f82-bd0b-2be32dd088fc: Error: Database insert failed: Could not find the 'lead_name' column of 'calls' in the schema cache
+    at Autodialer._initiateCallForCampaign (file:///app/src/domains/campaigns/services/autodialer.js:2200:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///app/src/domains/campaigns/services/autodialer.js:1686:32)
+[2025-12-11T22:06:29.381Z] 🟠 IMPORTANT [Campaign] Error during campaign call for lead 78c48175-d436-4f82-bd0b-2be32dd088fc of org 7e4567b3-ab05-46f6-ac60-67a4c282b44c: Database insert failed: Could not find the 'lead_name' column of 'calls' in the schema cache {
+  stack: "Error: Database insert failed: Could not find the 'lead_name' column of 'calls' in the schema cache\n" +
+    '    at Autodialer._initiateCallForCampaign (file:///app/src/domains/campaigns/services/autodialer.js:2200:23)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n' +
+    '    at async Autodialer._processCampaignLead (file:///app/src/domains/campaigns/services/autodialer.js:1686:32)',
+  leadData: {
+    id: '78c48175-d436-4f82-bd0b-2be32dd088fc',
+    full_name: 'Cicily Jeannette',
+    phone_number: '+18563055935',
+    created_at: '2025-12-11T16:31:14.175',
+    credit_score: null,
+    email_address: null,
+    property_address: null,
+    annual_income: null,
+    notes: null,
+    status: 'pending',
+    call_duration: null,
+    last_call_attempt: null,
+    organization_id: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+    campaign_id: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+    campaign_attempts: 0,
+    last_campaign_attempt_at: null,
+    campaign_disposition_id: null,
+    is_suppressed: false,
+    suppressed_at: null,
+    suppressed_reason: null,
+    first_name: 'Cicily',
+    last_name: 'Jeannette',
+    city: null,
+    state: null,
+    postal_code: null,
+    ssn: null,
+    name_of_lender: null,
+    _campaign_id: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+    _campaign_name: 'Run #1: Cookies Data Lending Force 12/11',
+    _is_campaign_lead: true,
+    _campaign_transfer_mode: 'phone',
+    _campaign_transfer_number: '+18337110812',
+    _campaign_caller_id_mode: 'customer_number',
+    _campaign_enable_amd: true,
+    _campaign_voice_config: { voice_id: 'Conversationalist-English', voice_name: 'Kyle' }
+  }
+}
+[2025-12-11T22:06:29.531Z] ⚪ DEBUG [CampaignEngine] Using cached campaign 0fd50ba4-3c06-44c6-ab00-ddc4995163d9 with status: active
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: +19092534813 (Area Code: 909) for Organization ID: 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+Looking for available DID matching area code 909 for Org ID: 7e4567b3-ab05-46f6-ac60-67a4c282b44c.
+[2025-12-11T22:06:29.743Z] ⚪ DEBUG [DIDCallLimitService] 🔄 Selecting optimal DID for area code 909
+[2025-12-11T22:06:29.828Z] 🔵 INFO [DIDCallLimitService] ✅ Fallback DID selected: +12603446891 (80/200 calls, area: 260)
+[2025-12-11T22:06:29.828Z] 🔵 INFO [DIDCallLimitService] ⚡ Optimal DID selected: +12603446891 (85ms, 80/200 calls)
+  📞 ⚡ Fast DID selected: +12603446891 for area 909 (85ms, fallback)
+Using available DID matching area code 909: +12603446891
+[2025-12-11T22:06:29.880Z] ⚪ DEBUG [DIDCallLimitService] Incrementing call count for DID +12603446891 on 2025-12-11
+[2025-12-11T22:06:29.958Z] 🔵 INFO [DIDCallLimitService] DID +12603446891 call count incremented to 81 on 2025-12-11
+  └─ Using DID: area code match (909) (null match)
+[2025-12-11T22:06:29.958Z] ⚪ DEBUG [Campaign] ✅ Pre-flight checks passed for lead a94a322a-e031-4b3d-8135-0d7a93fffb39. Initiating call with DID: +12603446891
+[2025-12-11T22:06:30.000Z] 🔵 INFO [Campaign] ✅ [BUG FIX #9] Refreshed campaign settings for 0fd50ba4-3c06-44c6-ab00-ddc4995163d9: {
+  transfer_mode: 'phone',
+  transfer_number: '+18337110812',
+  caller_id_mode: 'customer_number'
+}
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: +19092534813 (Area Code: 909) for Organization ID: 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+Looking for available DID matching area code 909 for Org ID: 7e4567b3-ab05-46f6-ac60-67a4c282b44c.
+[2025-12-11T22:06:30.000Z] ⚪ DEBUG [DIDCallLimitService] 🔄 Selecting optimal DID for area code 909
+[2025-12-11T22:06:30.097Z] 🔵 INFO [DIDCallLimitService] ✅ Fallback DID selected: +12623714927 (80/200 calls, area: 262)
+[2025-12-11T22:06:30.097Z] 🔵 INFO [DIDCallLimitService] ⚡ Optimal DID selected: +12623714927 (97ms, 80/200 calls)
+  📞 ⚡ Fast DID selected: +12623714927 for area 909 (97ms, fallback)
+Using available DID matching area code 909: +12623714927
+[2025-12-11T22:06:30.103Z] ⚪ DEBUG [Autodialer] [DIAL LOOP] Processing org 7e4567b3-ab05-46f6-ac60-67a4c282b44c: queue=147
+[2025-12-11T22:06:30.149Z] ⚪ DEBUG [DIDCallLimitService] Incrementing call count for DID +12623714927 on 2025-12-11
+[2025-12-11T22:06:30.199Z] 🔵 INFO [DIDCallLimitService] DID +12623714927 call count incremented to 81 on 2025-12-11
+  └─ Using DID: area code match (909) (null match)
+[2025-12-11T22:06:30.200Z] ⚪ DEBUG [Campaign] Loading approved prompt for campaign 0fd50ba4-3c06-44c6-ab00-ddc4995163d9 {
+  expectedPromptName: 'campaign_0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  organizationId: '7e4567b3-ab05-46f6-ac60-67a4c282b44c'
+}
+[2025-12-11T22:06:30.222Z] ⚪ DEBUG [Transfers] getActiveCalls for org 7e4567b3-ab05-46f6-ac60-67a4c282b44c: No active calls found (created after 2025-12-11T21:36:30.184Z)
+[2025-12-11T22:06:30.222Z] ⚪ DEBUG [Autodialer] [CONCURRENCY CHECK] org=7e4567b3... active=0 max=150 queue=147 rate=3/s activeCallsQueryMs=38
+[2025-12-11T22:06:30.243Z] ⚪ DEBUG [Campaign] Using approved campaign prompt {
+  promptName: 'campaign_0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  campaignId: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  hasContent: true
+}
+[2025-12-11T22:06:30.243Z] ⚪ DEBUG [Campaign] STEP 2: _initiateCallForCampaign EXECUTING for lead a94a322a-e031-4b3d-8135-0d7a93fffb39 {
+  organization_id: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+  lead_id: 'a94a322a-e031-4b3d-8135-0d7a93fffb39',
+  campaign_id: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  timestamp: '2025-12-11T22:06:30.243Z'
+}
+[2025-12-11T22:06:30.243Z] ⚪ DEBUG [Campaign] [AMD PATH] Using campaign transfer settings from lead: {
+  leadId: 'a94a322a-e031-4b3d-8135-0d7a93fffb39',
+  campaignId: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  transfer_mode: 'phone',
+  transfer_number: '+18337110812',
+  lead_name: 'Michael Terry'
+}
+[2025-12-11T22:06:30.243Z] ⚪ DEBUG [Campaign] Call details prepared {
+  leadId: 'a94a322a-e031-4b3d-8135-0d7a93fffb39',
+  campaignId: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  hasPrompt: true,
+  hasVoiceConfig: true
+}
+[2025-12-11T22:06:30.243Z] ⚪ DEBUG [Campaign] STEP 3: About to create temp_call_details record for lead a94a322a-e031-4b3d-8135-0d7a93fffb39 {
+  organization_id: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+  lead_id: 'a94a322a-e031-4b3d-8135-0d7a93fffb39',
+  campaign_id: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  lead_phone: '+19092534813',
+  timestamp: '2025-12-11T22:06:30.243Z'
+}
+[2025-12-11T22:06:30.261Z] ⚪ DEBUG [Campaign] ✅ Campaign status verified: "Run #1: Cookies Data Lending Force 12/11" is active - proceeding with call (check took 39ms) {
+  lead_id: '60c6c892-34fa-4e72-93eb-abbeae67e129',
+  campaign_id: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+  campaign_name: 'Run #1: Cookies Data Lending Force 12/11'
+}
+[2025-12-11T22:06:30.297Z] ⚪ DEBUG [Campaign] [DIAL LOOP] Initiating call for lead 60c6c892-34fa-4e72-93eb-abbeae67e129 {
+  transfer_mode: 'phone',
+  transfer_number: '+18337110812',
+  org: '7e4567b3',
+  queue_remaining: 146
+}
+[2025-12-11T22:06:30.298Z] 🔵 INFO [Campaign] 🟢 Processing campaign lead 60c6c892-34fa-4e72-93eb-abbeae67e129 for campaign 0fd50ba4-3c06-44c6-ab00-ddc4995163d9
+[2025-12-11T22:06:30.298Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 7e4567b3... took 195ms
+[2025-12-11T22:06:30.302Z] ⚪ DEBUG [Campaign] Database insert result: {
+  hasData: true,
+  hasError: false,
+  temp_id: 'ab55dcc6-6eb9-4484-866c-47bce7509701'
+}
+[2025-12-11T22:06:30.302Z] ⚪ DEBUG [Campaign] temp_call_details record created successfully {
+  temp_id: 'ab55dcc6-6eb9-4484-866c-47bce7509701',
+  lead_id: 'a94a322a-e031-4b3d-8135-0d7a93fffb39',
+  campaign_id: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9'
+}
+[2025-12-11T22:06:30.302Z] ⚪ DEBUG [Campaign] Verifying temp_call_details record ab55dcc6-6eb9-4484-866c-47bce7509701 is readable before Twilio call...
+[2025-12-11T22:06:30.346Z] ⚪ DEBUG [Campaign] Verified temp_call_details record ab55dcc6-6eb9-4484-866c-47bce7509701 is readable - safe to create Twilio call
+[2025-12-11T22:06:30.346Z] 🔵 INFO [Campaign] 🌍 Webhook routing configured: {
+  organization_id: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+  isDevOrg: false,
+  webhookBaseUrl: 'https://clearaivoice.com',
+  hasDevBackendUrl: true
+}
+[2025-12-11T22:06:30.346Z] ⚪ DEBUG [Campaign] 📞 Twilio call URLs configured: {
+  temp_id: 'ab55dcc6-6eb9-4484-866c-47bce7509701',
+  statusCallback: 'https://clearaivoice.com/api/v1/call-status?temp_id=ab55dcc6-6eb9-4484-866c-47bce7509701',
+  amdResultUrl: 'https://clearaivoice.com/api/v1/amd-result?temp_id=ab55dcc6-6eb9-4484-866c-47bce7509701&type=campaign',
+  lead_id: 'a94a322a-e031-4b3d-8135-0d7a93fffb39',
+  phone: '+19092534813',
+  isDevOrg: false,
+  routingTo: 'PRODUCTION'
+}
+[2025-12-11T22:06:30.346Z] ⚪ DEBUG [Campaign] Sync AMD enabled for campaign Run #1: Cookies Data Lending Force 12/11 - call will be screened for voicemail
+[2025-12-11T22:06:30.497Z] ⚪ DEBUG [Campaign] Call limit check passed for org 7e4567b3-ab05-46f6-ac60-67a4c282b44c: 7788/1000000 calls used this month
+[2025-12-11T22:06:30.497Z] ⚪ DEBUG [Campaign] Creating call record with temp_id AND transfer settings BEFORE Twilio call to prevent AMD race condition
+[2025-12-11T22:06:30.497Z] ⚪ DEBUG [Campaign] 🔒 AMD RACE FIX: Call record includes transfer settings: {
+  transfer_mode: 'phone',
+  transfer_number: '+18337110812',
+  caller_id_mode: 'customer_number',
+  leadId: 'a94a322a-e031-4b3d-8135-0d7a93fffb39',
+  campaignId: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9'
+}
+[2025-12-11T22:06:30.522Z] ⚪ DEBUG [CampaignEngine] Using cached campaign 0fd50ba4-3c06-44c6-ab00-ddc4995163d9 with status: active
+[2025-12-11T22:06:30.526Z] 🟠 IMPORTANT [Campaign] Failed to create call record before Twilio call: {
+  code: 'PGRST204',
+  details: null,
+  hint: null,
+  message: "Could not find the 'lead_name' column of 'calls' in the schema cache"
+}
+[2025-12-11T22:06:30.526Z] 🟠 IMPORTANT [Campaign] Error in _initiateCallForCampaign for lead a94a322a-e031-4b3d-8135-0d7a93fffb39: Error: Database insert failed: Could not find the 'lead_name' column of 'calls' in the schema cache
+    at Autodialer._initiateCallForCampaign (file:///app/src/domains/campaigns/services/autodialer.js:2200:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///app/src/domains/campaigns/services/autodialer.js:1686:32)
+[2025-12-11T22:06:30.527Z] 🟠 IMPORTANT [Campaign] Error processing campaign lead a94a322a-e031-4b3d-8135-0d7a93fffb39: Error: Database insert failed: Could not find the 'lead_name' column of 'calls' in the schema cache
+    at Autodialer._initiateCallForCampaign (file:///app/src/domains/campaigns/services/autodialer.js:2200:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///app/src/domains/campaigns/services/autodialer.js:1686:32)
+[2025-12-11T22:06:30.527Z] 🟠 IMPORTANT [Campaign] Error during campaign call for lead a94a322a-e031-4b3d-8135-0d7a93fffb39 of org 7e4567b3-ab05-46f6-ac60-67a4c282b44c: Database insert failed: Could not find the 'lead_name' column of 'calls' in the schema cache {
+  stack: "Error: Database insert failed: Could not find the 'lead_name' column of 'calls' in the schema cache\n" +
+    '    at Autodialer._initiateCallForCampaign (file:///app/src/domains/campaigns/services/autodialer.js:2200:23)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n' +
+    '    at async Autodialer._processCampaignLead (file:///app/src/domains/campaigns/services/autodialer.js:1686:32)',
+  leadData: {
+    id: 'a94a322a-e031-4b3d-8135-0d7a93fffb39',
+    full_name: 'Michael Terry',
+    phone_number: '+19092534813',
+    created_at: '2025-12-11T16:31:14.168',
+    credit_score: null,
+    email_address: null,
+    property_address: null,
+    annual_income: null,
+    notes: null,
+    status: 'pending',
+    call_duration: null,
+    last_call_attempt: null,
+    organization_id: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+    campaign_id: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+    campaign_attempts: 0,
+    last_campaign_attempt_at: null,
+    campaign_disposition_id: null,
+    is_suppressed: false,
+    suppressed_at: null,
+    suppressed_reason: null,
+    first_name: 'Michael',
+    last_name: 'Terry',
+    city: null,
+    state: null,
+    postal_code: null,
+    ssn: null,
+    name_of_lender: null,
+    _campaign_id: '0fd50ba4-3c06-44c6-ab00-ddc4995163d9',
+    _campaign_name: 'Run #1: Cookies Data Lending Force 12/11',
+    _is_campaign_lead: true,
+    _campaign_transfer_mode: 'phone',
+    _campaign_transfer_number: '+18337110812',
+    _campaign_caller_id_mode: 'customer_number',
+    _campaign_enable_amd: true,
+    _campaign_voice_config: { voice_id: 'Conversationalist-English', voice_name: 'Kyle' }
+  }
+}
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: +13237817941 (Area Code: 323) for Organization ID: 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+Looking for available DID matching area code 323 for Org ID: 7e4567b3-ab05-46f6-ac60-67a4c282b44c.
+[2025-12-11T22:06:30.690Z] ⚪ DEBUG [DIDCallLimitService] 🔄 Selecting optimal DID for area code 323
+[2025-12-11T22:06:30.778Z] 🔵 INFO [DIDCallLimitService] ✅ Fallback DID selected: +13236760474 (124/200 calls, area: 323)
+[2025-12-11T22:06:30.779Z] 🔵 INFO [DIDCallLimitService] ⚡ Optimal DID selected: +13236760474 (89ms, 124/200 calls)
+  📞 ⚡ Fast DID selected: +13236760474 for area 323 (89ms, exact match)
+Using available DID matching area code 323: +13236760474
+[2025-12-11T22:06:30.813Z] ⚪ DEBUG [DIDCallLimitService] Incrementing call count for DID +13236760474 on 2025-12-

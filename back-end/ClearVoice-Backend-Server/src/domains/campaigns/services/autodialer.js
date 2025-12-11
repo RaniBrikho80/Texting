@@ -2170,7 +2170,6 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
                 organization_id: organization_id,
                 campaign_id: lead._campaign_id,
                 lead_id: lead.id,
-                lead_name: lead.full_name || lead.first_name || 'Unknown',
                 status: 'initiating',
                 billing_status: 'pending',
                 // CRITICAL AMD RACE FIX: Store transfer settings directly on call record
