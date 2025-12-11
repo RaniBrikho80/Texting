@@ -1667,10 +1667,11 @@ class CallTracker {
         // This prevents old orphaned calls from being counted as active
         const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000).toISOString();
         
-        // Join with leads table to get lead name for display
-        // Use leads(full_name) join as fallback for legacy calls that don't have lead_name stored directly
+        // Query active calls - lead_name is stored directly on the call record
+        // NOTE: Do NOT use leads(full_name) join - it requires a foreign key relationship
+        // that may not exist in production, causing the entire query to fail with 400 error
         let query = supabase.from('calls')
-            .select('*, leads(full_name)')
+            .select('*')
             .in('status', ['initiated', 'ringing', 'in-progress'])
             .gt('created_at', thirtyMinutesAgo); // Only calls created in the last 30 minutes
             
