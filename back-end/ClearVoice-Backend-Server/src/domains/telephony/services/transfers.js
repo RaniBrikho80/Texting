@@ -1667,8 +1667,10 @@ class CallTracker {
         // This prevents old orphaned calls from being counted as active
         const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000).toISOString();
         
+        // Join with leads table to get lead name for display
+        // Use leads(full_name) join as fallback for legacy calls that don't have lead_name stored directly
         let query = supabase.from('calls')
-            .select('*')
+            .select('*, leads(full_name)')
             .in('status', ['initiated', 'ringing', 'in-progress'])
             .gt('created_at', thirtyMinutesAgo); // Only calls created in the last 30 minutes
             
@@ -5506,7 +5508,8 @@ async function insertTransferHistory(callSid, call, organization_id) {
             transfer_status: 'completed',
             organization_id,
             lead_id: call.lead_id || null,
-            campaign_id: call.campaign_id || null
+            campaign_id: call.campaign_id || null,
+            lead_name: call.lead_name || null
         };
         logDebug('TRANSFER_HISTORY', `Inserting into call_transfers for call ${callSid}`);
         const { data: insertData, error: insertError, status } = await supabase

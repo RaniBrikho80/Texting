@@ -564,6 +564,20 @@ export async function handleUltravoxCallCompletion(req, res) {
                                 `   Reasoning: ${dealAnalysis.reasoning}\n` +
                                 `   Deal ID: ${insertedDeal.id}`
                             );
+                            
+                            // === SET INTENT_IDENTIFIED ON CALL RECORD ===
+                            // When Meta-AI detects a potential deal, mark intent_identified=true on the call
+                            // This ties the Intent Identified KPI metric directly to deal detection
+                            const { error: intentUpdateError } = await supabase
+                                .from('calls')
+                                .update({ intent_identified: true })
+                                .eq('ultravox_call_id', ultravoxCallId);
+                            
+                            if (intentUpdateError) {
+                                logError('UltravoxWebhook', `Failed to set intent_identified=true for call ${ultravoxCallId}: ${intentUpdateError.message}`);
+                            } else {
+                                logInfo('UltravoxWebhook', `✅ Set intent_identified=true for call ${ultravoxCallId} (Meta-AI deal detection)`);
+                            }
                         }
                     } else {
                         // Log at INFO level so we can see why deals are being rejected
