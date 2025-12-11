@@ -1203,7 +1203,7 @@ export function CampaignDashboard() {
                         {campaignProgress.leadsInProgress ?? 0}
                       </div>
                       <div className={`text-xs ${theme === 'dark' ? 'text-slate-400' : 'text-gray-500'}`}>
-                        In Progress
+                        Awaiting Retry
                       </div>
                     </div>
                     <div>
