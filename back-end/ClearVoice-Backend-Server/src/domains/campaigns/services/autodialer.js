@@ -561,8 +561,7 @@ class Autodialer {
         }
 
         const minConcurrentCalls = 1;
-        const maxConcurrentCallsLimit = 50; // Twilio recommended limit
-        const clampedMax = Math.max(minConcurrentCalls, Math.min(maxConcurrentCallsLimit, max));
+        const clampedMax = Math.max(minConcurrentCalls, max);
 
         config.maxConcurrentCalls = clampedMax;
         const { error } = await supabase
@@ -581,6 +580,44 @@ class Autodialer {
         });
         logInfo('Autodialer', `=== Max Concurrent Calls Update Complete for Organization: ${organization_id} ===`);
         return config.maxConcurrentCalls;
+    }
+
+    /**
+     * Refresh the maxConcurrentCalls for an organization from the database.
+     * Call this when a campaign is started, paused, resumed, or completed to ensure
+     * the cached config reflects the current database value.
+     * @param {string} organization_id - The ID of the organization.
+     */
+    async refreshMaxConcurrentCalls(organization_id) {
+        const config = this.orgConfigs.get(organization_id);
+        if (!config || !config.isLoaded) {
+            logWarn('Autodialer', `Cannot refresh maxConcurrentCalls for org ${organization_id}: config not loaded`);
+            return;
+        }
+
+        try {
+            const { data: org, error } = await supabase
+                .from('organizations')
+                .select('autodialer_max_concurrent_calls')
+                .eq('id', organization_id)
+                .single();
+
+            if (error) {
+                logError('Autodialer', `Error fetching maxConcurrentCalls for org ${organization_id}:`, error);
+                return;
+            }
+
+            const previousMax = config.maxConcurrentCalls;
+            const newMax = org?.autodialer_max_concurrent_calls || DEFAULT_MAX_CONCURRENT_CALLS;
+            config.maxConcurrentCalls = newMax;
+
+            logInfo('Autodialer', `[MAX CONCURRENT CONFIG] org=${organization_id.substring(0,8)}... maxConcurrent=${newMax} (prev=${previousMax})`, {
+                source: 'database',
+                autodialer_max_concurrent_calls: org?.autodialer_max_concurrent_calls
+            });
+        } catch (error) {
+            logError('Autodialer', `Error refreshing maxConcurrentCalls for org ${organization_id}:`, error);
+        }
     }
 
     async _fetchAndQueueLeads(organization_id) {
