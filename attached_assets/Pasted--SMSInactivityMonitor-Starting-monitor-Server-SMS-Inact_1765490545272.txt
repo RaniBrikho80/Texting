@@ -1,0 +1,200 @@
+[SMSInactivityMonitor] Starting monitor
+[Server] ✅ SMS Inactivity Monitor started successfully (checks every 60 seconds for 5min inactivity)
+[Server] Background service initialization complete
+[2025-12-11T22:01:41.400Z] ⚪ DEBUG [DripScheduler] No ready messages to process
+[SMSInactivityMonitor] ✅ Schema verified - monitor enabled
+[2025-12-11T22:01:41.963Z] 🔵 INFO [Autodialer] [DIAL LOOP SUMMARY - 30s] {
+  activeOrgs: 1,
+  orgsWithLeads: 0,
+  actualCPS: 0,
+  totalCallsThisPeriod: 0,
+  avgLoopTimeMs: 0,
+  bottlenecks: {},
+  orgDiagnostics: 'No active orgs with leads'
+}
+[2025-12-11T22:01:41.964Z] ⚪ DEBUG [Autodialer] Queue low for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde (0 leads). Auto-refilling...
+[2025-12-11T22:01:41.965Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 39f2c6df-be0a-4bd3-af25-0ea3683bafde ===
+[2025-12-11T22:01:41.965Z] 🔵 INFO [Campaign] [FETCH] Step 0: Checking for high-priority call requests...
+[2025-12-11T22:01:41.999Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde...
+[2025-12-11T22:01:42.035Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-12-11T22:01:42.035Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: 'f10996a0-5227-469b-a4c0-6b2e62e9fb7b',
+    name: 'Run #4: Credit Triggers 12/10',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+12482304292'
+  }
+]
+[2025-12-11T22:01:42.035Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-12-11T22:01:42.035Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Run #4: Credit Triggers 12/10 (f10996a0-5227-469b-a4c0-6b2e62e9fb7b)
+[2025-12-11T22:01:42.035Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign f10996a0-5227-469b-a4c0-6b2e62e9fb7b...
+[2025-12-11T22:01:42.266Z] ⚪ DEBUG [CampaignEngine] Fetching campaign f10996a0-5227-469b-a4c0-6b2e62e9fb7b from database
+[2025-12-11T22:01:42.306Z] ⚪ DEBUG [CampaignEngine] Fetched campaign f10996a0-5227-469b-a4c0-6b2e62e9fb7b from database with status: active
+[2025-12-11T22:01:42.331Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: {
+  canMakeCall: false,
+  reason: 'Outside dialing window',
+  limits: undefined
+}
+[2025-12-11T22:01:42.331Z] ⚪ DEBUG [Campaign] Cannot make calls for campaign Run #4: Credit Triggers 12/10: Outside dialing window
+[2025-12-11T22:01:42.331Z] 🔵 INFO [Campaign] No leads available from any active campaigns for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[2025-12-11T22:01:42.331Z] ⚪ DEBUG [Campaign] === Lead Fetching Complete for Organization: 39f2c6df-be0a-4bd3-af25-0ea3683bafde ===
+[2025-12-11T22:01:42.331Z] ⚪ DEBUG [Autodialer] Queue refilled for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde. New size: 0, took 367ms
+[Reporting] Fetching summary for organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88, range: 30days (2025-11-11T22:01:47.676Z to 2025-12-11T22:01:47.676Z)
+[2025-12-11T22:01:47.737Z] ⚪ DEBUG [Transfers] Querying call_transfers for organization: {
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  startDate: '2025-11-11T22:01:47.676Z',
+  endDate: '2025-12-11T22:01:47.676Z'
+}
+
+=== Local Presence Coverage Report for Org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 ===
+No required area codes found for organization 557ae7df-4d6a-44c8-b69b-abcff23a2a88. Coverage check might be incomplete.
+[2025-12-11T22:01:47.828Z] ⚪ DEBUG [Transfers] getActiveCalls for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88: No active calls found (created after 2025-12-11T21:31:47.740Z)
+[2025-12-11T22:01:47.832Z] ⚪ DEBUG [Transfers] Supabase query result: {
+  error: null,
+  dataLength: 21,
+  organizationId: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  dateRange: '2025-11-11T22:01:47.676Z to 2025-12-11T22:01:47.676Z'
+}
+[2025-12-11T22:01:47.832Z] ⚪ DEBUG [Transfers] Transfer data for metrics: {
+  organizationId: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  recordCount: 21,
+  dateRange: '2025-11-11T22:01:47.676Z to 2025-12-11T22:01:47.676Z',
+  sampleRecords: [
+    {
+      transfer_status: 'completed',
+      transfer_duration: null,
+      transfer_timestamp: '2025-12-11T20:13:15.389+00:00'
+    },
+    {
+      transfer_status: 'completed',
+      transfer_duration: null,
+      transfer_timestamp: '2025-12-11T19:50:10.876+00:00'
+    },
+    {
+      transfer_status: 'completed',
+      transfer_duration: null,
+      transfer_timestamp: '2025-12-11T19:23:47.242+00:00'
+    }
+  ]
+}
+[2025-12-11T22:01:47.833Z] ⚪ DEBUG [Transfers] Transfer metrics calculation: {
+  successful: 20,
+  failed: 0,
+  totalDuration: 0,
+  recordsProcessed: 21,
+  dateRange: '2025-11-11T22:01:47.676Z to 2025-12-11T22:01:47.676Z'
+}
+
+🟢 Full Coverage: 0
+
+🟡 Fallback Coverage: 0
+
+🔴 Missing Coverage: 0
+
+=== Coverage Summary for Org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 ===
+Total Required: 0
+Full Coverage: 0
+Fallback Coverage: 0
+Missing Coverage: 0
+========================
+
+[DEBUG] Fetching notifications {
+  organizationId: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  userId: null,
+  status: undefined,
+  severity: undefined
+}
+[DEBUG] Getting notification summary {
+  organizationId: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  userId: null
+}
+[DEBUG] Notification summary calculated {
+  total: 0,
+  unread: 0,
+  read: 0,
+  archived: 0,
+  bySeverity: { critical: 0, warning: 0, info: 0, success: 0 }
+}
+[DEBUG] Notifications fetched successfully { count: 0 }
+[Reporting] Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88: 0 online out of 3 total (0%)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[ChatHandler] [ChatWebSocket] Connection closed { connectionId: 'fY1Ciw3wJXr6vFs4AAAB', reason: 'transport close' }
+[Socket.IO] Client disconnected: {
+  id: 'fY1Ciw3wJXr6vFs4AAAB',
+  user: 'anonymous',
+  reason: 'transport close'
+}
+[UserRoutes] Checking admin status for user: zoomvoice@clearvoice.ai
+[UserRoutes] User data for zoomvoice@clearvoice.ai { systemRole: 'master_admin' }
+[UserRoutes] User zoomvoice@clearvoice.ai is master admin
+[UserRoutes] Checking admin status for user: zoomvoice@clearvoice.ai
+[UserRoutes] User data for zoomvoice@clearvoice.ai { systemRole: 'master_admin' }
+[UserRoutes] User zoomvoice@clearvoice.ai is master admin
+[Socket.IO Auth] Token extraction: {
+  hasAuthToken: true,
+  hasQueryToken: false,
+  tokenPreview: 'eyJhbGciOiJIUzI1NiIs...'
+}
+[2025-12-11T22:01:52.304Z] 🔵 INFO [SubscriptionRoutes] Checking subscription status {
+  userId: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+  systemRole: 'master_admin'
+}
+[2025-12-11T22:01:52.304Z] 🔵 INFO [SubscriptionRoutes] Master admin detected - bypassing subscription requirements { userId: '1fd40992-5550-44ba-9a44-32dc5fc7714f' }
+[Socket.IO Auth] User lookup failed: {
+  code: 'PGRST116',
+  details: 'The result contains 0 rows',
+  hint: null,
+  message: 'JSON object requested, multiple (or no) rows returned'
+}
+[Socket.IO Auth] User lookup failed, downgrading to anonymous
+[Socket.IO] Client connected: { id: 'H-NlHW-COmDdJnb8AAAD', user: 'anonymous', isAnonymous: true }
+========================================
+[ChatHandler] NEW CONNECTION ESTABLISHED
+Connection ID: H-NlHW-COmDdJnb8AAAD
+User ID: anonymous
+Is Anonymous: true
+========================================
+[2025-12-11T22:01:52.362Z] ⚪ DEBUG [Transfers] getActiveCalls for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: No active calls found (created after 2025-12-11T21:31:52.327Z)
+[Socket.IO] Anonymous user attempted to join organization room: 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[2025-12-11T22:01:53.539Z] ⚪ DEBUG [CampaignSocketEmitter] Emitted progress for campaign f10996a0-5227-469b-a4c0-6b2e62e9fb7b
+[2025-12-11T22:01:55.107Z] ⚪ DEBUG [CampaignSocketEmitter] Emitted stats for campaign f10996a0-5227-469b-a4c0-6b2e62e9fb7b
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Sync completed in 27742ms - 45 orgs synced, 0 blacklisted
+[TwilioSyncWorker] Starting sync sync-1765490531078...
+[TwilioSyncWorker] Processing 46 organizations (0 blacklisted)
+[2025-12-11T22:02:11.975Z] 🔵 INFO [Autodialer] [DIAL LOOP SUMMARY - 30s] {
+  activeOrgs: 1,
+  orgsWithLeads: 0,
+  actualCPS: 0,
+  totalCallsThisPeriod: 0,
+  avgLoopTimeMs: 12,
+  bottlenecks: {},
+  orgDiagnostics: 'No active orgs with leads'
+}
+[2025-12-11T22:02:11.976Z] ⚪ DEBUG [Autodialer] Queue low for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde (0 leads). Auto-refilling...
+[2025-12-11T22:02:11.976Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 39f2c6df-be0a-4bd3-af25-0ea3683bafde ===
+[2025-12-11T22:02:11.976Z] 🔵 INFO [Campaign] [FETCH] Step 0: Checking for high-priority call requests...
+[2025-12-11T22:02:12.028Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde...
+[2025-12-11T22:02:12.070Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-12-11T22:02:12.070Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: 'f10996a0-5227-469b-a4c0-6b2e62e9fb7b',
+    name: 'Run #4: Credit Triggers 12/10',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+12482304292'
+  }
+]
+[2025-12-11T22:02:12.070Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-12-11T22:02:12.071Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Run #4: Credit Triggers 12/10 (f10996a0-5227-469b-a4c0-6b2e62e9fb7b)
+[2025-12-11T22:02:12.071Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign f10996a0-5227-469b-a4c0-6b2e62e9fb7b...
+[2025-12-11T22:02:12.292Z] ⚪ DEBUG [CampaignEngine] Using cached campaign f10996a0-5227-469b-a4c0-6b2e62e9fb7b with status: active
+[2025-12-11T22:02:12.293Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: {
+  canMakeCall: false,
+  reason: 'Outside dialing window',
+  limits: undefined
+}
+[2025-12-11T22:02:12.294Z] ⚪ DEBUG [Campaign] Cannot make calls for campaign Run #4: Credit Triggers 12/10: Outside dialing window
+[2025-12-11T22:02:12.294Z] ⚪ DEBUG [Campaign] === Lead Fetching Complete for Organization: 39f2c6df-be0a-4bd3-af25-0ea3683bafde ===
+[2025-12-11T22:02:12.294Z] ⚪ DEBUG [Autodialer] Queue refilled for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde. New size: 0, took 318ms
+[TwilioSyncWorker] Delete error
