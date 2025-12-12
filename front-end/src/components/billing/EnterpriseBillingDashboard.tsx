@@ -11,6 +11,8 @@ import { useOrganization } from '../../lib/context';
 import StripePaymentModal from './StripePaymentModal';
 import TopUpAmountModal from './TopUpAmountModal';
 import AddPaymentMethodModal from './AddPaymentMethodModal';
+import UsageByCategorySection from './UsageByCategorySection';
+import CardChargeHistorySection from './CardChargeHistorySection';
 
 interface OrganizationBalance {
   balance: number;
@@ -380,6 +382,15 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
 
   const getBalanceStatus = () => {
     if (!balance) return { color: 'text-slate-600 dark:text-slate-400', bg: 'admin-card admin-border', message: 'Loading...' };
+    
+    // Handle negative balance (overdue)
+    if (balance.balance < 0) {
+      return { 
+        color: 'text-red-500', 
+        bg: 'bg-red-500/20 border-red-500/50', 
+        message: 'Balance overdue - Top up required' 
+      };
+    }
     
     if (balance.balance < balance.low_balance_threshold) {
       return { 
@@ -811,6 +822,12 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
           </div>
         )}
       </motion.div>
+
+      {/* Usage by Category Section */}
+      <UsageByCategorySection organizationId={billingData?.organization?.id || organization?.id || ''} />
+
+      {/* Card Charge History Section */}
+      <CardChargeHistorySection organizationId={billingData?.organization?.id || organization?.id || ''} />
 
       {/* Service Tabs Navigation */}
       <div className="admin-card backdrop-blur-xl border admin-border rounded-xl p-2">

@@ -689,6 +689,224 @@ router.get('/organizations/:org_id/overview', authenticateToken, requireApproved
 });
 
 // ============================================================================
+// USAGE SUMMARY BY CATEGORY (DIDs, Outbound Calling, etc.)
+// ============================================================================
+
+/**
+ * GET /api/v1/billing/organizations/:org_id/usage-by-category
+ * Get usage totals grouped by category (DIDs, Outbound Calling, SMS, etc.)
+ */
+router.get('/organizations/:org_id/usage-by-category', authenticateToken, requireApprovedOrganization, requireAnyPermission(['billing:read', 'billing:read_own']), async (req, res) => {
+    try {
+        const organizationId = req.params.org_id;
+        const { start_date, end_date, period = 'month' } = req.query;
+        
+        // Default to current month if no dates provided
+        let startDate, endDate;
+        if (start_date && end_date) {
+            startDate = new Date(start_date);
+            endDate = new Date(end_date);
+        } else {
+            // Default to current month
+            const now = new Date();
+            startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+            endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+        }
+
+        // Get usage records grouped by category
+        const { data: usageRecords, error: usageError } = await supabase
+            .from('usage_records')
+            .select('usage_type, total_cost_cents, duration_seconds, billable_duration_seconds, created_at')
+            .eq('organization_id', organizationId)
+            .gte('created_at', startDate.toISOString())
+            .lte('created_at', endDate.toISOString());
+
+        if (usageError) {
+            throw new Error(`Failed to fetch usage records: ${usageError.message}`);
+        }
+
+        // Get DID billing from balance_transactions
+        const { data: didTransactions, error: didError } = await supabase
+            .from('balance_transactions')
+            .select('amount, description, reference_type, created_at')
+            .eq('organization_id', organizationId)
+            .in('reference_type', ['did_purchase', 'did_renewal', 'phone_number_billing'])
+            .gte('created_at', startDate.toISOString())
+            .lte('created_at', endDate.toISOString());
+
+        if (didError) {
+            console.error('Error fetching DID transactions:', didError);
+            // Continue without DID data - the frontend will show partial data
+            // but won't fail completely
+        }
+
+        // Category mapping for usage types
+        const categoryMap = {
+            'ultravox_call': 'Outbound Calling',
+            'twilio_call': 'Outbound Calling',
+            'ai_call': 'Outbound Calling',
+            'receptionist_call': 'Receptionist',
+            'sms_outbound': 'SMS',
+            'sms_inbound': 'SMS',
+            'connection_fee': 'Outbound Calling'
+        };
+
+        // Aggregate by category
+        const categories = {};
+
+        // Process usage records
+        (usageRecords || []).forEach(record => {
+            const category = categoryMap[record.usage_type] || 'Other';
+            if (!categories[category]) {
+                categories[category] = {
+                    category,
+                    totalCostCents: 0,
+                    totalCostDollars: 0,
+                    count: 0,
+                    totalDurationSeconds: 0,
+                    billableDurationSeconds: 0
+                };
+            }
+            categories[category].totalCostCents += record.total_cost_cents || 0;
+            categories[category].count += 1;
+            categories[category].totalDurationSeconds += record.duration_seconds || 0;
+            categories[category].billableDurationSeconds += record.billable_duration_seconds || 0;
+        });
+
+        // Process DID transactions - debits are stored as NEGATIVE amounts in balance_transactions
+        // We use Math.abs() to convert to positive cost values for display
+        const didTotalDollars = (didTransactions || []).reduce((sum, tx) => {
+            // Debits are negative, so we take absolute value to get the actual charge amount
+            return sum + Math.abs(tx.amount || 0);
+        }, 0);
+        const didTotalCents = Math.round(didTotalDollars * 100);
+        
+        if (didTotalCents > 0 || (didTransactions && didTransactions.length > 0)) {
+            categories['Phone Numbers (DIDs)'] = {
+                category: 'Phone Numbers (DIDs)',
+                totalCostCents: didTotalCents,
+                totalCostDollars: didTotalDollars,
+                count: (didTransactions || []).length,
+                totalDurationSeconds: 0,
+                billableDurationSeconds: 0
+            };
+        }
+
+        // Calculate totals for all categories
+        Object.keys(categories).forEach(key => {
+            categories[key].totalCostDollars = categories[key].totalCostCents / 100;
+        });
+
+        // Sort by cost descending
+        const sortedCategories = Object.values(categories).sort((a, b) => b.totalCostCents - a.totalCostCents);
+
+        // Calculate grand total
+        const grandTotal = sortedCategories.reduce((sum, cat) => sum + cat.totalCostCents, 0);
+
+        res.json({
+            success: true,
+            data: {
+                categories: sortedCategories,
+                grandTotalCents: grandTotal,
+                grandTotalDollars: grandTotal / 100,
+                period: {
+                    startDate: startDate.toISOString(),
+                    endDate: endDate.toISOString()
+                }
+            }
+        });
+
+    } catch (error) {
+        console.error('Error getting usage by category:', error);
+        res.status(500).json({
+            success: false,
+            error: 'Failed to get usage by category',
+            details: error.message
+        });
+    }
+});
+
+// ============================================================================
+// CARD CHARGE HISTORY (Stripe payments, top-ups, auto-refills)
+// ============================================================================
+
+/**
+ * GET /api/v1/billing/organizations/:org_id/card-charges
+ * Get history of charges to the organization's card
+ */
+router.get('/organizations/:org_id/card-charges', authenticateToken, requireApprovedOrganization, requireAnyPermission(['billing:read', 'billing:read_own']), async (req, res) => {
+    try {
+        const organizationId = req.params.org_id;
+        const { limit = 50, offset = 0 } = req.query;
+
+        // Get credit transactions (top-ups) from balance_transactions
+        const { data: creditTransactions, error: creditError } = await supabase
+            .from('balance_transactions')
+            .select('id, amount, description, reference_type, stripe_payment_intent_id, created_at, metadata')
+            .eq('organization_id', organizationId)
+            .eq('transaction_type', 'credit')
+            .order('created_at', { ascending: false })
+            .range(parseInt(offset), parseInt(offset) + parseInt(limit) - 1);
+
+        if (creditError) {
+            throw new Error(`Failed to fetch card charges: ${creditError.message}`);
+        }
+
+        // Format the transactions
+        const cardCharges = (creditTransactions || []).map(tx => {
+            // Determine charge type
+            let chargeType = 'Manual Top-Up';
+            if (tx.description?.toLowerCase().includes('auto') || tx.reference_type === 'auto_refill') {
+                chargeType = 'Auto-Recharge';
+            } else if (tx.reference_type === 'initial_balance') {
+                chargeType = 'Initial Balance';
+            } else if (tx.reference_type === 'promotional_credit') {
+                chargeType = 'Promotional Credit';
+            }
+
+            return {
+                id: tx.id,
+                amount: tx.amount,
+                amountFormatted: `$${Math.abs(tx.amount).toFixed(2)}`,
+                chargeType,
+                description: tx.description,
+                stripePaymentIntentId: tx.stripe_payment_intent_id,
+                date: tx.created_at,
+                status: 'completed' // All recorded transactions are completed
+            };
+        });
+
+        // Get total count for pagination
+        const { count, error: countError } = await supabase
+            .from('balance_transactions')
+            .select('id', { count: 'exact', head: true })
+            .eq('organization_id', organizationId)
+            .eq('transaction_type', 'credit');
+
+        res.json({
+            success: true,
+            data: {
+                charges: cardCharges,
+                pagination: {
+                    total: count || cardCharges.length,
+                    limit: parseInt(limit),
+                    offset: parseInt(offset),
+                    hasMore: (parseInt(offset) + cardCharges.length) < (count || 0)
+                }
+            }
+        });
+
+    } catch (error) {
+        console.error('Error getting card charges:', error);
+        res.status(500).json({
+            success: false,
+            error: 'Failed to get card charge history',
+            details: error.message
+        });
+    }
+});
+
+// ============================================================================
 // RECEPTIONIST BILLING ROUTES
 // ============================================================================
 

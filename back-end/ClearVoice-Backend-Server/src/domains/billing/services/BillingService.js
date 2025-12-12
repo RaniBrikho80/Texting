@@ -1195,10 +1195,18 @@ class BillingService {
                 throw new Error('Debit amount must be positive');
             }
 
-            // Check if organization has sufficient balance
-            const balance = await this.getOrganizationBalance(organizationId);
-            if (balance.balance < amount) {
-                throw new Error('Insufficient balance');
+            // Essential charges (DID fees, phone number billing) are allowed to create negative balances
+            // This ensures phone numbers aren't released due to temporary balance issues
+            // NOTE: Only explicit DID-related charge types are allowed - 'fee' is NOT included to prevent arbitrary overdrafts
+            const essentialChargeTypes = ['did_purchase', 'did_renewal', 'phone_number_billing'];
+            const isEssentialCharge = essentialChargeTypes.includes(referenceType);
+            
+            // Check if organization has sufficient balance (skip for essential charges)
+            if (!isEssentialCharge) {
+                const balance = await this.getOrganizationBalance(organizationId);
+                if (balance.balance < amount) {
+                    throw new Error('Insufficient balance');
+                }
             }
 
             // Use the database function to create the transaction (negative amount for debit)
