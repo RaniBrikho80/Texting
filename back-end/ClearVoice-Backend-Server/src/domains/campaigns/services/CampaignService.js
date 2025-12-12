@@ -410,7 +410,7 @@ class CampaignService {
             // Query all active calls for this campaign
             const { data: activeCalls, error: queryError } = await this.supabase
                 .from('calls')
-                .select('twilio_call_sid, status, lead_id')
+                .select('call_sid, status, lead_id')
                 .eq('campaign_id', campaignId)
                 .in('status', ['queued', 'ringing', 'in-progress']);
 
@@ -443,16 +443,16 @@ class CampaignService {
 
             for (const call of cancellableCalls) {
                 try {
-                    logInfo('CampaignService', `Cancelling Twilio call ${call.twilio_call_sid} (status: ${call.status})`);
+                    logInfo('CampaignService', `Cancelling Twilio call ${call.call_sid} (status: ${call.status})`);
                     
-                    await twilioClient.calls(call.twilio_call_sid)
+                    await twilioClient.calls(call.call_sid)
                         .update({ status: 'canceled' });
                     
                     results.cancelled++;
-                    logInfo('CampaignService', `✅ Cancelled call ${call.twilio_call_sid}`);
+                    logInfo('CampaignService', `✅ Cancelled call ${call.call_sid}`);
                 } catch (twilioError) {
                     results.errors++;
-                    logError('CampaignService', `❌ Failed to cancel call ${call.twilio_call_sid}:`, {
+                    logError('CampaignService', `❌ Failed to cancel call ${call.call_sid}:`, {
                         error: twilioError.message,
                         code: twilioError.code,
                         status: twilioError.status,
