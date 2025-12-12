@@ -1,0 +1,206 @@
+  'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
+  'content-length': '52',
+  accept: 'application/json',
+  'accept-encoding': 'gzip, deflate, br, zstd',
+  'accept-language': 'en-US,en;q=0.9',
+  authorization: 'Bearer eyJhbGciOiJIUzI1NiIsImtpZCI6ImVxNEo0RHhGVFZYTXdNZHciLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL3Rsa251YWt1cXJxa3RyanJmb2d2LnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiIxZmQ0MDk5Mi01NTUwLTQ0YmEtOWE0NC0zMmRjNWZjNzcxNGYiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzY1NTU1MTkwLCJpYXQiOjE3NjU1NTE1OTAsImVtYWlsIjoiem9vbXZvaWNlQGNsZWFydm9pY2UuYWkiLCJwaG9uZSI6IiIsImFwcF9tZXRhZGF0YSI6eyJwcm92aWRlciI6ImVtYWlsIiwicHJvdmlkZXJzIjpbImVtYWlsIl19LCJ1c2VyX21ldGFkYXRhIjp7ImVtYWlsX3ZlcmlmaWVkIjp0cnVlfSwicm9sZSI6ImF1dGhlbnRpY2F0ZWQiLCJhYWwiOiJhYWwxIiwiYW1yIjpbeyJtZXRob2QiOiJwYXNzd29yZCIsInRpbWVzdGFtcCI6MTc2NTQ4Njc4MX1dLCJzZXNzaW9uX2lkIjoiZjkyMzkyNDYtODE4NC00NmI5LWFhM2QtNTY3NmU5ZTI4ODI3IiwiaXNfYW5vbnltb3VzIjpmYWxzZX0.9UFNEOgvFqsKEMLQFExPe0Rsk65BnZPQFwNGxckwCDw',
+  'content-type': 'application/json',
+  cookie: '__stripe_mid=3626fb16-155c-43d2-8d6e-3c8ff661345f8c3324; __stripe_sid=36a246cb-c9fd-41e4-b9f9-ee6fb2c2f5a5f5be95',
+  origin: 'https://app.lojiq.ai',
+  priority: 'u=1, i',
+  referer: 'https://app.lojiq.ai/dashboard',
+  'sec-ch-ua': '"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"',
+  'sec-ch-ua-mobile': '?0',
+  'sec-ch-ua-platform': '"Windows"',
+  'sec-fetch-dest': 'empty',
+  'sec-fetch-mode': 'cors',
+  'sec-fetch-site': 'same-origin',
+  'x-forwarded-for': '149.40.62.9',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-organization-id': '39f2c6df-be0a-4bd3-af25-0ea3683bafde'
+}
+Request body: { email: 'zoomvoice@clearvoice.ai', extension: '20' }
+Processing extension registration: {
+  email: 'zoomvoice@clearvoice.ai',
+  extension: '20',
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde'
+}
+[2025-12-12T15:20:58.412Z] ⚪ DEBUG [Transfers] Querying call_transfers for organization: {
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  startDate: '2025-01-01T00:00:00.000Z',
+  endDate: '2025-12-12T15:20:58.381Z'
+}
+Existing extension found for this organization, updating: {
+  id: 'a72cb1e0-a9b0-4a99-9cc1-f69d4c2c004e',
+  user_email: 'zoomvoice@clearvoice.ai',
+  extension: '20',
+  client_name: 'client:extension20',
+  created_at: '2025-09-25T20:07:55.043705+00:00',
+  status: 'offline',
+  last_seen: '2025-12-12T15:02:45.065639+00:00',
+  device_status: 'offline',
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde'
+}
+[2025-12-12T15:20:58.473Z] ⚪ DEBUG [Transfers] Supabase query result: {
+  error: null,
+  dataLength: 56,
+  organizationId: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  dateRange: '2025-01-01T00:00:00.000Z to 2025-12-12T15:20:58.381Z'
+}
+[2025-12-12T15:20:58.473Z] ⚪ DEBUG [Transfers] Transfer data for metrics: {
+  organizationId: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  recordCount: 56,
+  dateRange: '2025-01-01T00:00:00.000Z to 2025-12-12T15:20:58.381Z',
+  sampleRecords: [
+    {
+      transfer_status: 'completed',
+      transfer_duration: 63,
+      transfer_timestamp: '2025-11-07T16:07:22.064+00:00'
+    },
+    {
+      transfer_status: 'completed',
+      transfer_duration: 77,
+      transfer_timestamp: '2025-11-07T20:27:20.284+00:00'
+    },
+    {
+      transfer_status: 'completed',
+      transfer_duration: 58,
+      transfer_timestamp: '2025-11-11T15:47:51.862+00:00'
+    }
+  ]
+}
+[2025-12-12T15:20:58.473Z] ⚪ DEBUG [Transfers] Transfer metrics calculation: {
+  successful: 52,
+  failed: 2,
+  totalDuration: 5978,
+  recordsProcessed: 56,
+  dateRange: '2025-01-01T00:00:00.000Z to 2025-12-12T15:20:58.381Z'
+}
+Supabase update successful: {
+  id: 'a72cb1e0-a9b0-4a99-9cc1-f69d4c2c004e',
+  user_email: 'zoomvoice@clearvoice.ai',
+  extension: '20',
+  client_name: 'client:extension20',
+  created_at: '2025-09-25T20:07:55.043705+00:00',
+  status: 'offline',
+  last_seen: '2025-12-12T15:20:58.471342+00:00',
+  device_status: 'offline',
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde'
+}
+Agent zoomvoice@clearvoice.ai (ext: 20) already exists in database for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde, skipping registration
+=== Manage Extension Complete ===
+
+[Reporting] Org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: 1 online out of 9 total (11%)
+[Socket.IO Auth] Token extraction: {
+  hasAuthToken: true,
+  hasQueryToken: false,
+  tokenPreview: 'eyJhbGciOiJIUzI1NiIs...'
+}
+[Socket.IO Auth] User lookup failed, downgrading to anonymous
+[Socket.IO Auth] User lookup failed: {
+  code: 'PGRST116',
+  details: 'The result contains 0 rows',
+  hint: null,
+  message: 'JSON object requested, multiple (or no) rows returned'
+}
+[Socket.IO] Client connected: { id: 'L-jWIpkCAh4egSdaAAAF', user: 'anonymous', isAnonymous: true }
+========================================
+[ChatHandler] NEW CONNECTION ESTABLISHED
+Connection ID: L-jWIpkCAh4egSdaAAAF
+User ID: anonymous
+Is Anonymous: true
+========================================
+[Socket.IO] Anonymous user attempted to join organization room: 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+
+=== Token Generation Request ===
+Request URL: /api/v1/twilio-token?agentEmail=zoomvoice%40clearvoice.ai&clientName=client%3Aextension20&extension=20
+Query parameters: {
+  agentEmail: 'zoomvoice@clearvoice.ai',
+  clientName: 'client:extension20',
+  extension: '20'
+}
+Headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
+  accept: 'application/json',
+  'accept-encoding': 'gzip, deflate, br, zstd',
+  'accept-language': 'en-US,en;q=0.9',
+  authorization: 'Bearer eyJhbGciOiJIUzI1NiIsImtpZCI6ImVxNEo0RHhGVFZYTXdNZHciLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL3Rsa251YWt1cXJxa3RyanJmb2d2LnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiIxZmQ0MDk5Mi01NTUwLTQ0YmEtOWE0NC0zMmRjNWZjNzcxNGYiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzY1NTU1MTkwLCJpYXQiOjE3NjU1NTE1OTAsImVtYWlsIjoiem9vbXZvaWNlQGNsZWFydm9pY2UuYWkiLCJwaG9uZSI6IiIsImFwcF9tZXRhZGF0YSI6eyJwcm92aWRlciI6ImVtYWlsIiwicHJvdmlkZXJzIjpbImVtYWlsIl19LCJ1c2VyX21ldGFkYXRhIjp7ImVtYWlsX3ZlcmlmaWVkIjp0cnVlfSwicm9sZSI6ImF1dGhlbnRpY2F0ZWQiLCJhYWwiOiJhYWwxIiwiYW1yIjpbeyJtZXRob2QiOiJwYXNzd29yZCIsInRpbWVzdGFtcCI6MTc2NTQ4Njc4MX1dLCJzZXNzaW9uX2lkIjoiZjkyMzkyNDYtODE4NC00NmI5LWFhM2QtNTY3NmU5ZTI4ODI3IiwiaXNfYW5vbnltb3VzIjpmYWxzZX0.9UFNEOgvFqsKEMLQFExPe0Rsk65BnZPQFwNGxckwCDw',
+  'content-type': 'application/json',
+  cookie: '__stripe_mid=3626fb16-155c-43d2-8d6e-3c8ff661345f8c3324; __stripe_sid=36a246cb-c9fd-41e4-b9f9-ee6fb2c2f5a5f5be95',
+  'if-none-match': 'W/"311-TCbvqNhf9sKuW+jpvsc/0w0Pctk"',
+  priority: 'u=1, i',
+  referer: 'https://app.lojiq.ai/agentic-calling/outbound',
+  'sec-ch-ua': '"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"',
+  'sec-ch-ua-mobile': '?0',
+  'sec-ch-ua-platform': '"Windows"',
+  'sec-fetch-dest': 'empty',
+  'sec-fetch-mode': 'cors',
+  'sec-fetch-site': 'same-origin',
+  'x-forwarded-for': '149.40.62.9',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-organization-id': '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  origin: undefined
+}
+Found extension data: {
+  clientName: 'client:extension20',
+  extension: '20',
+  email: 'zoomvoice@clearvoice.ai'
+}
+Credential format check: {
+  accountSidLength: 34,
+  accountSidPrefix: 'AC',
+  apiKeyLength: 34,
+  apiKeyPrefix: 'SK',
+  apiSecretLength: 122,
+  twimlAppSidLength: 34,
+  twimlAppSidPrefix: 'AP'
+}
+Token details: {
+  length: 542,
+  identity: 'client:extension20',
+  grants: [
+    {
+      key: 'voice',
+      incomingAllow: true,
+      outgoingApplicationSid: 'AP84c57afb59b9305235e2dce704b0e5f4'
+    }
+  ],
+  ttl: 3600,
+  timestamp: '2025-12-12T15:20:59.734Z'
+}
+[2025-12-12T15:21:01.966Z] ⚪ DEBUG [CampaignSocketEmitter] Emitted stats for campaign f10996a0-5227-469b-a4c0-6b2e62e9fb7b
+[TwilioSyncWorker] Sync completed in 20998ms - 45 orgs synced, 1 blacklisted
+[2025-12-12T15:21:03.671Z] ⚪ DEBUG [CampaignSocketEmitter] Emitted progress for campaign f10996a0-5227-469b-a4c0-6b2e62e9fb7b
+[2025-12-12T15:21:04.076Z] 🔵 INFO [MONITOR_CALLS] Monitoring 1 active calls from Supabase.
+[TwilioSyncWorker] Starting sync sync-1765552871197...
+[TwilioSyncWorker] Processing 45 organizations (1 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[2025-12-12T15:21:25.617Z] 🔵 INFO [CampaignService] Pausing campaign f10996a0-5227-469b-a4c0-6b2e62e9fb7b
+[2025-12-12T15:21:25.618Z] 🔵 INFO [CampaignService] Updating campaign f10996a0-5227-469b-a4c0-6b2e62e9fb7b {
+  updates: { status: 'paused', paused_at: '2025-12-12T15:21:25.618Z' }
+}
+[2025-12-12T15:21:25.698Z] 🔵 INFO [CampaignService] Campaign "Run #4: Credit Triggers 12/10" paused - cancelling in-flight calls...
+[2025-12-12T15:21:25.699Z] 🔵 INFO [CampaignService] 🛑 Cancelling in-flight Twilio calls for paused campaign: Run #4: Credit Triggers 12/10 (f10996a0-5227-469b-a4c0-6b2e62e9fb7b)
+[2025-12-12T15:21:25.773Z] 🟠 IMPORTANT [CampaignService] Error querying active calls for campaign f10996a0-5227-469b-a4c0-6b2e62e9fb7b: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column calls.twilio_call_sid does not exist'
+}
+[2025-12-12T15:21:25.773Z] 🔵 INFO [CampaignService] In-flight call cancellation results: { cancelled: 0, errors: 1, skipped: 0 }
+[2025-12-12T15:21:25.774Z] 🔵 INFO [CampaignService] Campaign updated successfully: f10996a0-5227-469b-a4c0-6b2e62e9fb7b
+[2025-12-12T15:21:25.774Z] 🔵 INFO [CampaignService] Removed 0 queued leads from autodialer for paused campaign f10996a0-5227-469b-a4c0-6b2e62e9fb7b
+[2025-12-12T15:21:25.774Z] 🔵 INFO [CampaignService] Campaign paused successfully: f10996a0-5227-469b-a4c0-6b2e62e9fb7b
+[2025-12-12T15:21:25.774Z] 🔵 INFO [CampaignRoutes] Stopping autodialer for organization 39f2c6df-be0a-4bd3-af25-0ea3683bafde due to campaign pause
+[2025-12-12T15:21:25.820Z] 🔵 INFO [CampaignRoutes] Autodialer stopped successfully for organization 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[2025-12-12T15:21:25.935Z] 🔵 INFO [CampaignRoutes] Dial rate and max concurrent calls refreshed after campaign pause for organization 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[2025-12-12T15:21:27.439Z] ⚪ DEBUG [CampaignSocketEmitter] Emitted progress for campaign f10996a0-5227-469b-a4c0-6b2e62e9fb7b
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[2025-12-12T15:21:29.109Z] ⚪ DEBUG [CampaignSocketEmitter] Emitted stats for campaign f10996a0-5227-469b-a4c0-6b2e62e9fb7b
+[2025-12-12T15:21:30.095Z] ⚪ DEBUG [CampaignSocketEmitter] Emitted progress for campaign f10996a0-5227-469b-a4c0-6b2e62e9fb7b
+[2025-12-12T15:21:30.158Z] ⚪ DEBUG [CampaignSocketEmitter] Emitted stats for campaign f10996a0-5227-469b-a4c0-6b2e62e9fb7b
+[TwilioSyncWorker] Sync completed in 22124ms - 45 orgs synced, 1 blacklisted
