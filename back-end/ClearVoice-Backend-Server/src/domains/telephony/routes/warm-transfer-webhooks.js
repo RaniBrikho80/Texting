@@ -256,7 +256,7 @@ router.post('/rep-answer-twiml', validateTwilioWebhookSignature, async (req, res
         const transferId = req.transferId;
         const { conferenceName } = req.query;
         
-        logInfo('WARM_TRANSFER_WEBHOOK', `Rep answer TwiML requested`, {
+        logInfo('WARM_TRANSFER_WEBHOOK', `Rep answer TwiML requested - returning brief hold while Ultravox connects`, {
             transferId,
             conferenceName
         });
@@ -265,131 +265,16 @@ router.post('/rep-answer-twiml', validateTwilioWebhookSignature, async (req, res
             return res.status(400).send('<Response><Say>Configuration error</Say><Hangup/></Response>');
         }
 
-        const { data: transferRecord } = await supabase
-            .from('call_transfers')
-            .select('*, metadata')
-            .eq('id', transferId)
-            .single();
-
-        if (!transferRecord) {
-            return res.status(404).send('<Response><Say>Transfer not found</Say><Hangup/></Response>');
-        }
-
-        const leadData = transferRecord.lead_context || {};
-        const leadName = leadData.first_name 
-            ? `${leadData.first_name}${leadData.last_name ? ' ' + leadData.last_name : ''}`
-            : 'a caller';
-        
-        const transferReason = transferRecord.metadata?.transfer_reason || '';
-        const transferNotes = transferRecord.metadata?.transfer_notes || '';
-
-        let briefingMessage = `Incoming warm transfer. You have ${leadName} on hold.`;
-        if (transferReason) {
-            briefingMessage += ` Reason: ${transferReason}.`;
-        }
-        if (transferNotes) {
-            briefingMessage += ` Notes: ${transferNotes}.`;
-        }
-        briefingMessage += ` Press 1 when ready to connect, or press 2 to decline.`;
-
-        const actionUrl = `${process.env.APP_BASE_URL || process.env.DEV_BACKEND_URL}/api/v1/webhooks/warm-transfer/rep-gather-response?transferId=${transferId}&conferenceName=${encodeURIComponent(conferenceName)}`;
-
         const twiml = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
-    <Gather numDigits="1" action="${actionUrl}" method="POST" timeout="30">
-        <Say voice="Polly.Joanna">${briefingMessage}</Say>
-    </Gather>
-    <Say voice="Polly.Joanna">No input received. Connecting you now.</Say>
-    <Dial>
-        <Conference beep="false" startConferenceOnEnter="true" endConferenceOnExit="true">${conferenceName}</Conference>
-    </Dial>
+    <Say voice="Polly.Joanna">Please hold while we connect you to our AI briefing assistant.</Say>
+    <Pause length="30"/>
 </Response>`;
-
-        await supabase
-            .from('call_transfers')
-            .update({ 
-                phase: 'whisper_briefing',
-                whisper_status: 'briefing',
-                briefing_started_at: new Date().toISOString()
-            })
-            .eq('id', transferId);
 
         res.set('Content-Type', 'text/xml');
         res.send(twiml);
     } catch (error) {
         logError('WARM_TRANSFER_WEBHOOK', `Error generating rep answer TwiML: ${error.message}`);
-        res.status(500).send('<Response><Say>Error</Say><Hangup/></Response>');
-    }
-});
-
-router.post('/rep-gather-response', validateTwilioWebhookSignature, async (req, res) => {
-    try {
-        const transferId = req.transferId;
-        const { conferenceName } = req.query;
-        const { Digits } = req.body;
-        const organizationId = req.organizationId;
-        
-        logInfo('WARM_TRANSFER_WEBHOOK', `Rep gather response`, {
-            transferId,
-            conferenceName,
-            digits: Digits
-        });
-
-        if (Digits === '1') {
-            await supabase
-                .from('call_transfers')
-                .update({ 
-                    phase: 'briefing_complete',
-                    whisper_status: 'completed',
-                    briefing_completed_at: new Date().toISOString()
-                })
-                .eq('id', transferId);
-
-            await warmTransferOrchestrator.executeHandoff(transferId, organizationId);
-
-            const twiml = `<?xml version="1.0" encoding="UTF-8"?>
-<Response>
-    <Say voice="Polly.Joanna">Connecting you now.</Say>
-    <Dial>
-        <Conference beep="false" startConferenceOnEnter="true" endConferenceOnExit="true">${conferenceName}</Conference>
-    </Dial>
-</Response>`;
-            res.set('Content-Type', 'text/xml');
-            res.send(twiml);
-        } else if (Digits === '2') {
-            await supabase
-                .from('call_transfers')
-                .update({ 
-                    phase: 'failed',
-                    transfer_status: 'declined',
-                    failure_reason: 'Representative declined transfer'
-                })
-                .eq('id', transferId);
-
-            const twiml = `<?xml version="1.0" encoding="UTF-8"?>
-<Response>
-    <Say voice="Polly.Joanna">Transfer declined. Goodbye.</Say>
-    <Hangup/>
-</Response>`;
-            res.set('Content-Type', 'text/xml');
-            res.send(twiml);
-        } else {
-            const actionUrl = `${process.env.APP_BASE_URL || process.env.DEV_BACKEND_URL}/api/v1/webhooks/warm-transfer/rep-gather-response?transferId=${transferId}&conferenceName=${encodeURIComponent(conferenceName)}`;
-            const twiml = `<?xml version="1.0" encoding="UTF-8"?>
-<Response>
-    <Gather numDigits="1" action="${actionUrl}" method="POST" timeout="10">
-        <Say voice="Polly.Joanna">Invalid input. Press 1 to connect, or 2 to decline.</Say>
-    </Gather>
-    <Say voice="Polly.Joanna">Connecting you now.</Say>
-    <Dial>
-        <Conference beep="false" startConferenceOnEnter="true" endConferenceOnExit="true">${conferenceName}</Conference>
-    </Dial>
-</Response>`;
-            res.set('Content-Type', 'text/xml');
-            res.send(twiml);
-        }
-    } catch (error) {
-        logError('WARM_TRANSFER_WEBHOOK', `Error handling rep gather response: ${error.message}`);
         res.status(500).send('<Response><Say>Error</Say><Hangup/></Response>');
     }
 });
@@ -409,6 +294,13 @@ router.post('/whisper-twiml', validateTwilioWebhookSignature, async (req, res) =
             return res.status(400).send('<Response><Say>Configuration error</Say><Hangup/></Response>');
         }
 
+        const xmlEscapedConferenceName = conferenceName
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&apos;');
+
         const twiml = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
     <Dial>
@@ -417,7 +309,7 @@ router.post('/whisper-twiml', validateTwilioWebhookSignature, async (req, res) =
             startConferenceOnEnter="false"
             endConferenceOnExit="false"
             muted="false">
-            ${conferenceName}
+            ${xmlEscapedConferenceName}
         </Conference>
     </Dial>
 </Response>`;
