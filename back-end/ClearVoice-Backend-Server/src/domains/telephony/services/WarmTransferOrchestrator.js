@@ -1,0 +1,684 @@
+import { createClient } from '@supabase/supabase-js';
+import { v4 as uuidv4 } from 'uuid';
+import { logInfo, logError, logWarn, logDebug, logCritical } from '../../../../logger.js';
+import { getTwilioClientForOrganization } from './dids.js';
+import { createUltravoxCall, getUltravoxCallTranscript } from './ultravox.js';
+import WhisperPromptBuilder from './WhisperPromptBuilder.js';
+
+const SUPABASE_URL = process.env.SUPABASE_URL;
+const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const APP_BASE_URL = process.env.APP_BASE_URL || process.env.DEV_BACKEND_URL;
+
+if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+    throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set');
+}
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+    auth: { autoRefreshToken: false, persistSession: false }
+});
+
+const TRANSFER_PHASES = {
+    INITIATED: 'initiated',
+    LEAD_ON_HOLD: 'lead_on_hold',
+    DIALING_REP: 'dialing_rep',
+    REP_ANSWERED: 'rep_answered',
+    WHISPER_BRIEFING: 'whisper_briefing',
+    BRIEFING_COMPLETE: 'briefing_complete',
+    AWAITING_HANDOFF: 'awaiting_handoff',
+    HANDOFF_IN_PROGRESS: 'handoff_in_progress',
+    COMPLETED: 'completed',
+    FAILED: 'failed'
+};
+
+const WHISPER_STATUS = {
+    PENDING: 'pending',
+    CALLING: 'calling',
+    BRIEFING: 'briefing',
+    COMPLETED: 'completed',
+    FAILED: 'failed',
+    SKIPPED: 'skipped'
+};
+
+class WarmTransferOrchestrator {
+    constructor() {
+        this.activeTransfers = new Map();
+    }
+
+    async initiateWarmTransfer({
+        callSid,
+        ultravoxCallId,
+        organizationId,
+        campaignId,
+        leadData,
+        transferNumber,
+        transferReason,
+        transferNotes
+    }) {
+        const transferId = uuidv4();
+        const conferenceName = `warm-transfer-${transferId.substring(0, 8)}`;
+        
+        logInfo('WARM_TRANSFER', `Initiating warm transfer for call ${callSid}`, {
+            transferId,
+            conferenceName,
+            organizationId,
+            campaignId,
+            transferNumber
+        });
+
+        try {
+            const campaign = await this.getCampaignWithAgent(campaignId, organizationId);
+            if (!campaign) {
+                throw new Error(`Campaign ${campaignId} not found`);
+            }
+
+            if (!campaign.warm_transfer_enabled) {
+                logWarn('WARM_TRANSFER', `Warm transfer not enabled for campaign ${campaignId}, falling back to blind transfer`);
+                return { useBlindTransfer: true };
+            }
+
+            const twilioClient = await getTwilioClientForOrganization(organizationId);
+            if (!twilioClient) {
+                throw new Error(`Failed to get Twilio client for organization ${organizationId}`);
+            }
+
+            const transferRecord = await this.createTransferRecord({
+                callSid,
+                ultravoxCallId,
+                organizationId,
+                campaignId,
+                conferenceName,
+                transferNumber,
+                transferReason,
+                transferNotes,
+                leadData,
+                agentVoiceConfig: campaign.agent?.voice_config || campaign.agent?.voice
+            });
+
+            await this.updateTransferPhase(transferRecord.id, TRANSFER_PHASES.INITIATED, organizationId);
+
+            await this.addLeadToConference(twilioClient, callSid, conferenceName, transferRecord.id, organizationId);
+            
+            await this.updateTransferRecord(transferRecord.id, {
+                phase: TRANSFER_PHASES.LEAD_ON_HOLD
+            }, organizationId);
+
+            await this.updateTransferPhase(transferRecord.id, TRANSFER_PHASES.DIALING_REP, organizationId);
+
+            await this.dialRepresentative(twilioClient, transferNumber, conferenceName, transferRecord.id, organizationId, campaign);
+
+            this.activeTransfers.set(transferRecord.id, {
+                callSid,
+                ultravoxCallId,
+                organizationId,
+                campaignId,
+                conferenceName,
+                transferNumber,
+                leadData,
+                campaign,
+                transferRecord
+            });
+
+            logInfo('WARM_TRANSFER', `Warm transfer initiated successfully`, {
+                transferId: transferRecord.id,
+                conferenceName,
+                phase: TRANSFER_PHASES.DIALING_REP
+            });
+
+            return {
+                success: true,
+                transferId: transferRecord.id,
+                conferenceName,
+                phase: TRANSFER_PHASES.DIALING_REP
+            };
+
+        } catch (error) {
+            logError('WARM_TRANSFER', `Failed to initiate warm transfer: ${error.message}`, {
+                callSid,
+                organizationId,
+                error: error.stack
+            });
+            throw error;
+        }
+    }
+
+    async getCampaignWithAgent(campaignId, organizationId) {
+        const { data: campaign, error } = await supabase
+            .from('campaigns')
+            .select(`
+                *,
+                agent:ai_agents!campaigns_ai_agent_id_fkey(
+                    agent_id,
+                    agent_name,
+                    voice,
+                    voice_config,
+                    company_name,
+                    prompt_content
+                )
+            `)
+            .eq('id', campaignId)
+            .eq('organization_id', organizationId)
+            .single();
+
+        if (error) {
+            logError('WARM_TRANSFER', `Error fetching campaign: ${error.message}`);
+            return null;
+        }
+
+        return campaign;
+    }
+
+    async createTransferRecord({
+        callSid,
+        ultravoxCallId,
+        organizationId,
+        campaignId,
+        conferenceName,
+        transferNumber,
+        transferReason,
+        transferNotes,
+        leadData,
+        agentVoiceConfig
+    }) {
+        const { data, error } = await supabase
+            .from('call_transfers')
+            .insert({
+                call_sid: callSid,
+                organization_id: organizationId,
+                transfer_mode: 'warm',
+                phase: TRANSFER_PHASES.INITIATED,
+                conference_name: conferenceName,
+                transfer_to: transferNumber,
+                transfer_status: 'initiated',
+                whisper_status: WHISPER_STATUS.PENDING,
+                lead_context: leadData || {},
+                agent_voice_config: agentVoiceConfig || {},
+                metadata: {
+                    ultravox_call_id: ultravoxCallId,
+                    campaign_id: campaignId,
+                    transfer_reason: transferReason,
+                    transfer_notes: transferNotes
+                }
+            })
+            .select()
+            .single();
+
+        if (error) {
+            logError('WARM_TRANSFER', `Error creating transfer record: ${error.message}`);
+            throw error;
+        }
+
+        return data;
+    }
+
+    async updateTransferRecord(transferId, updates, organizationId) {
+        const { error } = await supabase
+            .from('call_transfers')
+            .update({
+                ...updates,
+                updated_at: new Date().toISOString()
+            })
+            .eq('id', transferId)
+            .eq('organization_id', organizationId);
+
+        if (error) {
+            logError('WARM_TRANSFER', `Error updating transfer record: ${error.message}`, { transferId, updates });
+            throw error;
+        }
+    }
+
+    async updateTransferPhase(transferId, phase, organizationId) {
+        logInfo('WARM_TRANSFER', `Updating transfer phase to ${phase}`, { transferId });
+        await this.updateTransferRecord(transferId, { phase }, organizationId);
+    }
+
+    async handleConferenceEvent(transferId, eventData, organizationId) {
+        const { ConferenceSid, StatusCallbackEvent, CallSid, ParticipantLabel } = eventData;
+        
+        logInfo('WARM_TRANSFER', `Conference event: ${StatusCallbackEvent}`, {
+            transferId,
+            conferenceSid: ConferenceSid,
+            callSid: CallSid,
+            event: StatusCallbackEvent
+        });
+
+        const { data: transferRecord } = await supabase
+            .from('call_transfers')
+            .select('*')
+            .eq('id', transferId)
+            .single();
+
+        if (!transferRecord) {
+            logWarn('WARM_TRANSFER', `Transfer not found for conference event`, { transferId });
+            return;
+        }
+
+        const updates = {};
+
+        if (StatusCallbackEvent === 'conference-start') {
+            updates.conference_sid = ConferenceSid;
+            logInfo('WARM_TRANSFER', `Conference started, captured real SID`, { transferId, conferenceSid: ConferenceSid });
+        }
+
+        if (StatusCallbackEvent === 'participant-join') {
+            if (CallSid === transferRecord.lead_call_sid) {
+                updates.lead_participant_sid = CallSid;
+                logInfo('WARM_TRANSFER', `Lead joined conference`, { transferId, callSid: CallSid });
+            }
+        }
+
+        if (StatusCallbackEvent === 'participant-leave') {
+            if (CallSid === transferRecord.lead_call_sid) {
+                logWarn('WARM_TRANSFER', `Lead left conference prematurely`, { transferId, callSid: CallSid });
+            }
+        }
+
+        if (StatusCallbackEvent === 'conference-end') {
+            logInfo('WARM_TRANSFER', `Conference ended`, { transferId, conferenceSid: ConferenceSid });
+        }
+
+        if (Object.keys(updates).length > 0) {
+            await this.updateTransferRecord(transferId, updates, transferRecord.organization_id);
+        }
+    }
+
+    async addLeadToConference(twilioClient, callSid, conferenceName, transferId, organizationId) {
+        logInfo('WARM_TRANSFER', `Adding lead to conference`, { callSid, conferenceName, transferId });
+
+        try {
+            const conferenceStatusCallback = `${APP_BASE_URL}/api/v1/webhooks/warm-transfer/conference-status?transferId=${transferId}`;
+            
+            const twiml = `
+                <Response>
+                    <Dial>
+                        <Conference 
+                            waitUrl="http://twimlets.com/holdmusic?Bucket=com.twilio.music.classical"
+                            statusCallback="${conferenceStatusCallback}"
+                            statusCallbackEvent="start end join leave"
+                            beep="false"
+                            muted="true"
+                            startConferenceOnEnter="true"
+                            endConferenceOnExit="false">
+                            ${conferenceName}
+                        </Conference>
+                    </Dial>
+                </Response>
+            `;
+
+            await twilioClient.calls(callSid).update({
+                twiml: twiml
+            });
+
+            await this.updateTransferRecord(transferId, {
+                lead_call_sid: callSid
+            }, organizationId);
+
+            logInfo('WARM_TRANSFER', `Lead added to conference with hold music (muted)`, { callSid, conferenceName });
+        } catch (error) {
+            logError('WARM_TRANSFER', `Error adding lead to conference: ${error.message}`, { callSid, conferenceName });
+            throw error;
+        }
+    }
+
+    async dialRepresentative(twilioClient, transferNumber, conferenceName, transferId, organizationId, campaign) {
+        logInfo('WARM_TRANSFER', `Dialing representative`, { transferNumber, conferenceName, transferId });
+
+        try {
+            // Use a TwiML webhook that handles the whisper briefing + conference join
+            const repTwimlUrl = `${APP_BASE_URL}/api/v1/webhooks/warm-transfer/rep-answer-twiml?transferId=${transferId}&conferenceName=${encodeURIComponent(conferenceName)}`;
+            const callbackUrl = `${APP_BASE_URL}/api/v1/webhooks/warm-transfer/rep-status?transferId=${transferId}&conferenceName=${encodeURIComponent(conferenceName)}`;
+
+            const { data: orgData } = await supabase
+                .from('organizations')
+                .select('default_outbound_did')
+                .eq('id', organizationId)
+                .single();
+
+            const { data: didData } = await supabase
+                .from('dids')
+                .select('phone_number')
+                .eq('organization_id', organizationId)
+                .eq('is_active', true)
+                .limit(1)
+                .single();
+
+            const callerId = orgData?.default_outbound_did || didData?.phone_number;
+
+            if (!callerId) {
+                throw new Error('No caller ID available for dialing representative');
+            }
+
+            const repCall = await twilioClient.calls.create({
+                to: transferNumber,
+                from: callerId,
+                url: repTwimlUrl,
+                statusCallback: callbackUrl,
+                statusCallbackEvent: ['initiated', 'ringing', 'answered', 'completed']
+            });
+
+            await this.updateTransferRecord(transferId, {
+                rep_participant_sid: repCall.sid
+            }, organizationId);
+
+            logInfo('WARM_TRANSFER', `Representative call initiated`, {
+                repCallSid: repCall.sid,
+                transferNumber,
+                conferenceName
+            });
+
+            return repCall;
+        } catch (error) {
+            logError('WARM_TRANSFER', `Error dialing representative: ${error.message}`, { transferNumber, conferenceName });
+            throw error;
+        }
+    }
+
+    async handleRepAnswered(transferId, repCallSid, organizationId) {
+        logInfo('WARM_TRANSFER', `Representative answered, starting whisper briefing`, { transferId, repCallSid });
+
+        const transferData = this.activeTransfers.get(transferId);
+        if (!transferData) {
+            const { data: transferRecord } = await supabase
+                .from('call_transfers')
+                .select('*')
+                .eq('id', transferId)
+                .eq('organization_id', organizationId)
+                .single();
+
+            if (!transferRecord) {
+                throw new Error(`Transfer record not found: ${transferId}`);
+            }
+
+            logInfo('WARM_TRANSFER', `Reconstructed transfer data from database`, { transferId });
+        }
+
+        await this.updateTransferRecord(transferId, {
+            phase: TRANSFER_PHASES.REP_ANSWERED,
+            rep_participant_sid: repCallSid,
+            rep_ready_at: new Date().toISOString()
+        }, organizationId);
+
+        await this.startWhisperBriefing(transferId, organizationId);
+    }
+
+    async startWhisperBriefing(transferId, organizationId) {
+        logInfo('WARM_TRANSFER', `Starting whisper briefing`, { transferId });
+
+        try {
+            const { data: transferRecord } = await supabase
+                .from('call_transfers')
+                .select('*')
+                .eq('id', transferId)
+                .eq('organization_id', organizationId)
+                .single();
+
+            if (!transferRecord) {
+                throw new Error(`Transfer not found: ${transferId}`);
+            }
+
+            const campaignId = transferRecord.metadata?.campaign_id;
+            const ultravoxCallId = transferRecord.metadata?.ultravox_call_id;
+
+            let transcript = '';
+            if (ultravoxCallId) {
+                try {
+                    const transcriptResult = await getUltravoxCallTranscript(ultravoxCallId, 'in_call');
+                    transcript = transcriptResult.transcript || '';
+                } catch (err) {
+                    logWarn('WARM_TRANSFER', `Could not fetch transcript: ${err.message}`);
+                }
+            }
+
+            const campaign = await this.getCampaignWithAgent(campaignId, organizationId);
+            
+            const whisperPrompt = await WhisperPromptBuilder.buildWhisperPrompt({
+                campaign,
+                leadData: transferRecord.lead_context,
+                transcript,
+                transferReason: transferRecord.metadata?.transfer_reason,
+                transferNotes: transferRecord.metadata?.transfer_notes
+            });
+
+            await this.updateTransferRecord(transferId, {
+                phase: TRANSFER_PHASES.WHISPER_BRIEFING,
+                whisper_status: WHISPER_STATUS.BRIEFING,
+                briefing_started_at: new Date().toISOString(),
+                whisper_prompt_used: whisperPrompt,
+                conversation_summary: transcript.substring(0, 2000)
+            }, organizationId);
+
+            // Create whisper call using Twilio to join conference and connect Ultravox
+            const twilioClient = await getTwilioClientForOrganization(organizationId);
+            
+            // Get caller ID for whisper call
+            const { data: orgData } = await supabase
+                .from('organizations')
+                .select('default_outbound_did')
+                .eq('id', organizationId)
+                .single();
+
+            const { data: didData } = await supabase
+                .from('dids')
+                .select('phone_number')
+                .eq('organization_id', organizationId)
+                .eq('is_active', true)
+                .limit(1)
+                .single();
+
+            const callerId = orgData?.default_outbound_did || didData?.phone_number;
+
+            if (!callerId) {
+                throw new Error('No caller ID available for whisper call');
+            }
+
+            // Build whisper briefing message for TTS
+            const whisperBriefing = this.buildWhisperBriefingMessage({
+                leadData: transferRecord.lead_context,
+                transferReason: transferRecord.metadata?.transfer_reason,
+                transferNotes: transferRecord.metadata?.transfer_notes,
+                campaign,
+                transcript: transcript.substring(0, 500) // Truncate for TTS
+            });
+
+            // Create whisper call that joins conference and speaks the briefing via TTS
+            // The rep will hear the briefing, then press a key to connect with the lead
+            const whisperTwimlUrl = `${APP_BASE_URL}/api/v1/webhooks/warm-transfer/whisper-briefing-twiml?transferId=${transferId}&conferenceName=${encodeURIComponent(transferRecord.conference_name)}`;
+
+            const whisperCall = await twilioClient.calls.create({
+                to: transferRecord.transfer_to, // Call the rep again on their existing line
+                from: callerId,
+                url: whisperTwimlUrl,
+                statusCallback: `${APP_BASE_URL}/api/v1/webhooks/warm-transfer/whisper-call-status?transferId=${transferId}`,
+                statusCallbackEvent: ['completed']
+            });
+
+            await this.updateTransferRecord(transferId, {
+                whisper_call_sid: whisperCall.sid
+            }, organizationId);
+
+            logInfo('WARM_TRANSFER', `Whisper briefing call created`, {
+                transferId,
+                whisperCallSid: whisperCall.sid
+            });
+
+            return { success: true, whisperCallSid: whisperCall.sid };
+
+        } catch (error) {
+            logError('WARM_TRANSFER', `Error starting whisper briefing: ${error.message}`, { transferId });
+            
+            await this.updateTransferRecord(transferId, {
+                whisper_status: WHISPER_STATUS.FAILED,
+                failure_reason: error.message,
+                failure_phase: TRANSFER_PHASES.WHISPER_BRIEFING
+            }, organizationId);
+
+            await this.skipToHandoff(transferId, organizationId);
+            throw error;
+        }
+    }
+
+    buildWhisperBriefingMessage({ leadData, transferReason, transferNotes, campaign, transcript }) {
+        const leadName = leadData?.first_name 
+            ? `${leadData.first_name}${leadData.last_name ? ' ' + leadData.last_name : ''}`
+            : 'the caller';
+
+        let message = `Incoming warm transfer. `;
+        message += `You have ${leadName} on hold. `;
+        
+        if (transferReason) {
+            message += `Reason for transfer: ${transferReason}. `;
+        }
+        
+        if (transferNotes) {
+            message += `Notes: ${transferNotes}. `;
+        }
+
+        message += `Press 1 when you're ready to speak with the lead, or press 2 to decline the transfer.`;
+
+        return message;
+    }
+
+    async handleWhisperComplete(transferId, organizationId) {
+        logInfo('WARM_TRANSFER', `Whisper briefing complete, proceeding to handoff`, { transferId });
+
+        await this.updateTransferRecord(transferId, {
+            phase: TRANSFER_PHASES.BRIEFING_COMPLETE,
+            whisper_status: WHISPER_STATUS.COMPLETED,
+            briefing_completed_at: new Date().toISOString()
+        }, organizationId);
+
+        await this.executeHandoff(transferId, organizationId);
+    }
+
+    async skipToHandoff(transferId, organizationId) {
+        logWarn('WARM_TRANSFER', `Skipping whisper briefing, proceeding directly to handoff`, { transferId });
+
+        await this.updateTransferRecord(transferId, {
+            whisper_status: WHISPER_STATUS.SKIPPED,
+            phase: TRANSFER_PHASES.AWAITING_HANDOFF
+        }, organizationId);
+
+        await this.executeHandoff(transferId, organizationId);
+    }
+
+    async executeHandoff(transferId, organizationId) {
+        logInfo('WARM_TRANSFER', `Executing handoff - connecting lead to rep`, { transferId });
+
+        try {
+            const { data: transferRecord } = await supabase
+                .from('call_transfers')
+                .select('*')
+                .eq('id', transferId)
+                .eq('organization_id', organizationId)
+                .single();
+
+            if (!transferRecord) {
+                throw new Error(`Transfer not found: ${transferId}`);
+            }
+
+            await this.updateTransferRecord(transferId, {
+                phase: TRANSFER_PHASES.HANDOFF_IN_PROGRESS,
+                handoff_started_at: new Date().toISOString()
+            }, organizationId);
+
+            const twilioClient = await getTwilioClientForOrganization(organizationId);
+
+            if (transferRecord.conference_sid) {
+                try {
+                    const participants = await twilioClient.conferences(transferRecord.conference_sid)
+                        .participants
+                        .list();
+
+                    const leadParticipant = participants.find(p => 
+                        p.callSid === transferRecord.lead_call_sid
+                    );
+
+                    if (leadParticipant) {
+                        await twilioClient.conferences(transferRecord.conference_sid)
+                            .participants(leadParticipant.callSid)
+                            .update({ muted: false });
+
+                        logInfo('WARM_TRANSFER', `Lead unmuted in conference`, {
+                            transferId,
+                            conferenceSid: transferRecord.conference_sid,
+                            participantCallSid: leadParticipant.callSid
+                        });
+                    } else {
+                        logWarn('WARM_TRANSFER', `Lead participant not found in conference`, {
+                            transferId,
+                            leadCallSid: transferRecord.lead_call_sid,
+                            participantCount: participants.length
+                        });
+                    }
+                } catch (err) {
+                    logWarn('WARM_TRANSFER', `Could not unmute lead: ${err.message}`, { 
+                        error: err.message,
+                        transferId
+                    });
+                }
+            } else {
+                logWarn('WARM_TRANSFER', `No conference SID available for handoff`, { transferId });
+            }
+
+            await this.updateTransferRecord(transferId, {
+                phase: TRANSFER_PHASES.COMPLETED,
+                transfer_status: 'completed',
+                handoff_completed_at: new Date().toISOString(),
+                lead_connected_at: new Date().toISOString()
+            }, organizationId);
+
+            this.activeTransfers.delete(transferId);
+
+            logInfo('WARM_TRANSFER', `Warm transfer completed successfully`, { transferId });
+
+            return { success: true, transferId };
+
+        } catch (error) {
+            logError('WARM_TRANSFER', `Error executing handoff: ${error.message}`, { transferId });
+
+            await this.updateTransferRecord(transferId, {
+                phase: TRANSFER_PHASES.FAILED,
+                transfer_status: 'failed',
+                failure_reason: error.message,
+                failure_phase: TRANSFER_PHASES.HANDOFF_IN_PROGRESS
+            }, organizationId);
+
+            throw error;
+        }
+    }
+
+    async handleTransferFailure(transferId, reason, phase, organizationId) {
+        logError('WARM_TRANSFER', `Transfer failed`, { transferId, reason, phase });
+
+        await this.updateTransferRecord(transferId, {
+            phase: TRANSFER_PHASES.FAILED,
+            transfer_status: 'failed',
+            failure_reason: reason,
+            failure_phase: phase
+        }, organizationId);
+
+        this.activeTransfers.delete(transferId);
+    }
+
+    async getTransferStatus(transferId, organizationId) {
+        const { data, error } = await supabase
+            .from('call_transfers')
+            .select('*')
+            .eq('id', transferId)
+            .eq('organization_id', organizationId)
+            .single();
+
+        if (error) {
+            logError('WARM_TRANSFER', `Error fetching transfer status: ${error.message}`);
+            return null;
+        }
+
+        return data;
+    }
+
+    isWarmTransferEnabled(campaign) {
+        return campaign?.warm_transfer_enabled === true;
+    }
+}
+
+export default new WarmTransferOrchestrator();
+export { TRANSFER_PHASES, WHISPER_STATUS };

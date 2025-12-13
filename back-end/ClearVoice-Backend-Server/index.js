@@ -87,6 +87,7 @@ import organizationAdminRoutes from './src/domains/organizations/routes/organiza
 import organizationIndustryAdminRoutes from './src/domains/organizations/routes/organization-industry-admin-routes.js';
 import developerRoutes from './src/domains/organizations/routes/developer-routes.js';
 import receptionistWebhookRoutes from './src/domains/telephony/routes/receptionist-webhooks.js';
+import warmTransferWebhookRoutes from './src/domains/telephony/routes/warm-transfer-webhooks.js';
 import ultravoxWebhookRoutes from './src/domains/telephony/routes/ultravox-webhook-routes.js';
 import receptionistRoutes from './src/domains/telephony/routes/receptionist-routes.js';
 import voicemailRoutes from './src/domains/telephony/routes/voicemail-routes.js';
@@ -101,6 +102,7 @@ import promptPreviewRoutes from './src/domains/prompts/routes/prompt-preview-rou
 import PhoneBookService from './src/domains/telephony/services/PhoneBookService.js';
 import CallRecordingService from './src/domains/telephony/services/CallRecordingService.js';
 import TransferEventLogsService from './src/domains/telephony/services/TransferEventLogsService.js';
+import warmTransferOrchestrator from './src/domains/telephony/services/WarmTransferOrchestrator.js';
 import { transcriptRoutes, dailyActivityRoutes, recentActivityRoutes } from './src/domains/analytics/index.js';
 import portalLeadRoutes from './src/domains/portal/routes/portal-lead-routes.js';
 import portalSmsRoutes from './src/domains/portal/routes/portal-sms-routes.js';
@@ -1314,6 +1316,9 @@ app.post('/api/v1/modular-chat/debug-test', (req, res) => {
 
 // Add receptionist webhook routes (no auth required - uses signature verification)
 app.use('/api/v1/receptionist/webhooks', receptionistWebhookRoutes);
+
+// Add warm transfer webhook routes (no auth required - callbacks from Twilio)
+app.use('/api/v1/webhooks/warm-transfer', warmTransferWebhookRoutes);
 
 // Add Ultravox webhook routes for call completion tracking (no auth - uses signature verification)
 app.use('/api/v1/ultravox/webhooks', ultravoxWebhookRoutes);
@@ -4341,14 +4346,143 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                 // Use transfer_notes if provided, otherwise fall back to notes or reason
                 const transferNotes = transfer_notes || notes || reason;
                 
-                const transferResult = await callTracker.initiateTransfer(
-                    callId,
-                    null, // Don't specify an agent, let the queue system handle it
-                    transferNotes,
-                    organization_id,
-                    transferMode,
-                    transferNumber
-                );
+                // WARM TRANSFER CHECK: If transfer mode is phone and campaign has warm_transfer_enabled
+                // Use warm transfer flow instead of blind transfer
+                let useWarmTransfer = false;
+                let warmTransferCampaignId = null;
+                let warmTransferLeadData = null;
+                
+                if (transferMode === 'phone' && transferNumber) {
+                    try {
+                        // Get call record to find campaign_id
+                        const { data: callRecordForWarm } = await supabaseServiceRole
+                            .from('calls')
+                            .select('campaign_id, lead_id, ultravox_call_id, call_sid')
+                            .or(`call_sid.eq.${callId},ultravox_call_id.eq.${callId}`)
+                            .eq('organization_id', organization_id)
+                            .maybeSingle();
+                        
+                        if (callRecordForWarm?.campaign_id) {
+                            // Check if campaign has warm_transfer_enabled
+                            const { data: warmCampaign } = await supabaseServiceRole
+                                .from('campaigns')
+                                .select('warm_transfer_enabled')
+                                .eq('id', callRecordForWarm.campaign_id)
+                                .eq('organization_id', organization_id)
+                                .single();
+                            
+                            if (warmCampaign?.warm_transfer_enabled === true) {
+                                useWarmTransfer = true;
+                                warmTransferCampaignId = callRecordForWarm.campaign_id;
+                                
+                                // Get lead data if available
+                                if (callRecordForWarm.lead_id) {
+                                    const { data: leadRecord } = await supabaseServiceRole
+                                        .from('campaign_leads')
+                                        .select('first_name, last_name, phone_number, email, custom_data')
+                                        .eq('id', callRecordForWarm.lead_id)
+                                        .single();
+                                    
+                                    if (leadRecord) {
+                                        warmTransferLeadData = leadRecord;
+                                    }
+                                }
+                                
+                                console.log('🔥 WARM TRANSFER: Campaign has warm transfer enabled', {
+                                    campaignId: warmTransferCampaignId,
+                                    callId,
+                                    transferNumber,
+                                    hasLeadData: !!warmTransferLeadData
+                                });
+                            }
+                        }
+                    } catch (warmCheckErr) {
+                        console.error('Error checking warm transfer eligibility:', warmCheckErr.message);
+                        // Continue with blind transfer on error
+                    }
+                }
+                
+                let transferResult;
+                
+                if (useWarmTransfer && warmTransferCampaignId) {
+                    // Use warm transfer orchestrator
+                    console.log('🔥 WARM TRANSFER: Initiating warm transfer flow');
+                    
+                    try {
+                        // Get Twilio call SID (may need to map from Ultravox ID)
+                        let twilioCallSid = callId;
+                        if (validUuidPattern.test(callId)) {
+                            // This is an Ultravox ID, try to get Twilio SID
+                            if (callTracker.ultravoxToTwilioMap?.has(callId)) {
+                                twilioCallSid = callTracker.ultravoxToTwilioMap.get(callId);
+                            } else {
+                                // Query database for Twilio SID
+                                const { data: sidRecord } = await supabaseServiceRole
+                                    .from('calls')
+                                    .select('call_sid')
+                                    .eq('ultravox_call_id', callId)
+                                    .single();
+                                if (sidRecord?.call_sid) {
+                                    twilioCallSid = sidRecord.call_sid;
+                                }
+                            }
+                        }
+                        
+                        const warmResult = await warmTransferOrchestrator.initiateWarmTransfer({
+                            callSid: twilioCallSid,
+                            ultravoxCallId: validUuidPattern.test(callId) ? callId : null,
+                            organizationId: organization_id,
+                            campaignId: warmTransferCampaignId,
+                            leadData: warmTransferLeadData,
+                            transferNumber: transferNumber,
+                            transferReason: reason,
+                            transferNotes: transferNotes
+                        });
+                        
+                        if (warmResult.useBlindTransfer) {
+                            // Warm transfer not enabled or failed, fall back to blind transfer
+                            console.log('🔄 WARM TRANSFER: Falling back to blind transfer');
+                            transferResult = await callTracker.initiateTransfer(
+                                callId,
+                                null,
+                                transferNotes,
+                                organization_id,
+                                transferMode,
+                                transferNumber
+                            );
+                        } else {
+                            // Warm transfer initiated successfully
+                            transferResult = {
+                                success: true,
+                                transferId: warmResult.transferId,
+                                status: 'warm_transfer_initiated',
+                                phase: warmResult.phase,
+                                conferenceName: warmResult.conferenceName
+                            };
+                        }
+                    } catch (warmTransferError) {
+                        // Warm transfer failed, fall back to blind transfer
+                        console.error('🔄 WARM TRANSFER ERROR: Falling back to blind transfer:', warmTransferError.message);
+                        transferResult = await callTracker.initiateTransfer(
+                            callId,
+                            null,
+                            transferNotes,
+                            organization_id,
+                            transferMode,
+                            transferNumber
+                        );
+                    }
+                } else {
+                    // Use standard blind transfer
+                    transferResult = await callTracker.initiateTransfer(
+                        callId,
+                        null, // Don't specify an agent, let the queue system handle it
+                        transferNotes,
+                        organization_id,
+                        transferMode,
+                        transferNumber
+                    );
+                }
                 
                 console.log('Transfer request received:', {
                     originalCallId: callId,
@@ -4356,6 +4490,7 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                     status: transferResult.status,
                     queuePosition: transferResult.queuePosition,
                     phoneNumber: transferResult.phoneNumber,
+                    warmTransfer: useWarmTransfer,
                     timestamp: new Date().toISOString()
                 });
                 
