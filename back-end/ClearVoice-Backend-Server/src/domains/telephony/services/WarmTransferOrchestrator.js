@@ -398,11 +398,11 @@ class WarmTransferOrchestrator {
             rep_ready_at: new Date().toISOString()
         }, organizationId);
 
-        await this.startWhisperBriefing(transferId, organizationId);
+        await this.startWhisperBriefing(transferId, repCallSid, organizationId);
     }
 
-    async startWhisperBriefing(transferId, organizationId) {
-        logInfo('WARM_TRANSFER', `Starting whisper briefing`, { transferId });
+    async startWhisperBriefing(transferId, repCallSid, organizationId) {
+        logInfo('WARM_TRANSFER', `Starting Ultravox whisper briefing`, { transferId, repCallSid });
 
         try {
             const { data: transferRecord } = await supabase
@@ -431,80 +431,142 @@ class WarmTransferOrchestrator {
 
             const campaign = await this.getCampaignWithAgent(campaignId, organizationId);
             
-            const whisperPrompt = await WhisperPromptBuilder.buildWhisperPrompt({
+            const whisperSystemPrompt = WhisperPromptBuilder.buildUltravoxWhisperPrompt({
                 campaign,
                 leadData: transferRecord.lead_context,
                 transcript,
                 transferReason: transferRecord.metadata?.transfer_reason,
-                transferNotes: transferRecord.metadata?.transfer_notes
+                transferNotes: transferRecord.metadata?.transfer_notes,
+                transferId
             });
 
             await this.updateTransferRecord(transferId, {
                 phase: TRANSFER_PHASES.WHISPER_BRIEFING,
                 whisper_status: WHISPER_STATUS.BRIEFING,
                 briefing_started_at: new Date().toISOString(),
-                whisper_prompt_used: whisperPrompt,
+                whisper_prompt_used: whisperSystemPrompt,
                 conversation_summary: transcript.substring(0, 2000)
             }, organizationId);
 
-            // Create whisper call using Twilio to join conference and connect Ultravox
             const twilioClient = await getTwilioClientForOrganization(organizationId);
-            
-            // Get caller ID for whisper call
-            const { data: orgData } = await supabase
-                .from('organizations')
-                .select('default_outbound_did')
-                .eq('id', organizationId)
-                .single();
 
-            const { data: didData } = await supabase
-                .from('dids')
-                .select('phone_number')
-                .eq('organization_id', organizationId)
-                .eq('is_active', true)
-                .limit(1)
-                .single();
+            const agentVoice = campaign?.agent?.voice || 'Conversationalist-English';
 
-            const callerId = orgData?.default_outbound_did || didData?.phone_number;
+            const whisperCallConfig = {
+                systemPrompt: whisperSystemPrompt,
+                model: 'fixie-ai/ultravox-v0.7',
+                voice: agentVoice,
+                recordingEnabled: true,
+                temperature: 0.3,
+                firstSpeaker: 'FIRST_SPEAKER_AGENT',
+                medium: { "twilio": {} },
+                selectedTools: [
+                    { "toolName": "hangUp" },
+                    {
+                        temporaryTool: {
+                            modelToolName: 'confirmHandoff',
+                            description: 'Confirm that the representative is ready and connect them with the lead. Call this when the rep says they are ready, confirms, or agrees to take the call.',
+                            automaticParameters: [
+                                { name: "callId", location: "PARAMETER_LOCATION_BODY", knownValue: "KNOWN_PARAM_CALL_ID" },
+                                { name: "transferId", location: "PARAMETER_LOCATION_BODY", staticValue: transferId }
+                            ],
+                            dynamicParameters: [],
+                            http: {
+                                baseUrlPattern: `${APP_BASE_URL}/api/v1/webhooks/warm-transfer/confirmHandoff`,
+                                httpMethod: 'POST'
+                            }
+                        }
+                    },
+                    {
+                        temporaryTool: {
+                            modelToolName: 'declineTransfer',
+                            description: 'Decline the transfer when the representative cannot take the call, is busy, or refuses. Call this when the rep says no, declines, or is unavailable.',
+                            automaticParameters: [
+                                { name: "callId", location: "PARAMETER_LOCATION_BODY", knownValue: "KNOWN_PARAM_CALL_ID" },
+                                { name: "transferId", location: "PARAMETER_LOCATION_BODY", staticValue: transferId }
+                            ],
+                            dynamicParameters: [
+                                {
+                                    name: 'reason',
+                                    location: 'PARAMETER_LOCATION_BODY',
+                                    schema: {
+                                        type: 'string',
+                                        description: 'The reason the representative declined the transfer'
+                                    },
+                                    required: false
+                                }
+                            ],
+                            http: {
+                                baseUrlPattern: `${APP_BASE_URL}/api/v1/webhooks/warm-transfer/declineTransfer`,
+                                httpMethod: 'POST'
+                            }
+                        }
+                    }
+                ]
+            };
 
-            if (!callerId) {
-                throw new Error('No caller ID available for whisper call');
-            }
-
-            // Build whisper briefing message for TTS
-            const whisperBriefing = this.buildWhisperBriefingMessage({
-                leadData: transferRecord.lead_context,
-                transferReason: transferRecord.metadata?.transfer_reason,
-                transferNotes: transferRecord.metadata?.transfer_notes,
-                campaign,
-                transcript: transcript.substring(0, 500) // Truncate for TTS
+            logInfo('WARM_TRANSFER', `Creating Ultravox whisper call`, {
+                transferId,
+                voice: agentVoice,
+                toolsCount: whisperCallConfig.selectedTools.length
             });
 
-            // Create whisper call that joins conference and speaks the briefing via TTS
-            // The rep will hear the briefing, then press a key to connect with the lead
-            const whisperTwimlUrl = `${APP_BASE_URL}/api/v1/webhooks/warm-transfer/whisper-briefing-twiml?transferId=${transferId}&conferenceName=${encodeURIComponent(transferRecord.conference_name)}`;
+            const ultravoxWhisperResult = await createUltravoxCall({
+                call_type: 'whisper_briefing',
+                organization_id: organizationId,
+                callConfig: whisperCallConfig
+            });
 
-            const whisperCall = await twilioClient.calls.create({
-                to: transferRecord.transfer_to, // Call the rep again on their existing line
-                from: callerId,
-                url: whisperTwimlUrl,
-                statusCallback: `${APP_BASE_URL}/api/v1/webhooks/warm-transfer/whisper-call-status?transferId=${transferId}`,
-                statusCallbackEvent: ['completed']
+            if (!ultravoxWhisperResult?.joinUrl) {
+                throw new Error('Failed to create Ultravox whisper call - no joinUrl returned');
+            }
+
+            logInfo('WARM_TRANSFER', `Ultravox whisper call created, updating rep call to connect to Ultravox stream`, {
+                transferId,
+                repCallSid,
+                ultravoxCallId: ultravoxWhisperResult.callId
+            });
+
+            const xmlEscapedJoinUrl = ultravoxWhisperResult.joinUrl
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&apos;');
+
+            const whisperTwiml = `<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+    <Connect>
+        <Stream url="${xmlEscapedJoinUrl}" />
+    </Connect>
+</Response>`;
+
+            await twilioClient.calls(repCallSid).update({
+                twiml: whisperTwiml
             });
 
             await this.updateTransferRecord(transferId, {
-                whisper_call_sid: whisperCall.sid
+                whisper_call_sid: repCallSid,
+                whisper_ultravox_call_id: ultravoxWhisperResult.callId
             }, organizationId);
 
-            logInfo('WARM_TRANSFER', `Whisper briefing call created`, {
+            logInfo('WARM_TRANSFER', `Rep call updated to connect to Ultravox whisper briefing`, {
                 transferId,
-                whisperCallSid: whisperCall.sid
+                repCallSid,
+                ultravoxCallId: ultravoxWhisperResult.callId
             });
 
-            return { success: true, whisperCallSid: whisperCall.sid };
+            return { 
+                success: true, 
+                whisperCallSid: repCallSid,
+                ultravoxCallId: ultravoxWhisperResult.callId
+            };
 
         } catch (error) {
-            logError('WARM_TRANSFER', `Error starting whisper briefing: ${error.message}`, { transferId });
+            logError('WARM_TRANSFER', `Error starting Ultravox whisper briefing: ${error.message}`, { 
+                transferId,
+                error: error.stack 
+            });
             
             await this.updateTransferRecord(transferId, {
                 whisper_status: WHISPER_STATUS.FAILED,
@@ -582,6 +644,41 @@ class WarmTransferOrchestrator {
             }, organizationId);
 
             const twilioClient = await getTwilioClientForOrganization(organizationId);
+            const conferenceName = transferRecord.conference_name;
+            const repCallSid = transferRecord.rep_participant_sid;
+
+            if (repCallSid && conferenceName) {
+                const conferenceJoinTwiml = `<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+    <Dial>
+        <Conference beep="false" startConferenceOnEnter="true" endConferenceOnExit="true">${conferenceName}</Conference>
+    </Dial>
+</Response>`;
+
+                try {
+                    await twilioClient.calls(repCallSid).update({
+                        twiml: conferenceJoinTwiml
+                    });
+
+                    logInfo('WARM_TRANSFER', `Rep call updated to join conference`, {
+                        transferId,
+                        repCallSid,
+                        conferenceName
+                    });
+                } catch (err) {
+                    logError('WARM_TRANSFER', `Error updating rep call to join conference: ${err.message}`, {
+                        transferId,
+                        repCallSid,
+                        error: err.message
+                    });
+                }
+            } else {
+                logWarn('WARM_TRANSFER', `Missing repCallSid or conferenceName for handoff`, {
+                    transferId,
+                    repCallSid,
+                    conferenceName
+                });
+            }
 
             if (transferRecord.conference_sid) {
                 try {
@@ -616,8 +713,13 @@ class WarmTransferOrchestrator {
                         transferId
                     });
                 }
+            } else if (conferenceName) {
+                logInfo('WARM_TRANSFER', `No conference SID yet, will unmute once rep joins`, { 
+                    transferId, 
+                    conferenceName 
+                });
             } else {
-                logWarn('WARM_TRANSFER', `No conference SID available for handoff`, { transferId });
+                logWarn('WARM_TRANSFER', `No conference SID or name available for handoff`, { transferId });
             }
 
             await this.updateTransferRecord(transferId, {
