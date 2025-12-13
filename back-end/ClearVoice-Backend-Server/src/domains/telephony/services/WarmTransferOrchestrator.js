@@ -776,7 +776,22 @@ class WarmTransferOrchestrator {
 
             if (transferRecord.conference_sid) {
                 await new Promise(resolve => setTimeout(resolve, 1000));
-                await unmuteLeadWithRetry(transferRecord.conference_sid, transferRecord.lead_call_sid);
+                const unmuteSuccess = await unmuteLeadWithRetry(transferRecord.conference_sid, transferRecord.lead_call_sid);
+                
+                if (!unmuteSuccess) {
+                    logError('WARM_TRANSFER', `Failed to unmute lead after all retries - failing transfer`, {
+                        transferId,
+                        conferenceSid: transferRecord.conference_sid,
+                        leadCallSid: transferRecord.lead_call_sid
+                    });
+                    await this.handleTransferFailure(
+                        transferId,
+                        'Failed to unmute lead in conference after multiple attempts',
+                        TRANSFER_PHASES.HANDOFF_IN_PROGRESS,
+                        organizationId
+                    );
+                    throw new Error('Failed to unmute lead in conference after multiple attempts');
+                }
             } else if (conferenceName) {
                 logInfo('WARM_TRANSFER', `No conference SID yet, will unmute once rep joins`, { 
                     transferId, 
