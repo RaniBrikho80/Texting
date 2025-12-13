@@ -461,4 +461,212 @@ router.get('/status/:transferId', async (req, res) => {
     }
 });
 
+router.post('/whisper-ultravox-twiml', async (req, res) => {
+    try {
+        const { transferId, joinUrl } = req.query;
+        
+        logInfo('WARM_TRANSFER_WEBHOOK', `Whisper Ultravox TwiML requested`, {
+            transferId,
+            hasJoinUrl: !!joinUrl
+        });
+
+        if (!joinUrl) {
+            logWarn('WARM_TRANSFER_WEBHOOK', 'Missing joinUrl in whisper Ultravox TwiML request');
+            return res.status(400).send('<Response><Say>Configuration error</Say><Hangup/></Response>');
+        }
+
+        const decodedUrl = decodeURIComponent(joinUrl);
+        const xmlEscapedUrl = decodedUrl
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&apos;');
+
+        const twiml = `<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+    <Connect>
+        <Stream url="${xmlEscapedUrl}" />
+    </Connect>
+</Response>`;
+
+        res.set('Content-Type', 'text/xml');
+        res.send(twiml);
+    } catch (error) {
+        logError('WARM_TRANSFER_WEBHOOK', `Error generating whisper Ultravox TwiML: ${error.message}`, {
+            error: error.stack
+        });
+        res.status(500).send('<Response><Say>Error</Say><Hangup/></Response>');
+    }
+});
+
+router.post('/confirmHandoff', async (req, res) => {
+    try {
+        const { transferId, callId } = req.body;
+        
+        logInfo('WARM_TRANSFER_WEBHOOK', `confirmHandoff tool called by Ultravox`, {
+            transferId,
+            ultravoxCallId: callId
+        });
+
+        if (!transferId) {
+            logWarn('WARM_TRANSFER_WEBHOOK', 'Missing transferId in confirmHandoff request');
+            return res.status(400).json({ 
+                success: false, 
+                error: 'Missing transferId',
+                message: 'I could not confirm the handoff due to a technical issue.'
+            });
+        }
+
+        const { data: transferRecord, error: fetchError } = await supabase
+            .from('call_transfers')
+            .select('*')
+            .eq('id', transferId)
+            .single();
+
+        if (fetchError || !transferRecord) {
+            logError('WARM_TRANSFER_WEBHOOK', 'Transfer not found for confirmHandoff', { transferId });
+            return res.status(404).json({ 
+                success: false, 
+                error: 'Transfer not found',
+                message: 'I could not find the transfer record.'
+            });
+        }
+
+        const organizationId = transferRecord.organization_id;
+
+        await supabase
+            .from('call_transfers')
+            .update({ 
+                phase: 'briefing_complete',
+                whisper_status: 'completed',
+                briefing_completed_at: new Date().toISOString()
+            })
+            .eq('id', transferId);
+
+        await warmTransferOrchestrator.executeHandoff(transferId, organizationId);
+
+        logInfo('WARM_TRANSFER_WEBHOOK', `Handoff confirmed and executed`, { transferId });
+
+        res.status(200).json({ 
+            success: true, 
+            message: 'Connecting you now. The lead will be unmuted.',
+            action: 'handoff_initiated'
+        });
+    } catch (error) {
+        logError('WARM_TRANSFER_WEBHOOK', `Error in confirmHandoff: ${error.message}`, {
+            error: error.stack
+        });
+        res.status(500).json({ 
+            success: false, 
+            error: error.message,
+            message: 'There was a technical issue, but I will try to connect you anyway.'
+        });
+    }
+});
+
+router.post('/declineTransfer', async (req, res) => {
+    try {
+        const { transferId, callId, reason } = req.body;
+        
+        logInfo('WARM_TRANSFER_WEBHOOK', `declineTransfer tool called by Ultravox`, {
+            transferId,
+            ultravoxCallId: callId,
+            reason
+        });
+
+        if (!transferId) {
+            logWarn('WARM_TRANSFER_WEBHOOK', 'Missing transferId in declineTransfer request');
+            return res.status(400).json({ 
+                success: false, 
+                error: 'Missing transferId',
+                message: 'I could not process the decline due to a technical issue.'
+            });
+        }
+
+        const { data: transferRecord, error: fetchError } = await supabase
+            .from('call_transfers')
+            .select('*')
+            .eq('id', transferId)
+            .single();
+
+        if (fetchError || !transferRecord) {
+            logError('WARM_TRANSFER_WEBHOOK', 'Transfer not found for declineTransfer', { transferId });
+            return res.status(404).json({ 
+                success: false, 
+                error: 'Transfer not found',
+                message: 'I could not find the transfer record.'
+            });
+        }
+
+        await supabase
+            .from('call_transfers')
+            .update({ 
+                phase: 'failed',
+                transfer_status: 'declined',
+                whisper_status: 'completed',
+                failure_reason: reason || 'Representative declined transfer',
+                briefing_completed_at: new Date().toISOString()
+            })
+            .eq('id', transferId);
+
+        logInfo('WARM_TRANSFER_WEBHOOK', `Transfer declined by representative`, { 
+            transferId,
+            reason: reason || 'No reason provided'
+        });
+
+        res.status(200).json({ 
+            success: true, 
+            message: 'Transfer declined. The lead will be handled gracefully.',
+            action: 'transfer_declined'
+        });
+    } catch (error) {
+        logError('WARM_TRANSFER_WEBHOOK', `Error in declineTransfer: ${error.message}`, {
+            error: error.stack
+        });
+        res.status(500).json({ 
+            success: false, 
+            error: error.message,
+            message: 'There was a technical issue processing the decline.'
+        });
+    }
+});
+
+router.post('/whisper-call-status', async (req, res) => {
+    try {
+        const { transferId } = req.query;
+        const { CallStatus, CallSid } = req.body;
+        
+        logInfo('WARM_TRANSFER_WEBHOOK', `Whisper call status callback`, {
+            transferId,
+            callStatus: CallStatus,
+            callSid: CallSid
+        });
+
+        if (CallStatus === 'completed' || CallStatus === 'failed' || CallStatus === 'busy' || CallStatus === 'no-answer') {
+            const { data: transferRecord } = await supabase
+                .from('call_transfers')
+                .select('phase, whisper_status, organization_id')
+                .eq('id', transferId)
+                .single();
+
+            if (transferRecord && transferRecord.phase === 'whisper_briefing' && transferRecord.whisper_status === 'briefing') {
+                logWarn('WARM_TRANSFER_WEBHOOK', `Whisper call ended without tool call, skipping to handoff`, { 
+                    transferId,
+                    callStatus: CallStatus
+                });
+                
+                await warmTransferOrchestrator.skipToHandoff(transferId, transferRecord.organization_id);
+            }
+        }
+
+        res.status(200).send('<Response></Response>');
+    } catch (error) {
+        logError('WARM_TRANSFER_WEBHOOK', `Error handling whisper call status: ${error.message}`, {
+            error: error.stack
+        });
+        res.status(200).send('<Response></Response>');
+    }
+});
+
 export default router;
