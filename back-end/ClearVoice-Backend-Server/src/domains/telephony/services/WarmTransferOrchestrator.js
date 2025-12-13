@@ -149,6 +149,7 @@ class WarmTransferOrchestrator {
                 agent:ai_agents!campaigns_ai_agent_id_fkey(
                     agent_id,
                     agent_name,
+                    persona_name,
                     voice,
                     voice_config,
                     company_name,
