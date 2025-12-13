@@ -599,16 +599,9 @@ router.post('/declineTransfer', async (req, res) => {
             });
         }
 
-        await supabase
-            .from('call_transfers')
-            .update({ 
-                phase: 'failed',
-                transfer_status: 'declined',
-                whisper_status: 'completed',
-                failure_reason: reason || 'Representative declined transfer',
-                briefing_completed_at: new Date().toISOString()
-            })
-            .eq('id', transferId);
+        const organizationId = transferRecord.organization_id;
+
+        await warmTransferOrchestrator.handleTransferDecline(transferId, organizationId, reason);
 
         logInfo('WARM_TRANSFER_WEBHOOK', `Transfer declined by representative`, { 
             transferId,
