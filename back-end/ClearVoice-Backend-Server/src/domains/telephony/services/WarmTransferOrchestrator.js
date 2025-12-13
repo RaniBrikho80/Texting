@@ -615,6 +615,33 @@ class WarmTransferOrchestrator {
     async skipToHandoff(transferId, organizationId) {
         logWarn('WARM_TRANSFER', `Skipping whisper briefing, proceeding directly to handoff`, { transferId });
 
+        const { data: transferRecord } = await supabase
+            .from('call_transfers')
+            .select('rep_participant_sid')
+            .eq('id', transferId)
+            .eq('organization_id', organizationId)
+            .single();
+
+        if (transferRecord?.rep_participant_sid) {
+            try {
+                const twilioClient = await getTwilioClientForOrganization(organizationId);
+                const repCall = await twilioClient.calls(transferRecord.rep_participant_sid).fetch();
+                
+                if (repCall.status !== 'in-progress') {
+                    logWarn('WARM_TRANSFER', `Rep call is no longer active (status: ${repCall.status}), failing transfer`, { transferId });
+                    await this.handleTransferFailure(
+                        transferId,
+                        `Representative call ended (status: ${repCall.status})`,
+                        TRANSFER_PHASES.WHISPER_BRIEFING,
+                        organizationId
+                    );
+                    return;
+                }
+            } catch (err) {
+                logWarn('WARM_TRANSFER', `Could not verify rep call status: ${err.message}`, { transferId });
+            }
+        }
+
         await this.updateTransferRecord(transferId, {
             whisper_status: WHISPER_STATUS.SKIPPED,
             phase: TRANSFER_PHASES.AWAITING_HANDOFF
@@ -647,11 +674,20 @@ class WarmTransferOrchestrator {
             const conferenceName = transferRecord.conference_name;
             const repCallSid = transferRecord.rep_participant_sid;
 
+            let repJoinedConference = false;
+
             if (repCallSid && conferenceName) {
+                const xmlEscapedConferenceName = conferenceName
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&apos;');
+
                 const conferenceJoinTwiml = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
     <Dial>
-        <Conference beep="false" startConferenceOnEnter="true" endConferenceOnExit="true">${conferenceName}</Conference>
+        <Conference beep="false" startConferenceOnEnter="true" endConferenceOnExit="true">${xmlEscapedConferenceName}</Conference>
     </Dial>
 </Response>`;
 
@@ -660,6 +696,7 @@ class WarmTransferOrchestrator {
                         twiml: conferenceJoinTwiml
                     });
 
+                    repJoinedConference = true;
                     logInfo('WARM_TRANSFER', `Rep call updated to join conference`, {
                         transferId,
                         repCallSid,
@@ -671,6 +708,13 @@ class WarmTransferOrchestrator {
                         repCallSid,
                         error: err.message
                     });
+                    await this.handleTransferFailure(
+                        transferId,
+                        `Failed to connect representative to conference: ${err.message}`,
+                        TRANSFER_PHASES.HANDOFF_IN_PROGRESS,
+                        organizationId
+                    );
+                    throw new Error(`Failed to connect representative to conference: ${err.message}`);
                 }
             } else {
                 logWarn('WARM_TRANSFER', `Missing repCallSid or conferenceName for handoff`, {
@@ -678,41 +722,61 @@ class WarmTransferOrchestrator {
                     repCallSid,
                     conferenceName
                 });
+                await this.handleTransferFailure(
+                    transferId,
+                    'Missing representative call or conference information',
+                    TRANSFER_PHASES.HANDOFF_IN_PROGRESS,
+                    organizationId
+                );
+                throw new Error('Missing representative call or conference information');
             }
 
-            if (transferRecord.conference_sid) {
-                try {
-                    const participants = await twilioClient.conferences(transferRecord.conference_sid)
-                        .participants
-                        .list();
+            const unmuteLeadWithRetry = async (conferenceSid, leadCallSid, maxRetries = 3) => {
+                for (let attempt = 1; attempt <= maxRetries; attempt++) {
+                    try {
+                        if (attempt > 1) {
+                            await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
+                        }
 
-                    const leadParticipant = participants.find(p => 
-                        p.callSid === transferRecord.lead_call_sid
-                    );
+                        const participants = await twilioClient.conferences(conferenceSid)
+                            .participants
+                            .list();
 
-                    if (leadParticipant) {
-                        await twilioClient.conferences(transferRecord.conference_sid)
-                            .participants(leadParticipant.callSid)
-                            .update({ muted: false });
+                        const leadParticipant = participants.find(p => 
+                            p.callSid === leadCallSid
+                        );
 
-                        logInfo('WARM_TRANSFER', `Lead unmuted in conference`, {
-                            transferId,
-                            conferenceSid: transferRecord.conference_sid,
-                            participantCallSid: leadParticipant.callSid
-                        });
-                    } else {
-                        logWarn('WARM_TRANSFER', `Lead participant not found in conference`, {
-                            transferId,
-                            leadCallSid: transferRecord.lead_call_sid,
-                            participantCount: participants.length
+                        if (leadParticipant) {
+                            await twilioClient.conferences(conferenceSid)
+                                .participants(leadParticipant.callSid)
+                                .update({ muted: false });
+
+                            logInfo('WARM_TRANSFER', `Lead unmuted in conference (attempt ${attempt})`, {
+                                transferId,
+                                conferenceSid,
+                                participantCallSid: leadParticipant.callSid
+                            });
+                            return true;
+                        } else {
+                            logWarn('WARM_TRANSFER', `Lead participant not found in conference (attempt ${attempt}/${maxRetries})`, {
+                                transferId,
+                                leadCallSid,
+                                participantCount: participants.length
+                            });
+                        }
+                    } catch (err) {
+                        logWarn('WARM_TRANSFER', `Could not unmute lead (attempt ${attempt}/${maxRetries}): ${err.message}`, { 
+                            error: err.message,
+                            transferId
                         });
                     }
-                } catch (err) {
-                    logWarn('WARM_TRANSFER', `Could not unmute lead: ${err.message}`, { 
-                        error: err.message,
-                        transferId
-                    });
                 }
+                return false;
+            };
+
+            if (transferRecord.conference_sid) {
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                await unmuteLeadWithRetry(transferRecord.conference_sid, transferRecord.lead_call_sid);
             } else if (conferenceName) {
                 logInfo('WARM_TRANSFER', `No conference SID yet, will unmute once rep joins`, { 
                     transferId, 
@@ -759,7 +823,161 @@ class WarmTransferOrchestrator {
             failure_phase: phase
         }, organizationId);
 
+        await this.cleanupTransfer(transferId, organizationId);
+
         this.activeTransfers.delete(transferId);
+    }
+
+    async handleTransferDecline(transferId, organizationId, reason) {
+        logInfo('WARM_TRANSFER', `Handling transfer decline - cleaning up calls`, { transferId, reason });
+
+        try {
+            const { data: transferRecord } = await supabase
+                .from('call_transfers')
+                .select('*')
+                .eq('id', transferId)
+                .eq('organization_id', organizationId)
+                .single();
+
+            if (!transferRecord) {
+                logWarn('WARM_TRANSFER', `Transfer not found for decline cleanup`, { transferId });
+                return;
+            }
+
+            const twilioClient = await getTwilioClientForOrganization(organizationId);
+
+            if (transferRecord.rep_participant_sid) {
+                try {
+                    await twilioClient.calls(transferRecord.rep_participant_sid).update({
+                        status: 'completed'
+                    });
+                    logInfo('WARM_TRANSFER', `Rep call ended after decline`, {
+                        transferId,
+                        repCallSid: transferRecord.rep_participant_sid
+                    });
+                } catch (err) {
+                    logWarn('WARM_TRANSFER', `Could not end rep call: ${err.message}`, { transferId });
+                }
+            }
+
+            if (transferRecord.lead_call_sid) {
+                try {
+                    const goodbyeTwiml = `<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+    <Say voice="Polly.Joanna">We're sorry, but the representative is not available at this time. Goodbye.</Say>
+    <Hangup/>
+</Response>`;
+                    await twilioClient.calls(transferRecord.lead_call_sid).update({
+                        twiml: goodbyeTwiml
+                    });
+                    logInfo('WARM_TRANSFER', `Lead call updated with goodbye message`, {
+                        transferId,
+                        leadCallSid: transferRecord.lead_call_sid
+                    });
+                } catch (err) {
+                    logWarn('WARM_TRANSFER', `Could not update lead call with goodbye: ${err.message}`, { transferId });
+                }
+            }
+
+            if (transferRecord.conference_sid) {
+                try {
+                    await twilioClient.conferences(transferRecord.conference_sid).update({
+                        status: 'completed'
+                    });
+                    logInfo('WARM_TRANSFER', `Conference ended after decline`, {
+                        transferId,
+                        conferenceSid: transferRecord.conference_sid
+                    });
+                } catch (err) {
+                    logWarn('WARM_TRANSFER', `Could not end conference: ${err.message}`, { transferId });
+                }
+            }
+
+            await this.updateTransferRecord(transferId, {
+                phase: TRANSFER_PHASES.FAILED,
+                transfer_status: 'declined',
+                whisper_status: WHISPER_STATUS.COMPLETED,
+                failure_reason: reason || 'Representative declined transfer',
+                briefing_completed_at: new Date().toISOString()
+            }, organizationId);
+
+            this.activeTransfers.delete(transferId);
+
+            logInfo('WARM_TRANSFER', `Transfer decline cleanup completed`, { transferId });
+        } catch (error) {
+            logError('WARM_TRANSFER', `Error during transfer decline cleanup: ${error.message}`, {
+                transferId,
+                error: error.stack
+            });
+        }
+    }
+
+    async cleanupTransfer(transferId, organizationId) {
+        logInfo('WARM_TRANSFER', `Cleaning up transfer resources`, { transferId });
+
+        try {
+            const { data: transferRecord } = await supabase
+                .from('call_transfers')
+                .select('*')
+                .eq('id', transferId)
+                .eq('organization_id', organizationId)
+                .single();
+
+            if (!transferRecord) {
+                logWarn('WARM_TRANSFER', `Transfer not found for cleanup`, { transferId });
+                return;
+            }
+
+            const twilioClient = await getTwilioClientForOrganization(organizationId);
+
+            if (transferRecord.rep_participant_sid) {
+                try {
+                    const repCall = await twilioClient.calls(transferRecord.rep_participant_sid).fetch();
+                    if (repCall.status === 'in-progress' || repCall.status === 'ringing') {
+                        await twilioClient.calls(transferRecord.rep_participant_sid).update({
+                            status: 'completed'
+                        });
+                        logInfo('WARM_TRANSFER', `Rep call terminated during cleanup`, { transferId });
+                    }
+                } catch (err) {
+                    logWarn('WARM_TRANSFER', `Could not terminate rep call during cleanup: ${err.message}`, { transferId });
+                }
+            }
+
+            if (transferRecord.lead_call_sid) {
+                try {
+                    const apologyTwiml = `<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+    <Say voice="Polly.Joanna">We apologize, but we were unable to connect you at this time. Please try again later. Goodbye.</Say>
+    <Hangup/>
+</Response>`;
+                    await twilioClient.calls(transferRecord.lead_call_sid).update({
+                        twiml: apologyTwiml
+                    });
+                    logInfo('WARM_TRANSFER', `Lead call updated with apology message during cleanup`, { transferId });
+                } catch (err) {
+                    logWarn('WARM_TRANSFER', `Could not update lead call during cleanup: ${err.message}`, { transferId });
+                }
+            }
+
+            if (transferRecord.conference_sid) {
+                try {
+                    await twilioClient.conferences(transferRecord.conference_sid).update({
+                        status: 'completed'
+                    });
+                    logInfo('WARM_TRANSFER', `Conference ended during cleanup`, { transferId });
+                } catch (err) {
+                    logWarn('WARM_TRANSFER', `Could not end conference during cleanup: ${err.message}`, { transferId });
+                }
+            }
+
+            logInfo('WARM_TRANSFER', `Transfer cleanup completed`, { transferId });
+        } catch (error) {
+            logError('WARM_TRANSFER', `Error during transfer cleanup: ${error.message}`, {
+                transferId,
+                error: error.stack
+            });
+        }
     }
 
     async getTransferStatus(transferId, organizationId) {
