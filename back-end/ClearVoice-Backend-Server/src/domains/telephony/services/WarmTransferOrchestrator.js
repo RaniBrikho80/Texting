@@ -52,7 +52,8 @@ class WarmTransferOrchestrator {
         leadData,
         transferNumber,
         transferReason,
-        transferNotes
+        transferNotes,
+        conversationSummary
     }) {
         const transferId = uuidv4();
         const conferenceName = `warm-transfer-${transferId.substring(0, 8)}`;
@@ -91,7 +92,8 @@ class WarmTransferOrchestrator {
                 transferReason,
                 transferNotes,
                 leadData,
-                agentVoiceConfig: campaign.agent?.voice_config || campaign.agent?.voice
+                agentVoiceConfig: campaign.agent?.voice_config || campaign.agent?.voice,
+                conversationSummary
             });
 
             await this.updateTransferPhase(transferRecord.id, TRANSFER_PHASES.INITIATED, organizationId);
@@ -178,7 +180,8 @@ class WarmTransferOrchestrator {
         transferReason,
         transferNotes,
         leadData,
-        agentVoiceConfig
+        agentVoiceConfig,
+        conversationSummary
     }) {
         const { data, error } = await supabase
             .from('call_transfers')
@@ -193,11 +196,13 @@ class WarmTransferOrchestrator {
                 whisper_status: WHISPER_STATUS.PENDING,
                 lead_context: leadData || {},
                 agent_voice_config: agentVoiceConfig || {},
+                conversation_summary: conversationSummary || null,
                 metadata: {
                     ultravox_call_id: ultravoxCallId,
                     campaign_id: campaignId,
                     transfer_reason: transferReason,
-                    transfer_notes: transferNotes
+                    transfer_notes: transferNotes,
+                    ai_conversation_summary: conversationSummary
                 }
             })
             .select()
@@ -418,9 +423,23 @@ class WarmTransferOrchestrator {
 
             const campaignId = transferRecord.metadata?.campaign_id;
             const ultravoxCallId = transferRecord.metadata?.ultravox_call_id;
-
+            
+            // Use AI-generated conversation summary if available (faster - no API fetch delay)
+            // Fall back to fetching transcript only if no summary was provided
+            const aiConversationSummary = transferRecord.conversation_summary || 
+                                          transferRecord.metadata?.ai_conversation_summary;
+            
             let transcript = '';
-            if (ultravoxCallId) {
+            if (aiConversationSummary) {
+                // AI already generated a targeted summary during the call - use it directly
+                transcript = aiConversationSummary;
+                logInfo('WARM_TRANSFER', `Using AI-generated conversation summary (no fetch delay)`, {
+                    transferId,
+                    summaryLength: transcript.length
+                });
+            } else if (ultravoxCallId) {
+                // Fallback: fetch transcript from Ultravox API (slower)
+                logInfo('WARM_TRANSFER', `No AI summary available, fetching transcript from Ultravox`, { transferId, ultravoxCallId });
                 try {
                     const transcriptResult = await getUltravoxCallTranscript(ultravoxCallId, 'in_call');
                     transcript = transcriptResult.transcript || '';
@@ -444,8 +463,7 @@ class WarmTransferOrchestrator {
                 phase: TRANSFER_PHASES.WHISPER_BRIEFING,
                 whisper_status: WHISPER_STATUS.BRIEFING,
                 briefing_started_at: new Date().toISOString(),
-                whisper_prompt_used: whisperSystemPrompt,
-                conversation_summary: transcript.substring(0, 2000)
+                whisper_prompt_used: whisperSystemPrompt
             }, organizationId);
 
             const twilioClient = await getTwilioClientForOrganization(organizationId);

@@ -159,6 +159,15 @@ export const baseCallConfig = {
                             description: 'Additional notes about the transfer including caller context and conversation details'
                         },
                         required: false
+                    },
+                    {
+                        name: 'conversationSummary',
+                        location: 'PARAMETER_LOCATION_BODY',
+                        schema: {
+                            type: 'string',
+                            description: 'A brief summary of the conversation with the lead including: key topics discussed, lead\'s interest level, specific concerns or questions raised, and any commitments made. This summary is used to brief the sales representative during warm transfers.'
+                        },
+                        required: false
                     }
                 ],
                 http: {
