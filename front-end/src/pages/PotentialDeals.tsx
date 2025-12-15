@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useOrganization } from '../lib/context';
-import { Clock, Timer, CheckCircle2, XCircle, Play, Pause, Volume2, MessageSquare, ChevronDown, ChevronUp, Loader2, Bot, Sparkles, Zap, User, Star, AlertCircle, Archive, X } from 'lucide-react';
+import { Clock, Timer, CheckCircle2, XCircle, Play, Pause, Volume2, MessageSquare, ChevronDown, ChevronUp, Loader2, Bot, Sparkles, Zap, User, Star, AlertCircle, Archive, X, Mail, Save } from 'lucide-react';
 import { io, Socket } from 'socket.io-client';
 import { formatPhoneNumber, formatDuration } from '../utils/format';
 import { DashboardLayout } from '../components/DashboardLayout';
@@ -77,6 +77,13 @@ export function PotentialDeals() {
   // Archive viewer state
   const [showArchives, setShowArchives] = useState(false);
   const showArchivesRef = useRef<boolean>(showArchives);
+  
+  // Notification settings state
+  const [showNotificationSettings, setShowNotificationSettings] = useState(false);
+  const [notificationEmail, setNotificationEmail] = useState<string>('');
+  const [savedNotificationEmail, setSavedNotificationEmail] = useState<string>('');
+  const [notificationSettingsLoading, setNotificationSettingsLoading] = useState(false);
+  const [notificationSaveSuccess, setNotificationSaveSuccess] = useState(false);
   
   // Socket.io for real-time updates
   const socketRef = useRef<Socket | null>(null);
@@ -455,6 +462,83 @@ export function PotentialDeals() {
       }
     }
   };
+
+  // Fetch notification settings when modal opens
+  const fetchNotificationSettings = async () => {
+    if (!organization?.id) return;
+    
+    try {
+      setNotificationSettingsLoading(true);
+      const token = localStorage.getItem('jwt_token');
+      
+      const response = await fetch(
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/organizations/${organization.id}/deal-notification-settings`,
+        {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'X-Organization-ID': organization.id
+          }
+        }
+      );
+      
+      if (response.ok) {
+        const data = await response.json();
+        setNotificationEmail(data.deal_notification_email || '');
+        setSavedNotificationEmail(data.deal_notification_email || '');
+      }
+    } catch (err) {
+      console.error('Failed to fetch notification settings:', err);
+    } finally {
+      setNotificationSettingsLoading(false);
+    }
+  };
+
+  // Save notification settings
+  const saveNotificationSettings = async () => {
+    if (!organization?.id) return;
+    
+    try {
+      setNotificationSettingsLoading(true);
+      const token = localStorage.getItem('jwt_token');
+      
+      const response = await fetch(
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/organizations/${organization.id}/deal-notification-settings`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'X-Organization-ID': organization.id,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            deal_notification_email: notificationEmail.trim() || null
+          })
+        }
+      );
+      
+      if (response.ok) {
+        const data = await response.json();
+        setSavedNotificationEmail(data.deal_notification_email || '');
+        setNotificationSaveSuccess(true);
+        setTimeout(() => setNotificationSaveSuccess(false), 3000);
+      } else {
+        const errorData = await response.json();
+        setError(errorData.error || 'Failed to save notification settings');
+      }
+    } catch (err) {
+      console.error('Failed to save notification settings:', err);
+      setError('Failed to save notification settings');
+    } finally {
+      setNotificationSettingsLoading(false);
+    }
+  };
+
+  // Load notification settings when modal opens
+  useEffect(() => {
+    if (showNotificationSettings) {
+      fetchNotificationSettings();
+    }
+  }, [showNotificationSettings]);
 
   const handleGrabDeal = async (dealId: string) => {
     if (!user?.id) {
@@ -898,25 +982,44 @@ export function PotentialDeals() {
                   </div>
                 </div>
                 
-                {/* Archive Toggle Button */}
-                <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => {
-                    setShowArchives(!showArchives);
-                    invalidateCaches([]); // Clear all caches when toggling
-                    setCurrentPage(1);
-                    currentPageRef.current = 1;
-                  }}
-                  className={`p-3 rounded-xl transition-all duration-300 ${
-                    showArchives 
-                      ? 'bg-amber-500/20 border border-amber-400/50 text-amber-300 shadow-lg shadow-amber-500/20' 
-                      : 'bg-slate-800/50 border border-slate-700/50 text-slate-400 hover:text-white hover:bg-slate-700/50'
-                  }`}
-                  title={showArchives ? 'View Active Deals' : 'View Archived Deals'}
-                >
-                  {showArchives ? <X className="w-5 h-5" /> : <Archive className="w-5 h-5" />}
-                </motion.button>
+                <div className="flex items-center gap-2">
+                  {/* Notification Settings Button (Admin only) */}
+                  {isAdmin && (
+                    <motion.button
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => setShowNotificationSettings(true)}
+                      className={`p-3 rounded-xl transition-all duration-300 ${
+                        savedNotificationEmail 
+                          ? 'bg-emerald-500/20 border border-emerald-400/50 text-emerald-300' 
+                          : 'bg-slate-800/50 border border-slate-700/50 text-slate-400 hover:text-white hover:bg-slate-700/50'
+                      }`}
+                      title={savedNotificationEmail ? `Notifications enabled: ${savedNotificationEmail}` : 'Configure email notifications'}
+                    >
+                      <Mail className="w-5 h-5" />
+                    </motion.button>
+                  )}
+
+                  {/* Archive Toggle Button */}
+                  <motion.button
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={() => {
+                      setShowArchives(!showArchives);
+                      invalidateCaches([]); // Clear all caches when toggling
+                      setCurrentPage(1);
+                      currentPageRef.current = 1;
+                    }}
+                    className={`p-3 rounded-xl transition-all duration-300 ${
+                      showArchives 
+                        ? 'bg-amber-500/20 border border-amber-400/50 text-amber-300 shadow-lg shadow-amber-500/20' 
+                        : 'bg-slate-800/50 border border-slate-700/50 text-slate-400 hover:text-white hover:bg-slate-700/50'
+                    }`}
+                    title={showArchives ? 'View Active Deals' : 'View Archived Deals'}
+                  >
+                    {showArchives ? <X className="w-5 h-5" /> : <Archive className="w-5 h-5" />}
+                  </motion.button>
+                </div>
               </div>
             </motion.div>
 
@@ -1780,6 +1883,106 @@ export function PotentialDeals() {
                   </button>
                 </div>
               </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Notification Settings Modal */}
+      <AnimatePresence>
+        {showNotificationSettings && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => !notificationSettingsLoading && setShowNotificationSettings(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-slate-800/95 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6 max-w-md w-full"
+            >
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-xl font-bold text-white flex items-center gap-2">
+                  <Mail className="w-6 h-6 text-indigo-400" />
+                  Deal Notifications
+                </h3>
+                <button
+                  onClick={() => setShowNotificationSettings(false)}
+                  disabled={notificationSettingsLoading}
+                  className="text-slate-400 hover:text-white transition-colors disabled:opacity-50"
+                >
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
+
+              <p className="text-slate-400 text-sm mb-6">
+                Get notified by email whenever AI detects a new potential deal. Leave empty to disable notifications.
+              </p>
+
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-slate-300 text-sm font-medium mb-2">
+                    Notification Email
+                  </label>
+                  <input
+                    type="email"
+                    value={notificationEmail}
+                    onChange={(e) => setNotificationEmail(e.target.value)}
+                    placeholder="sales@yourcompany.com"
+                    disabled={notificationSettingsLoading}
+                    className="w-full px-4 py-3 bg-slate-900/50 border border-slate-700/50 rounded-xl
+                             text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500/50
+                             disabled:opacity-50 transition-colors"
+                  />
+                </div>
+
+                {notificationSaveSuccess && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="flex items-center gap-2 text-emerald-400 text-sm bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-3 py-2"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    Settings saved successfully!
+                  </motion.div>
+                )}
+
+                <div className="flex gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowNotificationSettings(false)}
+                    disabled={notificationSettingsLoading}
+                    className="flex-1 px-4 py-3 bg-slate-700/50 text-white rounded-xl
+                             hover:bg-slate-700 transition-colors disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={saveNotificationSettings}
+                    disabled={notificationSettingsLoading}
+                    className="flex-1 px-4 py-3 bg-gradient-to-r from-indigo-500 to-purple-500 text-white rounded-xl
+                             hover:from-indigo-600 hover:to-purple-600 transition-all duration-200
+                             disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  >
+                    {notificationSettingsLoading ? (
+                      <>
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                        Saving...
+                      </>
+                    ) : (
+                      <>
+                        <Save className="w-5 h-5" />
+                        Save Settings
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
             </motion.div>
           </motion.div>
         )}
