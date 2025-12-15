@@ -282,10 +282,27 @@ class A2PRegistrationService {
                     attributes: a2pAttributesObj
                 });
                 
-                const a2pEndUser = await twilioClient.trusthub.v1.endUsers.create({
-                    friendlyName: `${businessName} - A2P Information`,
-                    type: 'us_a2p_messaging_profile_information',
-                    attributes: JSON.stringify(a2pAttributesObj)
+                // Try with object first - if that fails, try stringified
+                let a2pEndUser;
+                try {
+                    a2pEndUser = await twilioClient.trusthub.v1.endUsers.create({
+                        friendlyName: `${businessName} - A2P Information`,
+                        type: 'us_a2p_messaging_profile_information',
+                        attributes: a2pAttributesObj
+                    });
+                } catch (objErr) {
+                    logDebug('A2PRegistration', 'Object attributes failed, trying stringified', {
+                        error: objErr.message
+                    });
+                    a2pEndUser = await twilioClient.trusthub.v1.endUsers.create({
+                        friendlyName: `${businessName} - A2P Information`,
+                        type: 'us_a2p_messaging_profile_information',
+                        attributes: JSON.stringify(a2pAttributesObj)
+                    });
+                }
+                
+                logDebug('A2PRegistration', 'A2P end user created', {
+                    endUserSid: a2pEndUser.sid
                 });
 
                 await twilioClient.trusthub.v1
