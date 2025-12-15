@@ -63,12 +63,38 @@ class A2PRegistrationService {
 
             const twilioClient = await getTwilioClientForOrganization(organizationId);
 
-            const policies = await twilioClient.trusthub.v1.policies.list({ limit: 20 });
+            const policies = await twilioClient.trusthub.v1.policies.list({ limit: 50 });
             
-            const customerProfilePolicy = policies.find(p => p.friendlyName && p.friendlyName.toLowerCase().includes('customer profile'));
-            const a2pPolicy = policies.find(p => p.friendlyName && p.friendlyName.toLowerCase().includes('a2p'));
+            logDebug('A2PRegistration', 'Available Trust Hub policies', {
+                count: policies.length,
+                policies: policies.map(p => ({ sid: p.sid, friendlyName: p.friendlyName }))
+            });
+            
+            // Look for customer profile policy - try multiple variations
+            const customerProfilePolicy = policies.find(p => 
+                p.friendlyName && (
+                    p.friendlyName.toLowerCase().includes('customer profile') ||
+                    p.friendlyName.toLowerCase().includes('secondary customer profile') ||
+                    p.friendlyName.toLowerCase() === 'customer_profile'
+                )
+            );
+            
+            // Look for A2P policy - try multiple variations
+            const a2pPolicy = policies.find(p => 
+                p.friendlyName && (
+                    p.friendlyName.toLowerCase().includes('a2p') ||
+                    p.friendlyName.toLowerCase().includes('messaging') ||
+                    p.friendlyName.toLowerCase().includes('10dlc')
+                )
+            );
             
             if (!customerProfilePolicy || !a2pPolicy) {
+                logError('A2PRegistration', 'Missing required Trust Hub policies', {
+                    organizationId,
+                    foundCustomerProfilePolicy: !!customerProfilePolicy,
+                    foundA2pPolicy: !!a2pPolicy,
+                    availablePolicies: policies.map(p => p.friendlyName)
+                });
                 throw new Error('Unable to find required Trust Hub policies. Please contact support.');
             }
 
