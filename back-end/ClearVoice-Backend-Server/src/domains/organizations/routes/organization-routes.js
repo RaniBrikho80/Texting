@@ -1395,3 +1395,130 @@ router.get('/admin/all-with-roles', isMasterAdmin, async (req, res) => {
     });
   }
 });
+
+/**
+ * @route GET /api/v1/organizations/:id/deal-notification-settings
+ * @description Get deal notification email settings for organization
+ * @access Organization admins or master admin only
+ */
+router.get('/:id/deal-notification-settings', authenticateToken, requireApprovedOrganization, async (req, res) => {
+  const orgId = req.params.id;
+  const userOrgId = req.user?.organizationId;
+  const systemRole = req.user?.systemRole;
+  const userRole = req.user?.role;
+
+  // Check if user is an admin (master_admin or organization_admin only)
+  const isUserAdmin = systemRole === 'master_admin' || 
+                      systemRole === 'organization_admin' || 
+                      userRole === 'organization_admin';
+
+  if (!isUserAdmin) {
+    return res.status(403).json({ error: 'Access denied. Organization admin privileges required.' });
+  }
+
+  // Ensure user can only access their own org's settings (unless master admin)
+  if (systemRole !== 'master_admin' && orgId !== userOrgId) {
+    return res.status(403).json({ error: 'Access denied. Cannot access other organization settings.' });
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from('organizations')
+      .select('deal_notification_email')
+      .eq('id', orgId)
+      .single();
+
+    if (error) {
+      if (error.code === 'PGRST116') {
+        return res.status(404).json({ error: 'Organization not found' });
+      }
+      console.error('Error fetching deal notification settings:', error);
+      return res.status(500).json({ error: 'Failed to fetch settings', details: error.message });
+    }
+
+    if (!data) {
+      return res.status(404).json({ error: 'Organization not found' });
+    }
+
+    res.json({
+      deal_notification_email: data.deal_notification_email || null
+    });
+
+  } catch (error) {
+    console.error('Unexpected error fetching deal notification settings:', error);
+    res.status(500).json({ error: 'An unexpected error occurred', details: error.message });
+  }
+});
+
+/**
+ * @route PATCH /api/v1/organizations/:id/deal-notification-settings
+ * @description Update deal notification email settings for organization
+ * @access Organization admins or master admin only
+ */
+router.patch('/:id/deal-notification-settings', authenticateToken, requireApprovedOrganization, async (req, res) => {
+  const orgId = req.params.id;
+  const userOrgId = req.user?.organizationId;
+  const systemRole = req.user?.systemRole;
+  const userRole = req.user?.role;
+  const { deal_notification_email } = req.body;
+
+  // Check if user is an admin (master_admin or organization_admin only)
+  const isUserAdmin = systemRole === 'master_admin' || 
+                      systemRole === 'organization_admin' || 
+                      userRole === 'organization_admin';
+
+  if (!isUserAdmin) {
+    return res.status(403).json({ error: 'Access denied. Admin privileges required.' });
+  }
+
+  // Ensure user can only update their own org's settings (unless master admin)
+  if (systemRole !== 'master_admin' && orgId !== userOrgId) {
+    return res.status(403).json({ error: 'Access denied. Cannot modify other organization settings.' });
+  }
+
+  // Validate email format if provided
+  if (deal_notification_email !== null && deal_notification_email !== '' && deal_notification_email !== undefined) {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(deal_notification_email)) {
+      return res.status(400).json({ error: 'Invalid email format.' });
+    }
+  }
+
+  try {
+    // First check if org exists
+    const { data: orgCheck, error: checkError } = await supabase
+      .from('organizations')
+      .select('id')
+      .eq('id', orgId)
+      .single();
+
+    if (checkError || !orgCheck) {
+      return res.status(404).json({ error: 'Organization not found' });
+    }
+
+    const { data, error } = await supabase
+      .from('organizations')
+      .update({ 
+        deal_notification_email: deal_notification_email || null 
+      })
+      .eq('id', orgId)
+      .select('deal_notification_email')
+      .single();
+
+    if (error) {
+      console.error('Error updating deal notification settings:', error);
+      return res.status(500).json({ error: 'Failed to update settings', details: error.message });
+    }
+
+    console.log(`[Organizations] Updated deal notification email for org ${orgId}:`, deal_notification_email || '(disabled)');
+
+    res.json({
+      success: true,
+      deal_notification_email: data?.deal_notification_email || null
+    });
+
+  } catch (error) {
+    console.error('Unexpected error updating deal notification settings:', error);
+    res.status(500).json({ error: 'An unexpected error occurred', details: error.message });
+  }
+});

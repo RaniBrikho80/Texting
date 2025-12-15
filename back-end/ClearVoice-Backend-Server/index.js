@@ -122,6 +122,7 @@ import { BillingService } from './src/domains/billing/services/BillingService.js
 import TwilioSyncService from './src/domains/telephony/services/TwilioSyncService.js';
 import billingMonitor from './src/domains/billing/services/BillingMonitor.js';
 import backgroundJobScheduler from './src/shared/workers/BackgroundJobScheduler.js';
+import notificationService from './src/domains/organizations/services/NotificationService.js';
 
 // Import admin domain routers
 import { 
@@ -10386,6 +10387,36 @@ if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
                         timestamp: new Date().toISOString()
                     });
                 }
+
+                // Send email notification if organization has deal_notification_email configured
+                setImmediate(async () => {
+                    try {
+                        const { data: orgSettings } = await supabase
+                            .from('organizations')
+                            .select('deal_notification_email, name')
+                            .eq('id', current_organization_id)
+                            .single();
+
+                        if (orgSettings?.deal_notification_email) {
+                            const result = await notificationService.sendPotentialDealNotification({
+                                organizationId: current_organization_id,
+                                to: orgSettings.deal_notification_email,
+                                deal: {
+                                    ...insertData,
+                                    organization_name: orgSettings.name
+                                }
+                            });
+
+                            if (result.success) {
+                                console.log('[PotentialDeal] Email notification sent to:', orgSettings.deal_notification_email);
+                            } else {
+                                console.warn('[PotentialDeal] Email notification failed:', result.error || result.reason);
+                            }
+                        }
+                    } catch (emailError) {
+                        console.error('[PotentialDeal] Error sending email notification:', emailError.message);
+                    }
+                });
             }
         }
 

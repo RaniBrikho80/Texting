@@ -1697,6 +1697,373 @@ The lojiq Team
     }
 
     /**
+     * Send potential deal notification email
+     * @param {Object} params - Deal notification parameters
+     * @param {string} params.organizationId - Organization ID
+     * @param {string} params.to - Recipient email address
+     * @param {Object} params.deal - The potential deal data
+     * @returns {Promise<Object>} Send result
+     */
+    async sendPotentialDealNotification({ organizationId, to, deal }) {
+        try {
+            if (!to) {
+                logWarn('NotificationService', 'No recipient email for potential deal notification', { organizationId });
+                return { success: false, reason: 'no_recipient' };
+            }
+
+            const html = this.generatePotentialDealEmailHTML(deal);
+            const text = this.generatePotentialDealEmailText(deal);
+
+            const emailData = {
+                to,
+                subject: `🔥 New Potential Deal Detected - ${deal.lead_name || deal.phone_number || 'Unknown Lead'}`,
+                html,
+                text
+            };
+
+            if (this.sendGridEnabled) {
+                await this._sendEmail(emailData);
+                logInfo('NotificationService', 'Potential deal notification sent', {
+                    organizationId,
+                    to,
+                    dealId: deal.id
+                });
+                return { success: true };
+            } else {
+                this.queueNotification({
+                    type: 'email',
+                    organizationId,
+                    data: emailData
+                });
+                return { success: true, queued: true };
+            }
+        } catch (error) {
+            logError('NotificationService', 'Failed to send potential deal notification', {
+                error: error.message,
+                organizationId,
+                to
+            });
+            return { success: false, error: error.message };
+        }
+    }
+
+    /**
+     * Generate HTML for potential deal notification email
+     * @private
+     */
+    generatePotentialDealEmailHTML(deal) {
+        const formatDuration = (seconds) => {
+            if (!seconds) return 'N/A';
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        };
+
+        const urgencyColors = {
+            high: '#dc3545',
+            medium: '#ffc107',
+            low: '#28a745',
+            none: '#6c757d'
+        };
+
+        const urgencyColor = urgencyColors[deal.urgency] || urgencyColors.none;
+
+        const confidencePercent = Math.round((deal.ai_confidence || 0) * 100);
+        const confidenceColor = confidencePercent >= 70 ? '#28a745' : confidencePercent >= 40 ? '#ffc107' : '#dc3545';
+
+        return `
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Potential Deal</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .header {
+            text-align: center;
+            border-bottom: 3px solid #f97316;
+            padding-bottom: 20px;
+            margin-bottom: 25px;
+        }
+        .header h1 {
+            color: #f97316;
+            margin: 0;
+            font-size: 28px;
+        }
+        .header p {
+            color: #666;
+            margin: 8px 0 0;
+        }
+        .deal-card {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            border-radius: 10px;
+            padding: 25px;
+            color: white;
+            margin-bottom: 25px;
+        }
+        .lead-name {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        .phone-number {
+            font-size: 18px;
+            opacity: 0.9;
+        }
+        .badges {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        .badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .badge-urgency {
+            background-color: ${urgencyColor};
+        }
+        .badge-confidence {
+            background-color: ${confidenceColor};
+        }
+        .badge-value {
+            background-color: #6366f1;
+        }
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        .info-item {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        .info-label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+        .info-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1e293b;
+        }
+        .section {
+            margin-bottom: 25px;
+        }
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+        .pain-points, .next-steps {
+            background-color: #fef3c7;
+            border-left: 4px solid #f97316;
+            padding: 15px;
+            border-radius: 0 8px 8px 0;
+        }
+        .pain-points ul, .next-steps ul {
+            margin: 0;
+            padding-left: 20px;
+        }
+        .pain-points li, .next-steps li {
+            margin-bottom: 8px;
+        }
+        .transcript-preview {
+            background-color: #f1f5f9;
+            border-radius: 8px;
+            padding: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-size: 14px;
+            white-space: pre-wrap;
+        }
+        .cta-button {
+            display: block;
+            width: 100%;
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+            color: white;
+            text-decoration: none;
+            text-align: center;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 16px;
+            margin-top: 20px;
+        }
+        .footer {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #e5e7eb;
+            text-align: center;
+            color: #666;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔥 New Potential Deal</h1>
+            <p>AI has detected a promising lead from a recent call</p>
+        </div>
+
+        <div class="deal-card">
+            <div class="lead-name">${deal.lead_name || 'Unknown Lead'}</div>
+            <div class="phone-number">${deal.phone_number || 'No phone number'}</div>
+            <div class="badges">
+                <span class="badge badge-urgency">Urgency: ${deal.urgency || 'None'}</span>
+                <span class="badge badge-confidence">${confidencePercent}% Confidence</span>
+                <span class="badge badge-value">Value: ${deal.deal_value || 'Medium'}</span>
+            </div>
+        </div>
+
+        <div class="info-grid">
+            <div class="info-item">
+                <div class="info-label">Call Date</div>
+                <div class="info-value">${deal.call_datetime ? new Date(deal.call_datetime).toLocaleDateString() : 'N/A'}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Call Time</div>
+                <div class="info-value">${deal.call_datetime ? new Date(deal.call_datetime).toLocaleTimeString() : 'N/A'}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Duration</div>
+                <div class="info-value">${formatDuration(deal.call_length_seconds)}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Campaign</div>
+                <div class="info-value">${deal.campaign_name || 'N/A'}</div>
+            </div>
+        </div>
+
+        ${deal.pain_points && deal.pain_points.length > 0 ? `
+        <div class="section">
+            <div class="section-title">💡 Pain Points Identified</div>
+            <div class="pain-points">
+                <ul>
+                    ${(Array.isArray(deal.pain_points) ? deal.pain_points : [deal.pain_points]).map(p => `<li>${p}</li>`).join('')}
+                </ul>
+            </div>
+        </div>
+        ` : ''}
+
+        ${deal.next_steps && deal.next_steps.length > 0 ? `
+        <div class="section">
+            <div class="section-title">📋 Recommended Next Steps</div>
+            <div class="next-steps">
+                <ul>
+                    ${(Array.isArray(deal.next_steps) ? deal.next_steps : [deal.next_steps]).map(s => `<li>${s}</li>`).join('')}
+                </ul>
+            </div>
+        </div>
+        ` : ''}
+
+        ${deal.notes ? `
+        <div class="section">
+            <div class="section-title">📝 AI Analysis Notes</div>
+            <div class="transcript-preview">${deal.notes}</div>
+        </div>
+        ` : ''}
+
+        <div class="footer">
+            <p>This notification was automatically generated by lojiq AI when a potential deal was detected.</p>
+            <p>© ${new Date().getFullYear()} lojiq AI. All rights reserved.</p>
+        </div>
+    </div>
+</body>
+</html>
+        `;
+    }
+
+    /**
+     * Generate plain text for potential deal notification email
+     * @private
+     */
+    generatePotentialDealEmailText(deal) {
+        const formatDuration = (seconds) => {
+            if (!seconds) return 'N/A';
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        };
+
+        const confidencePercent = Math.round((deal.ai_confidence || 0) * 100);
+
+        let text = `NEW POTENTIAL DEAL DETECTED\n`;
+        text += `============================\n\n`;
+        
+        text += `Lead: ${deal.lead_name || 'Unknown Lead'}\n`;
+        text += `Phone: ${deal.phone_number || 'No phone number'}\n`;
+        text += `Urgency: ${deal.urgency || 'None'}\n`;
+        text += `Confidence: ${confidencePercent}%\n`;
+        text += `Deal Value: ${deal.deal_value || 'Medium'}\n\n`;
+
+        text += `CALL DETAILS\n`;
+        text += `------------\n`;
+        text += `Date: ${deal.call_datetime ? new Date(deal.call_datetime).toLocaleDateString() : 'N/A'}\n`;
+        text += `Time: ${deal.call_datetime ? new Date(deal.call_datetime).toLocaleTimeString() : 'N/A'}\n`;
+        text += `Duration: ${formatDuration(deal.call_length_seconds)}\n`;
+        text += `Campaign: ${deal.campaign_name || 'N/A'}\n\n`;
+
+        if (deal.pain_points && deal.pain_points.length > 0) {
+            text += `PAIN POINTS IDENTIFIED\n`;
+            text += `----------------------\n`;
+            const painPoints = Array.isArray(deal.pain_points) ? deal.pain_points : [deal.pain_points];
+            painPoints.forEach(p => {
+                text += `• ${p}\n`;
+            });
+            text += `\n`;
+        }
+
+        if (deal.next_steps && deal.next_steps.length > 0) {
+            text += `RECOMMENDED NEXT STEPS\n`;
+            text += `----------------------\n`;
+            const nextSteps = Array.isArray(deal.next_steps) ? deal.next_steps : [deal.next_steps];
+            nextSteps.forEach(s => {
+                text += `• ${s}\n`;
+            });
+            text += `\n`;
+        }
+
+        if (deal.notes) {
+            text += `AI ANALYSIS NOTES\n`;
+            text += `-----------------\n`;
+            text += `${deal.notes}\n\n`;
+        }
+
+        text += `---\n`;
+        text += `This notification was automatically generated by lojiq AI.\n`;
+        text += `© ${new Date().getFullYear()} lojiq AI. All rights reserved.\n`;
+
+        return text;
+    }
+
+    /**
      * Send test notification (for testing purposes)
      * @param {string} type - 'email' or 'sms'
      * @param {Object} config - Test configuration
