@@ -209,23 +209,32 @@ class A2PRegistrationService {
             }
 
             // Check for existing A2P Trust Products before creating a new one
+            // Note: trustProducts.list() doesn't support policySid filter, so we list all and filter manually
             let a2pTrustProduct;
-            const existingTrustProducts = await twilioClient.trusthub.v1.trustProducts.list({ 
-                policySid: a2pPolicy.sid,
-                limit: 20 
+            const allTrustProducts = await twilioClient.trusthub.v1.trustProducts.list({ 
+                limit: 50 
             });
             
             logDebug('A2PRegistration', 'Checking for existing A2P trust products', {
-                count: existingTrustProducts.length,
-                products: existingTrustProducts.map(p => ({ 
+                count: allTrustProducts.length,
+                products: allTrustProducts.map(p => ({ 
                     sid: p.sid, 
                     friendlyName: p.friendlyName, 
-                    status: p.status 
+                    status: p.status,
+                    policySid: p.policySid
                 }))
             });
 
+            // Filter to only A2P trust products by policy SID
+            const a2pTrustProducts = allTrustProducts.filter(p => p.policySid === a2pPolicy.sid);
+            
+            logDebug('A2PRegistration', 'Filtered A2P trust products', {
+                count: a2pTrustProducts.length,
+                expectedPolicySid: a2pPolicy.sid
+            });
+
             // Find a usable existing trust product (prefer approved/pending, avoid rejected)
-            const usableTrustProduct = existingTrustProducts.find(p => 
+            const usableTrustProduct = a2pTrustProducts.find(p => 
                 ['twilio-approved', 'in-review', 'pending-review', 'draft'].includes(p.status)
             );
 
