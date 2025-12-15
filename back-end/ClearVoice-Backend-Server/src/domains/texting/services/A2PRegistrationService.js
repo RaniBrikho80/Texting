@@ -106,7 +106,7 @@ class A2PRegistrationService {
             const customerProfile = await twilioClient.trusthub.v1.customerProfiles.create({
                 friendlyName: `${businessName} - Customer Profile`,
                 email,
-                policyId: customerProfilePolicy.sid,
+                policySid: customerProfilePolicy.sid,
                 statusCallback: `${process.env.BASE_URL}/webhooks/twilio/trusthub/status`
             });
 
@@ -165,7 +165,7 @@ class A2PRegistrationService {
 
             const a2pTrustProduct = await twilioClient.trusthub.v1.trustProducts.create({
                 friendlyName: `${businessName} - A2P Messaging Profile`,
-                policyId: a2pPolicy.sid,
+                policySid: a2pPolicy.sid,
                 email,
                 statusCallback: `${process.env.BASE_URL}/webhooks/twilio/trusthub/status`
             });
