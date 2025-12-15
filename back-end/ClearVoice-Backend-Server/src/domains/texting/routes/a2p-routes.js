@@ -18,7 +18,7 @@ const supabase = createClient(
 
 router.post('/register', async (req, res) => {
     try {
-        const organizationId = req.user?.organizationId;
+        const organizationId = req.user?.organization_id;
         
         if (!organizationId) {
             return res.status(401).json({
@@ -87,7 +87,7 @@ router.post('/register', async (req, res) => {
 
 router.post('/campaign', async (req, res) => {
     try {
-        const organizationId = req.user?.organizationId;
+        const organizationId = req.user?.organization_id;
         
         if (!organizationId) {
             return res.status(401).json({
@@ -157,7 +157,7 @@ router.post('/campaign', async (req, res) => {
 
 router.get('/status', async (req, res) => {
     try {
-        const organizationId = req.user?.organizationId;
+        const organizationId = req.user?.organization_id;
         
         if (!organizationId) {
             return res.status(401).json({
@@ -190,7 +190,7 @@ router.get('/status', async (req, res) => {
 
 router.post('/poll', async (req, res) => {
     try {
-        const organizationId = req.user?.organizationId;
+        const organizationId = req.user?.organization_id;
         
         if (!organizationId) {
             return res.status(401).json({
@@ -224,7 +224,7 @@ router.post('/poll', async (req, res) => {
 
 router.get('/timeline', async (req, res) => {
     try {
-        const organizationId = req.user?.organizationId;
+        const organizationId = req.user?.organization_id;
         
         if (!organizationId) {
             return res.status(401).json({
