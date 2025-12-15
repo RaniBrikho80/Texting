@@ -53,6 +53,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   const [timezone, setTimezone] = useState('America/New_York');
   const [transferMode, setTransferMode] = useState<'softphone' | 'phone'>('phone');
   const [transferNumber, setTransferNumber] = useState('');
+  const [warmTransferEnabled, setWarmTransferEnabled] = useState(false);
   const [voiceConfig, setVoiceConfig] = useState<{ voice_id: string; voice_name: string } | null>(null);
   const [callerIdMode, setCallerIdMode] = useState<'lojiq_number' | 'customer_number'>('lojiq_number');
   
@@ -608,6 +609,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
         auto_flag_attempts_threshold: autoFlagThreshold,
         transfer_mode: transferMode,
         transfer_phone_number: transferMode === 'phone' ? transferNumber.replace(/\D/g, '') : null,
+        warm_transfer_enabled: transferMode === 'phone' ? warmTransferEnabled : false,
         auto_flag_non_responsive: true,
         voice_config: voiceConfig,
         caller_id_mode: callerIdMode,
@@ -1282,6 +1284,41 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     />
                   )}
 
+                  {/* Warm Transfer Toggle - Only show when phone transfer mode is selected */}
+                  {agentMode === 'reuse' && transferMode === 'phone' && (
+                    <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-5">
+                      <div className="flex items-center justify-between">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2">
+                            <h4 className="text-sm font-medium text-gray-300">Warm Transfer (AI Briefing)</h4>
+                            <div className="group relative">
+                              <Info className="w-4 h-4 text-gray-500 cursor-help" />
+                              <div className="absolute left-0 bottom-full mb-2 hidden group-hover:block w-80 p-3 bg-[#1A2332] border border-[#3D5573] rounded-lg shadow-xl z-50">
+                                <p className="text-xs text-gray-300">
+                                  <strong>Warm Transfer</strong>: When enabled, the AI will briefly call your sales rep first to provide a quick briefing about the lead before connecting them. This helps your rep be prepared for the conversation.
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                          <p className="text-xs text-gray-500 mt-1">AI briefs your rep before connecting the lead</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setWarmTransferEnabled(!warmTransferEnabled)}
+                          className={`relative w-14 h-8 rounded-full transition-colors duration-200 ${
+                            warmTransferEnabled ? 'bg-cyan-500' : 'bg-slate-600'
+                          }`}
+                        >
+                          <div
+                            className={`absolute top-1 w-6 h-6 bg-white rounded-full shadow-md transition-transform duration-200 ${
+                              warmTransferEnabled ? 'translate-x-7' : 'translate-x-1'
+                            }`}
+                          />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Call Schedule for reuse mode */}
                   {agentMode === 'reuse' && (
                     <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-5">
@@ -1706,6 +1743,41 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     callerIdMode={callerIdMode}
                     onCallerIdModeChange={setCallerIdMode}
                   />
+
+                  {/* Warm Transfer Toggle - Only show when phone transfer mode is selected */}
+                  {transferMode === 'phone' && (
+                    <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-5">
+                      <div className="flex items-center justify-between">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2">
+                            <h4 className="text-sm font-medium text-gray-300">Warm Transfer (AI Briefing)</h4>
+                            <div className="group relative">
+                              <Info className="w-4 h-4 text-gray-500 cursor-help" />
+                              <div className="absolute left-0 bottom-full mb-2 hidden group-hover:block w-80 p-3 bg-[#1A2332] border border-[#3D5573] rounded-lg shadow-xl z-50">
+                                <p className="text-xs text-gray-300">
+                                  <strong>Warm Transfer</strong>: When enabled, the AI will briefly call your sales rep first to provide a quick briefing about the lead before connecting them. This helps your rep be prepared for the conversation.
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                          <p className="text-xs text-gray-500 mt-1">AI briefs your rep before connecting the lead</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setWarmTransferEnabled(!warmTransferEnabled)}
+                          className={`relative w-14 h-8 rounded-full transition-colors duration-200 ${
+                            warmTransferEnabled ? 'bg-cyan-500' : 'bg-slate-600'
+                          }`}
+                        >
+                          <div
+                            className={`absolute top-1 w-6 h-6 bg-white rounded-full shadow-md transition-transform duration-200 ${
+                              warmTransferEnabled ? 'translate-x-7' : 'translate-x-1'
+                            }`}
+                          />
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Call Schedule - Visual Group */}
                   <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-5">
