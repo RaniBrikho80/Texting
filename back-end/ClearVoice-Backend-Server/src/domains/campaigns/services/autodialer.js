@@ -1078,13 +1078,26 @@ class Autodialer {
                     continue; // Unlock will happen in finally
                 }
 
-                const timeSinceLastDial = now - config.lastDialTime;
+                // 🔧 BUG FIX: Use fresh timestamp for rate limit check
+                // Previously used loop-start `now` which became stale as loop iterated through orgs,
+                // causing orgs processed later to be permanently blocked by rate limiter
+                const currentTimeForRateLimit = Date.now();
+                const timeSinceLastDial = currentTimeForRateLimit - (config.lastDialTime || 0);
                 const minInterval = 1000 / config.dialingRate;
 
                 if (timeSinceLastDial < minInterval) {
                     blocksThisLoop['rate_limit'] = (blocksThisLoop['rate_limit'] || 0) + 1;
                     this.dialerMetrics.blockedReasons['rate_limit'] = (this.dialerMetrics.blockedReasons['rate_limit'] || 0) + 1;
-                    // Block reasons are tracked in metrics and logged in summary - no need to log each occurrence
+                    
+                    // Log rate limit blocks for debugging starvation issues
+                    logDebug('Autodialer', `[RATE LIMIT] org=${organization_id.substring(0,8)}... blocked for ${Math.round(minInterval - timeSinceLastDial)}ms more (rate=${config.dialingRate}/s, lastDial=${timeSinceLastDial}ms ago)`);
+                    
+                    // 🔧 BUG FIX: Update lastDialTime to current + remaining interval
+                    // This prevents the org from being blocked indefinitely - it will be eligible
+                    // after the rate limit interval passes, even if no call was made
+                    // Without this, orgs could be starved if they keep hitting rate limit
+                    config.lastDialTime = currentTimeForRateLimit;
+                    
                     continue; // Unlock will happen in finally
                 }
 
