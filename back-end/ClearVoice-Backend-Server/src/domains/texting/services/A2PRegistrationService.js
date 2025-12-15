@@ -264,18 +264,25 @@ class A2PRegistrationService {
             const trustProductNeedsSetup = isNewTrustProduct || a2pTrustProduct.status === 'draft';
 
             if (trustProductNeedsSetup) {
+                // Twilio expects attributes as a JSON string, not a JS object
+                const a2pAttributes = JSON.stringify({
+                    business_name: businessName,
+                    business_type: 'co',
+                    business_registration_identifier: ein,
+                    business_industry: vertical,
+                    website_url: website,
+                    business_regions_of_operation: country,
+                    social_media_profile_urls: businessInfo.socialMedia || []
+                });
+                
+                logDebug('A2PRegistration', 'Creating A2P end user with attributes', {
+                    attributes: a2pAttributes
+                });
+                
                 const a2pEndUser = await twilioClient.trusthub.v1.endUsers.create({
                     friendlyName: `${businessName} - A2P Information`,
                     type: 'us_a2p_messaging_profile_information',
-                    attributes: {
-                        business_name: businessName,
-                        business_type: 'co',
-                        business_registration_identifier: ein,
-                        business_industry: vertical,
-                        website_url: website,
-                        business_regions_of_operation: country,
-                        social_media_profile_urls: businessInfo.socialMedia || []
-                    }
+                    attributes: a2pAttributes
                 });
 
                 await twilioClient.trusthub.v1
