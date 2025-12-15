@@ -1,0 +1,498 @@
+ords: [
+    {
+      transfer_status: 'completed',
+      transfer_duration: null,
+      transfer_timestamp: '2025-12-12T15:29:47.016+00:00'
+    },
+    {
+      transfer_status: 'completed',
+      transfer_duration: null,
+      transfer_timestamp: '2025-12-11T20:44:07.352+00:00'
+    },
+    {
+      transfer_status: 'completed',
+      transfer_duration: null,
+      transfer_timestamp: '2025-12-11T20:31:38.451+00:00'
+    }
+  ]
+}
+[2025-12-15T19:24:28.230Z] ⚪ DEBUG [Transfers] Transfer metrics calculation: {
+  successful: 7,
+  failed: 0,
+  totalDuration: 0,
+  recordsProcessed: 8,
+  dateRange: '2025-11-15T19:24:28.152Z to 2025-12-15T19:24:28.152Z'
+}
+[2025-12-15T19:24:28.230Z] ⚪ DEBUG [Transfers] getActiveCalls for org 81301372-0aa2-43ff-bdfe-3965f18883c8: No active calls found (created after 2025-12-15T18:54:28.185Z)
+[2025-12-15T19:24:28.236Z] 🔵 INFO [DIDCallLimitService] ✅ Fallback DID selected: +17046106555 (138/200 calls, area: 704)
+[2025-12-15T19:24:28.236Z] 🔵 INFO [DIDCallLimitService] ⚡ Optimal DID selected: +17046106555 (86ms, 138/200 calls)
+[2025-12-15T19:24:28.236Z] ⚪ DEBUG [DIDCallLimitService] 🔄 Selecting optimal DID for area code 815
+[2025-12-15T19:24:28.239Z] 🔵 INFO [DIDCallLimitService] ✅ Fallback DID selected: +12255775886 (29/200 calls, area: 225)
+[2025-12-15T19:24:28.240Z] 🔵 INFO [DIDCallLimitService] ⚡ Optimal DID selected: +12255775886 (88ms, 29/200 calls)
+[2025-12-15T19:24:28.240Z] ⚪ DEBUG [DIDCallLimitService] 🔄 Selecting optimal DID for area code 210
+[DEBUG] [INFO] Fetched page 1 for call ab6cd14a-db20-4563-a846-53fdbededa1f: 5 messages, next: false
+[2025-12-15T19:24:28.243Z] 🔵 INFO [UltravoxTranscript] Assembled transcript for call ab6cd14a-db20-4563-a846-53fdbededa1f: 5 messages across 1 pages, 238 characters
+[2025-12-15T19:24:28.243Z] 🔵 INFO [UltravoxWebhook] Fetched transcript for call ab6cd14a-db20-4563-a846-53fdbededa1f: 5 messages across 1 pages, 238 characters
+[DEBUG] Fetching notifications {
+  organizationId: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  userId: null,
+  status: undefined,
+  severity: undefined
+}
+
+🟢 Full Coverage: 0
+
+🟡 Fallback Coverage: 0
+
+🔴 Missing Coverage: 0
+
+=== Coverage Summary for Org: 81301372-0aa2-43ff-bdfe-3965f18883c8 ===
+Total Required: 0
+Full Coverage: 0
+Fallback Coverage: 0
+Missing Coverage: 0
+========================
+
+[2025-12-15T19:24:28.284Z] 🔵 INFO [UltravoxWebhook] Updated call ab6cd14a-db20-4563-a846-53fdbededa1f with summary (0 chars) and transcript (238 chars from 1 pages)
+[2025-12-15T19:24:28.284Z] 🔵 INFO [UltravoxWebhook] [DEBUG] Potential deal detection check for ab6cd14a-db20-4563-a846-53fdbededa1f: {
+  has_campaign_id: true,
+  campaign_id_value: '3ece51a7-229f-4d52-91f4-a6d9415a2947',
+  duration_seconds: 30,
+  meets_duration_threshold: true,
+  will_enter_detection_block: true
+}
+[2025-12-15T19:24:28.284Z] 🔵 INFO [UltravoxWebhook] [DEBUG] 🚀 ENTERING potential deal detection block for campaign call ab6cd14a-db20-4563-a846-53fdbededa1f
+[2025-12-15T19:24:28.284Z] 🔵 INFO [UltravoxWebhook] [DEBUG] Text analysis check: {
+  fullTranscript_length: 238,
+  shortSummary_length: 0,
+  textToAnalyze_length: 238,
+  will_analyze: true
+}
+[2025-12-15T19:24:28.284Z] 🔵 INFO [UltravoxWebhook] [DEBUG] 🎯 ANALYZING potential deal for campaign call ab6cd14a-db20-4563-a846-53fdbededa1f
+Updated lead 2685eb68-baf8-40f5-8aeb-b3ee83844040 status to 'contacted'
+[2025-12-15T19:24:28.285Z] ⚪ DEBUG [StatusWebhook] Call CAe82b4a66b8170cb8bbffffd997dabc10 ended: completed
+[DEBUG] Getting notification summary {
+  organizationId: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  userId: null
+}
+[DEBUG] Notifications fetched successfully { count: 0 }
+[2025-12-15T19:24:28.311Z] 🔵 INFO [DIDCallLimitService] ✅ Fallback DID selected: +17046106555 (138/200 calls, area: 704)
+[2025-12-15T19:24:28.311Z] 🔵 INFO [DIDCallLimitService] ⚡ Optimal DID selected: +17046106555 (75ms, 138/200 calls)
+[2025-12-15T19:24:28.311Z] ⚪ DEBUG [DIDCallLimitService] 🔄 Selecting optimal DID for area code 480
+[Reporting] Org 81301372-0aa2-43ff-bdfe-3965f18883c8: 1 online out of 2 total (50%)
+[DEBUG] Notification summary calculated {
+  total: 0,
+  unread: 0,
+  read: 0,
+  archived: 0,
+  bySeverity: { critical: 0, warning: 0, info: 0, success: 0 }
+}
+[2025-12-15T19:24:28.323Z] 🔵 INFO [UltravoxWebhook] [DEBUG] Fetched campaign data: {
+  campaign_id: '3ece51a7-229f-4d52-91f4-a6d9415a2947',
+  campaign_name: 'Run #2: Cookie Data 2.0 12/13',
+  prompt_id: '01c41c99-3ed4-4b35-956f-166e5ec597c0'
+}
+[2025-12-15T19:24:28.323Z] 🔵 INFO [UltravoxWebhook] [DEBUG] 🤖 Calling analyzeTranscriptWithAI for ab6cd14a-db20-4563-a846-53fdbededa1f...
+root@Main:~/ClearVoice-Backend-Server# docker logs --tail 200 ClearVoice-Backend
+[2025-12-15T19:24:47.824Z] 🔵 INFO [UltravoxWebhook] [DEBUG] Campaign call check for ed4bcdff-f711-4bcc-ad2b-23645eb811bf: {
+  isCampaignCall: true,
+  campaign_id_from_table: 'd0f7bb01-b7a4-47cf-82d3-6a2413d25552',
+  campaign_id_from_metadata: undefined,
+  campaign_id_type: 'string',
+  will_skip_receptionist_insert: true
+}
+[2025-12-15T19:24:47.824Z] 🔵 INFO [UltravoxWebhook] [DEBUG] ⏭️ SKIPPING receptionist_call_events insert for campaign call ed4bcdff-f711-4bcc-ad2b-23645eb811bf (campaign_id: d0f7bb01-b7a4-47cf-82d3-6a2413d25552)
+[2025-12-15T19:24:47.824Z] 🔵 INFO [UltravoxWebhook] Processing enterprise billing for organization f533163a-40ee-45e1-a247-28b0918e8f79
+Updated lead e0a697ef-d45b-469c-94ae-abaa2391287e status to 'contacted'
+[Campaign Analysis] Triggering analysis for campaign call CA6f439b9b71df58511bad513d91c16bfe
+[2025-12-15T19:24:47.836Z] ⚪ DEBUG [StatusWebhook] Call CA6f439b9b71df58511bad513d91c16bfe ended: completed
+[Campaign Analysis] Starting analysis for call CA6f439b9b71df58511bad513d91c16bfe, campaign d0f7bb01-b7a4-47cf-82d3-6a2413d25552 (attempt 1/4)
+[2025-12-15T19:24:47.841Z] ⚪ DEBUG [CALL_STATUS] No changes detected for call CA14d44b859aa1161737a8c942b322201e, skipping database update
+[2025-12-15T19:24:47.843Z] 🔵 INFO [CampaignEngine] Query result for campaign f10996a0-5227-469b-a4c0-6b2e62e9fb7b: Found 200 leads
+[2025-12-15T19:24:47.844Z] ⚪ DEBUG [CampaignEngine] First lead in results: {
+  id: '182263cf-3771-463e-83d8-e65585a353de',
+  phone: '+14435425365',
+  status: 'pending',
+  attempts: 0,
+  last_attempt: null
+}
+[2025-12-15T19:24:47.844Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 200 leads from campaign Run #4: Credit Triggers 12/10
+[2025-12-15T19:24:47.844Z] ⚪ DEBUG [Campaign] Found 200 leads for campaign Run #4: Credit Triggers 12/10
+[2025-12-15T19:24:47.847Z] ⚪ DEBUG [Campaign] Added 200 leads from campaign Run #4: Credit Triggers 12/10
+[2025-12-15T19:24:47.847Z] 🔵 INFO [Campaign] 📋 Campaign leads processed for organization 39f2c6df-be0a-4bd3-af25-0ea3683bafde: {
+  fetched: 200,
+  skippedDuplicate: 200,
+  skippedNoDID: 0,
+  skippedTCPA: 0,
+  addedToQueue: 0,
+  totalQueueSize: 201,
+  timestamp: '2025-12-15T19:24:47.847Z'
+}
+[2025-12-15T19:24:47.847Z] ⚪ DEBUG [Campaign] === Lead Fetching Complete for Organization: 39f2c6df-be0a-4bd3-af25-0ea3683bafde ===
+[2025-12-15T19:24:47.847Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 39f2c6df-be0a-4bd3-af25-0ea3683bafde ===
+[2025-12-15T19:24:47.847Z] 🔵 INFO [Campaign] [FETCH] Step 0: Checking for high-priority call requests...
+[2025-12-15T19:24:47.848Z] ⚪ DEBUG [Autodialer] Queue refilled for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde. New size: 201, took 20895ms
+Successfully updated call status in Supabase: {
+  callSid: 'CA848ebd9e3aa2249b39a2b818da0022db',
+  status: 'in-progress',
+  duration: undefined,
+  timestamp: '2025-12-15T19:24:47.849Z'
+}
+[Socket.IO] Emitted call:status-updated to org:f533163a-40ee-45e1-a247-28b0918e8f79: {
+  callSid: 'CA848ebd9e3aa2249b39a2b818da0022db',
+  status: 'in-progress'
+}
+[TwilioWebhook] Skipping billing - Status: in-progress, Duration: undefined, Terminal: false
+[2025-12-15T19:24:47.851Z] ⚪ DEBUG [Campaign] Twilio call created for org f533163a-40ee-45e1-a247-28b0918e8f79: {
+  leadId: '00a0a589-0974-4c16-b04e-ed06cebeee17',
+  twilioCallSid: 'CAe5e3309a572960ae7409a1b80357d1f7',
+  tempId: '5ea3ddb4-552f-46d4-8ca6-59c67e55f70d',
+  amdEnabled: true,
+  campaignName: 'Cookie Data 12/15'
+}
+[2025-12-15T19:24:47.851Z] ⚪ DEBUG [Campaign] Updating call record with call_sid CAe5e3309a572960ae7409a1b80357d1f7
+[Reporting] Fetching summary for organization: 7e4567b3-ab05-46f6-ac60-67a4c282b44c, range: 30days (2025-11-15T19:24:47.860Z to 2025-12-15T19:24:47.860Z)
+[2025-12-15T19:24:47.871Z] ⚪ DEBUG [Transfers] getActiveCalls for org 7e4567b3-ab05-46f6-ac60-67a4c282b44c: Found 13 active calls (created after 2025-12-15T18:54:47.798Z)
+[2025-12-15T19:24:47.871Z] ⚪ DEBUG [Autodialer] [CONCURRENCY CHECK] org=7e4567b3... active=13 max=150 queue=195 rate=5/s activeCallsQueryMs=73
+[2025-12-15T19:24:47.873Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to track enterprise usage: Could not choose the best candidate function between: public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => character varying, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb), public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => uuid, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb)
+[2025-12-15T19:24:47.873Z] 🔵 INFO [ComprehensiveBilling] Processing billing for call CA5eaa55d3ff6738ae52524b1b9d17f11e, Ultravox ed4bcdff-f711-4bcc-ad2b-23645eb811bf
+[2025-12-15T19:24:47.883Z] ⚪ DEBUG [CALL_STATUS] No changes detected for call CA848ebd9e3aa2249b39a2b818da0022db, skipping database update
+[2025-12-15T19:24:47.891Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde...
+[2025-12-15T19:24:47.895Z] ⚪ DEBUG [Campaign] Call record updated successfully with call_sid CAe5e3309a572960ae7409a1b80357d1f7
+[2025-12-15T19:24:47.895Z] ⚪ DEBUG [Campaign] Adding call to in-memory tracker
+[2025-12-15T19:24:47.895Z] ⚪ DEBUG [Campaign] [AMD PATH] Adding call to tracker with transfer settings: {
+  callSid: 'CAe5e3309a572960ae7409a1b80357d1f7',
+  leadId: '00a0a589-0974-4c16-b04e-ed06cebeee17',
+  campaignId: 'd0f7bb01-b7a4-47cf-82d3-6a2413d25552',
+  transferSettings: { transfer_mode: 'phone', transfer_number: '+18332724817' }
+}
+[2025-12-15T19:24:47.895Z] ⚪ DEBUG [Transfers] Adding Call to Tracker: {
+  callSid: 'CAe5e3309a572960ae7409a1b80357d1f7',
+  phoneNumber: '+19542972808',
+  leadId: '00a0a589-0974-4c16-b04e-ed06cebeee17',
+  ultravoxCallId: undefined,
+  organization_id: 'f533163a-40ee-45e1-a247-28b0918e8f79',
+  transferMode: 'phone',
+  transferNumber: '+18332724817'
+}
+[2025-12-15T19:24:47.898Z] ⚪ DEBUG [Transfers] Querying call_transfers for organization: {
+  organization_id: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+  startDate: '2025-11-15T19:24:47.860Z',
+  endDate: '2025-12-15T19:24:47.860Z'
+}
+
+=== Local Presence Coverage Report for Org: 7e4567b3-ab05-46f6-ac60-67a4c282b44c ===
+[2025-12-15T19:24:47.915Z] 🔵 INFO [DIDCallLimitService] ✅ Fallback DID selected: +15309222311 (186/200 calls, area: 530)
+[2025-12-15T19:24:47.915Z] 🔵 INFO [DIDCallLimitService] ⚡ Optimal DID selected: +15309222311 (104ms, 186/200 calls)
+  📞 ⚡ Fast DID selected: +15309222311 for area 530 (105ms, exact match)
+Using available DID matching area code 530: +15309222311
+[2025-12-15T19:24:47.916Z] ⚪ DEBUG [DIDCallLimitService] Incrementing call count for DID +15309222311 on 2025-12-15
+[2025-12-15T19:24:47.917Z] 🔵 INFO [ComprehensiveBilling] Billing Twilio for 54s
+[2025-12-15T19:24:47.919Z] ⚪ DEBUG [Campaign] ✅ Campaign status verified: "Run #2: Cookie Data 2.0 12/13" is active - proceeding with call (check took 48ms) {
+  lead_id: 'a2c7c3f2-d63a-4ba3-bbf4-3b9f3663a6ff',
+  campaign_id: '3ece51a7-229f-4d52-91f4-a6d9415a2947',
+  campaign_name: 'Run #2: Cookie Data 2.0 12/13'
+}
+[2025-12-15T19:24:47.923Z] ⚪ DEBUG [Transfers] getActiveCalls for org 81301372-0aa2-43ff-bdfe-3965f18883c8: No active calls found (created after 2025-12-15T18:54:47.879Z)
+[2025-12-15T19:24:47.923Z] ⚪ DEBUG [Autodialer] [CONCURRENCY CHECK] org=81301372... active=0 max=150 queue=194 rate=3/s activeCallsQueryMs=44
+[2025-12-15T19:24:47.926Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-12-15T19:24:47.926Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: 'f10996a0-5227-469b-a4c0-6b2e62e9fb7b',
+    name: 'Run #4: Credit Triggers 12/10',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+12482304292'
+  }
+]
+[2025-12-15T19:24:47.926Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-12-15T19:24:47.926Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Run #4: Credit Triggers 12/10 (f10996a0-5227-469b-a4c0-6b2e62e9fb7b)
+[2025-12-15T19:24:47.926Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign f10996a0-5227-469b-a4c0-6b2e62e9fb7b...
+No required area codes found for organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c. Coverage check might be incomplete.
+[2025-12-15T19:24:47.973Z] 🔵 INFO [DIDCallLimitService] DID +15309222311 call count incremented to 187 on 2025-12-15
+[2025-12-15T19:24:47.974Z] 🟠 IMPORTANT [DIDCallLimitService] DID +15309222311 approaching daily limit: 187/200
+  └─ Using DID: area code match (530) (null match)
+[2025-12-15T19:24:47.974Z] ⚪ DEBUG [Campaign] ✅ Pre-flight checks passed for lead 98a16f64-70c8-42b3-be63-124f2a879f56. Initiating call with DID: +15309222311
+[2025-12-15T19:24:47.977Z] ⚪ DEBUG [Transfers] Supabase query result: {
+  error: null,
+  dataLength: 29,
+  organizationId: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+  dateRange: '2025-11-15T19:24:47.860Z to 2025-12-15T19:24:47.860Z'
+}
+[2025-12-15T19:24:47.977Z] ⚪ DEBUG [Transfers] Transfer data for metrics: {
+  organizationId: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+  recordCount: 29,
+  dateRange: '2025-11-15T19:24:47.860Z to 2025-12-15T19:24:47.860Z',
+  sampleRecords: [
+    {
+      transfer_status: 'completed',
+      transfer_duration: null,
+      transfer_timestamp: '2025-12-15T19:10:21.546+00:00'
+    },
+    {
+      transfer_status: 'completed',
+      transfer_duration: null,
+      transfer_timestamp: '2025-12-15T19:07:44.573+00:00'
+    },
+    {
+      transfer_status: 'completed',
+      transfer_duration: null,
+      transfer_timestamp: '2025-12-15T18:25:39.846+00:00'
+    }
+  ]
+}
+[2025-12-15T19:24:47.977Z] ⚪ DEBUG [Transfers] Transfer metrics calculation: {
+  successful: 26,
+  failed: 0,
+  totalDuration: 0,
+  recordsProcessed: 29,
+  dateRange: '2025-11-15T19:24:47.860Z to 2025-12-15T19:24:47.860Z'
+}
+[2025-12-15T19:24:47.981Z] ⚪ DEBUG [Campaign] [DIAL LOOP] Initiating call for lead a2c7c3f2-d63a-4ba3-bbf4-3b9f3663a6ff {
+  transfer_mode: 'phone',
+  transfer_number: '+18662058995',
+  org: '7e4567b3',
+  queue_remaining: 194
+}
+[2025-12-15T19:24:47.981Z] 🔵 INFO [Campaign] 🟢 Processing campaign lead a2c7c3f2-d63a-4ba3-bbf4-3b9f3663a6ff for campaign 3ece51a7-229f-4d52-91f4-a6d9415a2947
+[2025-12-15T19:24:47.981Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 7e4567b3... took 301ms
+[2025-12-15T19:24:47.981Z] ⚪ DEBUG [Autodialer] [DIAL LOOP] Processing org 557ae7df-4d6a-44c8-b69b-abcff23a2a88: queue=127
+[2025-12-15T19:24:47.982Z] ⚪ DEBUG [CampaignEngine] Using cached campaign d0f7bb01-b7a4-47cf-82d3-6a2413d25552 with status: active
+[DEBUG] Fetching notifications {
+  organizationId: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+  userId: null,
+  status: undefined,
+  severity: undefined
+}
+[2025-12-15T19:24:47.987Z] 🔵 INFO [ADD_CALL] Call CAe5e3309a572960ae7409a1b80357d1f7 already exists, updating with Ultravox call ID: undefined
+[2025-12-15T19:24:47.989Z] 🟠 IMPORTANT [Autodialer] [SLOW DB] Campaign status check took 66ms for campaign 4af11ead-7908-4ec6-9efb-9d50bb0c4f87
+[2025-12-15T19:24:47.989Z] ⚪ DEBUG [Campaign] ✅ Campaign status verified: "Run #1: Cookies Data 12/11" is active - proceeding with call (check took 66ms) {
+  lead_id: '7cc14d69-137a-4f9a-b133-f8b9a677c7b5',
+  campaign_id: '4af11ead-7908-4ec6-9efb-9d50bb0c4f87',
+  campaign_name: 'Run #1: Cookies Data 12/11'
+}
+Webhook OrgID Lookup: Found organization_id 'f533163a-40ee-45e1-a247-28b0918e8f79' via CallSid CAe5e3309a572960ae7409a1b80357d1f7 in 'calls' table for path /api/v1/call-status.
+[2025-12-15T19:24:47.994Z] ⚪ DEBUG [Campaign] Call limit check passed for org 7e4567b3-ab05-46f6-ac60-67a4c282b44c: 29787/1000000 calls used this month
+[2025-12-15T19:24:47.994Z] ⚪ DEBUG [Campaign] Creating call record with temp_id AND transfer settings BEFORE Twilio call to prevent AMD race condition
+[2025-12-15T19:24:47.994Z] ⚪ DEBUG [Campaign] 🔒 AMD RACE FIX: Call record includes transfer settings: {
+  transfer_mode: 'phone',
+  transfer_number: '+18662058995',
+  caller_id_mode: 'customer_number',
+  leadId: 'e2b46b0d-d5cc-4b0e-b53f-19cbe13c9739',
+  campaignId: '3ece51a7-229f-4d52-91f4-a6d9415a2947'
+}
+
+🟢 Full Coverage: 0
+
+🟡 Fallback Coverage: 0
+
+🔴 Missing Coverage: 0
+
+=== Coverage Summary for Org: 7e4567b3-ab05-46f6-ac60-67a4c282b44c ===
+Total Required: 0
+Full Coverage: 0
+Fallback Coverage: 0
+Missing Coverage: 0
+========================
+
+root@Main:~/ClearVoice-Backend-Server# docker logs --tail 200 ClearVoice-Backend
+}
+[2025-12-15T19:25:16.297Z] ⚪ DEBUG [Transfers] Adding Call to Tracker: {
+  callSid: 'CAc7aa473d028cb34ebececb6c241adad3',
+  phoneNumber: '+18085543365',
+  leadId: '4ddd1348-2893-476f-ac8c-d0c38107273a',
+  ultravoxCallId: undefined,
+  organization_id: 'f533163a-40ee-45e1-a247-28b0918e8f79',
+  transferMode: 'phone',
+  transferNumber: '+18332724817'
+}
+[2025-12-15T19:25:16.304Z] ⚪ DEBUG [Transfers] getActiveCalls for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88: Found 8 active calls (created after 2025-12-15T18:55:16.206Z)
+[2025-12-15T19:25:16.304Z] ⚪ DEBUG [Transfers] Active calls statuses: [
+  {
+    call_sid: 'CA978719706e6527df72976a0c6177fd72',
+    status: 'in-progress',
+    created_at: '2025-12-15T19:25:03.85+00:00'
+  },
+  {
+    call_sid: 'CA0edd180a25ce2906d771edca0e7636aa',
+    status: 'in-progress',
+    created_at: '2025-12-15T19:24:51.855+00:00'
+  },
+  {
+    call_sid: 'CA6a22a1abf1df1b46afb3bd3b2066e320',
+    status: 'initiated',
+    created_at: '2025-12-15T19:25:14.066+00:00'
+  },
+  {
+    call_sid: 'CA7a4ca513204b1c8c4321df68064aaf9e',
+    status: 'ringing',
+    created_at: '2025-12-15T19:25:08.956+00:00'
+  },
+  {
+    call_sid: 'CAd069096749fcf91ee48daaa1c14f20a1',
+    status: 'ringing',
+    created_at: '2025-12-15T19:25:11.096+00:00'
+  },
+  {
+    call_sid: 'CA2b21ddccc0a2167c0cbefc34790007fd',
+    status: 'ringing',
+    created_at: '2025-12-15T19:24:53.776+00:00'
+  },
+  {
+    call_sid: 'CA88dc05781c32cdb7cd5fe4479b01ebed',
+    status: 'in-progress',
+    created_at: '2025-12-15T19:24:59.894+00:00'
+  },
+  {
+    call_sid: 'CAbc1fcf722c4d5ad5e4500391ea425c51',
+    status: 'ringing',
+    created_at: '2025-12-15T19:25:06.179+00:00'
+  }
+]
+[2025-12-15T19:25:16.305Z] ⚪ DEBUG [Autodialer] [CONCURRENCY CHECK] org=557ae7df... active=8 max=100 queue=117 rate=1/s activeCallsQueryMs=99
+Webhook OrgID Lookup: Found organization_id 'f533163a-40ee-45e1-a247-28b0918e8f79' via CallSid CAc7aa473d028cb34ebececb6c241adad3 in 'calls' table for path /api/v1/call-status.
+[2025-12-15T19:25:16.311Z] ⚪ DEBUG [Transfers] getActiveCalls for org f533163a-40ee-45e1-a247-28b0918e8f79: Found 31 active calls (created after 2025-12-15T18:55:16.176Z)
+[2025-12-15T19:25:16.311Z] ⚪ DEBUG [Autodialer] [CONCURRENCY CHECK] org=f533163a... active=31 max=100 queue=46 rate=5/s activeCallsQueryMs=135
+[2025-12-15T19:25:16.311Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 214ms
+[2025-12-15T19:25:16.311Z] ⚪ DEBUG [Autodialer] [DIAL LOOP] Processing org 7e4567b3-ab05-46f6-ac60-67a4c282b44c: queue=174
+[2025-12-15T19:25:16.318Z] ⚪ DEBUG [Campaign] Verified temp_call_details record 161e57db-1a4b-4bc0-8e2d-f31508d51cf7 is readable - safe to create Twilio call
+[2025-12-15T19:25:16.318Z] 🔵 INFO [Campaign] 🌍 Webhook routing configured: {
+  organization_id: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+  isDevOrg: false,
+  webhookBaseUrl: 'https://clearaivoice.com',
+  hasDevBackendUrl: true
+}
+[2025-12-15T19:25:16.318Z] ⚪ DEBUG [Campaign] 📞 Twilio call URLs configured: {
+  temp_id: '161e57db-1a4b-4bc0-8e2d-f31508d51cf7',
+  statusCallback: 'https://clearaivoice.com/api/v1/call-status?temp_id=161e57db-1a4b-4bc0-8e2d-f31508d51cf7',
+  amdResultUrl: 'https://clearaivoice.com/api/v1/amd-result?temp_id=161e57db-1a4b-4bc0-8e2d-f31508d51cf7&type=campaign',
+  lead_id: 'e63ada4d-e3e5-4598-9288-21669a81ab1d',
+  phone: '+12084034489',
+  isDevOrg: false,
+  routingTo: 'PRODUCTION'
+}
+[2025-12-15T19:25:16.318Z] ⚪ DEBUG [Campaign] Sync AMD enabled for campaign Run #2: Cookie Data 2.0 12/13 - call will be screened for voicemail
+[AMD Unknown] ✅ Database update successful for record id=1071793
+[AMD] Adding Ultravox-to-Twilio mapping for unknown AMD campaign call: {
+  ultravoxCallId: 'c3cc4f56-32f6-49fa-bc20-7f988639ca0a',
+  twilioCallSid: 'CA8ffa8696f384316b9adaad91ccc249a6',
+  timestamp: '2025-12-15T19:25:16.323Z'
+}
+[AMD] Mapping added successfully. Total mappings: 9190
+[AMD] Unknown AMD result call record processing completed for CA8ffa8696f384316b9adaad91ccc249a6 - treating as human
+[Campaign AMD] Unknown result treated as human - no additional lead updates needed for lead 32cdeace-0c01-4379-a07d-0abbf1ee1529
+Debited $0.01 from organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+[2025-12-15T19:25:16.339Z] ⚪ DEBUG [Campaign] ✅ Campaign status verified: "Run 12/15" is active - proceeding with call (check took 34ms) {
+  lead_id: '4542adc3-1c7e-4490-a7fc-dbee80c1092d',
+  campaign_id: '12d8998a-80d2-4c0f-a6f3-682120cf3bf1',
+  campaign_name: 'Run 12/15'
+}
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: +15615984292 (Area Code: 561) for Organization ID: f533163a-40ee-45e1-a247-28b0918e8f79
+Looking for available DID matching area code 561 for Org ID: f533163a-40ee-45e1-a247-28b0918e8f79.
+[2025-12-15T19:25:16.340Z] ⚪ DEBUG [DIDCallLimitService] 🔄 Selecting optimal DID for area code 561
+[2025-12-15T19:25:16.360Z] 🔵 INFO [DIDCallLimitService] ✅ Fallback DID selected: +16612715840 (183/200 calls, area: 661)
+[2025-12-15T19:25:16.360Z] 🔵 INFO [DIDCallLimitService] ⚡ Optimal DID selected: +16612715840 (111ms, 183/200 calls)
+  📞 ⚡ Fast DID selected: +16612715840 for area 661 (111ms, exact match)
+Using available DID matching area code 661: +16612715840
+[2025-12-15T19:25:16.361Z] ⚪ DEBUG [DIDCallLimitService] Incrementing call count for DID +16612715840 on 2025-12-15
+[BillingService] ✅ Auto-deducted $0.0100 from org 7e4567b3-ab05-46f6-ac60-67a4c282b44c balance for twilio_connection_fee
+Successfully updated call status in Supabase: {
+  callSid: 'CA588b270c14a446be1add34b44815106e',
+  status: 'in-progress',
+  duration: undefined,
+  timestamp: '2025-12-15T19:25:16.368Z'
+}
+[Socket.IO] Emitted call:status-updated to org:7e4567b3-ab05-46f6-ac60-67a4c282b44c: {
+  callSid: 'CA588b270c14a446be1add34b44815106e',
+  status: 'in-progress'
+}
+[TwilioWebhook] Skipping billing - Status: in-progress, Duration: undefined, Terminal: false
+[2025-12-15T19:25:16.371Z] 🔵 INFO [ADD_CALL] Call CAc7aa473d028cb34ebececb6c241adad3 already exists, updating with Ultravox call ID: undefined
+Successfully updated call status in Supabase: {
+  callSid: 'CAc7aa473d028cb34ebececb6c241adad3',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-12-15T19:25:16.390Z'
+}
+[Socket.IO] Emitted call:status-updated to org:f533163a-40ee-45e1-a247-28b0918e8f79: { callSid: 'CAc7aa473d028cb34ebececb6c241adad3', status: 'initiated' }
+[TwilioWebhook] Skipping billing - Status: initiated, Duration: undefined, Terminal: false
+Webhook OrgID Lookup: Found organization_id '557ae7df-4d6a-44c8-b69b-abcff23a2a88' via CallSid CA978719706e6527df72976a0c6177fd72 in 'calls' table for path /api/v1/call-status.
+[2025-12-15T19:25:16.394Z] ⚪ DEBUG [Campaign] [DIAL LOOP] Initiating call for lead 4542adc3-1c7e-4490-a7fc-dbee80c1092d {
+  transfer_mode: 'phone',
+  transfer_number: '+12488502952',
+  org: '557ae7df',
+  queue_remaining: 116
+}
+[2025-12-15T19:25:16.394Z] 🔵 INFO [Campaign] 🟢 Processing campaign lead 4542adc3-1c7e-4490-a7fc-dbee80c1092d for campaign 12d8998a-80d2-4c0f-a6f3-682120cf3bf1
+[2025-12-15T19:25:16.394Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 557ae7df... took 271ms
+[2025-12-15T19:25:16.394Z] ⚪ DEBUG [Autodialer] [DIAL LOOP] Processing org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: queue=195
+[2025-12-15T19:25:16.404Z] 🔵 INFO [DIDCallLimitService] DID +16612715840 call count incremented to 184 on 2025-12-15
+[2025-12-15T19:25:16.404Z] 🟠 IMPORTANT [DIDCallLimitService] DID +16612715840 approaching daily limit: 184/200
+  └─ Using DID: area code match (661) (null match)
+[2025-12-15T19:25:16.404Z] ⚪ DEBUG [Campaign] Loading approved prompt for campaign 4af11ead-7908-4ec6-9efb-9d50bb0c4f87 {
+  expectedPromptName: 'campaign_4af11ead-7908-4ec6-9efb-9d50bb0c4f87',
+  organizationId: '81301372-0aa2-43ff-bdfe-3965f18883c8'
+}
+[DEBUG] [INFO] getUltravoxCallTranscript called for callId: 24a6cebc-2af4-4721-add1-5e71b1e8d8c5, mode: last_stage
+[TwilioWebhook] ✅ AMD/Voicemail billing complete: 9s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CA14d44b859aa1161737a8c942b322201e, 9s, $0.0400
+Webhook OrgID Lookup: Found organization_id '7e4567b3-ab05-46f6-ac60-67a4c282b44c' via CallSid CA8ffa8696f384316b9adaad91ccc249a6 in 'calls' table for path /api/v1/stream-status.
+
+=== Stream Status Webhook ===
+Received stream status update for Org 7e4567b3-ab05-46f6-ac60-67a4c282b44c, CallSid CA8ffa8696f384316b9adaad91ccc249a6: {
+  callSid: 'CA8ffa8696f384316b9adaad91ccc249a6',
+  streamSid: 'MZ0854030722a84462163765341f71129c',
+  status: undefined,
+  event: 'stream-started',
+  timestamp: '2025-12-15T19:25:16.416Z'
+}
+[2025-12-15T19:25:16.417Z] ⚪ DEBUG [CALL_STATUS] No changes detected for call CA588b270c14a446be1add34b44815106e, skipping database update
+[2025-12-15T19:25:16.417Z] 🔵 INFO [ADD_CALL] Call CAc7aa473d028cb34ebececb6c241adad3 (org: f533163a-40ee-45e1-a247-28b0918e8f79) successfully stored in Supabase. {
+  phoneNumber: '+18085543365',
+  leadId: '4ddd1348-2893-476f-ac8c-d0c38107273a'
+}
+[2025-12-15T19:25:16.417Z] 🔵 INFO [ADD_CALL] Call CAc7aa473d028cb34ebececb6c241adad3 (org: f533163a-40ee-45e1-a247-28b0918e8f79) processing complete. Status: initiated.
+[2025-12-15T19:25:16.417Z] ⚪ DEBUG [Campaign] [LEAD PROCESSING COMPLETE] lead=4ddd1348-2893-476f-ac8c-d0c38107273a total=1938ms {
+  timings: {
+    campaignStatusCheck: 35,
+    availabilityCheck: 215,
+    slotReservation: 93,
+    dncCheck: 103,
+    didCheck: 550,
+    callInitiation: 942
+  },
+  success: true
+}
+[2025-12-15T19:25:16.417Z] 🟠 IMPORTANT [Autodialer] [SLOW LEAD PROCESSING] lead=4ddd1348-2893-476f-ac8c-d0c38107273a took 1938ms {
+  campaignStatusCheck: 35,
+  availabilityCheck: 215,
+  slotReservation: 93,
+  dncCheck: 103,
+  didCheck: 550,
+  callInitiation: 942
+}
+[2025-12-15T19:25:16.417Z] ⚪ DEBUG [Campaign] Call initiated with AMD-first approach for lead 4ddd1348-2893-476f-ac8c-d0c38107273a
+[2025-12-15T19:25:16.417Z] ⚪ DEBUG [Campaign] Twilio call created: CAc7aa473d028cb34ebececb6c241adad3, temp_id: 3ffeb30b-e277-48f0-a537-5d3c0dbf852d
+[2025-12-15T19:25:16.417Z] ⚪ DEBUG [CampaignEngine] Recording call attempt for lead 4ddd1348-2893-476f-ac8c-d0c38107273a in campaign d0f7bb01-b7a4-47cf-82d3-6a2413d25552
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: +18434696081 (Area Code: 843) for Organization ID: 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+Looking for available DID matching area code 843 for Org ID: 39f2c6df-be0a-4bd3-af25-0ea3683bafde.
+[2025-12-15T19:25:16.437Z] ⚪ DEBUG [DIDCallLimitService] 🔄 Selecting optimal DID for area code 843
+[2025-12-15T19:25:16.438Z] ⚪ DEBUG [CALL_STATUS] No changes detected for call CAc7aa473d028cb34ebececb6c241adad3, skipping database update
+[2025-12-15T19:25:16.457Z] ⚪ DEBUG [Campaign] Call limit check passed for org 7e4567b3-ab05-46f6-ac60-67a4c282b44c: 29808/1000000 calls used this month
+[2025-12-15T19:25:16.457Z] ⚪ DEBUG [Campaign] Creating call record with temp_id AND transfer settings BEFORE Twilio call to prevent AMD race condition
+[2025-12-15T19:25:16.457Z] ⚪ DEBUG [Campaign] 🔒 AMD RACE FIX: Call record includes transfer settings: {
+  transfer_mode: 'phone',
+  transfer_number: '+18662058995',
+  caller_id_mode: 'customer_number',
+  leadId: 'e63ada4d-e3e5-4598-9288-21669a81ab1d',
+  campaignId: '3ece51a7-229f-4d52-91f4-a6d9415a2947'
+}
+[2025-12-15T19:25:16.468Z] 🔵 INFO [DIDCallLimitService] ✅ Fallback DID selected: +15612694735 (156/200 calls, area: 561)
+[2025-12-15T19:25:16.468Z] 🔵 INFO [DIDCallLimitService] ⚡ Optimal DID selected: +15612694735 (128ms, 156/200 calls)
+  📞 ⚡ Fast DID selected: +15612694735 for area 561 (128ms, exact match)
+Using available DID matching area code 561: +15612694735
+[2025-12-15T19:25:16.468Z] ⚪ DEBUG [DIDCallLimitService] Incrementing call count for DID +15612694735 on 2025-12-15
+root@Main:~/ClearVoice-Backend-Server# 

@@ -1,0 +1,212 @@
+146 updates can be applied immediately.
+To see these additional updates run: apt list --upgradable
+
+1 additional security update can be applied with ESM Apps.
+Learn more about enabling ESM Apps service at https://ubuntu.com/esm
+
+
+*** System restart required ***
+Last login: Mon Dec 15 16:39:22 2025 from 162.243.190.66
+root@Main:~# cd ClearVoice-Backend-Server
+root@Main:~/ClearVoice-Backend-Server# docker logs --tail 200 ClearVoice-Backend
+  CalledCity: 'TARPON SPRINGS',
+  CallStatus: 'in-progress',
+  From: '+17273494147',
+  AccountSid: 'AC4e43e7c6863d4e99bed4ba14fd72958d',
+  CalledCountry: 'US',
+  CallerCity: '',
+  ToCity: 'TARPON SPRINGS',
+  FromCountry: 'US',
+  Caller: '+17273494147',
+  FromCity: '',
+  CalledState: 'FL',
+  FromZip: '',
+  AnsweredBy: 'machine_start',
+  FromState: 'FL'
+}
+Request query: { temp_id: '9725c75c-b1c7-490b-9dfc-dd75a9b6627e', type: 'campaign' }
+[2025-12-15T19:01:38.843Z] ⚪ DEBUG [CampaignEngine] Using cached campaign 3ece51a7-229f-4d52-91f4-a6d9415a2947 with status: active
+[2025-12-15T19:01:38.863Z] 🔵 INFO [DIDCallLimitService] ✅ Fallback DID selected: +13179613982 (0/200 calls, area: 317)
+[2025-12-15T19:01:38.863Z] 🔵 INFO [DIDCallLimitService] ⚡ Optimal DID selected: +13179613982 (86ms, 0/200 calls)
+[2025-12-15T19:01:38.863Z] ⚪ DEBUG [TCPACompliance] No timezone mapping for area code 773, using default America/New_York
+[2025-12-15T19:01:38.863Z] ⚪ DEBUG [DIDCallLimitService] 🔄 Selecting optimal DID for area code 773
+[2025-12-15T19:01:38.864Z] ⚪ DEBUG [Campaign] ✅ Campaign status verified: "Run #1: Cookies Data 12/11" is active - proceeding with call (check took 41ms) {
+  lead_id: '33c7df1a-d498-4a0e-b1d0-135e90d58938',
+  campaign_id: '514d6c1c-9251-4f35-b04d-f8ece6c5d1a3',
+  campaign_name: 'Run #1: Cookies Data 12/11'
+}
+[2025-12-15T19:01:38.865Z] 🔵 INFO [DIDCallLimitService] DID +18107889558 call count incremented to 74 on 2025-12-15
+  └─ Using DID: area code match (313) (null match)
+[2025-12-15T19:01:38.866Z] ⚪ DEBUG [Campaign] ✅ Pre-flight checks passed for lead d3988805-7229-49e4-9de5-3abc4770561e. Initiating call with DID: +18107889558
+[2025-12-15T19:01:38.867Z] 🔵 INFO [voicemail-detection] 
+=== Voicemail Detection ===
+[2025-12-15T19:01:38.867Z] 🔵 INFO [voicemail-detection] Request details: {
+  callId: 'a0f9e9d8-5c85-4645-847b-61598cf5d4ae',
+  reason: 'voicemail detected - reached answering machine for Talia Carabella',
+  timestamp: '2025-12-15T19:01:38.867Z',
+  requestCount: 0
+}
+[2025-12-15T19:01:38.867Z] 🔵 INFO [voicemail-detection] Set X-Ultravox-Response-Type: hang-up header for voicemail detection
+[2025-12-15T19:01:38.867Z] 🔵 INFO [voicemail-detection] Searching for Ultravox call ID a0f9e9d8-5c85-4645-847b-61598cf5d4ae in active calls...
+[2025-12-15T19:01:38.868Z] 🔵 INFO [voicemail-detection] Call a0f9e9d8-5c85-4645-847b-61598cf5d4ae not found in active calls
+Successfully updated call status in Supabase: {
+  callSid: 'CAb6404c3b284810361df2ec49895da826',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-12-15T19:01:38.869Z'
+}
+[Socket.IO] Emitted call:status-updated to org:7e4567b3-ab05-46f6-ac60-67a4c282b44c: { callSid: 'CAb6404c3b284810361df2ec49895da826', status: 'initiated' }
+[TwilioWebhook] Skipping billing - Status: initiated, Duration: undefined, Terminal: false
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 9725c75c-b1c7-490b-9dfc-dd75a9b6627e
+[DB Query] Starting query with 3000ms timeout {
+  operation: 'temp_call_details_query',
+  tempId: '9725c75c-b1c7-490b-9dfc-dd75a9b6627e',
+  callSid: 'CAec78a161b1ab44fd6940f558f5557689',
+  timestamp: '2025-12-15T19:01:38.883Z'
+}
+Successfully updated call status in Supabase: {
+  callSid: 'CAca2273f4b46bfb39d6195b157f5855ec',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-12-15T19:01:38.888Z'
+}
+[Socket.IO] Emitted call:status-updated to org:f533163a-40ee-45e1-a247-28b0918e8f79: { callSid: 'CAca2273f4b46bfb39d6195b157f5855ec', status: 'ringing' }
+[TwilioWebhook] Skipping billing - Status: ringing, Duration: undefined, Terminal: false
+[2025-12-15T19:01:38.899Z] ⚪ DEBUG [Autodialer] [DIAL LOOP] Processing org 81301372-0aa2-43ff-bdfe-3965f18883c8: queue=63
+[2025-12-15T19:01:38.904Z] ⚪ DEBUG [CALL_STATUS] No changes detected for call CAb6404c3b284810361df2ec49895da826, skipping database update
+[2025-12-15T19:01:38.906Z] 🔵 INFO [Campaign] ✅ [BUG FIX #9] Refreshed campaign settings for d0f7bb01-b7a4-47cf-82d3-6a2413d25552: {
+  transfer_mode: 'phone',
+  transfer_number: '+18332724817',
+  caller_id_mode: 'customer_number'
+}
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: +13135202685 (Area Code: 313) for Organization ID: f533163a-40ee-45e1-a247-28b0918e8f79
+Looking for available DID matching area code 313 for Org ID: f533163a-40ee-45e1-a247-28b0918e8f79.
+[2025-12-15T19:01:38.906Z] ⚪ DEBUG [DIDCallLimitService] 🔄 Selecting optimal DID for area code 313
+[2025-12-15T19:01:38.917Z] ⚪ DEBUG [Transfers] getActiveCalls for org 7e4567b3-ab05-46f6-ac60-67a4c282b44c: Found 29 active calls (created after 2025-12-15T18:31:38.834Z)
+[2025-12-15T19:01:38.917Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] 📋 Batching active calls update for org 7e4567b3-ab05-46f6-ac60-67a4c282b44c: 29 calls (will emit in 400ms)
+✅ [DB Query] Completed in 36ms {
+  operation: 'temp_call_details_query',
+  tempId: '9725c75c-b1c7-490b-9dfc-dd75a9b6627e',
+  callSid: 'CAec78a161b1ab44fd6940f558f5557689',
+  duration: 36,
+  timestamp: '2025-12-15T19:01:38.919Z'
+}
+🔍 AMD Webhook: Query result for temp_id 9725c75c-b1c7-490b-9dfc-dd75a9b6627e: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+  created_at: '2025-12-15T19:01:03.088681+00:00',
+  expires_at: '2025-12-15T19:31:03.057+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '+18662058995',
+  caller_id_mode: 'customer_number'
+}
+Webhook OrgID Lookup: Found organization_id 'f533163a-40ee-45e1-a247-28b0918e8f79' via CallSid CAbd75ac886c64b9c6bff912346439e3e6 in 'calls' table for path /api/v1/call-status.
+[2025-12-15T19:01:38.924Z] ⚪ DEBUG [Campaign] [DIAL LOOP] Initiating call for lead 33c7df1a-d498-4a0e-b1d0-135e90d58938 {
+  transfer_mode: 'phone',
+  transfer_number: '+18335323229',
+  org: '0e367a62',
+  queue_remaining: 154
+}
+[2025-12-15T19:01:38.924Z] 🔵 INFO [Campaign] 🟢 Processing campaign lead 33c7df1a-d498-4a0e-b1d0-135e90d58938 for campaign 514d6c1c-9251-4f35-b04d-f8ece6c5d1a3
+[2025-12-15T19:01:38.924Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 0e367a62... took 273ms
+[2025-12-15T19:01:38.924Z] ⚪ DEBUG [Autodialer] Queue low for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88 (0 leads). Auto-refilling...
+[2025-12-15T19:01:38.927Z] ⚪ DEBUG [CALL_STATUS] No changes detected for call CAca2273f4b46bfb39d6195b157f5855ec, skipping database update
+[2025-12-15T19:01:38.934Z] 🔵 INFO [DIDCallLimitService] ✅ Fallback DID selected: +17739171507 (0/200 calls, area: 773)
+[2025-12-15T19:01:38.934Z] 🔵 INFO [DIDCallLimitService] ⚡ Optimal DID selected: +17739171507 (71ms, 0/200 calls)
+[2025-12-15T19:01:38.934Z] ⚪ DEBUG [DIDCallLimitService] 🔄 Selecting optimal DID for area code 425
+[2025-12-15T19:01:38.978Z] 🔵 INFO [DIDCallLimitService] ✅ Fallback DID selected: +18165732204 (73/200 calls, area: 816)
+[2025-12-15T19:01:38.978Z] 🔵 INFO [DIDCallLimitService] ⚡ Optimal DID selected: +18165732204 (72ms, 73/200 calls)
+  📞 ⚡ Fast DID selected: +18165732204 for area 313 (72ms, fallback)
+Using available DID matching area code 313: +18165732204
+[2025-12-15T19:01:38.978Z] ⚪ DEBUG [DIDCallLimitService] Incrementing call count for DID +18165732204 on 2025-12-15
+Debited $0.13 from organization 0e367a62-532e-4b46-a1dc-21833792f223
+[2025-12-15T19:01:38.983Z] ⚪ DEBUG [CampaignEngine] Call attempt recorded successfully for lead 82171ccd-bf61-4a6a-8042-572be7bb8d2e
+[2025-12-15T19:01:38.983Z] ⚪ DEBUG [Campaign] ✅ Call record created: attempt #1 for lead 82171ccd-bf61-4a6a-8042-572be7bb8d2e
+[2025-12-15T19:01:38.983Z] ⚪ DEBUG [Autodialer] [CALL INITIATED] lead=82171ccd-bf61-4a6a-8042-572be7bb8d2e duration=1387ms org=7e4567b3
+Successfully updated call status in Supabase: {
+  callSid: 'CAbd75ac886c64b9c6bff912346439e3e6',
+  status: 'failed',
+  duration: 0,
+  timestamp: '2025-12-15T19:01:38.989Z'
+}
+[Socket.IO] Emitted call:status-updated to org:f533163a-40ee-45e1-a247-28b0918e8f79: { callSid: 'CAbd75ac886c64b9c6bff912346439e3e6', status: 'failed' }
+[TwilioWebhook] Skipping billing - Status: failed, Duration: 0, Terminal: true
+Skipping call tracker update for terminal state 'failed' to avoid race condition
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: +18479120555 (Area Code: 847) for Organization ID: 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+Looking for available DID matching area code 847 for Org ID: 7e4567b3-ab05-46f6-ac60-67a4c282b44c.
+[2025-12-15T19:01:38.991Z] ⚪ DEBUG [DIDCallLimitService] 🔄 Selecting optimal DID for area code 847
+[2025-12-15T19:01:38.993Z] ⚪ DEBUG [Campaign] Call limit check passed for org 81301372-0aa2-43ff-bdfe-3965f18883c8: 28340/1000000 calls used this month
+[2025-12-15T19:01:38.993Z] ⚪ DEBUG [Campaign] Creating call record with temp_id AND transfer settings BEFORE Twilio call to prevent AMD race condition
+[2025-12-15T19:01:38.993Z] ⚪ DEBUG [Campaign] 🔒 AMD RACE FIX: Call record includes transfer settings: {
+  transfer_mode: 'phone',
+  transfer_number: '+12486713983',
+  caller_id_mode: 'customer_number',
+  leadId: '62d23bcc-c621-4101-8b96-7b5e1706d588',
+  campaignId: '4af11ead-7908-4ec6-9efb-9d50bb0c4f87'
+}
+🔒 AMD RACE FIX: Using transfer settings from calls table (primary source): {
+  callSid: 'CAec78a161b1ab44fd6940f558f5557689',
+  transfer_mode: 'phone',
+  transfer_number: '+18662058995',
+  caller_id_mode: 'customer_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '9725c75c-b1c7-490b-9dfc-dd75a9b6627e',
+  organization_id: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '+18662058995',
+  caller_id_mode: 'customer_number',
+  age_seconds: 35
+}
+[2025-12-15T19:01:39.015Z] 🔵 INFO [DIDCallLimitService] DID +18165732204 call count incremented to 74 on 2025-12-15
+[BillingService] ✅ Auto-deducted $0.1300 from org 0e367a62-532e-4b46-a1dc-21833792f223 balance for ultravox_call
+[2025-12-15T19:01:39.020Z] 🔵 INFO [ComprehensiveBilling] Ultravox charge: $0.1300
+Webhook OrgID Lookup: Found organization_id '0e367a62-532e-4b46-a1dc-21833792f223' via CallSid CAed56b7d6151e2c47fa6dd163d2782abb in 'calls' table for path /api/v1/call-status.
+[2025-12-15T19:01:39.024Z] 🔵 INFO [DIDCallLimitService] ✅ Fallback DID selected: +14254704327 (0/200 calls, area: 425)
+[2025-12-15T19:01:39.024Z] 🔵 INFO [DIDCallLimitService] ⚡ Optimal DID selected: +14254704327 (90ms, 0/200 calls)
+[2025-12-15T19:01:39.024Z] ⚪ DEBUG [DIDCallLimitService] 🔄 Selecting optimal DID for area code 404
+  └─ Using DID: area code match (313) (null match)
+[2025-12-15T19:01:39.027Z] ⚪ DEBUG [Campaign] Loading approved prompt for campaign d0f7bb01-b7a4-47cf-82d3-6a2413d25552 {
+  expectedPromptName: 'campaign_d0f7bb01-b7a4-47cf-82d3-6a2413d25552',
+  organizationId: 'f533163a-40ee-45e1-a247-28b0918e8f79'
+}
+[2025-12-15T19:01:39.029Z] ⚪ DEBUG [Campaign] Call record created with id 1063993 and temp_id 66125a40-b2d1-4b3e-b0d2-759590c2e2ef
+[2025-12-15T19:01:39.033Z] ⚪ DEBUG [Transfers] getActiveCalls for org 81301372-0aa2-43ff-bdfe-3965f18883c8: No active calls found (created after 2025-12-15T18:31:38.984Z)
+[2025-12-15T19:01:39.033Z] ⚪ DEBUG [Autodialer] [CONCURRENCY CHECK] org=81301372... active=0 max=150 queue=63 rate=3/s activeCallsQueryMs=49
+✅ AMD Webhook: Campaign "Run #2: Cookie Data 2.0 12/13" is active - proceeding with AMD result
+✅ AMD Webhook: Keeping temp_call_details record 9725c75c-b1c7-490b-9dfc-dd75a9b6627e for billing webhook
+AMD result for call CAec78a161b1ab44fd6940f558f5557689: {
+  answeredBy: 'machine_start',
+  status: 'in-progress',
+  machineDetectionDuration: '2677',
+  direction: 'outbound-api',
+  from: '+17273494147',
+  to: '+17274857481',
+  hasCallDetails: true,
+  organizationId: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+  callType: 'campaign',
+  tempId: '9725c75c-b1c7-490b-9dfc-dd75a9b6627e',
+  timestamp: '2025-12-15T19:01:39.047Z'
+}
+Voicemail detected for call CAec78a161b1ab44fd6940f558f5557689 - playing message and hanging up
+[AMD] Voicemail detected for campaign call CAec78a161b1ab44fd6940f558f5557689
+root@Main:~/ClearVoice-Backend-Server# 
