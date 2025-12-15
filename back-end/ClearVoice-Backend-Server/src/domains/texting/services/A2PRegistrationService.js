@@ -259,62 +259,27 @@ class A2PRegistrationService {
                 });
             }
 
-            // Only create A2P end user and assignments if we created a new trust product or it's in draft
+            // For A2P 10DLC, we just need to attach the Customer Profile to the A2P Trust Product
+            // No separate EndUser is needed - the business info comes from the Customer Profile
+            // See: https://www.twilio.com/docs/messaging/compliance/a2p-10dlc/onboarding-isv-api
             const isNewTrustProduct = !usableTrustProduct;
             const trustProductNeedsSetup = isNewTrustProduct || a2pTrustProduct.status === 'draft';
 
             if (trustProductNeedsSetup) {
-                // Twilio expects specific attribute field names for A2P messaging profile
-                // See: https://www.twilio.com/docs/messaging/compliance/a2p-10dlc/onboarding-isv-api
-                const a2pAttributesObj = {
-                    business_name: businessName,
-                    business_registration_number: ein,
-                    business_registration_identifier: 'EIN',
-                    business_identity: 'direct_customer',
-                    business_industry: vertical.toUpperCase(),
-                    website: website,
-                    business_regions_of_operation: country,
-                    company_type: 'private_profit',
-                    social_media_profile_urls: businessInfo.socialMedia || []
-                };
-                
-                logDebug('A2PRegistration', 'Creating A2P end user with attributes', {
-                    attributes: a2pAttributesObj
+                logDebug('A2PRegistration', 'Setting up A2P Trust Product', {
+                    trustProductSid: a2pTrustProduct.sid,
+                    customerProfileSid: customerProfile.sid
                 });
                 
-                // Try with object first - if that fails, try stringified
-                let a2pEndUser;
-                try {
-                    a2pEndUser = await twilioClient.trusthub.v1.endUsers.create({
-                        friendlyName: `${businessName} - A2P Information`,
-                        type: 'us_a2p_messaging_profile_information',
-                        attributes: a2pAttributesObj
-                    });
-                } catch (objErr) {
-                    logDebug('A2PRegistration', 'Object attributes failed, trying stringified', {
-                        error: objErr.message
-                    });
-                    a2pEndUser = await twilioClient.trusthub.v1.endUsers.create({
-                        friendlyName: `${businessName} - A2P Information`,
-                        type: 'us_a2p_messaging_profile_information',
-                        attributes: JSON.stringify(a2pAttributesObj)
-                    });
-                }
-                
-                logDebug('A2PRegistration', 'A2P end user created', {
-                    endUserSid: a2pEndUser.sid
-                });
-
-                await twilioClient.trusthub.v1
-                    .trustProducts(a2pTrustProduct.sid)
-                    .trustProductsEntityAssignments
-                    .create({ objectSid: a2pEndUser.sid });
-
+                // Attach the customer profile to the A2P trust product
                 await twilioClient.trusthub.v1
                     .trustProducts(a2pTrustProduct.sid)
                     .trustProductsEntityAssignments
                     .create({ objectSid: customerProfile.sid });
+                
+                logDebug('A2PRegistration', 'Customer profile attached to A2P trust product');
 
+                // Submit the A2P trust product for approval
                 const submittedTrustProduct = await twilioClient.trusthub.v1
                     .trustProducts(a2pTrustProduct.sid)
                     .update({ status: 'pending-review' });
