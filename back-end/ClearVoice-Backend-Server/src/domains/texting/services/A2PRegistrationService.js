@@ -105,109 +105,194 @@ class A2PRegistrationService {
                 a2pPolicyId: a2pPolicy.sid
             });
 
-            const customerProfile = await twilioClient.trusthub.v1.customerProfiles.create({
-                friendlyName: `${businessName} - Customer Profile`,
-                email,
+            // Check for existing customer profiles before creating a new one
+            let customerProfile;
+            const existingProfiles = await twilioClient.trusthub.v1.customerProfiles.list({ 
                 policySid: customerProfilePolicy.sid,
-                statusCallback: `${process.env.BASE_URL}/webhooks/twilio/trusthub/status`
+                limit: 20 
+            });
+            
+            logDebug('A2PRegistration', 'Checking for existing customer profiles', {
+                count: existingProfiles.length,
+                profiles: existingProfiles.map(p => ({ 
+                    sid: p.sid, 
+                    friendlyName: p.friendlyName, 
+                    status: p.status 
+                }))
             });
 
-            logDebug('A2PRegistration', 'Customer profile created', {
-                profileSid: customerProfile.sid
-            });
+            // Find a usable existing profile (prefer approved/pending, avoid rejected)
+            const usableProfile = existingProfiles.find(p => 
+                ['twilio-approved', 'in-review', 'pending-review', 'draft'].includes(p.status)
+            );
 
-            const endUser = await twilioClient.trusthub.v1.endUsers.create({
-                friendlyName: businessName,
-                type: 'customer_profile_business_information',
-                attributes: {
-                    business_name: businessName,
-                    business_identity: ein,
-                    business_industry: vertical,
-                    website_url: website,
-                    business_regions_of_operation: country,
-                    ...(businessInfo.phoneNumber && { phone_number: businessInfo.phoneNumber })
-                }
-            });
+            if (usableProfile) {
+                logInfo('A2PRegistration', 'Reusing existing customer profile', {
+                    profileSid: usableProfile.sid,
+                    status: usableProfile.status,
+                    friendlyName: usableProfile.friendlyName
+                });
+                customerProfile = usableProfile;
+            } else {
+                // Create new profile only if none exists
+                customerProfile = await twilioClient.trusthub.v1.customerProfiles.create({
+                    friendlyName: `${businessName} - Customer Profile`,
+                    email,
+                    policySid: customerProfilePolicy.sid,
+                    statusCallback: `${process.env.BASE_URL}/webhooks/twilio/trusthub/status`
+                });
 
-            logDebug('A2PRegistration', 'End user created', {
-                endUserSid: endUser.sid
-            });
+                logDebug('A2PRegistration', 'Customer profile created', {
+                    profileSid: customerProfile.sid
+                });
+            }
 
-            const addressResource = await twilioClient.trusthub.v1.addresses.create({
-                friendlyName: `${businessName} Business Address`,
-                street: address,
-                city,
-                region: state,
-                postalCode,
-                isoCountry: country
-            });
+            // Only create end user, address, and assignments if we created a new profile
+            // Skip if reusing an existing approved/in-review profile
+            const isNewProfile = !usableProfile;
+            const profileNeedsSetup = isNewProfile || customerProfile.status === 'draft';
 
-            logDebug('A2PRegistration', 'Address created', {
-                addressSid: addressResource.sid
-            });
+            if (profileNeedsSetup) {
+                const endUser = await twilioClient.trusthub.v1.endUsers.create({
+                    friendlyName: businessName,
+                    type: 'customer_profile_business_information',
+                    attributes: {
+                        business_name: businessName,
+                        business_identity: ein,
+                        business_industry: vertical,
+                        website_url: website,
+                        business_regions_of_operation: country,
+                        ...(businessInfo.phoneNumber && { phone_number: businessInfo.phoneNumber })
+                    }
+                });
 
-            await twilioClient.trusthub.v1
-                .customerProfiles(customerProfile.sid)
-                .customerProfilesEntityAssignments
-                .create({ objectSid: endUser.sid });
+                logDebug('A2PRegistration', 'End user created', {
+                    endUserSid: endUser.sid
+                });
 
-            await twilioClient.trusthub.v1
-                .customerProfiles(customerProfile.sid)
-                .customerProfilesEntityAssignments
-                .create({ objectSid: addressResource.sid });
+                const addressResource = await twilioClient.trusthub.v1.addresses.create({
+                    friendlyName: `${businessName} Business Address`,
+                    street: address,
+                    city,
+                    region: state,
+                    postalCode,
+                    isoCountry: country
+                });
 
-            const submittedProfile = await twilioClient.trusthub.v1
-                .customerProfiles(customerProfile.sid)
-                .update({ status: 'pending-review' });
+                logDebug('A2PRegistration', 'Address created', {
+                    addressSid: addressResource.sid
+                });
 
-            logInfo('A2PRegistration', 'Customer profile submitted', {
-                profileSid: submittedProfile.sid,
-                status: submittedProfile.status
-            });
+                await twilioClient.trusthub.v1
+                    .customerProfiles(customerProfile.sid)
+                    .customerProfilesEntityAssignments
+                    .create({ objectSid: endUser.sid });
 
-            const a2pTrustProduct = await twilioClient.trusthub.v1.trustProducts.create({
-                friendlyName: `${businessName} - A2P Messaging Profile`,
+                await twilioClient.trusthub.v1
+                    .customerProfiles(customerProfile.sid)
+                    .customerProfilesEntityAssignments
+                    .create({ objectSid: addressResource.sid });
+
+                const submittedProfile = await twilioClient.trusthub.v1
+                    .customerProfiles(customerProfile.sid)
+                    .update({ status: 'pending-review' });
+
+                logInfo('A2PRegistration', 'Customer profile submitted', {
+                    profileSid: submittedProfile.sid,
+                    status: submittedProfile.status
+                });
+            } else {
+                logInfo('A2PRegistration', 'Skipping profile setup - reusing existing approved/pending profile', {
+                    profileSid: customerProfile.sid,
+                    status: customerProfile.status
+                });
+            }
+
+            // Check for existing A2P Trust Products before creating a new one
+            let a2pTrustProduct;
+            const existingTrustProducts = await twilioClient.trusthub.v1.trustProducts.list({ 
                 policySid: a2pPolicy.sid,
-                email,
-                statusCallback: `${process.env.BASE_URL}/webhooks/twilio/trusthub/status`
+                limit: 20 
+            });
+            
+            logDebug('A2PRegistration', 'Checking for existing A2P trust products', {
+                count: existingTrustProducts.length,
+                products: existingTrustProducts.map(p => ({ 
+                    sid: p.sid, 
+                    friendlyName: p.friendlyName, 
+                    status: p.status 
+                }))
             });
 
-            logDebug('A2PRegistration', 'A2P Trust Product created', {
-                trustProductSid: a2pTrustProduct.sid
-            });
+            // Find a usable existing trust product (prefer approved/pending, avoid rejected)
+            const usableTrustProduct = existingTrustProducts.find(p => 
+                ['twilio-approved', 'in-review', 'pending-review', 'draft'].includes(p.status)
+            );
 
-            const a2pEndUser = await twilioClient.trusthub.v1.endUsers.create({
-                friendlyName: `${businessName} - A2P Information`,
-                type: 'us_a2p_messaging_profile_information',
-                attributes: {
-                    business_name: businessName,
-                    business_type: 'co',
-                    business_registration_identifier: ein,
-                    business_industry: vertical,
-                    website_url: website,
-                    business_regions_of_operation: country,
-                    social_media_profile_urls: businessInfo.socialMedia || []
-                }
-            });
+            if (usableTrustProduct) {
+                logInfo('A2PRegistration', 'Reusing existing A2P trust product', {
+                    trustProductSid: usableTrustProduct.sid,
+                    status: usableTrustProduct.status,
+                    friendlyName: usableTrustProduct.friendlyName
+                });
+                a2pTrustProduct = usableTrustProduct;
+            } else {
+                // Create new trust product only if none exists
+                a2pTrustProduct = await twilioClient.trusthub.v1.trustProducts.create({
+                    friendlyName: `${businessName} - A2P Messaging Profile`,
+                    policySid: a2pPolicy.sid,
+                    email,
+                    statusCallback: `${process.env.BASE_URL}/webhooks/twilio/trusthub/status`
+                });
 
-            await twilioClient.trusthub.v1
-                .trustProducts(a2pTrustProduct.sid)
-                .trustProductsEntityAssignments
-                .create({ objectSid: a2pEndUser.sid });
+                logDebug('A2PRegistration', 'A2P Trust Product created', {
+                    trustProductSid: a2pTrustProduct.sid
+                });
+            }
 
-            await twilioClient.trusthub.v1
-                .trustProducts(a2pTrustProduct.sid)
-                .trustProductsEntityAssignments
-                .create({ objectSid: customerProfile.sid });
+            // Only create A2P end user and assignments if we created a new trust product or it's in draft
+            const isNewTrustProduct = !usableTrustProduct;
+            const trustProductNeedsSetup = isNewTrustProduct || a2pTrustProduct.status === 'draft';
 
-            const submittedTrustProduct = await twilioClient.trusthub.v1
-                .trustProducts(a2pTrustProduct.sid)
-                .update({ status: 'pending-review' });
+            if (trustProductNeedsSetup) {
+                const a2pEndUser = await twilioClient.trusthub.v1.endUsers.create({
+                    friendlyName: `${businessName} - A2P Information`,
+                    type: 'us_a2p_messaging_profile_information',
+                    attributes: {
+                        business_name: businessName,
+                        business_type: 'co',
+                        business_registration_identifier: ein,
+                        business_industry: vertical,
+                        website_url: website,
+                        business_regions_of_operation: country,
+                        social_media_profile_urls: businessInfo.socialMedia || []
+                    }
+                });
 
-            logInfo('A2PRegistration', 'A2P Trust Product submitted', {
-                trustProductSid: submittedTrustProduct.sid,
-                status: submittedTrustProduct.status
-            });
+                await twilioClient.trusthub.v1
+                    .trustProducts(a2pTrustProduct.sid)
+                    .trustProductsEntityAssignments
+                    .create({ objectSid: a2pEndUser.sid });
+
+                await twilioClient.trusthub.v1
+                    .trustProducts(a2pTrustProduct.sid)
+                    .trustProductsEntityAssignments
+                    .create({ objectSid: customerProfile.sid });
+
+                const submittedTrustProduct = await twilioClient.trusthub.v1
+                    .trustProducts(a2pTrustProduct.sid)
+                    .update({ status: 'pending-review' });
+
+                logInfo('A2PRegistration', 'A2P Trust Product submitted', {
+                    trustProductSid: submittedTrustProduct.sid,
+                    status: submittedTrustProduct.status
+                });
+            } else {
+                logInfo('A2PRegistration', 'Skipping A2P trust product setup - reusing existing approved/pending product', {
+                    trustProductSid: a2pTrustProduct.sid,
+                    status: a2pTrustProduct.status
+                });
+            }
 
             const { data: registration, error: dbError } = await supabase
                 .from('texting_a2p_registrations')
