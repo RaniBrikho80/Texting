@@ -1,7 +1,20 @@
 import { createClient } from '@supabase/supabase-js';
+import twilio from 'twilio';
 import { getTwilioClientForOrganization } from '../../telephony/services/dids.js';
 import { logInfo, logError, logWarn, logDebug } from '../../../shared/logger.js';
 import TwilioMessagingService from './TwilioMessagingService.js';
+
+// Master Twilio client for A2P BrandRegistrations API (sub-accounts don't have access)
+const TWILIO_MASTER_ACCOUNT_SID = process.env.TWILIO_MASTER_ACCOUNT_SID;
+const TWILIO_MASTER_AUTH_TOKEN = process.env.TWILIO_MASTER_AUTH_TOKEN;
+let masterTwilioClient = null;
+
+function getMasterTwilioClient() {
+    if (!masterTwilioClient && TWILIO_MASTER_ACCOUNT_SID && TWILIO_MASTER_AUTH_TOKEN) {
+        masterTwilioClient = twilio(TWILIO_MASTER_ACCOUNT_SID, TWILIO_MASTER_AUTH_TOKEN);
+    }
+    return masterTwilioClient;
+}
 
 const supabase = createClient(
     process.env.SUPABASE_URL,
@@ -434,9 +447,15 @@ class A2PRegistrationService {
                     a2pTrustProductSid: registration.a2p_trust_product_sid
                 });
 
+                // BrandRegistrations API must be called from master account, not sub-account
+                const masterClient = getMasterTwilioClient();
+                if (!masterClient) {
+                    throw new Error('Master Twilio client not configured - required for A2P brand registration');
+                }
+
                 const brandType = (registration.trust_hub_brand_type || 'standard').toUpperCase();
 
-                brandRegistration = await twilioClient.messaging.v1.a2p.brandRegistrations.create({
+                brandRegistration = await masterClient.messaging.v1.a2p.brandRegistrations.create({
                     customerProfileBundleSid: registration.customer_profile_sid,
                     a2pProfileBundleSid: registration.a2p_trust_product_sid,
                     brandType: brandType === 'STANDARD' || brandType === 'SOLE_PROPRIETOR' ? brandType : 'STANDARD',
