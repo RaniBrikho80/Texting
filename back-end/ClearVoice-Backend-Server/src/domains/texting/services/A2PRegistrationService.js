@@ -70,12 +70,14 @@ class A2PRegistrationService {
                 policies: policies.map(p => ({ sid: p.sid, friendlyName: p.friendlyName }))
             });
             
-            // Look for customer profile policy - try multiple variations
+            // Look for Secondary Customer Profile policy (Primary is restricted via API)
+            // Must use Secondary Customer Profile as Primary requires Twilio Console
             const customerProfilePolicy = policies.find(p => 
+                p.friendlyName && p.friendlyName.toLowerCase().includes('secondary customer profile')
+            ) || policies.find(p => 
                 p.friendlyName && (
-                    p.friendlyName.toLowerCase().includes('customer profile') ||
-                    p.friendlyName.toLowerCase().includes('secondary customer profile') ||
-                    p.friendlyName.toLowerCase() === 'customer_profile'
+                    p.friendlyName.toLowerCase().includes('customer profile') &&
+                    !p.friendlyName.toLowerCase().includes('primary')
                 )
             );
             
