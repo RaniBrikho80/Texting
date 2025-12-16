@@ -92,7 +92,7 @@ export function VoiceSelect({ value, onChange, className = '', disabled = false 
 
   const handleSelect = (voice: Voice) => {
     onChange({
-      voice_id: voice.voice_id,
+      voice_id: voice.id,  // Use database primary key (id), not Ultravox voice_id
       voice_name: voice.name
     });
     setIsOpen(false);
