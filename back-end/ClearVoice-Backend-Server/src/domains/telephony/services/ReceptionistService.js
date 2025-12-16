@@ -689,6 +689,19 @@ class ReceptionistService {
                     .eq('id', data.agent_id);
             }
 
+            // CRITICAL: Sync voice_id to ai_agents.voice_persona (source of truth for Ultravox calls)
+            if (voiceId !== undefined && data.agent_id) {
+                logDebug('ReceptionistService', 'Syncing voice_id to ai_agents.voice_persona', {
+                    receptionistId,
+                    agentId: data.agent_id,
+                    voiceId
+                });
+                await this.supabase
+                    .from('ai_agents')
+                    .update({ voice_persona: voiceId })
+                    .eq('id', data.agent_id);
+            }
+
             // Update organization prompt if custom prompt changed
             if (customPrompt && data.organization_id) {
                 await this.supabase
