@@ -1,0 +1,302 @@
+_mode from temp_call_details: phone
+[AMD] ✅ Copying transfer_number from temp_call_details: +17346868703
+[AMD] ✅ Copying caller_id_mode from temp_call_details: customer_number
+[AMD Unknown] ✅ Database update successful for record id=1216093
+[AMD] Adding Ultravox-to-Twilio mapping for unknown AMD campaign call: {
+  ultravoxCallId: 'ddbd1571-4250-4963-9fbb-ae6ecc58b4cf',
+  twilioCallSid: 'CAbfbd33a8254d9f7a051adbce34e3ddeb',
+  timestamp: '2025-12-17T19:36:56.574Z'
+}
+[AMD] Mapping added successfully. Total mappings: 2
+[AMD] Unknown AMD result call record processing completed for CAbfbd33a8254d9f7a051adbce34e3ddeb - treating as human
+[Campaign AMD] Unknown result treated as human - no additional lead updates needed for lead 9278db11-6ad1-4c27-95d0-ad1442daa2f8
+Webhook OrgID Lookup: Found organization_id '7187482b-cf6e-4a5c-af77-d627e94e050c' via CallSid CAbfbd33a8254d9f7a051adbce34e3ddeb in 'calls' table for path /api/v1/stream-status.
+
+=== Stream Status Webhook ===
+Received stream status update for Org 7187482b-cf6e-4a5c-af77-d627e94e050c, CallSid CAbfbd33a8254d9f7a051adbce34e3ddeb: {
+  callSid: 'CAbfbd33a8254d9f7a051adbce34e3ddeb',
+  streamSid: 'MZab9d11c2ce305297dbba4830947eef70',
+  status: undefined,
+  event: 'stream-started',
+  timestamp: '2025-12-17T19:36:56.674Z'
+}
+Stream status updated successfully in Supabase: {
+  callSid: 'CAbfbd33a8254d9f7a051adbce34e3ddeb',
+  streamSid: 'MZab9d11c2ce305297dbba4830947eef70',
+  status: 'stream-started',
+  timestamp: '2025-12-17T19:36:56.758Z'
+}
+=== Stream Status Webhook Complete ===
+
+[TwilioSyncWorker] Starting sync sync-1766000224057...
+[TwilioSyncWorker] Processing 44 organizations (2 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+
+=== 📞 TRANSFER INITIATION REQUEST ===
+🔍 Transfer request details: {
+  requestedCallId: 'ddbd1571-4250-4963-9fbb-ae6ecc58b4cf',
+  reason: 'Caller explicitly requested to speak with a human representative immediately',
+  notes: undefined,
+  target: 'licensed loan officer',
+  transfer_notes: 'Caller requested human transfer immediately - no prior conversation about mortgage needs or goals',
+  organization_id: undefined,
+  transfer_mode: 'NOT PROVIDED',
+  transfer_number: 'NOT PROVIDED',
+  timestamp: '2025-12-17T19:37:09.611Z',
+  requestBody: {
+    reason: 'Caller explicitly requested to speak with a human representative immediately',
+    target: 'licensed loan officer',
+    conversationSummary: 'Caller requested immediate transfer to a human representative without engaging in conversation about mortgage options. They appear to prefer speaking directly with a licensed loan officer.',
+    transfer_notes: 'Caller requested human transfer immediately - no prior conversation about mortgage needs or goals',
+    callId: 'ddbd1571-4250-4963-9fbb-ae6ecc58b4cf'
+  }
+}
+Currently active calls: {
+  trackerCallsCount: 0,
+  trackerCalls: [],
+  autodialerCallsCount: 0,
+  autodialerCalls: [],
+  timestamp: '2025-12-17T19:37:09.611Z'
+}
+Non-Twilio call ID format detected: {
+  callId: 'ddbd1571-4250-4963-9fbb-ae6ecc58b4cf',
+  isUuid: true,
+  timestamp: '2025-12-17T19:37:09.612Z'
+}
+Fetching Ultravox call details to extract organization_id...
+Extracted organization_id 7187482b-cf6e-4a5c-af77-d627e94e050c from Ultravox call metadata
+Attempting transfer with potential Ultravox call ID: ddbd1571-4250-4963-9fbb-ae6ecc58b4cf
+🔍 TRANSFER SETTINGS LOOKUP: Querying call record: {
+  callId: 'ddbd1571-4250-4963-9fbb-ae6ecc58b4cf',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  lookingFor: 'transfer_mode, transfer_number, caller_id_mode, campaign_id, lead_id'
+}
+✅ TRANSFER SETTINGS LOOKUP: Found settings in call record: {
+  transferMode: 'phone',
+  transferNumber: '+17346868703',
+  callerIdMode: 'customer_number',
+  campaignId: 'a1ba41e1-d2e0-4422-965d-009bd13952cb',
+  source: 'calls_table_direct'
+}
+🔍 TRANSFER VALIDATION: Checking transfer mode and required data: {
+  transferMode: 'phone',
+  transferNumber: '+17346868703',
+  hasZoomMetadata: false,
+  hasUserId: false,
+  callId: 'ddbd1571-4250-4963-9fbb-ae6ecc58b4cf'
+}
+[2025-12-17T19:37:10.696Z] 🟠 IMPORTANT [GOHIGHLEVEL_TRANSFER] Error sending GoHighLevel webhook during transfer: leadData is not defined {
+  callSid: 'CAbfbd33a8254d9f7a051adbce34e3ddeb',
+  error: 'leadData is not defined',
+  stack: 'ReferenceError: leadData is not defined\n' +
+    '    at CallTracker.initiateTransfer (file:///app/src/domains/telephony/services/transfers.js:2837:39)\n' +
+    '    at async file:///app/index.js:4479:38'
+}
+Webhook OrgID Lookup: Found organization_id '7187482b-cf6e-4a5c-af77-d627e94e050c' via CallSid CAbfbd33a8254d9f7a051adbce34e3ddeb in 'calls' table for path /api/v1/stream-status.
+
+=== Stream Status Webhook ===
+Received stream status update for Org 7187482b-cf6e-4a5c-af77-d627e94e050c, CallSid CAbfbd33a8254d9f7a051adbce34e3ddeb: {
+  callSid: 'CAbfbd33a8254d9f7a051adbce34e3ddeb',
+  streamSid: 'MZab9d11c2ce305297dbba4830947eef70',
+  status: undefined,
+  event: 'stream-stopped',
+  timestamp: '2025-12-17T19:37:10.856Z'
+}
+Stream status updated successfully in Supabase: {
+  callSid: 'CAbfbd33a8254d9f7a051adbce34e3ddeb',
+  streamSid: 'MZab9d11c2ce305297dbba4830947eef70',
+  status: 'stream-stopped',
+  timestamp: '2025-12-17T19:37:10.937Z'
+}
+=== Stream Status Webhook Complete ===
+
+[2025-12-17T19:37:13.789Z] 🟠 IMPORTANT [UltravoxWebhook] Signature mismatch - continuing anyway (received: 9430094711cdbf075b36..., expected: b5ea6bcd68b2d1c2accf...)
+[2025-12-17T19:37:13.901Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to track enterprise usage: Could not choose the best candidate function between: public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => character varying, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb), public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => uuid, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb)
+Debited $0.13 from organization 7187482b-cf6e-4a5c-af77-d627e94e050c
+[BillingService] ✅ Auto-deducted $0.1300 from org 7187482b-cf6e-4a5c-af77-d627e94e050c balance for ultravox_call
+[2025-12-17T19:37:14.415Z] 🟠 IMPORTANT [UltravoxWebhook] Skipping memory extraction - missing required metadata: callType=unknown, agentId=undefined, phoneNumber=+15867854920
+[2025-12-17T19:37:14.790Z] 🟠 IMPORTANT [TRANSFER] Starting transfer request processing
+[2025-12-17T19:37:14.835Z] 🟠 IMPORTANT [MONITOR] Starting transfer status monitoring for call CAbfbd33a8254d9f7a051adbce34e3ddeb (org: 7187482b-cf6e-4a5c-af77-d627e94e050c)
+Transfer request received: {
+  originalCallId: 'ddbd1571-4250-4963-9fbb-ae6ecc58b4cf',
+  twilioCallId: 'CAbfbd33a8254d9f7a051adbce34e3ddeb',
+  status: 'queued',
+  queuePosition: 1,
+  phoneNumber: '+15867854920',
+  warmTransfer: false,
+  timestamp: '2025-12-17T19:37:14.881Z'
+}
+[2025-12-17T19:37:14.883Z] 🟠 IMPORTANT [QUEUE] Processing next queued transfer for org: all
+[2025-12-17T19:37:14.884Z] 🟠 IMPORTANT [QUEUE] Mutex lock status: agentMutex=false, transferQueueMutex=true
+[2025-12-17T19:37:14.884Z] 🟠 IMPORTANT [QUEUE] No calls waiting in transfer queue for org: all - nothing to process
+[2025-12-17T19:37:14.912Z] 🟠 IMPORTANT [TRANSFER] Connecting call to phone number with Twilio API
+[2025-12-17T19:37:15.029Z] 🟠 IMPORTANT [SuperChargeSMS] Failed to fetch campaign {
+  error: 'column campaigns.sms_on_voicemail_enabled does not exist',
+  campaignId: 'a1ba41e1-d2e0-4422-965d-009bd13952cb'
+}
+[2025-12-17T19:37:15.070Z] 🟠 IMPORTANT [TRANSFER] Successfully initiated phone number transfer {
+  callId: 'CAbfbd33a8254d9f7a051adbce34e3ddeb',
+  transferNumber: '+17346868703',
+  leadPhoneNumber: '+15867854920'
+}
+[2025-12-17T19:37:15.155Z] 🟠 IMPORTANT [TRANSFER] Phone transfer request processing complete
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Sync completed in 20897ms - 44 orgs synced, 2 blacklisted
+[2025-12-17T19:37:29.866Z] 🟠 IMPORTANT [MONITOR] Call CAbfbd33a8254d9f7a051adbce34e3ddeb (org: 7187482b-cf6e-4a5c-af77-d627e94e050c) ended with status in-progress - stopping monitor
+
+=== Local Presence Coverage Report for Org: 64d54e3c-b750-4e14-9729-757e9bb72e8b ===
+No required area codes found for organization 64d54e3c-b750-4e14-9729-757e9bb72e8b. Coverage check might be incomplete.
+
+🟢 Full Coverage: 0
+
+🟡 Fallback Coverage: 0
+
+🔴 Missing Coverage: 0
+
+=== Coverage Summary for Org: 64d54e3c-b750-4e14-9729-757e9bb72e8b ===
+Total Required: 0
+Full Coverage: 0
+Fallback Coverage: 0
+Missing Coverage: 0
+========================
+
+[TwilioSyncWorker] Starting sync sync-1766000254057...
+[TwilioSyncWorker] Processing 44 organizations (2 blacklisted)
+
+=== Local Presence Coverage Report for Org: 64d54e3c-b750-4e14-9729-757e9bb72e8b ===
+No required area codes found for organization 64d54e3c-b750-4e14-9729-757e9bb72e8b. Coverage check might be incomplete.
+
+🟢 Full Coverage: 0
+
+🟡 Fallback Coverage: 0
+
+🔴 Missing Coverage: 0
+
+=== Coverage Summary for Org: 64d54e3c-b750-4e14-9729-757e9bb72e8b ===
+Total Required: 0
+Full Coverage: 0
+Fallback Coverage: 0
+Missing Coverage: 0
+========================
+
+Webhook OrgID Lookup: Found organization_id '7187482b-cf6e-4a5c-af77-d627e94e050c' via CallSid CAbfbd33a8254d9f7a051adbce34e3ddeb in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CAbfbd33a8254d9f7a051adbce34e3ddeb',
+  status: 'completed',
+  duration: 43,
+  timestamp: '2025-12-17T19:37:36.400Z'
+}
+[Socket.IO] Emitted call:status-updated to org:7187482b-cf6e-4a5c-af77-d627e94e050c: { callSid: 'CAbfbd33a8254d9f7a051adbce34e3ddeb', status: 'completed' }
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+[TwilioWebhook] Ultravox connected - marking as pending for dual billing (CAbfbd33a8254d9f7a051adbce34e3ddeb)
+[TwilioWebhook] ✅ Marked pending Ultravox billing for CAbfbd33a8254d9f7a051adbce34e3ddeb
+Updated lead 9278db11-6ad1-4c27-95d0-ad1442daa2f8 status to 'contacted'
+[Campaign Analysis] Triggering analysis for campaign call CAbfbd33a8254d9f7a051adbce34e3ddeb
+[Campaign Analysis] Starting analysis for call CAbfbd33a8254d9f7a051adbce34e3ddeb, campaign a1ba41e1-d2e0-4422-965d-009bd13952cb (attempt 1/4)
+Missing X-Organization-ID header for required route: POST /api/v1/device-status
+
+=== Local Presence Coverage Report for Org: 64d54e3c-b750-4e14-9729-757e9bb72e8b ===
+
+=== Local Presence Coverage Report for Org: 64d54e3c-b750-4e14-9729-757e9bb72e8b ===
+No required area codes found for organization 64d54e3c-b750-4e14-9729-757e9bb72e8b. Coverage check might be incomplete.
+No required area codes found for organization 64d54e3c-b750-4e14-9729-757e9bb72e8b. Coverage check might be incomplete.
+
+🟢 Full Coverage: 0
+
+🟡 Fallback Coverage: 0
+
+🔴 Missing Coverage: 0
+
+=== Coverage Summary for Org: 64d54e3c-b750-4e14-9729-757e9bb72e8b ===
+Total Required: 0
+Full Coverage: 0
+Fallback Coverage: 0
+Missing Coverage: 0
+========================
+
+
+🟢 Full Coverage: 0
+
+🟡 Fallback Coverage: 0
+
+🔴 Missing Coverage: 0
+
+=== Coverage Summary for Org: 64d54e3c-b750-4e14-9729-757e9bb72e8b ===
+Total Required: 0
+Full Coverage: 0
+Fallback Coverage: 0
+Missing Coverage: 0
+========================
+
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+
+=== Local Presence Coverage Report for Org: 64d54e3c-b750-4e14-9729-757e9bb72e8b ===
+No required area codes found for organization 64d54e3c-b750-4e14-9729-757e9bb72e8b. Coverage check might be incomplete.
+
+🟢 Full Coverage: 0
+
+🟡 Fallback Coverage: 0
+
+🔴 Missing Coverage: 0
+
+=== Coverage Summary for Org: 64d54e3c-b750-4e14-9729-757e9bb72e8b ===
+Total Required: 0
+Full Coverage: 0
+Fallback Coverage: 0
+Missing Coverage: 0
+========================
+
+[Campaign Analysis] Transcript fetched for call CAbfbd33a8254d9f7a051adbce34e3ddeb: 9 messages, 242 characters
+
+=== Potential Deals Request ===
+Request headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
+  accept: 'application/json',
+  'accept-encoding': 'gzip, deflate, br, zstd',
+  'accept-language': 'en-US,en;q=0.9',
+  authorization: 'Bearer eyJhbGciOiJIUzI1NiIsImtpZCI6ImVxNEo0RHhGVFZYTXdNZHciLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL3Rsa251YWt1cXJxa3RyanJmb2d2LnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiJkZWI1ODU0Ni00MzIxLTRlNTQtOTFiYi05YTEwZTM2YWY2NzciLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzY2MDAxNTMyLCJpYXQiOjE3NjU5OTc5MzIsImVtYWlsIjoiYW50b25pb0Bsb2FudmlsbGVtdGcuY29tIiwicGhvbmUiOiIiLCJhcHBfbWV0YWRhdGEiOnsicHJvdmlkZXIiOiJlbWFpbCIsInByb3ZpZGVycyI6WyJlbWFpbCJdfSwidXNlcl9tZXRhZGF0YSI6eyJjcmVhdGVkX2J5IjoiMWZkNDA5OTItNTU1MC00NGJhLTlhNDQtMzJkYzVmYzc3MTRmIiwiZW1haWxfdmVyaWZpZWQiOnRydWUsImZ1bGxfbmFtZSI6IkFudG9uaW8gTWV6eSIsInN5c3RlbV9yb2xlIjoidXNlciJ9LCJyb2xlIjoiYXV0aGVudGljYXRlZCIsImFhbCI6ImFhbDEiLCJhbXIiOlt7Im1ldGhvZCI6InBhc3N3b3JkIiwidGltZXN0YW1wIjoxNzY1OTg3MTI5fV0sInNlc3Npb25faWQiOiJmNzZiMjJjMy02NWU3LTRhOTMtOTRjNy0zYzAzZjJjNjZkODIiLCJpc19hbm9ueW1vdXMiOmZhbHNlfQ.yQnkWZnE5SWoL_R1oqeBNXaFETHhlYZFqWfrCtkSeWg',
+  'cache-control': 'no-cache',
+  cookie: '__stripe_mid=7532bd6d-d43a-4c91-b6a2-97eadb804b376574db; __stripe_sid=0ad73e0e-8e72-4d93-be36-ac939824f55295b56a',
+  priority: 'u=1, i',
+  referer: 'https://app.lojiq.ai/potential-deals',
+  'sec-ch-ua': '"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"',
+  'sec-ch-ua-mobile': '?0',
+  'sec-ch-ua-platform': '"Windows"',
+  'sec-fetch-dest': 'empty',
+  'sec-fetch-mode': 'cors',
+  'sec-fetch-site': 'same-origin',
+  'x-forwarded-for': '68.55.132.37',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-organization-id': '64d54e3c-b750-4e14-9729-757e9bb72e8b'
+}
+Request query: { view: 'available', limit: '50', offset: '0' }
+Building Supabase query with params: {
+  contacted: undefined,
+  interested: undefined,
+  start_date: undefined,
+  end_date: undefined,
+  min_confidence: undefined,
+  limit: '50',
+  offset: '0',
+  sort_by: 'call_datetime',
+  sort_order: 'desc'
+}
+[PotentialDeals] User lookup: {
+  email: 'antonio@loanvillemtg.com',
+  userData: { id: 'deb58546-4321-4e54-91bb-9a10e36af677', system_role: 'user' }
+}
+Executing Supabase query...
+Retrieved 0 potential deals { total: 0, dataPreview: [] }
+[Campaign Analysis] Analysis complete for call CAbfbd33a8254d9f7a051adbce34e3ddeb: FAILURE (85%)
+[Campaign Analysis] Stored results for call CAbfbd33a8254d9f7a051adbce34e3ddeb: FAILURE (85%)
+[Campaign Analysis] Successfully completed analysis and updated analytics for call CAbfbd33a8254d9f7a051adbce34e3ddeb
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Sync completed in 19511ms - 44 orgs synced, 2 blacklisted
+[TwilioSyncWorker] Starting sync sync-1766000284058...
+[TwilioSyncWorker] Processing 44 organizations (2 blacklisted)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
