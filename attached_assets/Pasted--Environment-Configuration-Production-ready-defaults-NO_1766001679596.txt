@@ -1,0 +1,123 @@
+# Environment Configuration (Production-ready defaults)
+# NOTE: For Replit dev server, set APP_ENVIRONMENT=development in Replit Secrets
+# This will disable autodialer, scheduler, and other outbound services
+NODE_ENV=production
+APP_ENVIRONMENT=production
+DEBUG_MODE=false
+PORT=6000
+CORS_ALLOW_ALL=true
+
+# Supabase Configuration
+SUPABASE_URL=https://tlknuakuqrqktrjrfogv.supabase.co
+SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRsa251YWt1cXJxa3RyanJmb2d2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzkzMDU1MjEsImV4cCI6MjA1NDg4MTUyMX0.BupFX99LZwtFu_6ZYXeHj8pFcZStey6rd9zjT81QJGI
+SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRsa251YWt1cXJxa3RyanJmb2d2Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTczOTMwNTUyMSwiZXhwIjoyMDU0ODgxNTIxfQ.9uVyS_l0h4NIWRQlhRDQuggOtHBGtZPc8boInaTTKMw
+
+# Production Twilio Configuration
+TWILIO_ACCOUNT_SID=AC2120799216dcd2ec53af2fae94dde79e
+TWILIO_AUTH_TOKEN=14c905914efdfd0d0bde5964f4c6fdde
+TWILIO_API_KEY_SID=SK1ba4abd8c4cc02013b58fdbb534e288f
+TWILIO_API_KEY_SECRET=XBHsy2ZpVvnooA9NNcsV5YwhOqYPER5T
+TWILIO_TWIML_APP_SID=APe1c900a9b8b470e792949c849b5fc443
+
+# Master Account (for multi-tenant)
+TWILIO_MASTER_ACCOUNT_SID=AC2120799216dcd2ec53af2fae94dde79e
+TWILIO_MASTER_AUTH_TOKEN=14c905914efdfd0d0bde5964f4c6fdde
+TWILIO_MASTER_API_KEY=SK1ba4abd8c4cc02013b58fdbb534e288f
+TWILIO_MASTER_API_SECRET=XBHsy2ZpVvnooA9NNcsV5YwhOqYPER5T
+TWILIO_PHONE_NUMBER=+15863276598
+TWILIO_CREDENTIALS_ENCRYPTION_KEY=6825538255b7eb94f049b65217da631c69366b6f4167a90133452a4558654738
+
+# Development Twilio Configuration (Currently same as prod - update with your dev subaccount)
+TWILIO_DEV_ACCOUNT_SID=
+TWILIO_DEV_AUTH_TOKEN=
+TWILIO_DEV_API_KEY=
+TWILIO_DEV_API_SECRET=
+TWILIO_DEV_TWIML_APP_SID=
+
+# Ultravox Configuration
+ULTRAVOX_API_KEY=OTZvWZhW.4C1TFYhXa31DFOGBy9BQWf8pcIX6JZ4z
+ULTRAVOX_WEBHOOK_SECRET=temp-webhook-secret-12345
+ULTRAVOX_WEBSOCKET_URL=wss://prod-voice-pgaenaxiea-uc.a.run.app
+
+# OpenRouter Configuration
+OPENROUTER_API_KEY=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
+
+# Perplexity Configuration
+PERPLEXITY_API_KEY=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
+
+# Base URLs
+APP_BASE_URL=https://clearaivoice.com
+BASE_URL=https://clearaivoice.com
+TWILIO_WEBHOOK_BASE_URL=https://clearaivoice.com
+FRONTEND_URL=https://lojiq.ai
+
+# Environment-specific URLs
+PROD_WEBHOOK_BASE_URL=https://lojiq.ai
+PROD_APP_URL=https://app.lojiq.ai
+DEV_WEBHOOK_BASE_URL=
+DEV_APP_URL=
+
+# Concurrency Configuration
+MAX_CONCURRENT_CALLS=150
+ULTRAVOX_MAX_CONCURRENT_CALLS=500
+GLOBAL_MAX_CONCURRENT_CALLS=1000
+
+# Skip AMD
+SKIP_AMD=true
+
+# Stripe Configuration
+STRIPE_SECRET_KEY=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
+STRIPE_WEBHOOK_SECRET=whsec_UFaO4cuCPdKE8b4hcR7EJLt5jsaveNZI
+VITE_STRIPE_PUBLIC_KEY=pk_live_51RbRmBFy93f5gRY3sYGW70hoNTZkz6bG1xw4uIJPunXrUJ8Gk2OBOpSrBiAIdmoEYLF6q0y97sVZLX4bPk34DzHj00kvA2etV8
+DISABLE_EMAILS=true
+
+# SendGrid Configuration
+SENDGRID_API_KEY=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
+SENDGRID_FROM_EMAIL=info@lojiq.ai
+
+# Development Safety Configuration
+# Phone whitelist (comma-separated, no spaces)
+DEV_WHITELISTED_PHONES=+1234567890,+0987654321
+# Team phone numbers for testing (add your team's numbers)
+DEV_TEAM_PHONE_1=+1234567890
+DEV_TEAM_PHONE_2=+0987654321
+DEV_TEAM_PHONE_3=
+DEV_BACKEND_URL=https://lojiq-rbrikho.replit.app/
+DEV_WEBHOOK_SECRET=e9K4mL7zQ2vW8pX1rS5nT0uB3cY6hJf
+# Development Restrictions
+DEV_MAX_DAILY_CALLS=100
+DEV_MAX_CALL_DURATION=300
+DEV_ALLOWED_HOURS_START=9
+DEV_ALLOWED_HOURS_END=20
+DEV_ENABLE_CALL_BLOCKING=true
+DEV_ENABLE_SMS_BLOCKING=true
+
+# Runtime Assertions
+ENABLE_RUNTIME_ASSERTIONS=true
+FAIL_ON_ENV_MISMATCH=trueexport APP_BASE_URL=https://app.lojiq.ai
+
+SALESFORCE_ENCRYPTION_KEY=gZ7vQeF9tLm3B2pWk8YrN1sH5uXoDj4C
+
+# =============================================================================
+# LOGGING CONFIGURATION
+# =============================================================================
+# Control logging verbosity via environment variables
+# LOG_LEVEL options: CRITICAL, IMPORTANT, INFO, DEBUG, TRACE
+LOG_LEVEL=IMPORTANT
+
+# Debug logs are ENABLED by default. Set DISABLE_*=true to turn them OFF.
+# For production debugging, set these to false to see detailed logs:
+DISABLE_AUTODIALER_DEBUG_LOGS=false
+DISABLE_ACTIVE_CALLS_DEBUG_LOGS=false
+DISABLE_CAMPAIGN_DEBUG_LOGS=false
+DISABLE_WEBHOOK_DEBUG_LOGS=false
+DISABLE_DID_LOOKUP_LOGS=false
+
+# Other debug log controls (set to false to enable)
+# DISABLE_HEARTBEAT_LOGS=true
+# DISABLE_STATUS_BROADCAST_LOGS=true
+# DISABLE_DEVICE_STATUS_LOGS=true
+# DISABLE_HTTP_REQUEST_LOGS=true
+# DISABLE_AUTH_LOGS=true
+# DISABLE_BILLING_DEBUG_LOGS=true
+# DISABLE_RECEPTIONIST_DEBUG_LOGS=true
