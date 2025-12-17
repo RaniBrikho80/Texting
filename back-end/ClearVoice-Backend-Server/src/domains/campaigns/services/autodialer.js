@@ -1213,9 +1213,9 @@ class Autodialer {
             config.metrics.errors++;
         }
         
-        // Log slow org processing
+        // Log slow org processing (500ms+ threshold to reduce noise)
         const orgProcessingTime = Date.now() - orgStartTime;
-        if (orgProcessingTime > 100) {
+        if (orgProcessingTime > 500) {
             logWarn('Autodialer', `[SLOW ORG] Processing org ${organization_id.substring(0,8)}... took ${orgProcessingTime}ms`);
         }
         

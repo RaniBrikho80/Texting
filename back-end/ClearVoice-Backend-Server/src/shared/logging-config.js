@@ -649,6 +649,51 @@ export const webhookVerboseLog = (message, data = null) => {
 };
 
 // ============================================================================
+// WHISPER TRANSFER LOGGING
+// ============================================================================
+// These logs are ALWAYS shown (not silenced in production) for debugging whisper transfers
+
+/**
+ * Whisper transfer log - always visible for debugging transfer issues
+ * Use [WHISPER] prefix for easy grep filtering in production logs
+ */
+export const whisperLog = (message, data = null) => {
+    const timestamp = new Date().toISOString();
+    const logLine = `[${timestamp}] [WHISPER] ${message}`;
+    if (data) {
+        console.log(logLine, data);
+    } else {
+        console.log(logLine);
+    }
+};
+
+/**
+ * Whisper transfer error log - always visible
+ */
+export const whisperErrorLog = (message, error = null) => {
+    const timestamp = new Date().toISOString();
+    const logLine = `[${timestamp}] [WHISPER ERROR] ${message}`;
+    if (error) {
+        console.error(logLine, error);
+    } else {
+        console.error(logLine);
+    }
+};
+
+/**
+ * Whisper transfer phase log - tracks transfer lifecycle phases
+ */
+export const whisperPhaseLog = (phase, transferId, data = null) => {
+    const timestamp = new Date().toISOString();
+    const logLine = `[${timestamp}] [WHISPER][PHASE:${phase}] transferId=${transferId}`;
+    if (data) {
+        console.log(logLine, data);
+    } else {
+        console.log(logLine);
+    }
+};
+
+// ============================================================================
 
 // --- Reporting Implementation ---
 export async function getErrorMetrics(organization_id) {

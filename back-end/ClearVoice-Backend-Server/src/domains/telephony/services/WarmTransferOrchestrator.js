@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { v4 as uuidv4 } from 'uuid';
 import { logInfo, logError, logWarn, logDebug, logCritical } from '../../../../logger.js';
+import { whisperLog, whisperErrorLog, whisperPhaseLog } from '../../../shared/logging-config.js';
 import { getTwilioClientForOrganization } from './dids.js';
 import { createUltravoxCall, getUltravoxCallTranscript } from './ultravox.js';
 import WhisperPromptBuilder from './WhisperPromptBuilder.js';
@@ -58,6 +59,8 @@ class WarmTransferOrchestrator {
         const transferId = uuidv4();
         const conferenceName = `warm-transfer-${transferId.substring(0, 8)}`;
         
+        whisperPhaseLog('INITIATED', transferId, { callSid, organizationId, campaignId, transferNumber });
+        whisperLog(`Initiating whisper transfer for call ${callSid}`, { transferId, transferNumber, organizationId });
         logInfo('WARM_TRANSFER', `Initiating warm transfer for call ${callSid}`, {
             transferId,
             conferenceName,
@@ -379,6 +382,7 @@ class WarmTransferOrchestrator {
     }
 
     async handleRepAnswered(transferId, repCallSid, organizationId) {
+        whisperPhaseLog('REP_ANSWERED', transferId, { repCallSid, organizationId });
         logInfo('WARM_TRANSFER', `Representative answered, starting whisper briefing`, { transferId, repCallSid });
 
         const transferData = this.activeTransfers.get(transferId);
@@ -407,6 +411,8 @@ class WarmTransferOrchestrator {
     }
 
     async startWhisperBriefing(transferId, repCallSid, organizationId) {
+        whisperPhaseLog('WHISPER_START', transferId, { repCallSid, organizationId });
+        whisperLog(`Starting Ultravox whisper briefing for transfer ${transferId}`, { repCallSid, organizationId });
         logInfo('WARM_TRANSFER', `Starting Ultravox whisper briefing`, { transferId, repCallSid });
 
         try {
@@ -574,6 +580,12 @@ class WarmTransferOrchestrator {
                 ultravoxCallId: ultravoxWhisperResult.callId
             });
 
+            whisperLog(`Ultravox whisper call connected successfully`, {
+                transferId,
+                repCallSid,
+                ultravoxCallId: ultravoxWhisperResult.callId
+            });
+            
             return { 
                 success: true, 
                 whisperCallSid: repCallSid,
@@ -581,6 +593,12 @@ class WarmTransferOrchestrator {
             };
 
         } catch (error) {
+            whisperErrorLog(`Failed to start whisper briefing: ${error.message}`, { 
+                transferId, 
+                repCallSid, 
+                organizationId,
+                stack: error.stack 
+            });
             logError('WARM_TRANSFER', `Error starting Ultravox whisper briefing: ${error.message}`, { 
                 transferId,
                 error: error.stack 
@@ -619,6 +637,8 @@ class WarmTransferOrchestrator {
     }
 
     async handleWhisperComplete(transferId, organizationId) {
+        whisperPhaseLog('WHISPER_COMPLETE', transferId, { organizationId });
+        whisperLog(`Whisper briefing complete, proceeding to handoff`, { transferId, organizationId });
         logInfo('WARM_TRANSFER', `Whisper briefing complete, proceeding to handoff`, { transferId });
 
         await this.updateTransferRecord(transferId, {
@@ -631,6 +651,8 @@ class WarmTransferOrchestrator {
     }
 
     async skipToHandoff(transferId, organizationId) {
+        whisperPhaseLog('WHISPER_SKIPPED', transferId, { organizationId, reason: 'error_fallback' });
+        whisperLog(`Skipping whisper briefing, proceeding directly to handoff`, { transferId, organizationId });
         logWarn('WARM_TRANSFER', `Skipping whisper briefing, proceeding directly to handoff`, { transferId });
 
         const { data: transferRecord } = await supabase
