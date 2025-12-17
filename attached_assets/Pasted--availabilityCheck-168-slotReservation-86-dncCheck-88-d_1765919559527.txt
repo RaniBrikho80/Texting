@@ -1,0 +1,297 @@
+
+  availabilityCheck: 168,
+  slotReservation: 86,
+  dncCheck: 88,
+  didCheck: 111,
+  callInitiation: 649
+}
+[2025-12-16T21:12:32.953Z] 🟠 IMPORTANT [Campaign] Call initiation failed for lead 6a362c91-93de-4ffa-955f-79f2bcf286d5: Twilio API error: The phone number you are attempting to call, 124866725470, is not valid.
+[2025-12-16T21:12:32.953Z] ⚪ DEBUG [CampaignEngine] Recording call attempt for lead 6a362c91-93de-4ffa-955f-79f2bcf286d5 in campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020
+[2025-12-16T21:12:33.106Z] ⚪ DEBUG [CampaignEngine] Call attempt recorded successfully for lead 6a362c91-93de-4ffa-955f-79f2bcf286d5
+[2025-12-16T21:12:33.106Z] 🔵 INFO [Campaign] Failed call attempt recorded: attempt #1 for lead 6a362c91-93de-4ffa-955f-79f2bcf286d5
+[2025-12-16T21:12:33.106Z] ⚪ DEBUG [Autodialer] [CALL INITIATED] lead=6a362c91-93de-4ffa-955f-79f2bcf286d5 duration=1293ms org=4ae83481
+[2025-12-16T21:12:33.531Z] ⚪ DEBUG [Autodialer] [DIAL LOOP] Processing org 4ae83481-58bf-41bb-a4f6-407d50390cf6: queue=190
+[2025-12-16T21:12:33.699Z] ⚪ DEBUG [Transfers] getActiveCalls for org 4ae83481-58bf-41bb-a4f6-407d50390cf6: No active calls found (created after 2025-12-16T20:42:33.658Z)
+[2025-12-16T21:12:33.700Z] ⚪ DEBUG [Autodialer] [CONCURRENCY CHECK] org=4ae83481... active=0 max=20 queue=190 rate=1/s activeCallsQueryMs=42
+[2025-12-16T21:12:33.741Z] ⚪ DEBUG [Campaign] ✅ Campaign status verified: "12/16 Deal" is active - proceeding with call (check took 41ms) {
+  lead_id: '1ecfa40d-2492-4995-b417-d11feb3e1516',
+  campaign_id: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+  campaign_name: '12/16 Deal'
+}
+[2025-12-16T21:12:33.776Z] ⚪ DEBUG [Campaign] [DIAL LOOP] Initiating call for lead 1ecfa40d-2492-4995-b417-d11feb3e1516 {
+  transfer_mode: 'phone',
+  transfer_number: '+12489405611',
+  org: '4ae83481',
+  queue_remaining: 189
+}
+[2025-12-16T21:12:33.776Z] 🔵 INFO [Campaign] 🟢 Processing campaign lead 1ecfa40d-2492-4995-b417-d11feb3e1516 for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020
+[2025-12-16T21:12:33.776Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 4ae83481... took 245ms
+[2025-12-16T21:12:33.948Z] ⚪ DEBUG [CampaignEngine] Using cached campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 with status: active
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: 131365726880 (Area Code: 313) for Organization ID: 4ae83481-58bf-41bb-a4f6-407d50390cf6
+Looking for available DID matching area code 313 for Org ID: 4ae83481-58bf-41bb-a4f6-407d50390cf6.
+[2025-12-16T21:12:34.131Z] ⚪ DEBUG [DIDCallLimitService] 🔄 Selecting optimal DID for area code 313
+[2025-12-16T21:12:34.222Z] 🔵 INFO [DIDCallLimitService] ✅ Fallback DID selected: +13134255152 (68/200 calls, area: 313)
+[2025-12-16T21:12:34.222Z] 🔵 INFO [DIDCallLimitService] ⚡ Optimal DID selected: +13134255152 (91ms, 68/200 calls)
+  📞 ⚡ Fast DID selected: +13134255152 for area 313 (91ms, exact match)
+Using available DID matching area code 313: +13134255152
+[2025-12-16T21:12:34.222Z] ⚪ DEBUG [DIDCallLimitService] Incrementing call count for DID +13134255152 on 2025-12-16
+[2025-12-16T21:12:34.265Z] 🔵 INFO [DIDCallLimitService] DID +13134255152 call count incremented to 69 on 2025-12-16
+  └─ Using DID: area code match (313) (null match)
+[2025-12-16T21:12:34.265Z] ⚪ DEBUG [Campaign] ✅ Pre-flight checks passed for lead 1ecfa40d-2492-4995-b417-d11feb3e1516. Initiating call with DID: +13134255152
+[2025-12-16T21:12:34.300Z] 🔵 INFO [Campaign] ✅ [BUG FIX #9] Refreshed campaign settings for cde61b90-8cc8-4c9a-b7a0-5286480ab020: {
+  transfer_mode: 'phone',
+  transfer_number: '+12489405611',
+  caller_id_mode: 'customer_number'
+}
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: 131365726880 (Area Code: 313) for Organization ID: 4ae83481-58bf-41bb-a4f6-407d50390cf6
+Looking for available DID matching area code 313 for Org ID: 4ae83481-58bf-41bb-a4f6-407d50390cf6.
+[2025-12-16T21:12:34.300Z] ⚪ DEBUG [DIDCallLimitService] 🔄 Selecting optimal DID for area code 313
+[2025-12-16T21:12:34.374Z] 🔵 INFO [DIDCallLimitService] ✅ Fallback DID selected: +13134255152 (69/200 calls, area: 313)
+[2025-12-16T21:12:34.374Z] 🔵 INFO [DIDCallLimitService] ⚡ Optimal DID selected: +13134255152 (74ms, 69/200 calls)
+  📞 ⚡ Fast DID selected: +13134255152 for area 313 (74ms, exact match)
+Using available DID matching area code 313: +13134255152
+[2025-12-16T21:12:34.374Z] ⚪ DEBUG [DIDCallLimitService] Incrementing call count for DID +13134255152 on 2025-12-16
+[2025-12-16T21:12:34.433Z] 🔵 INFO [DIDCallLimitService] DID +13134255152 call count incremented to 70 on 2025-12-16
+  └─ Using DID: area code match (313) (null match)
+[2025-12-16T21:12:34.433Z] ⚪ DEBUG [Campaign] Loading approved prompt for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 {
+  expectedPromptName: 'campaign_cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+  organizationId: '4ae83481-58bf-41bb-a4f6-407d50390cf6'
+}
+[2025-12-16T21:12:34.485Z] ⚪ DEBUG [Campaign] Using approved campaign prompt {
+  promptName: 'campaign_cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+  campaignId: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+  hasContent: true
+}
+[2025-12-16T21:12:34.485Z] ⚪ DEBUG [Campaign] STEP 2: _initiateCallForCampaign EXECUTING for lead 1ecfa40d-2492-4995-b417-d11feb3e1516 {
+  organization_id: '4ae83481-58bf-41bb-a4f6-407d50390cf6',
+  lead_id: '1ecfa40d-2492-4995-b417-d11feb3e1516',
+  campaign_id: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+  timestamp: '2025-12-16T21:12:34.485Z'
+}
+[2025-12-16T21:12:34.485Z] ⚪ DEBUG [Campaign] [AMD PATH] Using campaign transfer settings from lead: {
+  leadId: '1ecfa40d-2492-4995-b417-d11feb3e1516',
+  campaignId: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+  transfer_mode: 'phone',
+  transfer_number: '+12489405611',
+  lead_name: 'Lead 131365726880'
+}
+[2025-12-16T21:12:34.485Z] ⚪ DEBUG [Campaign] Call details prepared {
+  leadId: '1ecfa40d-2492-4995-b417-d11feb3e1516',
+  campaignId: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+  hasPrompt: true,
+  hasVoiceConfig: true
+}
+[2025-12-16T21:12:34.485Z] ⚪ DEBUG [Campaign] STEP 3: About to create temp_call_details record for lead 1ecfa40d-2492-4995-b417-d11feb3e1516 {
+  organization_id: '4ae83481-58bf-41bb-a4f6-407d50390cf6',
+  lead_id: '1ecfa40d-2492-4995-b417-d11feb3e1516',
+  campaign_id: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+  lead_phone: '131365726880',
+  timestamp: '2025-12-16T21:12:34.485Z'
+}
+[2025-12-16T21:12:34.532Z] ⚪ DEBUG [Autodialer] [DIAL LOOP] Processing org 4ae83481-58bf-41bb-a4f6-407d50390cf6: queue=189
+[2025-12-16T21:12:34.536Z] ⚪ DEBUG [Campaign] Database insert result: {
+  hasData: true,
+  hasError: false,
+  temp_id: 'b1581f81-dc12-4608-90fb-d797b6f92dec'
+}
+[2025-12-16T21:12:34.536Z] ⚪ DEBUG [Campaign] temp_call_details record created successfully {
+  temp_id: 'b1581f81-dc12-4608-90fb-d797b6f92dec',
+  lead_id: '1ecfa40d-2492-4995-b417-d11feb3e1516',
+  campaign_id: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020'
+}
+[2025-12-16T21:12:34.536Z] ⚪ DEBUG [Campaign] Verifying temp_call_details record b1581f81-dc12-4608-90fb-d797b6f92dec is readable before Twilio call...
+[2025-12-16T21:12:34.574Z] ⚪ DEBUG [Campaign] Verified temp_call_details record b1581f81-dc12-4608-90fb-d797b6f92dec is readable - safe to create Twilio call
+[2025-12-16T21:12:34.574Z] 🔵 INFO [Campaign] 🌍 Webhook routing configured: {
+  organization_id: '4ae83481-58bf-41bb-a4f6-407d50390cf6',
+  isDevOrg: false,
+  webhookBaseUrl: 'https://clearaivoice.com',
+  hasDevBackendUrl: true
+}
+[2025-12-16T21:12:34.574Z] ⚪ DEBUG [Campaign] 📞 Twilio call URLs configured: {
+  temp_id: 'b1581f81-dc12-4608-90fb-d797b6f92dec',
+  statusCallback: 'https://clearaivoice.com/api/v1/call-status?temp_id=b1581f81-dc12-4608-90fb-d797b6f92dec',
+  amdResultUrl: 'https://clearaivoice.com/api/v1/amd-result?temp_id=b1581f81-dc12-4608-90fb-d797b6f92dec&type=campaign',
+  lead_id: '1ecfa40d-2492-4995-b417-d11feb3e1516',
+  phone: '131365726880',
+  isDevOrg: false,
+  routingTo: 'PRODUCTION'
+}
+[2025-12-16T21:12:34.574Z] ⚪ DEBUG [Campaign] Sync AMD enabled for campaign 12/16 Deal - call will be screened for voicemail
+[2025-12-16T21:12:34.655Z] ⚪ DEBUG [Transfers] getActiveCalls for org 4ae83481-58bf-41bb-a4f6-407d50390cf6: No active calls found (created after 2025-12-16T20:42:34.611Z)
+[2025-12-16T21:12:34.655Z] ⚪ DEBUG [Autodialer] [CONCURRENCY CHECK] org=4ae83481... active=0 max=20 queue=189 rate=1/s activeCallsQueryMs=44
+[2025-12-16T21:12:34.655Z] ⚪ DEBUG [Autodialer] [RATE LIMIT] org=4ae83481... blocked for 121ms more (rate=1/s, lastDial=879ms ago)
+[2025-12-16T21:12:34.655Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 4ae83481... took 123ms
+[2025-12-16T21:12:34.686Z] ⚪ DEBUG [Campaign] Call limit check passed for org 4ae83481-58bf-41bb-a4f6-407d50390cf6: 1347/1000000 calls used this month
+[2025-12-16T21:12:34.686Z] ⚪ DEBUG [Campaign] Creating call record with temp_id AND transfer settings BEFORE Twilio call to prevent AMD race condition
+[2025-12-16T21:12:34.686Z] ⚪ DEBUG [Campaign] 🔒 AMD RACE FIX: Call record includes transfer settings: {
+  transfer_mode: 'phone',
+  transfer_number: '+12489405611',
+  caller_id_mode: 'customer_number',
+  leadId: '1ecfa40d-2492-4995-b417-d11feb3e1516',
+  campaignId: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020'
+}
+[2025-12-16T21:12:34.728Z] ⚪ DEBUG [Campaign] Call record created with id 1138355 and temp_id b1581f81-dc12-4608-90fb-d797b6f92dec
+[2025-12-16T21:12:34.773Z] 🟠 IMPORTANT [Campaign] Twilio API failed to create call for lead 1ecfa40d-2492-4995-b417-d11feb3e1516: {
+  error: 'The phone number you are attempting to call, 131365726880, is not valid.',
+  code: 21211,
+  status: 400,
+  leadId: '1ecfa40d-2492-4995-b417-d11feb3e1516',
+  organization_id: '4ae83481-58bf-41bb-a4f6-407d50390cf6',
+  phoneNumber: '131365726880',
+  fromDID: '+13134255152'
+}
+[2025-12-16T21:12:34.816Z] 🔵 INFO [Campaign] Marked call as failed in database after Twilio rejection
+[2025-12-16T21:12:34.889Z] ⚪ DEBUG [Campaign] [LEAD PROCESSING COMPLETE] lead=1ecfa40d-2492-4995-b417-d11feb3e1516 total=1113ms {
+  timings: {
+    campaignStatusCheck: 32,
+    availabilityCheck: 140,
+    slotReservation: 78,
+    dncCheck: 104,
+    didCheck: 135,
+    callInitiation: 624
+  },
+  success: false
+}
+[2025-12-16T21:12:34.889Z] 🟠 IMPORTANT [Autodialer] [SLOW LEAD PROCESSING] lead=1ecfa40d-2492-4995-b417-d11feb3e1516 took 1113ms {
+  campaignStatusCheck: 32,
+  availabilityCheck: 140,
+  slotReservation: 78,
+  dncCheck: 104,
+  didCheck: 135,
+  callInitiation: 624
+}
+[2025-12-16T21:12:34.889Z] 🟠 IMPORTANT [Campaign] Call initiation failed for lead 1ecfa40d-2492-4995-b417-d11feb3e1516: Twilio API error: The phone number you are attempting to call, 131365726880, is not valid.
+[2025-12-16T21:12:34.889Z] ⚪ DEBUG [CampaignEngine] Recording call attempt for lead 1ecfa40d-2492-4995-b417-d11feb3e1516 in campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020
+[2025-12-16T21:12:35.018Z] ⚪ DEBUG [CampaignEngine] Call attempt recorded successfully for lead 1ecfa40d-2492-4995-b417-d11feb3e1516
+[2025-12-16T21:12:35.018Z] 🔵 INFO [Campaign] Failed call attempt recorded: attempt #1 for lead 1ecfa40d-2492-4995-b417-d11feb3e1516
+[2025-12-16T21:12:35.018Z] ⚪ DEBUG [Autodialer] [CALL INITIATED] lead=1ecfa40d-2492-4995-b417-d11feb3e1516 duration=1242ms org=4ae83481
+[2025-12-16T21:12:35.532Z] ⚪ DEBUG [Autodialer] [DIAL LOOP] Processing org 4ae83481-58bf-41bb-a4f6-407d50390cf6: queue=189
+[2025-12-16T21:12:35.702Z] ⚪ DEBUG [Transfers] getActiveCalls for org 4ae83481-58bf-41bb-a4f6-407d50390cf6: No active calls found (created after 2025-12-16T20:42:35.648Z)
+[2025-12-16T21:12:35.702Z] ⚪ DEBUG [Autodialer] [CONCURRENCY CHECK] org=4ae83481... active=0 max=20 queue=189 rate=1/s activeCallsQueryMs=54
+[2025-12-16T21:12:35.741Z] ⚪ DEBUG [Campaign] ✅ Campaign status verified: "12/16 Deal" is active - proceeding with call (check took 39ms) {
+  lead_id: '0614c58a-04e6-4e5b-b6d8-fd86a765f3ac',
+  campaign_id: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+  campaign_name: '12/16 Deal'
+}
+[2025-12-16T21:12:35.793Z] ⚪ DEBUG [Campaign] [DIAL LOOP] Initiating call for lead 0614c58a-04e6-4e5b-b6d8-fd86a765f3ac {
+  transfer_mode: 'phone',
+  transfer_number: '+12489405611',
+  org: '4ae83481',
+  queue_remaining: 188
+}
+[2025-12-16T21:12:35.793Z] 🔵 INFO [Campaign] 🟢 Processing campaign lead 0614c58a-04e6-4e5b-b6d8-fd86a765f3ac for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020
+[2025-12-16T21:12:35.793Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 4ae83481... took 261ms
+[2025-12-16T21:12:35.982Z] ⚪ DEBUG [CampaignEngine] Using cached campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 with status: active
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: 173488104930 (Area Code: 734) for Organization ID: 4ae83481-58bf-41bb-a4f6-407d50390cf6
+Looking for available DID matching area code 734 for Org ID: 4ae83481-58bf-41bb-a4f6-407d50390cf6.
+[2025-12-16T21:12:36.138Z] ⚪ DEBUG [DIDCallLimitService] 🔄 Selecting optimal DID for area code 734
+[2025-12-16T21:12:36.243Z] 🔵 INFO [DIDCallLimitService] ✅ Fallback DID selected: +17345931781 (62/200 calls, area: 734)
+[2025-12-16T21:12:36.243Z] 🔵 INFO [DIDCallLimitService] ⚡ Optimal DID selected: +17345931781 (105ms, 62/200 calls)
+  📞 ⚡ Fast DID selected: +17345931781 for area 734 (105ms, exact match)
+Using available DID matching area code 734: +17345931781
+[2025-12-16T21:12:36.243Z] ⚪ DEBUG [DIDCallLimitService] Incrementing call count for DID +17345931781 on 2025-12-16
+[2025-12-16T21:12:36.295Z] 🔵 INFO [DIDCallLimitService] DID +17345931781 call count incremented to 63 on 2025-12-16
+  └─ Using DID: area code match (734) (null match)
+[2025-12-16T21:12:36.299Z] ⚪ DEBUG [Campaign] ✅ Pre-flight checks passed for lead 0614c58a-04e6-4e5b-b6d8-fd86a765f3ac. Initiating call with DID: +17345931781
+[2025-12-16T21:12:36.334Z] 🔵 INFO [Campaign] ✅ [BUG FIX #9] Refreshed campaign settings for cde61b90-8cc8-4c9a-b7a0-5286480ab020: {
+  transfer_mode: 'phone',
+  transfer_number: '+12489405611',
+  caller_id_mode: 'customer_number'
+}
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: 173488104930 (Area Code: 734) for Organization ID: 4ae83481-58bf-41bb-a4f6-407d50390cf6
+Looking for available DID matching area code 734 for Org ID: 4ae83481-58bf-41bb-a4f6-407d50390cf6.
+[2025-12-16T21:12:36.334Z] ⚪ DEBUG [DIDCallLimitService] 🔄 Selecting optimal DID for area code 734
+[2025-12-16T21:12:36.410Z] 🔵 INFO [DIDCallLimitService] ✅ Fallback DID selected: +17345931781 (63/200 calls, area: 734)
+[2025-12-16T21:12:36.410Z] 🔵 INFO [DIDCallLimitService] ⚡ Optimal DID selected: +17345931781 (76ms, 63/200 calls)
+  📞 ⚡ Fast DID selected: +17345931781 for area 734 (76ms, exact match)
+Using available DID matching area code 734: +17345931781
+[2025-12-16T21:12:36.410Z] ⚪ DEBUG [DIDCallLimitService] Incrementing call count for DID +17345931781 on 2025-12-16
+[2025-12-16T21:12:36.454Z] 🔵 INFO [DIDCallLimitService] DID +17345931781 call count incremented to 64 on 2025-12-16
+  └─ Using DID: area code match (734) (null match)
+[2025-12-16T21:12:36.454Z] ⚪ DEBUG [Campaign] Loading approved prompt for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 {
+  expectedPromptName: 'campaign_cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+  organizationId: '4ae83481-58bf-41bb-a4f6-407d50390cf6'
+}
+[2025-12-16T21:12:36.496Z] ⚪ DEBUG [Campaign] Using approved campaign prompt {
+  promptName: 'campaign_cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+  campaignId: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+  hasContent: true
+}
+[2025-12-16T21:12:36.497Z] ⚪ DEBUG [Campaign] STEP 2: _initiateCallForCampaign EXECUTING for lead 0614c58a-04e6-4e5b-b6d8-fd86a765f3ac {
+  organization_id: '4ae83481-58bf-41bb-a4f6-407d50390cf6',
+  lead_id: '0614c58a-04e6-4e5b-b6d8-fd86a765f3ac',
+  campaign_id: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+  timestamp: '2025-12-16T21:12:36.497Z'
+}
+[2025-12-16T21:12:36.497Z] ⚪ DEBUG [Campaign] [AMD PATH] Using campaign transfer settings from lead: {
+  leadId: '0614c58a-04e6-4e5b-b6d8-fd86a765f3ac',
+  campaignId: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+  transfer_mode: 'phone',
+  transfer_number: '+12489405611',
+  lead_name: 'Lead 173488104930'
+}
+[2025-12-16T21:12:36.497Z] ⚪ DEBUG [Campaign] Call details prepared {
+  leadId: '0614c58a-04e6-4e5b-b6d8-fd86a765f3ac',
+  campaignId: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+  hasPrompt: true,
+  hasVoiceConfig: true
+}
+[2025-12-16T21:12:36.497Z] ⚪ DEBUG [Campaign] STEP 3: About to create temp_call_details record for lead 0614c58a-04e6-4e5b-b6d8-fd86a765f3ac {
+  organization_id: '4ae83481-58bf-41bb-a4f6-407d50390cf6',
+  lead_id: '0614c58a-04e6-4e5b-b6d8-fd86a765f3ac',
+  campaign_id: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+  lead_phone: '173488104930',
+  timestamp: '2025-12-16T21:12:36.497Z'
+}
+[2025-12-16T21:12:36.533Z] ⚪ DEBUG [Autodialer] [DIAL LOOP] Processing org 4ae83481-58bf-41bb-a4f6-407d50390cf6: queue=188
+[2025-12-16T21:12:36.543Z] ⚪ DEBUG [Campaign] Database insert result: {
+  hasData: true,
+  hasError: false,
+  temp_id: '94917548-5ba5-4591-9fc0-36fcc02bd85c'
+}
+[2025-12-16T21:12:36.543Z] ⚪ DEBUG [Campaign] temp_call_details record created successfully {
+  temp_id: '94917548-5ba5-4591-9fc0-36fcc02bd85c',
+  lead_id: '0614c58a-04e6-4e5b-b6d8-fd86a765f3ac',
+  campaign_id: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020'
+}
+[2025-12-16T21:12:36.543Z] ⚪ DEBUG [Campaign] Verifying temp_call_details record 94917548-5ba5-4591-9fc0-36fcc02bd85c is readable before Twilio call...
+[2025-12-16T21:12:36.583Z] ⚪ DEBUG [Campaign] Verified temp_call_details record 94917548-5ba5-4591-9fc0-36fcc02bd85c is readable - safe to create Twilio call
+[2025-12-16T21:12:36.583Z] 🔵 INFO [Campaign] 🌍 Webhook routing configured: {
+  organization_id: '4ae83481-58bf-41bb-a4f6-407d50390cf6',
+  isDevOrg: false,
+  webhookBaseUrl: 'https://clearaivoice.com',
+  hasDevBackendUrl: true
+}
+[2025-12-16T21:12:36.583Z] ⚪ DEBUG [Campaign] 📞 Twilio call URLs configured: {
+  temp_id: '94917548-5ba5-4591-9fc0-36fcc02bd85c',
+  statusCallback: 'https://clearaivoice.com/api/v1/call-status?temp_id=94917548-5ba5-4591-9fc0-36fcc02bd85c',
+  amdResultUrl: 'https://clearaivoice.com/api/v1/amd-result?temp_id=94917548-5ba5-4591-9fc0-36fcc02bd85c&type=campaign',
+  lead_id: '0614c58a-04e6-4e5b-b6d8-fd86a765f3ac',
+  phone: '173488104930',
+  isDevOrg: false,
+  routingTo: 'PRODUCTION'
+}
+[2025-12-16T21:12:36.583Z] ⚪ DEBUG [Campaign] Sync AMD enabled for campaign 12/16 Deal - call will be screened for voicemail
+[2025-12-16T21:12:36.652Z] ⚪ DEBUG [Transfers] getActiveCalls for org 4ae83481-58bf-41bb-a4f6-407d50390cf6: No active calls found (created after 2025-12-16T20:42:36.615Z)
+[2025-12-16T21:12:36.652Z] ⚪ DEBUG [Autodialer] [CONCURRENCY CHECK] org=4ae83481... active=0 max=20 queue=188 rate=1/s activeCallsQueryMs=37
+[2025-12-16T21:12:36.652Z] ⚪ DEBUG [Autodialer] [RATE LIMIT] org=4ae83481... blocked for 141ms more (rate=1/s, lastDial=859ms ago)
+[2025-12-16T21:12:36.652Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 4ae83481... took 119ms
+[2025-12-16T21:12:36.715Z] ⚪ DEBUG [Campaign] Call limit check passed for org 4ae83481-58bf-41bb-a4f6-407d50390cf6: 1349/1000000 calls used this month
+[2025-12-16T21:12:36.715Z] ⚪ DEBUG [Campaign] Creating call record with temp_id AND transfer settings BEFORE Twilio call to prevent AMD race condition
+[2025-12-16T21:12:36.715Z] ⚪ DEBUG [Campaign] 🔒 AMD RACE FIX: Call record includes transfer settings: {
+  transfer_mode: 'phone',
+  transfer_number: '+12489405611',
+  caller_id_mode: 'customer_number',
+  leadId: '0614c58a-04e6-4e5b-b6d8-fd86a765f3ac',
+  campaignId: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020'
+}
+[2025-12-16T21:12:36.769Z] ⚪ DEBUG [Campaign] Call record created with id 1138357 and temp_id 94917548-5ba5-4591-9fc0-36fcc02bd85c
+[2025-12-16T21:12:36.815Z] 🟠 IMPORTANT [Campaign] Twilio API failed to create call for lead 0614c58a-04e6-4e5b-b6d8-fd86a765f3ac: {

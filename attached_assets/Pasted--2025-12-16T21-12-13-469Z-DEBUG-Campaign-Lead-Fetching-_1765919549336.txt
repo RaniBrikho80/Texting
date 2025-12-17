@@ -1,0 +1,445 @@
+
+[2025-12-16T21:12:13.469Z] ⚪ DEBUG [Campaign] === Lead Fetching Complete for Organization: 4ae83481-58bf-41bb-a4f6-407d50390cf6 ===
+[2025-12-16T21:12:13.469Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 4ae83481-58bf-41bb-a4f6-407d50390cf6 ===
+[2025-12-16T21:12:13.469Z] 🔵 INFO [Campaign] [FETCH] Step 0: Checking for high-priority call requests...
+[2025-12-16T21:12:13.469Z] ⚪ DEBUG [Autodialer] Queue refilled for org 4ae83481-58bf-41bb-a4f6-407d50390cf6. New size: 198, took 10944ms
+[2025-12-16T21:12:13.513Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 4ae83481-58bf-41bb-a4f6-407d50390cf6...
+[2025-12-16T21:12:13.526Z] ⚪ DEBUG [Autodialer] [DIAL LOOP] Processing org 4ae83481-58bf-41bb-a4f6-407d50390cf6: queue=198
+[2025-12-16T21:12:13.565Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-12-16T21:12:13.565Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+    name: '12/16 Deal',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+12489405611'
+  }
+]
+[2025-12-16T21:12:13.565Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-12-16T21:12:13.565Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: 12/16 Deal (cde61b90-8cc8-4c9a-b7a0-5286480ab020)
+[2025-12-16T21:12:13.565Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020...
+[2025-12-16T21:12:13.722Z] ⚪ DEBUG [CampaignEngine] Using cached campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 with status: active
+[2025-12-16T21:12:13.723Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-12-16T21:12:13.723Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign 12/16 Deal...
+[2025-12-16T21:12:13.723Z] ⚪ DEBUG [CampaignEngine] Getting next leads for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020, limit: 200
+[2025-12-16T21:12:13.723Z] ⚪ DEBUG [CampaignEngine] Using cached campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 with status: active
+[2025-12-16T21:12:13.723Z] ⚪ DEBUG [CampaignEngine] Campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 status: active, max_attempts: 3
+[2025-12-16T21:12:13.724Z] ⚪ DEBUG [CampaignEngine] Campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 settings: max_attempts=3, spacing=60min, minNextAttemptTime=2025-12-16T20:12:13.724Z
+[2025-12-16T21:12:13.724Z] 🔵 INFO [CampaignEngine] Building lead query for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020: {
+  organization_id: '4ae83481-58bf-41bb-a4f6-407d50390cf6',
+  campaign_id: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-12-16T20:12:13.724Z'
+}
+[2025-12-16T21:12:13.788Z] 🔵 INFO [CampaignEngine] Query result for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020: Found 200 leads
+[2025-12-16T21:12:13.788Z] ⚪ DEBUG [CampaignEngine] First lead in results: {
+  id: '253d3b79-0a10-4d84-a827-a94a31781abc',
+  phone: '124890452640',
+  status: 'pending',
+  attempts: 0,
+  last_attempt: null
+}
+[2025-12-16T21:12:13.788Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 200 leads from campaign 12/16 Deal
+[2025-12-16T21:12:13.788Z] ⚪ DEBUG [Campaign] Found 200 leads for campaign 12/16 Deal
+[2025-12-16T21:12:13.792Z] ⚪ DEBUG [Campaign] Added 200 leads from campaign 12/16 Deal
+[2025-12-16T21:12:13.793Z] 🔵 INFO [Campaign] 📋 Campaign leads processed for organization 4ae83481-58bf-41bb-a4f6-407d50390cf6: {
+  fetched: 200,
+  skippedDuplicate: 200,
+  skippedNoDID: 0,
+  skippedTCPA: 0,
+  addedToQueue: 0,
+  totalQueueSize: 198,
+  timestamp: '2025-12-16T21:12:13.793Z'
+}
+[2025-12-16T21:12:13.793Z] ⚪ DEBUG [Campaign] === Lead Fetching Complete for Organization: 4ae83481-58bf-41bb-a4f6-407d50390cf6 ===
+[2025-12-16T21:12:13.793Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 4ae83481-58bf-41bb-a4f6-407d50390cf6 ===
+[2025-12-16T21:12:13.793Z] 🔵 INFO [Campaign] [FETCH] Step 0: Checking for high-priority call requests...
+[2025-12-16T21:12:13.793Z] ⚪ DEBUG [Autodialer] Queue refilled for org 4ae83481-58bf-41bb-a4f6-407d50390cf6. New size: 198, took 10268ms
+[2025-12-16T21:12:13.836Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 4ae83481-58bf-41bb-a4f6-407d50390cf6...
+[2025-12-16T21:12:13.874Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-12-16T21:12:13.874Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+    name: '12/16 Deal',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+12489405611'
+  }
+]
+[2025-12-16T21:12:13.874Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-12-16T21:12:13.874Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: 12/16 Deal (cde61b90-8cc8-4c9a-b7a0-5286480ab020)
+[2025-12-16T21:12:13.874Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020...
+[2025-12-16T21:12:14.021Z] ⚪ DEBUG [CampaignEngine] Using cached campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 with status: active
+[2025-12-16T21:12:14.022Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-12-16T21:12:14.022Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign 12/16 Deal...
+[2025-12-16T21:12:14.022Z] ⚪ DEBUG [CampaignEngine] Getting next leads for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020, limit: 200
+[2025-12-16T21:12:14.022Z] ⚪ DEBUG [CampaignEngine] Using cached campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 with status: active
+[2025-12-16T21:12:14.022Z] ⚪ DEBUG [CampaignEngine] Campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 status: active, max_attempts: 3
+[2025-12-16T21:12:14.022Z] ⚪ DEBUG [CampaignEngine] Campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 settings: max_attempts=3, spacing=60min, minNextAttemptTime=2025-12-16T20:12:14.022Z
+[2025-12-16T21:12:14.022Z] 🔵 INFO [CampaignEngine] Building lead query for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020: {
+  organization_id: '4ae83481-58bf-41bb-a4f6-407d50390cf6',
+  campaign_id: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-12-16T20:12:14.022Z'
+}
+[2025-12-16T21:12:14.071Z] 🔵 INFO [CampaignEngine] Query result for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020: Found 200 leads
+[2025-12-16T21:12:14.071Z] ⚪ DEBUG [CampaignEngine] First lead in results: {
+  id: '253d3b79-0a10-4d84-a827-a94a31781abc',
+  phone: '124890452640',
+  status: 'pending',
+  attempts: 0,
+  last_attempt: null
+}
+[2025-12-16T21:12:14.071Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 200 leads from campaign 12/16 Deal
+[2025-12-16T21:12:14.071Z] ⚪ DEBUG [Campaign] Found 200 leads for campaign 12/16 Deal
+[2025-12-16T21:12:14.074Z] ⚪ DEBUG [Campaign] Added 200 leads from campaign 12/16 Deal
+[2025-12-16T21:12:14.075Z] 🔵 INFO [Campaign] 📋 Campaign leads processed for organization 4ae83481-58bf-41bb-a4f6-407d50390cf6: {
+  fetched: 200,
+  skippedDuplicate: 200,
+  skippedNoDID: 0,
+  skippedTCPA: 0,
+  addedToQueue: 0,
+  totalQueueSize: 198,
+  timestamp: '2025-12-16T21:12:14.075Z'
+}
+[2025-12-16T21:12:14.075Z] ⚪ DEBUG [Campaign] === Lead Fetching Complete for Organization: 4ae83481-58bf-41bb-a4f6-407d50390cf6 ===
+[2025-12-16T21:12:14.075Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 4ae83481-58bf-41bb-a4f6-407d50390cf6 ===
+[2025-12-16T21:12:14.075Z] 🔵 INFO [Campaign] [FETCH] Step 0: Checking for high-priority call requests...
+[2025-12-16T21:12:14.076Z] ⚪ DEBUG [Autodialer] Queue refilled for org 4ae83481-58bf-41bb-a4f6-407d50390cf6. New size: 198, took 9551ms
+[2025-12-16T21:12:14.131Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 4ae83481-58bf-41bb-a4f6-407d50390cf6...
+[2025-12-16T21:12:14.169Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-12-16T21:12:14.169Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+    name: '12/16 Deal',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+12489405611'
+  }
+]
+[2025-12-16T21:12:14.169Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-12-16T21:12:14.169Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: 12/16 Deal (cde61b90-8cc8-4c9a-b7a0-5286480ab020)
+[2025-12-16T21:12:14.169Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020...
+[2025-12-16T21:12:14.310Z] ⚪ DEBUG [CampaignEngine] Using cached campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 with status: active
+[2025-12-16T21:12:14.311Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-12-16T21:12:14.312Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign 12/16 Deal...
+[2025-12-16T21:12:14.312Z] ⚪ DEBUG [CampaignEngine] Getting next leads for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020, limit: 200
+[2025-12-16T21:12:14.312Z] ⚪ DEBUG [CampaignEngine] Using cached campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 with status: active
+[2025-12-16T21:12:14.312Z] ⚪ DEBUG [CampaignEngine] Campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 status: active, max_attempts: 3
+[2025-12-16T21:12:14.312Z] ⚪ DEBUG [CampaignEngine] Campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 settings: max_attempts=3, spacing=60min, minNextAttemptTime=2025-12-16T20:12:14.312Z
+[2025-12-16T21:12:14.312Z] 🔵 INFO [CampaignEngine] Building lead query for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020: {
+  organization_id: '4ae83481-58bf-41bb-a4f6-407d50390cf6',
+  campaign_id: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-12-16T20:12:14.312Z'
+}
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[2025-12-16T21:12:14.365Z] 🔵 INFO [CampaignEngine] Query result for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020: Found 200 leads
+[2025-12-16T21:12:14.365Z] ⚪ DEBUG [CampaignEngine] First lead in results: {
+  id: '253d3b79-0a10-4d84-a827-a94a31781abc',
+  phone: '124890452640',
+  status: 'pending',
+  attempts: 0,
+  last_attempt: null
+}
+[2025-12-16T21:12:14.365Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 200 leads from campaign 12/16 Deal
+[2025-12-16T21:12:14.365Z] ⚪ DEBUG [Campaign] Found 200 leads for campaign 12/16 Deal
+[2025-12-16T21:12:14.369Z] ⚪ DEBUG [Campaign] Added 200 leads from campaign 12/16 Deal
+[2025-12-16T21:12:14.371Z] 🔵 INFO [Campaign] 📋 Campaign leads processed for organization 4ae83481-58bf-41bb-a4f6-407d50390cf6: {
+  fetched: 200,
+  skippedDuplicate: 200,
+  skippedNoDID: 0,
+  skippedTCPA: 0,
+  addedToQueue: 0,
+  totalQueueSize: 198,
+  timestamp: '2025-12-16T21:12:14.371Z'
+}
+[2025-12-16T21:12:14.371Z] ⚪ DEBUG [Campaign] === Lead Fetching Complete for Organization: 4ae83481-58bf-41bb-a4f6-407d50390cf6 ===
+[2025-12-16T21:12:14.371Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 4ae83481-58bf-41bb-a4f6-407d50390cf6 ===
+[2025-12-16T21:12:14.371Z] 🔵 INFO [Campaign] [FETCH] Step 0: Checking for high-priority call requests...
+[2025-12-16T21:12:14.371Z] ⚪ DEBUG [Autodialer] Queue refilled for org 4ae83481-58bf-41bb-a4f6-407d50390cf6. New size: 198, took 8846ms
+[2025-12-16T21:12:14.409Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 4ae83481-58bf-41bb-a4f6-407d50390cf6...
+[2025-12-16T21:12:14.444Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-12-16T21:12:14.444Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+    name: '12/16 Deal',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+12489405611'
+  }
+]
+[2025-12-16T21:12:14.444Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-12-16T21:12:14.444Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: 12/16 Deal (cde61b90-8cc8-4c9a-b7a0-5286480ab020)
+[2025-12-16T21:12:14.444Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020...
+[2025-12-16T21:12:14.526Z] ⚪ DEBUG [Autodialer] [DIAL LOOP] Processing org 4ae83481-58bf-41bb-a4f6-407d50390cf6: queue=198
+[2025-12-16T21:12:14.605Z] ⚪ DEBUG [CampaignEngine] Using cached campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 with status: active
+[2025-12-16T21:12:14.606Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-12-16T21:12:14.606Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign 12/16 Deal...
+[2025-12-16T21:12:14.606Z] ⚪ DEBUG [CampaignEngine] Getting next leads for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020, limit: 200
+[2025-12-16T21:12:14.606Z] ⚪ DEBUG [CampaignEngine] Using cached campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 with status: active
+[2025-12-16T21:12:14.606Z] ⚪ DEBUG [CampaignEngine] Campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 status: active, max_attempts: 3
+[2025-12-16T21:12:14.607Z] ⚪ DEBUG [CampaignEngine] Campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 settings: max_attempts=3, spacing=60min, minNextAttemptTime=2025-12-16T20:12:14.607Z
+[2025-12-16T21:12:14.607Z] 🔵 INFO [CampaignEngine] Building lead query for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020: {
+  organization_id: '4ae83481-58bf-41bb-a4f6-407d50390cf6',
+  campaign_id: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-12-16T20:12:14.607Z'
+}
+[2025-12-16T21:12:14.657Z] 🔵 INFO [CampaignEngine] Query result for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020: Found 200 leads
+[2025-12-16T21:12:14.657Z] ⚪ DEBUG [CampaignEngine] First lead in results: {
+  id: '253d3b79-0a10-4d84-a827-a94a31781abc',
+  phone: '124890452640',
+  status: 'pending',
+  attempts: 0,
+  last_attempt: null
+}
+[2025-12-16T21:12:14.657Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 200 leads from campaign 12/16 Deal
+[2025-12-16T21:12:14.657Z] ⚪ DEBUG [Campaign] Found 200 leads for campaign 12/16 Deal
+[2025-12-16T21:12:14.660Z] ⚪ DEBUG [Campaign] Added 200 leads from campaign 12/16 Deal
+[2025-12-16T21:12:14.661Z] 🔵 INFO [Campaign] 📋 Campaign leads processed for organization 4ae83481-58bf-41bb-a4f6-407d50390cf6: {
+  fetched: 200,
+  skippedDuplicate: 200,
+  skippedNoDID: 0,
+  skippedTCPA: 0,
+  addedToQueue: 0,
+  totalQueueSize: 198,
+  timestamp: '2025-12-16T21:12:14.661Z'
+}
+[2025-12-16T21:12:14.661Z] ⚪ DEBUG [Campaign] === Lead Fetching Complete for Organization: 4ae83481-58bf-41bb-a4f6-407d50390cf6 ===
+[2025-12-16T21:12:14.661Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 4ae83481-58bf-41bb-a4f6-407d50390cf6 ===
+[2025-12-16T21:12:14.661Z] 🔵 INFO [Campaign] [FETCH] Step 0: Checking for high-priority call requests...
+[2025-12-16T21:12:14.661Z] ⚪ DEBUG [Autodialer] Queue refilled for org 4ae83481-58bf-41bb-a4f6-407d50390cf6. New size: 198, took 8136ms
+[2025-12-16T21:12:14.703Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 4ae83481-58bf-41bb-a4f6-407d50390cf6...
+[2025-12-16T21:12:14.755Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-12-16T21:12:14.755Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+    name: '12/16 Deal',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+12489405611'
+  }
+]
+[2025-12-16T21:12:14.756Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-12-16T21:12:14.756Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: 12/16 Deal (cde61b90-8cc8-4c9a-b7a0-5286480ab020)
+[2025-12-16T21:12:14.756Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020...
+[2025-12-16T21:12:14.927Z] ⚪ DEBUG [CampaignEngine] Using cached campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 with status: active
+[2025-12-16T21:12:14.927Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-12-16T21:12:14.928Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign 12/16 Deal...
+[2025-12-16T21:12:14.928Z] ⚪ DEBUG [CampaignEngine] Getting next leads for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020, limit: 200
+[2025-12-16T21:12:14.928Z] ⚪ DEBUG [CampaignEngine] Using cached campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 with status: active
+[2025-12-16T21:12:14.928Z] ⚪ DEBUG [CampaignEngine] Campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 status: active, max_attempts: 3
+[2025-12-16T21:12:14.928Z] ⚪ DEBUG [CampaignEngine] Campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 settings: max_attempts=3, spacing=60min, minNextAttemptTime=2025-12-16T20:12:14.928Z
+[2025-12-16T21:12:14.928Z] 🔵 INFO [CampaignEngine] Building lead query for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020: {
+  organization_id: '4ae83481-58bf-41bb-a4f6-407d50390cf6',
+  campaign_id: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-12-16T20:12:14.928Z'
+}
+[2025-12-16T21:12:14.975Z] 🔵 INFO [CampaignEngine] Query result for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020: Found 200 leads
+[2025-12-16T21:12:14.975Z] ⚪ DEBUG [CampaignEngine] First lead in results: {
+  id: '253d3b79-0a10-4d84-a827-a94a31781abc',
+  phone: '124890452640',
+  status: 'pending',
+  attempts: 0,
+  last_attempt: null
+}
+[2025-12-16T21:12:14.976Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 200 leads from campaign 12/16 Deal
+[2025-12-16T21:12:14.976Z] ⚪ DEBUG [Campaign] Found 200 leads for campaign 12/16 Deal
+[2025-12-16T21:12:14.979Z] ⚪ DEBUG [Campaign] Added 200 leads from campaign 12/16 Deal
+[2025-12-16T21:12:14.980Z] 🔵 INFO [Campaign] 📋 Campaign leads processed for organization 4ae83481-58bf-41bb-a4f6-407d50390cf6: {
+  fetched: 200,
+  skippedDuplicate: 200,
+  skippedNoDID: 0,
+  skippedTCPA: 0,
+  addedToQueue: 0,
+  totalQueueSize: 198,
+  timestamp: '2025-12-16T21:12:14.980Z'
+}
+[2025-12-16T21:12:14.980Z] ⚪ DEBUG [Campaign] === Lead Fetching Complete for Organization: 4ae83481-58bf-41bb-a4f6-407d50390cf6 ===
+[2025-12-16T21:12:14.980Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 4ae83481-58bf-41bb-a4f6-407d50390cf6 ===
+[2025-12-16T21:12:14.980Z] 🔵 INFO [Campaign] [FETCH] Step 0: Checking for high-priority call requests...
+[2025-12-16T21:12:14.980Z] ⚪ DEBUG [Autodialer] Queue refilled for org 4ae83481-58bf-41bb-a4f6-407d50390cf6. New size: 198, took 7455ms
+[2025-12-16T21:12:15.029Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 4ae83481-58bf-41bb-a4f6-407d50390cf6...
+[2025-12-16T21:12:15.070Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-12-16T21:12:15.071Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+    name: '12/16 Deal',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+12489405611'
+  }
+]
+[2025-12-16T21:12:15.071Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-12-16T21:12:15.071Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: 12/16 Deal (cde61b90-8cc8-4c9a-b7a0-5286480ab020)
+[2025-12-16T21:12:15.071Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020...
+[2025-12-16T21:12:15.219Z] ⚪ DEBUG [CampaignEngine] Using cached campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 with status: active
+[2025-12-16T21:12:15.220Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-12-16T21:12:15.220Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign 12/16 Deal...
+[2025-12-16T21:12:15.220Z] ⚪ DEBUG [CampaignEngine] Getting next leads for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020, limit: 200
+[2025-12-16T21:12:15.220Z] ⚪ DEBUG [CampaignEngine] Using cached campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 with status: active
+[2025-12-16T21:12:15.220Z] ⚪ DEBUG [CampaignEngine] Campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 status: active, max_attempts: 3
+[2025-12-16T21:12:15.221Z] ⚪ DEBUG [CampaignEngine] Campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 settings: max_attempts=3, spacing=60min, minNextAttemptTime=2025-12-16T20:12:15.221Z
+[2025-12-16T21:12:15.221Z] 🔵 INFO [CampaignEngine] Building lead query for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020: {
+  organization_id: '4ae83481-58bf-41bb-a4f6-407d50390cf6',
+  campaign_id: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-12-16T20:12:15.221Z'
+}
+[2025-12-16T21:12:15.267Z] 🔵 INFO [CampaignEngine] Query result for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020: Found 200 leads
+[2025-12-16T21:12:15.267Z] ⚪ DEBUG [CampaignEngine] First lead in results: {
+  id: '253d3b79-0a10-4d84-a827-a94a31781abc',
+  phone: '124890452640',
+  status: 'pending',
+  attempts: 0,
+  last_attempt: null
+}
+[2025-12-16T21:12:15.267Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 200 leads from campaign 12/16 Deal
+[2025-12-16T21:12:15.267Z] ⚪ DEBUG [Campaign] Found 200 leads for campaign 12/16 Deal
+[2025-12-16T21:12:15.270Z] ⚪ DEBUG [Campaign] Added 200 leads from campaign 12/16 Deal
+[2025-12-16T21:12:15.271Z] 🔵 INFO [Campaign] 📋 Campaign leads processed for organization 4ae83481-58bf-41bb-a4f6-407d50390cf6: {
+  fetched: 200,
+  skippedDuplicate: 200,
+  skippedNoDID: 0,
+  skippedTCPA: 0,
+  addedToQueue: 0,
+  totalQueueSize: 198,
+  timestamp: '2025-12-16T21:12:15.271Z'
+}
+[2025-12-16T21:12:15.271Z] ⚪ DEBUG [Campaign] === Lead Fetching Complete for Organization: 4ae83481-58bf-41bb-a4f6-407d50390cf6 ===
+[2025-12-16T21:12:15.271Z] ⚪ DEBUG [Autodialer] Queue refilled for org 4ae83481-58bf-41bb-a4f6-407d50390cf6. New size: 198, took 6745ms
+[2025-12-16T21:12:15.308Z] ⚪ DEBUG [Transfers] getActiveCalls for org 4ae83481-58bf-41bb-a4f6-407d50390cf6: No active calls found (created after 2025-12-16T20:42:15.271Z)
+[2025-12-16T21:12:15.308Z] ⚪ DEBUG [Autodialer] [CONCURRENCY CHECK] org=4ae83481... active=0 max=20 queue=198 rate=1/s activeCallsQueryMs=37
+[2025-12-16T21:12:15.346Z] ⚪ DEBUG [Campaign] ✅ Campaign status verified: "12/16 Deal" is active - proceeding with call (check took 38ms) {
+  lead_id: '253d3b79-0a10-4d84-a827-a94a31781abc',
+  campaign_id: 'cde61b90-8cc8-4c9a-b7a0-5286480ab020',
+  campaign_name: '12/16 Deal'
+}
+[2025-12-16T21:12:15.406Z] ⚪ DEBUG [Campaign] [DIAL LOOP] Initiating call for lead 253d3b79-0a10-4d84-a827-a94a31781abc {
+  transfer_mode: 'phone',
+  transfer_number: '+12489405611',
+  org: '4ae83481',
+  queue_remaining: 197
+}
+[2025-12-16T21:12:15.406Z] 🔵 INFO [Campaign] 🟢 Processing campaign lead 253d3b79-0a10-4d84-a827-a94a31781abc for campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020
+[2025-12-16T21:12:15.406Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 4ae83481... took 5881ms
+[2025-12-16T21:12:15.406Z] ⚪ DEBUG [Autodialer] Queue low for org 7187482b-cf6e-4a5c-af77-d627e94e050c (0 leads). Auto-refilling...
+[2025-12-16T21:12:15.406Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 7187482b-cf6e-4a5c-af77-d627e94e050c ===
+[2025-12-16T21:12:15.406Z] 🔵 INFO [Campaign] [FETCH] Step 0: Checking for high-priority call requests...
+[2025-12-16T21:12:15.447Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 7187482b-cf6e-4a5c-af77-d627e94e050c...
+[2025-12-16T21:12:15.452Z] ⚪ DEBUG [Transfers] getActiveCalls for org 4ae83481-58bf-41bb-a4f6-407d50390cf6: No active calls found (created after 2025-12-16T20:42:15.406Z)
+[2025-12-16T21:12:15.452Z] ⚪ DEBUG [Autodialer] [CONCURRENCY CHECK] org=4ae83481... active=0 max=20 queue=197 rate=1/s activeCallsQueryMs=46
+[2025-12-16T21:12:15.452Z] ⚪ DEBUG [Autodialer] [RATE LIMIT] org=4ae83481... blocked for 954ms more (rate=1/s, lastDial=46ms ago)
+[2025-12-16T21:12:15.452Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 4ae83481... took 24929ms
+[2025-12-16T21:12:15.452Z] ⚪ DEBUG [Autodialer] Queue low for org 7187482b-cf6e-4a5c-af77-d627e94e050c (0 leads). Auto-refilling...
+[2025-12-16T21:12:15.486Z] ⚪ DEBUG [Transfers] getActiveCalls for org 4ae83481-58bf-41bb-a4f6-407d50390cf6: No active calls found (created after 2025-12-16T20:42:15.452Z)
+[2025-12-16T21:12:15.486Z] ⚪ DEBUG [Autodialer] [CONCURRENCY CHECK] org=4ae83481... active=0 max=20 queue=197 rate=1/s activeCallsQueryMs=34
+[2025-12-16T21:12:15.486Z] ⚪ DEBUG [Autodialer] [RATE LIMIT] org=4ae83481... blocked for 966ms more (rate=1/s, lastDial=34ms ago)
+[2025-12-16T21:12:15.486Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 4ae83481... took 23963ms
+[2025-12-16T21:12:15.486Z] ⚪ DEBUG [Autodialer] Queue low for org 7187482b-cf6e-4a5c-af77-d627e94e050c (0 leads). Auto-refilling...
+[2025-12-16T21:12:15.492Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-12-16T21:12:15.492Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: '614ecedd-def2-46fb-b521-bd96838d76be',
+    name: 'Test Campaign 12/12',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+12482365157'
+  }
+]
+[2025-12-16T21:12:15.492Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-12-16T21:12:15.492Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Test Campaign 12/12 (614ecedd-def2-46fb-b521-bd96838d76be)
+[2025-12-16T21:12:15.492Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign 614ecedd-def2-46fb-b521-bd96838d76be...
+[2025-12-16T21:12:15.522Z] ⚪ DEBUG [Transfers] getActiveCalls for org 4ae83481-58bf-41bb-a4f6-407d50390cf6: No active calls found (created after 2025-12-16T20:42:15.486Z)
+[2025-12-16T21:12:15.522Z] ⚪ DEBUG [Autodialer] [CONCURRENCY CHECK] org=4ae83481... active=0 max=20 queue=197 rate=1/s activeCallsQueryMs=36
+[2025-12-16T21:12:15.522Z] ⚪ DEBUG [Autodialer] [RATE LIMIT] org=4ae83481... blocked for 964ms more (rate=1/s, lastDial=36ms ago)
+[2025-12-16T21:12:15.522Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 4ae83481... took 22998ms
+[2025-12-16T21:12:15.522Z] ⚪ DEBUG [Autodialer] Queue low for org 7187482b-cf6e-4a5c-af77-d627e94e050c (0 leads). Auto-refilling...
+[2025-12-16T21:12:15.526Z] ⚪ DEBUG [Autodialer] [DIAL LOOP] Processing org 4ae83481-58bf-41bb-a4f6-407d50390cf6: queue=197
+[2025-12-16T21:12:15.559Z] ⚪ DEBUG [Transfers] getActiveCalls for org 4ae83481-58bf-41bb-a4f6-407d50390cf6: No active calls found (created after 2025-12-16T20:42:15.522Z)
+[2025-12-16T21:12:15.559Z] ⚪ DEBUG [Autodialer] [CONCURRENCY CHECK] org=4ae83481... active=0 max=20 queue=197 rate=1/s activeCallsQueryMs=37
+[2025-12-16T21:12:15.559Z] ⚪ DEBUG [Autodialer] [RATE LIMIT] org=4ae83481... blocked for 963ms more (rate=1/s, lastDial=37ms ago)
+[2025-12-16T21:12:15.559Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 4ae83481... took 22035ms
+[2025-12-16T21:12:15.559Z] ⚪ DEBUG [Autodialer] Queue low for org 7187482b-cf6e-4a5c-af77-d627e94e050c (0 leads). Auto-refilling...
+[2025-12-16T21:12:15.597Z] ⚪ DEBUG [Transfers] getActiveCalls for org 4ae83481-58bf-41bb-a4f6-407d50390cf6: No active calls found (created after 2025-12-16T20:42:15.559Z)
+[2025-12-16T21:12:15.597Z] ⚪ DEBUG [Autodialer] [CONCURRENCY CHECK] org=4ae83481... active=0 max=20 queue=197 rate=1/s activeCallsQueryMs=38
+[2025-12-16T21:12:15.597Z] ⚪ DEBUG [Autodialer] [RATE LIMIT] org=4ae83481... blocked for 962ms more (rate=1/s, lastDial=38ms ago)
+[2025-12-16T21:12:15.597Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 4ae83481... took 5072ms
+[2025-12-16T21:12:15.597Z] ⚪ DEBUG [Autodialer] Queue low for org 7187482b-cf6e-4a5c-af77-d627e94e050c (0 leads). Auto-refilling...
+[2025-12-16T21:12:15.621Z] ⚪ DEBUG [CampaignEngine] Using cached campaign cde61b90-8cc8-4c9a-b7a0-5286480ab020 with status: active
+[2025-12-16T21:12:15.632Z] ⚪ DEBUG [Transfers] getActiveCalls for org 4ae83481-58bf-41bb-a4f6-407d50390cf6: No active calls found (created after 2025-12-16T20:42:15.597Z)
+[2025-12-16T21:12:15.632Z] ⚪ DEBUG [Autodialer] [CONCURRENCY CHECK] org=4ae83481... active=0 max=20 queue=197 rate=1/s activeCallsQueryMs=35
+[2025-12-16T21:12:15.632Z] ⚪ DEBUG [Autodialer] [RATE LIMIT] org=4ae83481... blocked for 965ms more (rate=1/s, lastDial=35ms ago)
+[2025-12-16T21:12:15.632Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 4ae83481... took 21109ms
+[2025-12-16T21:12:15.632Z] ⚪ DEBUG [Autodialer] Queue low for org 7187482b-cf6e-4a5c-af77-d627e94e050c (0 leads). Auto-refilling...
+[2025-12-16T21:12:15.651Z] ⚪ DEBUG [CampaignEngine] Using cached campaign 614ecedd-def2-46fb-b521-bd96838d76be with status: active
+[2025-12-16T21:12:15.652Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-12-16T21:12:15.652Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign Test Campaign 12/12...
+[2025-12-16T21:12:15.652Z] ⚪ DEBUG [CampaignEngine] Getting next leads for campaign 614ecedd-def2-46fb-b521-bd96838d76be, limit: 200
+[2025-12-16T21:12:15.652Z] ⚪ DEBUG [CampaignEngine] Using cached campaign 614ecedd-def2-46fb-b521-bd96838d76be with status: active
+[2025-12-16T21:12:15.652Z] ⚪ DEBUG [CampaignEngine] Campaign 614ecedd-def2-46fb-b521-bd96838d76be status: active, max_attempts: 3
+[2025-12-16T21:12:15.652Z] ⚪ DEBUG [CampaignEngine] Campaign 614ecedd-def2-46fb-b521-bd96838d76be settings: max_attempts=3, spacing=60min, minNextAttemptTime=2025-12-16T20:12:15.652Z
+[2025-12-16T21:12:15.652Z] 🔵 INFO [CampaignEngine] Building lead query for campaign 614ecedd-def2-46fb-b521-bd96838d76be: {
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  campaign_id: '614ecedd-def2-46fb-b521-bd96838d76be',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-12-16T20:12:15.652Z'
+}
+[2025-12-16T21:12:15.669Z] ⚪ DEBUG [Transfers] getActiveCalls for org 4ae83481-58bf-41bb-a4f6-407d50390cf6: No active calls found (created after 2025-12-16T20:42:15.632Z)
+[2025-12-16T21:12:15.669Z] ⚪ DEBUG [Autodialer] [CONCURRENCY CHECK] org=4ae83481... active=0 max=20 queue=197 rate=1/s activeCallsQueryMs=37
+[2025-12-16T21:12:15.669Z] ⚪ DEBUG [Autodialer] [RATE LIMIT] org=4ae83481... blocked for 963ms more (rate=1/s, lastDial=37ms ago)
+[2025-12-16T21:12:15.669Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 4ae83481... took 20146ms
+[2025-12-16T21:12:15.669Z] ⚪ DEBUG [Autodialer] Queue low for org 7187482b-cf6e-4a5c-af77-d627e94e050c (0 leads). Auto-refilling...
+[2025-12-16T21:12:15.689Z] 🔵 INFO [CampaignEngine] Query result for campaign 614ecedd-def2-46fb-b521-bd96838d76be: Found 0 leads
+[2025-12-16T21:12:15.690Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 0 leads from campaign Test Campaign 12/12
+[2025-12-16T21:12:15.690Z] ⚪ DEBUG [Campaign] Found 0 leads for campaign Test Campaign 12/12
+[2025-12-16T21:12:15.690Z] 🔵 INFO [Campaign] No leads available from any active campaigns for org 7187482b-cf6e-4a5c-af77-d627e94e050c
+[2025-12-16T21:12:15.690Z] ⚪ DEBUG [Campaign] === Lead Fetching Complete for Organization: 7187482b-cf6e-4a5c-af77-d627e94e050c ===
+[2025-12-16T21:12:15.690Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 7187482b-cf6e-4a5c-af77-d627e94e050c ===
+[2025-12-16T21:12:15.690Z] 🔵 INFO [Campaign] [FETCH] Step 0: Checking for high-priority call requests...
+[2025-12-16T21:12:15.690Z] ⚪ DEBUG [Autodialer] Queue refilled for org 7187482b-cf6e-4a5c-af77-d627e94e050c. New size: 0, took 284ms
+[2025-12-16T21:12:15.690Z] 🔵 INFO [Autodialer] [DIAL LOOP COMPLETE] {
+  loopDurationMs: 6165,
+  orgsProcessed: 2,
+  callsInitiated: 1,
+  blocksThisLoop: {},
+  callsPerSecond: 1,
+  totalCallsInitiated: 33
+}
+[2025-12-16T21:12:15.727Z] ⚪ DEBUG [Transfers] getActiveCalls for org 4ae83481-58bf-41bb-a4f6-407d50390cf6: No active calls found (created after 2025-12-16T20:42:15.669Z)
+[2025-12-16T21:12:15.727Z] ⚪ DEBUG [Autodialer] [CONCURRENCY CHECK] org=4ae83481... active=0 max=20 queue=197 rate=1/s activeCallsQueryMs=58
+[2025-12-16T21:12:15.727Z] ⚪ DEBUG [Autodialer] [RATE LIMIT] org=4ae83481... blocked for 942ms more (rate=1/s, lastDial=58ms ago)
+[2025-12-16T21:12:15.727Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 4ae83481... took 19203ms
+[2025-12-16T21:12:15.727Z] ⚪ DEBUG [Autodialer] Throttling lead fetch for org 7187482b-cf6e-4a5c-af77-d627e94e050c (empty queue, last fetch -13s ago)
+[2025-12-16T21:12:15.729Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 7187482b-cf6e-4a5c-af77-d627e94e050c...
+[2025-12-16T21:12:15.767Z] ⚪ DEBUG [Transfers] getActiveCalls for org 4ae83481-58bf-41bb-a4f6-407d50390cf6: No active calls found (created after 2025-12-16T20:42:15.727Z)
+[2025-12-16T21:12:15.767Z] ⚪ DEBUG [Autodialer] [CONCURRENCY CHECK] org=4ae83481... active=0 max=20 queue=197 rate=1/s activeCallsQueryMs=40
+[2025-12-16T21:12:15.767Z] ⚪ DEBUG [Autodialer] [RATE LIMIT] org=4ae83481... blocked for 960ms more (rate=1/s, lastDial=40ms ago)
+[2025-12-16T21:12:15.767Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 4ae83481... took 4241ms
+[2025-12-16T21:12:15.782Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-12-16T21:12:15.783Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: '614ecedd-def2-46fb-b521-bd96838d76be',
+    name: 'Test Campaign 12/12',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+12482365157'
+  }
+]
+[2025-12-16T21:12:15.783Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-12-16T21:12:15.783Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Test Campaign 12/12 (614ecedd-def2-46fb-b521-bd96838d76be)
+[2025-12-16T21:12:15.783Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign 614ecedd-def2-46fb-b521-bd96838d76be...
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: 124890452640 (Area Code: 248) for Organization ID: 4ae83481-58bf-41bb-a4f6-407d50390cf6
+Looking for available DID matching area code 248 for Org ID: 4ae83481-58bf-41bb-a4f6-407d50390cf6.
+[2025-12-16T21:12:15.786Z] ⚪ DEBUG [DIDCallLimitService] 🔄 Selecting optimal DID for area code 248
+[2025-12-16T21:12:15.821Z] ⚪ DEBUG [Transfers] getActiveCalls for org 4ae83481-58bf-41b
