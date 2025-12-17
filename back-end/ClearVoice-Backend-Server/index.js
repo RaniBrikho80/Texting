@@ -10632,7 +10632,7 @@ console.log('[Server] Provisioning Job Manager Socket.io initialized');
 io.use(async (socket, next) => {
     try {
         // Extract token from auth object or handshake
-        const token = socket.handshake.auth?.token || socket.handshake.query?.token;
+        let token = socket.handshake.auth?.token || socket.handshake.query?.token;
         
         console.log('[Socket.IO Auth] Token extraction:', {
             hasAuthToken: !!socket.handshake.auth?.token,
@@ -10645,6 +10645,12 @@ io.use(async (socket, next) => {
             socket.user = { id: null, isAnonymous: true };
             console.log('[Socket.IO Auth] No token provided, allowing anonymous connection');
             return next();
+        }
+
+        // Strip 'Bearer ' prefix if present - frontend may send token with prefix
+        if (token.startsWith('Bearer ')) {
+            token = token.slice(7);
+            console.log('[Socket.IO Auth] Stripped Bearer prefix from token');
         }
 
         // Verify Supabase JWT token using Supabase auth
@@ -10671,10 +10677,22 @@ io.use(async (socket, next) => {
                 .single();
 
             if (userError || !user) {
-                console.error('[Socket.IO Auth] User lookup failed:', userError);
-                // Allow anonymous connections if user lookup fails
-                socket.user = { id: null, isAnonymous: true };
-                console.log('[Socket.IO Auth] User lookup failed, downgrading to anonymous');
+                // User table lookup failed, but Supabase auth succeeded
+                // Use authUser data as fallback - user is still authenticated
+                console.warn('[Socket.IO Auth] User lookup from users table failed, using Supabase auth data:', {
+                    userId: authUser.id,
+                    email: authUser.email,
+                    errorCode: userError?.code
+                });
+                socket.user = {
+                    id: authUser.id,
+                    email: authUser.email,
+                    full_name: authUser.user_metadata?.full_name || null,
+                    system_role: null, // Will need to check membership in join-organization handler
+                    permissions: [],
+                    isAnonymous: false
+                };
+                console.log(`[Socket.IO Auth] User ${authUser.id} authenticated via Supabase auth (users table fallback)`);
                 return next();
             }
 
@@ -10689,9 +10707,16 @@ io.use(async (socket, next) => {
             next();
         } catch (dbError) {
             console.error('[Socket.IO Auth] Database error during auth:', dbError);
-            // Allow anonymous connections if database errors occur
-            socket.user = { id: null, isAnonymous: true };
-            console.log('[Socket.IO Auth] Database error, downgrading to anonymous');
+            // Use authUser data as fallback if database errors occur
+            socket.user = {
+                id: authUser.id,
+                email: authUser.email,
+                full_name: authUser.user_metadata?.full_name || null,
+                system_role: null,
+                permissions: [],
+                isAnonymous: false
+            };
+            console.log(`[Socket.IO Auth] User ${authUser.id} authenticated via Supabase auth (database error fallback)`);
             next();
         }
     } catch (error) {

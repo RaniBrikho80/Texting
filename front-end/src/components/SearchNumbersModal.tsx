@@ -152,10 +152,19 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, onPurchaseComp
     
     newSocket.on('connect', () => {
       console.log('[SearchNumbersModal] Socket.IO connected');
-      // Join organization room
+      // Join organization room for provisioning updates
       if (organizationId) {
-        newSocket.emit('join', `org:${organizationId}`);
+        console.log('[SearchNumbersModal] Joining organization room:', organizationId);
+        newSocket.emit('join-organization', { organizationId });
       }
+    });
+    
+    newSocket.on('organization:joined', (data) => {
+      console.log('[SearchNumbersModal] Successfully joined organization room:', data);
+    });
+    
+    newSocket.on('organization:join-error', (data) => {
+      console.error('[SearchNumbersModal] Failed to join organization room:', data);
     });
     
     newSocket.on('disconnect', (reason) => {
@@ -205,7 +214,7 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, onPurchaseComp
       socket.off('provisioning:progress', handleProgress);
       socket.off('provisioning:complete', handleComplete);
     };
-  }, [organizationId, provisioningJobId, onPurchaseComplete]);
+  }, [socket, organizationId, provisioningJobId, onPurchaseComplete]);
 
   if (!isOpen) return null;
   
