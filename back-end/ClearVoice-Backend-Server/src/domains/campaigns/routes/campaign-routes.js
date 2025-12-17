@@ -364,6 +364,59 @@ router.get('/draft/current', authenticateToken, requirePermission('campaigns:rea
     }
 });
 
+// Get organization CPS budget info
+// NOTE: This route MUST be defined BEFORE /:campaignId to prevent "cps-budget" being treated as a campaignId
+router.get('/cps-budget', authenticateToken, async (req, res) => {
+    const organization_id = req.organization_id;
+
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    try {
+        const { data: org, error: orgError } = await campaignService.supabase
+            .from('organizations')
+            .select('twilio_cps_limit')
+            .eq('id', organization_id)
+            .single();
+
+        if (orgError) throw orgError;
+
+        const cpsLimit = org?.twilio_cps_limit || 1;
+
+        const { data: activeCampaigns, error: campaignsError } = await campaignService.supabase
+            .from('campaigns')
+            .select('id, name, dial_rate, status')
+            .eq('organization_id', organization_id)
+            .eq('status', 'active');
+
+        if (campaignsError) throw campaignsError;
+
+        const usedCps = (activeCampaigns || []).reduce((sum, c) => sum + (parseFloat(c.dial_rate) || 0), 0);
+        const availableCps = Math.max(cpsLimit - usedCps, 0);
+
+        res.json({
+            success: true,
+            cps_limit: cpsLimit,
+            used_cps: usedCps,
+            available_cps: availableCps,
+            active_campaigns: (activeCampaigns || []).map(c => ({
+                id: c.id,
+                name: c.name,
+                dial_rate: parseFloat(c.dial_rate) || 0,
+                status: c.status
+            }))
+        });
+    } catch (error) {
+        logError('CampaignRoutes', `Error fetching CPS budget for org ${organization_id}`, error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to fetch CPS budget',
+            error: error.message
+        });
+    }
+});
+
 // Get specific campaign (admin only)
 router.get('/:campaignId', authenticateToken, requirePermission('campaigns:read'), async (req, res) => {
     const organization_id = req.organization_id;
@@ -481,58 +534,6 @@ router.patch('/:campaignId/config', authenticateToken, requirePermission('campai
                 error: error.message
             });
         }
-    }
-});
-
-// Get organization CPS budget info
-router.get('/cps-budget', authenticateToken, async (req, res) => {
-    const organization_id = req.organization_id;
-
-    if (!organization_id) {
-        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
-    }
-
-    try {
-        const { data: org, error: orgError } = await campaignService.supabase
-            .from('organizations')
-            .select('twilio_cps_limit')
-            .eq('id', organization_id)
-            .single();
-
-        if (orgError) throw orgError;
-
-        const cpsLimit = org?.twilio_cps_limit || 1;
-
-        const { data: activeCampaigns, error: campaignsError } = await campaignService.supabase
-            .from('campaigns')
-            .select('id, name, dial_rate, status')
-            .eq('organization_id', organization_id)
-            .eq('status', 'active');
-
-        if (campaignsError) throw campaignsError;
-
-        const usedCps = (activeCampaigns || []).reduce((sum, c) => sum + (parseFloat(c.dial_rate) || 0), 0);
-        const availableCps = Math.max(cpsLimit - usedCps, 0);
-
-        res.json({
-            success: true,
-            cps_limit: cpsLimit,
-            used_cps: usedCps,
-            available_cps: availableCps,
-            active_campaigns: (activeCampaigns || []).map(c => ({
-                id: c.id,
-                name: c.name,
-                dial_rate: parseFloat(c.dial_rate) || 0,
-                status: c.status
-            }))
-        });
-    } catch (error) {
-        logError('CampaignRoutes', `Error fetching CPS budget for org ${organization_id}`, error);
-        res.status(500).json({
-            success: false,
-            message: 'Failed to fetch CPS budget',
-            error: error.message
-        });
     }
 });
 
