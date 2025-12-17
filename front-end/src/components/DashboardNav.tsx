@@ -92,6 +92,8 @@ const allNavItems = [
     description: 'AI-powered SMS campaigns',
     featureKey: null,
     isParent: true,
+    disabled: true,
+    comingSoon: true,
     children: [
       {
         path: '/texting/campaigns',
@@ -348,7 +350,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                 }}
                 onMouseEnter={(e) => {
                   e.stopPropagation();
-                  if (!isMobile && item.status !== 'locked') {
+                  if (!isMobile && item.status !== 'locked' && !item.disabled) {
                     // Clear any existing timeout
                     if (hoverTimeoutRef.current) {
                       clearTimeout(hoverTimeoutRef.current);
@@ -378,8 +380,8 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                 <div>
                   <button
                     onClick={() => {
-                      // Prevent interaction if locked
-                      if (item.status === 'locked') {
+                      // Prevent interaction if locked or disabled
+                      if (item.status === 'locked' || item.disabled) {
                         return;
                       }
                       
@@ -407,7 +409,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                         isMobile,
                         willSetHovered: !isMobile
                       });
-                      if (!isMobile && item.status !== 'locked') {
+                      if (!isMobile && item.status !== 'locked' && !item.disabled) {
                         // Clear any existing timeout
                         if (hoverTimeoutRef.current) {
                           clearTimeout(hoverTimeoutRef.current);
@@ -428,7 +430,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                     ref={item.label === 'AI Calling' ? navLinkRef : undefined}
                     className={`group relative flex items-center ${sizeVariant.gap} ${sizeVariant.itemPadding} rounded-xl
                               transition-all duration-300 ${
-                      item.status === 'locked'
+                      item.status === 'locked' || item.disabled
                         ? 'text-slate-500 opacity-60 cursor-not-allowed border border-transparent'
                         : parentActive 
                         ? 'bg-gradient-to-r from-blue-600/90 to-indigo-600/90 text-white shadow-lg shadow-blue-500/25 border border-blue-400/50' 
@@ -485,7 +487,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                       <div className={`font-semibold ${parentActive ? 'text-white' : 'text-slate-300 group-hover:text-white'} 
                                      transition-colors duration-300 flex items-center gap-2`}>
                         {item.label}
-                        {item.status === 'locked' && (
+                        {(item.status === 'locked' || item.comingSoon) && (
                           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-700/50 text-slate-400 border border-slate-600/30">
                             Coming Soon
                           </span>
@@ -502,14 +504,14 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                     {/* Expand/Collapse Icon or Lock Icon */}
                     <motion.div
                       className={`relative z-10 ${
-                        item.status === 'locked' 
+                        item.status === 'locked' || item.disabled
                           ? 'text-slate-500' 
                           : parentActive ? 'text-white' : 'text-slate-400 group-hover:text-white'
                       } transition-colors duration-300`}
-                      animate={{ rotate: (item.status !== 'locked' && shouldShowExpanded) ? 90 : 0 }}
+                      animate={{ rotate: (item.status !== 'locked' && !item.disabled && shouldShowExpanded) ? 90 : 0 }}
                       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                     >
-                      {item.status === 'locked' ? (
+                      {item.status === 'locked' || item.disabled ? (
                         <Lock className="w-4 h-4" />
                       ) : (
                         <ChevronRight className="w-4 h-4" />
