@@ -151,14 +151,12 @@ class WarmTransferOrchestrator {
             .from('campaigns')
             .select(`
                 *,
-                agent:ai_agents!campaigns_ai_agent_id_fkey(
-                    agent_id,
-                    agent_name,
+                agent:campaign_agent_library(
+                    id,
+                    name,
                     persona_name,
-                    voice,
                     voice_config,
-                    company_name,
-                    prompt_content
+                    company_name
                 )
             `)
             .eq('id', campaignId)
