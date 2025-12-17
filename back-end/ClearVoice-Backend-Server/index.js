@@ -4365,12 +4365,21 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                         
                         if (callRecordForWarm?.campaign_id) {
                             // Check if campaign has warm_transfer_enabled
-                            const { data: warmCampaign } = await supabaseServiceRole
+                            const { data: warmCampaign, error: warmCampaignError } = await supabaseServiceRole
                                 .from('campaigns')
-                                .select('warm_transfer_enabled')
+                                .select('warm_transfer_enabled, name')
                                 .eq('id', callRecordForWarm.campaign_id)
                                 .eq('organization_id', organization_id)
                                 .single();
+                            
+                            // Debug log to diagnose warm transfer issues
+                            console.log('[WHISPER] Warm transfer check result:', {
+                                campaignId: callRecordForWarm.campaign_id,
+                                campaignName: warmCampaign?.name,
+                                warm_transfer_enabled: warmCampaign?.warm_transfer_enabled,
+                                columnExists: warmCampaign && 'warm_transfer_enabled' in warmCampaign,
+                                queryError: warmCampaignError?.message || null
+                            });
                             
                             if (warmCampaign?.warm_transfer_enabled === true) {
                                 useWarmTransfer = true;
