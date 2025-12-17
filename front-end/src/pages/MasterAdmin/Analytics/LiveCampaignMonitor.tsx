@@ -19,7 +19,8 @@ import {
   Loader2,
   Target,
   PhoneForwarded,
-  PhoneCall
+  PhoneCall,
+  DollarSign
 } from 'lucide-react';
 import { supabase } from '../../../lib/supabase';
 import { io, Socket } from 'socket.io-client';
@@ -37,6 +38,7 @@ interface CallData {
 interface OrganizationStats {
   organization_id: string;
   organization_name: string | null;
+  balance_cents: number;
   active_calls: number;
   queue_depth: number;
   concurrency_used: number;
@@ -729,9 +731,19 @@ const LiveCampaignMonitor: React.FC = () => {
                         </span>
                       </div>
                       <div className="flex-1">
-                        <h3 className="text-lg font-bold text-white">
-                          {org.organization_name || `Organization ${org.organization_id.slice(0, 8)}`}
-                        </h3>
+                        <div className="flex items-center gap-3">
+                          <h3 className="text-lg font-bold text-white">
+                            {org.organization_name || `Organization ${org.organization_id.slice(0, 8)}`}
+                          </h3>
+                          <div className={`flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-medium ${
+                            (org.balance_cents || 0) < 0 
+                              ? 'bg-red-500/20 border border-red-500/30 text-red-400' 
+                              : 'bg-emerald-500/20 border border-emerald-500/30 text-emerald-400'
+                          }`}>
+                            <DollarSign className="w-3.5 h-3.5" />
+                            <span>{((org.balance_cents || 0) / 100).toFixed(2)}</span>
+                          </div>
+                        </div>
                         <p className="text-sm text-slate-400">
                           {org.active_calls} active call{org.active_calls !== 1 ? 's' : ''} • 
                           {org.concurrency_used}/{org.concurrency_limit} concurrency • 

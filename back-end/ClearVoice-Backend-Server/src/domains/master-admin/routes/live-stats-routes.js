@@ -43,6 +43,7 @@ router.get('/live-campaign-stats', requireMasterAdmin, async (req, res) => {
                 organizationStats.set(orgId, {
                     organization_id: orgId,
                     organization_name: null,
+                    balance_cents: 0,
                     active_calls: 0,
                     queue_depth: 0,
                     concurrency_used: 0,
@@ -83,7 +84,7 @@ router.get('/live-campaign-stats', requireMasterAdmin, async (req, res) => {
         if (orgIds.length > 0) {
             const { data: orgs } = await supabase
                 .from('organizations')
-                .select('id, name')
+                .select('id, name, balance_cents')
                 .in('id', orgIds);
             
             if (orgs) {
@@ -91,6 +92,7 @@ router.get('/live-campaign-stats', requireMasterAdmin, async (req, res) => {
                     const stats = organizationStats.get(org.id);
                     if (stats) {
                         stats.organization_name = org.name;
+                        stats.balance_cents = org.balance_cents || 0;
                     }
                 });
             }
