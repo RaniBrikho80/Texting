@@ -16,7 +16,10 @@ import {
   Beaker,
   Play,
   Square,
-  Loader2
+  Loader2,
+  Target,
+  PhoneForwarded,
+  PhoneCall
 } from 'lucide-react';
 import { supabase } from '../../../lib/supabase';
 import { io, Socket } from 'socket.io-client';
@@ -45,6 +48,9 @@ interface OrganizationStats {
     transferred: number;
   };
   calls: CallData[];
+  intent_identified: number;
+  transfers_completed: number;
+  connected_calls: number;
 }
 
 interface GlobalStats {
@@ -731,6 +737,28 @@ const LiveCampaignMonitor: React.FC = () => {
                           {org.concurrency_used}/{org.concurrency_limit} concurrency • 
                           {org.queue_depth} queued
                         </p>
+                      </div>
+                    </div>
+
+                    {/* Today's Metrics Pills */}
+                    <div className="flex items-center gap-2 mr-4">
+                      <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/30">
+                        <PhoneCall className="w-3.5 h-3.5 text-emerald-400" />
+                        <span className="text-emerald-400 text-sm font-medium">
+                          {org.connected_calls} Connected
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/30">
+                        <Target className="w-3.5 h-3.5 text-amber-400" />
+                        <span className="text-amber-400 text-sm font-medium">
+                          {org.intent_identified} Intent
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-500/20 border border-purple-500/30">
+                        <PhoneForwarded className="w-3.5 h-3.5 text-purple-400" />
+                        <span className="text-purple-400 text-sm font-medium">
+                          {org.transfers_completed} Transfers
+                        </span>
                       </div>
                     </div>
 
