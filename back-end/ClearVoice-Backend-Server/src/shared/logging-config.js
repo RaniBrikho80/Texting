@@ -27,6 +27,9 @@ const SUPABASE_URL = process.env.SUPABASE_URL || 'https://tlknuakuqrqktrjrfogv.s
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRsa251YWt1cXJxa3RyanJmb2d2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzkzMDU1MjEsImV4cCI6MjA1NDg4MTUyMX0.BupFX99LZwtFu_6ZYXeHj8pFcZStey6rd9zjT81QJGI';
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+// Check if running in production environment
+const IS_PRODUCTION = process.env.APP_ENVIRONMENT === 'production' || process.env.NODE_ENV === 'production';
+
 // Helper to parse boolean environment variables (default false = logs enabled)
 const parseBoolEnv = (envVar, defaultValue = false) => {
     const value = process.env[envVar];
@@ -35,12 +38,19 @@ const parseBoolEnv = (envVar, defaultValue = false) => {
 };
 
 // Helper to parse log level from environment
+// In production, default to IMPORTANT (1) unless explicitly set
 const parseLogLevel = (envVar, defaultLevel) => {
     const value = process.env[envVar];
-    if (!value) return defaultLevel;
+    if (!value) {
+        // In production, force IMPORTANT level unless explicitly overridden
+        return IS_PRODUCTION ? 1 : defaultLevel;
+    }
     const levels = { CRITICAL: 0, IMPORTANT: 1, INFO: 2, DEBUG: 3, TRACE: 4 };
     return levels[value.toUpperCase()] ?? defaultLevel;
 };
+
+// Export production flag for other modules
+export const IS_PRODUCTION_MODE = IS_PRODUCTION;
 
 export const LOG_LEVELS = {
     CRITICAL: 0,  // Always show - errors, failures, critical state changes
@@ -111,6 +121,7 @@ export const DISABLE_TRANSFER_METRICS_LOGS = parseBoolEnv('DISABLE_TRANSFER_METR
 export const LOGGING_CONFIG = {
   LOG_LEVELS,
   CURRENT_LOG_LEVEL,
+  IS_PRODUCTION_MODE,
   DISABLE_HEARTBEAT_LOGS,
   DISABLE_STATUS_BROADCAST_LOGS,
   DISABLE_DEVICE_STATUS_LOGS,
@@ -556,6 +567,88 @@ export const transferMetricsLog = (message, data = null) => {
     }
   }
 };
+
+// ============================================================================
+// PRODUCTION-AWARE VERBOSE LOGGING
+// ============================================================================
+// Use these for noisy operational logs that should be silenced in production
+
+/**
+ * Production-aware verbose log - only shows in development
+ * Use for detailed operational logs like "Debited $X from org", "Using DID +X"
+ */
+export const verboseLog = (message, data = null) => {
+    if (IS_PRODUCTION) return; // Silent in production
+    if (data) {
+        console.log(message, data);
+    } else {
+        console.log(message);
+    }
+};
+
+/**
+ * Production-aware verbose log with category prefix
+ */
+export const verboseCategoryLog = (category, message, data = null) => {
+    if (IS_PRODUCTION) return; // Silent in production
+    const logLine = `[${category}] ${message}`;
+    if (data) {
+        console.log(logLine, data);
+    } else {
+        console.log(logLine);
+    }
+};
+
+/**
+ * Dial loop specific verbose log - silenced in production
+ * For high-frequency dial loop operations
+ */
+export const dialLoopVerboseLog = (message, data = null) => {
+    if (IS_PRODUCTION || DISABLE_AUTODIALER_DEBUG_LOGS) return;
+    if (data) {
+        console.log(`[DialLoop] ${message}`, data);
+    } else {
+        console.log(`[DialLoop] ${message}`);
+    }
+};
+
+/**
+ * Billing verbose log - silenced in production
+ */
+export const billingVerboseLog = (message, data = null) => {
+    if (IS_PRODUCTION || DISABLE_BILLING_DEBUG_LOGS) return;
+    if (data) {
+        console.log(`[Billing] ${message}`, data);
+    } else {
+        console.log(`[Billing] ${message}`);
+    }
+};
+
+/**
+ * DID lookup verbose log - silenced in production
+ */
+export const didVerboseLog = (message, data = null) => {
+    if (IS_PRODUCTION || DISABLE_DID_LOOKUP_LOGS) return;
+    if (data) {
+        console.log(`[DID] ${message}`, data);
+    } else {
+        console.log(`[DID] ${message}`);
+    }
+};
+
+/**
+ * Webhook verbose log - silenced in production
+ */
+export const webhookVerboseLog = (message, data = null) => {
+    if (IS_PRODUCTION || DISABLE_WEBHOOK_DEBUG_LOGS) return;
+    if (data) {
+        console.log(`[Webhook] ${message}`, data);
+    } else {
+        console.log(`[Webhook] ${message}`);
+    }
+};
+
+// ============================================================================
 
 // --- Reporting Implementation ---
 export async function getErrorMetrics(organization_id) {
