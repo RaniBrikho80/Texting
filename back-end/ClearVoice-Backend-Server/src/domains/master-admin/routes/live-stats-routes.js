@@ -53,7 +53,10 @@ router.get('/live-campaign-stats', requireMasterAdmin, async (req, res) => {
                         connecting: 0,
                         transferred: 0
                     },
-                    calls: []
+                    calls: [],
+                    intent_identified: 0,
+                    transfers_completed: 0,
+                    connected_calls: 0
                 });
             }
             
@@ -139,6 +142,58 @@ router.get('/live-campaign-stats', requireMasterAdmin, async (req, res) => {
                         const orgStats = organizationStats.get(org.id);
                         orgStats.concurrency_used = orgStats.active_calls;
                         orgStats.concurrency_limit = org.autodialer_max_concurrent_calls || 5;
+                    }
+                });
+            }
+        }
+        
+        // Fetch today's call metrics (intent identified, transfers, connected) for orgs with active calls
+        const metricsOrgIds = Array.from(organizationStats.keys());
+        if (metricsOrgIds.length > 0) {
+            const todayStart = new Date();
+            todayStart.setHours(0, 0, 0, 0);
+            
+            // Query completed calls from today for these orgs
+            // Note: Status values use snake_case (in_progress) not kebab-case
+            const { data: todayCalls } = await supabase
+                .from('calls')
+                .select('organization_id, status, intent_identified')
+                .in('organization_id', metricsOrgIds)
+                .gte('created_at', todayStart.toISOString())
+                .in('status', ['completed', 'transferred', 'in_progress']);
+            
+            // Query today's transfers
+            const { data: todayTransfers } = await supabase
+                .from('call_transfers')
+                .select('organization_id')
+                .in('organization_id', metricsOrgIds)
+                .gte('created_at', todayStart.toISOString())
+                .eq('status', 'completed');
+            
+            // Aggregate call metrics by org
+            if (todayCalls) {
+                todayCalls.forEach(call => {
+                    const orgStats = organizationStats.get(call.organization_id);
+                    if (orgStats) {
+                        // Count connected calls (completed, in_progress, or transferred means connected)
+                        // Status uses snake_case: in_progress not in-progress
+                        if (call.status === 'completed' || call.status === 'in_progress' || call.status === 'transferred') {
+                            orgStats.connected_calls++;
+                        }
+                        // Count intent identified
+                        if (call.intent_identified) {
+                            orgStats.intent_identified++;
+                        }
+                    }
+                });
+            }
+            
+            // Aggregate transfer metrics by org
+            if (todayTransfers) {
+                todayTransfers.forEach(transfer => {
+                    const orgStats = organizationStats.get(transfer.organization_id);
+                    if (orgStats) {
+                        orgStats.transfers_completed++;
                     }
                 });
             }
