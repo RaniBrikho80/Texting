@@ -147,31 +147,57 @@ router.get('/live-campaign-stats', requireMasterAdmin, async (req, res) => {
             }
         }
         
-        // Fetch all-time call metrics (intent identified, transfers, connected) for orgs with active calls
-        // Use individual count queries per org to avoid row limits
+        // Fetch metrics for ACTIVE campaigns only (not all-time history)
+        // Group active campaign IDs by organization
+        const activeCampaignsByOrg = new Map();
+        if (activeCampaigns) {
+            activeCampaigns.forEach(campaign => {
+                if (!activeCampaignsByOrg.has(campaign.organization_id)) {
+                    activeCampaignsByOrg.set(campaign.organization_id, []);
+                }
+                activeCampaignsByOrg.get(campaign.organization_id).push(campaign.id);
+            });
+        }
+        
+        // Use individual count queries per org, filtered by active campaign IDs
         const metricsOrgIds = Array.from(organizationStats.keys());
         if (metricsOrgIds.length > 0) {
             // Query metrics for each organization in parallel
             const metricsPromises = metricsOrgIds.map(async (orgId) => {
-                // Count connected calls (completed, in_progress, or transferred)
+                const activeCampaignIds = activeCampaignsByOrg.get(orgId) || [];
+                
+                // If no active campaigns for this org, skip counting
+                if (activeCampaignIds.length === 0) {
+                    return {
+                        orgId,
+                        connected_calls: 0,
+                        intent_identified: 0,
+                        transfers_completed: 0
+                    };
+                }
+                
+                // Count connected calls for active campaigns only
                 const { count: connectedCount } = await supabase
                     .from('calls')
                     .select('*', { count: 'exact', head: true })
                     .eq('organization_id', orgId)
+                    .in('campaign_id', activeCampaignIds)
                     .in('status', ['completed', 'transferred', 'in_progress']);
                 
-                // Count intent identified
+                // Count intent identified for active campaigns only
                 const { count: intentCount } = await supabase
                     .from('calls')
                     .select('*', { count: 'exact', head: true })
                     .eq('organization_id', orgId)
+                    .in('campaign_id', activeCampaignIds)
                     .eq('intent_identified', true);
                 
-                // Count completed transfers
+                // Count completed transfers for active campaigns only
                 const { count: transferCount } = await supabase
                     .from('call_transfers')
                     .select('*', { count: 'exact', head: true })
                     .eq('organization_id', orgId)
+                    .in('campaign_id', activeCampaignIds)
                     .eq('transfer_status', 'completed');
                 
                 return {
