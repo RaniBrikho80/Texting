@@ -6304,21 +6304,52 @@ app.post('/api/v1/amd-result', async (req, res) => {
             // 🔍 CRITICAL DEBUG: Log what we're querying for
             console.log(`🔍 AMD Webhook: Querying temp_call_details for temp_id: ${tempId}`);
             
-            // FIXED: Use timeout wrapper to prevent Twilio webhook timeout (5s limit)
-            // Query must complete within 3 seconds to leave time for processing
-            const { data, error } = await queryWithTimeout(
-                () => supabaseServiceRole
-                    .from('temp_call_details')
-                    .select('call_details, organization_id, id, created_at, expires_at, transfer_mode, transfer_number, caller_id_mode')
-                    .eq('id', tempId)
-                    .single(),
-                3000, // 3 second timeout
-                {
-                    operation: 'temp_call_details_query',
-                    tempId,
-                    callSid
+            // 🔄 RACE CONDITION FIX: Retry with exponential backoff
+            // The INSERT in autodialer uses RETURNING (via .select().single()) which guarantees
+            // the record is committed, but there can be a tiny window where the AMD webhook
+            // fires before the INSERT completes. Retries handle this rare race condition.
+            // 
+            // TIMING BUDGET: Twilio has 5s webhook limit. Worst case must stay under 4s to leave
+            // margin for remaining handler processing. With 3 retries at 1s each + delays (50+100ms):
+            // Worst case: 1s + 50ms + 1s + 100ms + 1s = 3.15s (safe margin)
+            const MAX_RETRIES = 3;
+            const BASE_DELAY_MS = 50; // 50ms, 100ms backoff (total 150ms max delay)
+            let data = null;
+            let error = null;
+            
+            for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+                const queryResult = await queryWithTimeout(
+                    () => supabaseServiceRole
+                        .from('temp_call_details')
+                        .select('call_details, organization_id, id, created_at, expires_at, transfer_mode, transfer_number, caller_id_mode')
+                        .eq('id', tempId)
+                        .single(),
+                    1000, // 1s timeout per attempt (total ~3.15s worst case for all retries)
+                    {
+                        operation: 'temp_call_details_query',
+                        tempId,
+                        callSid,
+                        attempt
+                    }
+                );
+                
+                data = queryResult.data;
+                error = queryResult.error;
+                
+                if (data && !error) {
+                    if (attempt > 1) {
+                        console.log(`✅ AMD Webhook: temp_call_details found on retry attempt ${attempt}/${MAX_RETRIES}`);
+                    }
+                    break;
                 }
-            );
+                
+                // Only retry if record not found (not on other errors)
+                if (attempt < MAX_RETRIES && (!data || error?.code === 'PGRST116')) {
+                    const delay = BASE_DELAY_MS * Math.pow(2, attempt - 1);
+                    console.log(`⏳ AMD Webhook: temp_call_details not found, retrying in ${delay}ms (attempt ${attempt}/${MAX_RETRIES})`);
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                }
+            }
                 
             // 🔍 CRITICAL DEBUG: Log query result
             console.log(`🔍 AMD Webhook: Query result for temp_id ${tempId}:`, {
@@ -6336,7 +6367,7 @@ app.post('/api/v1/amd-result', async (req, res) => {
             });
                 
             if (error || !data) {
-                console.error(`❌ Error retrieving call details for ${callSid} (temp_id: ${tempId}):`, error);
+                console.error(`❌ Error retrieving call details for ${callSid} (temp_id: ${tempId}) after ${MAX_RETRIES} attempts:`, error);
                 
                 // 🔍 CRITICAL DEBUG: Check if any record exists with this temp_id (maybe different columns)
                 const { data: checkData, error: checkError } = await supabaseServiceRole

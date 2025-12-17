@@ -991,265 +991,36 @@ class Autodialer {
         let callsInitiatedThisLoop = 0;
         let blocksThisLoop = {};
         
-        for (const [organization_id, config] of this.orgConfigs.entries()) {
-            const orgStartTime = Date.now();
+        // 🚀 PERFORMANCE: Process orgs in parallel batches instead of sequentially
+        // This reduces dial loop latency from O(n * avg_org_time) to O(batches * avg_org_time)
+        const PARALLEL_BATCH_SIZE = 5; // Process 5 orgs at a time
+        
+        // Filter to active orgs only to avoid processing inactive ones
+        const activeOrgEntries = Array.from(this.orgConfigs.entries())
+            .filter(([_, config]) => config.isActive && config.isLoaded);
+        
+        // Process in batches
+        for (let batchStart = 0; batchStart < activeOrgEntries.length; batchStart += PARALLEL_BATCH_SIZE) {
+            const batch = activeOrgEntries.slice(batchStart, batchStart + PARALLEL_BATCH_SIZE);
             
-            // Only log details for active organizations with queued leads
-            if (config.isActive && config.callQueue.length > 0) {
-                logDebug('Autodialer', `[DIAL LOOP] Processing org ${organization_id}: queue=${config.callQueue.length}`);
-            }
+            // Process all orgs in this batch concurrently
+            const batchResults = await Promise.allSettled(
+                batch.map(([organization_id, config]) => 
+                    this._processOrganizationDialLoop(organization_id, config, now, blocksThisLoop)
+                )
+            );
             
-            if (!config.isActive || !config.isLoaded) {
-                // Don't log skipped orgs - too spammy
-                continue;
-            }
-            
-            orgsProcessed++;
-
-            // Auto-refill queue when it gets low (less than 10 leads) or empty
-            if (config.callQueue.length < 10) {
-                // Throttle lead fetching when queue is empty to prevent log spam
-                const timeSinceLastEmptyFetch = now - (config.lastEmptyFetchTime || 0);
-                const shouldFetch = config.callQueue.length > 0 || timeSinceLastEmptyFetch > 30000; // 30 seconds throttle for empty queues
-                
-                if (shouldFetch) {
-                    const fetchStartTime = Date.now();
-                    logDebug('Autodialer', `Queue low for org ${organization_id} (${config.callQueue.length} leads). Auto-refilling...`);
-                    try {
-                        await this._fetchAndQueueLeads(organization_id);
-                        const fetchDuration = Date.now() - fetchStartTime;
-                        logDebug('Autodialer', `Queue refilled for org ${organization_id}. New size: ${config.callQueue.length}, took ${fetchDuration}ms`);
-                        
-                        // Track when we last attempted to fetch and found no leads
-                        if (config.callQueue.length === 0) {
-                            config.lastEmptyFetchTime = now;
-                        }
-                    } catch (error) {
-                        logError('Autodialer', `Error auto-refilling queue for org ${organization_id}:`, error);
+            // Aggregate results from batch
+            for (const result of batchResults) {
+                if (result.status === 'fulfilled' && result.value) {
+                    orgsProcessed++;
+                    if (result.value.callInitiated) {
+                        callsInitiatedThisLoop++;
+                        this.dialerMetrics.callsInitiatedThisSecond++;
+                        this.dialerMetrics.totalCallsInitiated++;
                     }
-                } else {
-                    // Throttled - don't spam logs
-                    if (timeSinceLastEmptyFetch % 60000 < 1000) { // Log once per minute
-                        logDebug('Autodialer', `Throttling lead fetch for org ${organization_id} (empty queue, last fetch ${Math.round(timeSinceLastEmptyFetch/1000)}s ago)`);
-                    }
-                }
-            }
-
-            // Skip if queue is still empty after refill attempt
-            if (config.callQueue.length === 0) {
-                continue; // Reduced logging for empty queues
-            }
-
-            // Check if dialing should be paused due to any provider limits or rate limiting
-            const concurrencyCheckStart = Date.now();
-            const dialingCheck = await this.concurrencyManager.canMakeCall({
-                organizationId: organization_id,
-                isUltravox: true
-            });
-            const concurrencyCheckDuration = Date.now() - concurrencyCheckStart;
-            
-            if (!dialingCheck.canMakeCall) {
-                const blockReason = dialingCheck.reason || 'unknown';
-                blocksThisLoop[blockReason] = (blocksThisLoop[blockReason] || 0) + 1;
-                this.dialerMetrics.blockedReasons[blockReason] = (this.dialerMetrics.blockedReasons[blockReason] || 0) + 1;
-                
-                // Debug-level logging for blocked orgs (too frequent for production logs)
-                logDebug('Autodialer', `[BLOCKED] org=${organization_id.substring(0,8)}... reason="${blockReason}" queue=${config.callQueue.length} checkTime=${concurrencyCheckDuration}ms`, dialingCheck.details || {});
-                continue; // Skip this organization when limits are reached or rate limited
-            }
-
-            await config.queueMutex.lock(); // Lock this specific org's queue processing
-            try {
-                const activeCallsStart = Date.now();
-                const activeCallsForOrg = await callTracker.getActiveCalls(organization_id);
-                const activeCallsDuration = Date.now() - activeCallsStart;
-                config.metrics.activeCalls = activeCallsForOrg.length;
-
-                // Debug-level logging for concurrency checks (too frequent for production logs)
-                if (config.callQueue.length > 0) {
-                    logDebug('Autodialer', `[CONCURRENCY CHECK] org=${organization_id.substring(0,8)}... active=${activeCallsForOrg.length} max=${config.maxConcurrentCalls} queue=${config.callQueue.length} rate=${config.dialingRate}/s activeCallsQueryMs=${activeCallsDuration}`);
-                }
-
-                if (activeCallsForOrg.length >= config.maxConcurrentCalls) {
-                    const blockReason = `max_concurrent_reached (${activeCallsForOrg.length}/${config.maxConcurrentCalls})`;
-                    blocksThisLoop[blockReason] = (blocksThisLoop[blockReason] || 0) + 1;
-                    this.dialerMetrics.blockedReasons['max_concurrent_reached'] = (this.dialerMetrics.blockedReasons['max_concurrent_reached'] || 0) + 1;
-                    // Block reasons are tracked in metrics and logged in summary - no need to log each occurrence
-                    continue; // Unlock will happen in finally
-                }
-
-                // 🔧 BUG FIX: Use fresh timestamp for rate limit check
-                // Previously used loop-start `now` which became stale as loop iterated through orgs,
-                // causing orgs processed later to be permanently blocked by rate limiter
-                const currentTimeForRateLimit = Date.now();
-                const timeSinceLastDial = currentTimeForRateLimit - (config.lastDialTime || 0);
-                const minInterval = 1000 / config.dialingRate;
-
-                if (timeSinceLastDial < minInterval) {
-                    blocksThisLoop['rate_limit'] = (blocksThisLoop['rate_limit'] || 0) + 1;
-                    this.dialerMetrics.blockedReasons['rate_limit'] = (this.dialerMetrics.blockedReasons['rate_limit'] || 0) + 1;
-                    
-                    // Log rate limit blocks for debugging starvation issues
-                    logDebug('Autodialer', `[RATE LIMIT] org=${organization_id.substring(0,8)}... blocked for ${Math.round(minInterval - timeSinceLastDial)}ms more (rate=${config.dialingRate}/s, lastDial=${timeSinceLastDial}ms ago)`);
-                    
-                    // 🔧 BUG FIX: Update lastDialTime to current + remaining interval
-                    // This prevents the org from being blocked indefinitely - it will be eligible
-                    // after the rate limit interval passes, even if no call was made
-                    // Without this, orgs could be starved if they keep hitting rate limit
-                    config.lastDialTime = currentTimeForRateLimit;
-                    
-                    continue; // Unlock will happen in finally
-                }
-
-                if (config.callQueue.length === 0) { // Re-check after lock
-                    continue;
-                }
-                
-                const lead = config.callQueue.shift();
-                config.metrics.leadsInQueue = config.callQueue.length;
-
-                if (!lead) { // Should not happen if length > 0, but good practice
-                    continue;
-                }
-
-                // 🚨 CRITICAL SAFEGUARD: Verify campaign is still ACTIVE before dialing
-                // Prevents paused campaigns from dialing queued leads
-                if (lead._campaign_id) {
-                    const campaignCheckStart = Date.now();
-                    const { data: campaign, error: campaignError } = await supabase
-                        .from('campaigns')
-                        .select('status, name')
-                        .eq('id', lead._campaign_id)
-                        .eq('organization_id', organization_id)
-                        .single();
-                    const campaignCheckDuration = Date.now() - campaignCheckStart;
-                    
-                    if (campaignError || !campaign) {
-                        logWarn('Campaign', `⚠️ Campaign ${lead._campaign_id} not found for lead ${lead.id} - skipping`, {
-                            lead_id: lead.id,
-                            campaign_id: lead._campaign_id,
-                            error: campaignError?.message || 'not found'
-                        });
-                        continue; // Skip this lead if campaign doesn't exist
-                    }
-                    
-                    if (campaign.status !== 'active') {
-                        logInfo('Campaign', `🛑 PAUSED CAMPAIGN PROTECTION: Discarding queued lead ${lead.id} - campaign "${campaign.name}" is ${campaign.status}`, {
-                            lead_id: lead.id,
-                            campaign_id: lead._campaign_id,
-                            campaign_name: campaign.name,
-                            campaign_status: campaign.status,
-                            organization_id: organization_id,
-                            note: 'Lead was queued before campaign was paused'
-                        });
-                        continue; // Skip this lead if campaign is not active
-                    }
-                    
-                    // Log campaign check timing if it's slow (>50ms)
-                    if (campaignCheckDuration > 50) {
-                        logWarn('Autodialer', `[SLOW DB] Campaign status check took ${campaignCheckDuration}ms for campaign ${lead._campaign_id}`);
-                    }
-                    
-                    logDebug('Campaign', `✅ Campaign status verified: "${campaign.name}" is active - proceeding with call (check took ${campaignCheckDuration}ms)`, {
-                        lead_id: lead.id,
-                        campaign_id: lead._campaign_id,
-                        campaign_name: campaign.name
-                    });
-                }
-
-                // 💰 BALANCE CHECK: Verify organization has sufficient balance before placing call
-                // Estimated cost per call: Ultravox min 30s ($0.125) + Twilio ($0.025) + connection fee ($0.01) ≈ $0.16
-                const ESTIMATED_CALL_COST_DOLLARS = 0.16;
-                try {
-                    const balanceCheck = await this.billingService.checkSufficientBalance(
-                        organization_id,
-                        ESTIMATED_CALL_COST_DOLLARS,
-                        0.10 // 10% buffer
-                    );
-                    
-                    if (!balanceCheck.hasSufficientBalance) {
-                        const blockReason = `insufficient_balance ($${balanceCheck.currentBalance.toFixed(2)} < $${balanceCheck.requiredAmount.toFixed(2)})`;
-                        blocksThisLoop[blockReason] = (blocksThisLoop['insufficient_balance'] || 0) + 1;
-                        this.dialerMetrics.blockedReasons['insufficient_balance'] = (this.dialerMetrics.blockedReasons['insufficient_balance'] || 0) + 1;
-                        
-                        logWarn('Autodialer', `💰 INSUFFICIENT BALANCE: Blocking call for org ${organization_id.substring(0,8)}... balance=$${balanceCheck.currentBalance.toFixed(2)} required=$${balanceCheck.requiredAmount.toFixed(2)}`, {
-                            lead_id: lead.id,
-                            campaign_id: lead._campaign_id,
-                            current_balance: balanceCheck.currentBalance,
-                            required_amount: balanceCheck.requiredAmount,
-                            shortfall: balanceCheck.shortfall
-                        });
-                        
-                        // Put lead back at the front of the queue so it can be processed when balance is topped up
-                        config.callQueue.unshift(lead);
-                        config.metrics.leadsInQueue = config.callQueue.length;
-                        
-                        continue; // Skip this call until balance is topped up
-                    }
-                } catch (balanceError) {
-                    logError('Autodialer', `Error checking balance for org ${organization_id}:`, balanceError);
-                    // Continue with call anyway - don't block on billing errors
-                }
-
-                // Mark lead as being processed to prevent duplicate processing
-                if (!config.processingLeadIds) {
-                    config.processingLeadIds = new Set();
-                }
-                config.processingLeadIds.add(lead.id);
-
-                // Track call initiation timing
-                const callInitiationStart = Date.now();
-                
-                // Debug-level logging for call initiation (too frequent for production logs)
-                logDebug('Campaign', `[DIAL LOOP] Initiating call for lead ${lead.id}`, {
-                    transfer_mode: lead._campaign_transfer_mode,
-                    transfer_number: lead._campaign_transfer_number,
-                    org: organization_id.substring(0, 8),
-                    queue_remaining: config.callQueue.length
-                });
-                
-                // Track successful call initiation
-                callsInitiatedThisLoop++;
-                this.dialerMetrics.callsInitiatedThisSecond++;
-                this.dialerMetrics.totalCallsInitiated++;
-                config.metrics.callsMade++;
-                
-                this._processCampaignLead(lead, organization_id, config)
-                    .then(() => {
-                        const callInitiationDuration = Date.now() - callInitiationStart;
-                        logDebug('Autodialer', `[CALL INITIATED] lead=${lead.id} duration=${callInitiationDuration}ms org=${organization_id.substring(0,8)}`);
-                        // Remove from processing set when complete
-                        config.processingLeadIds.delete(lead.id);
-                    })
-                    .catch(err => {
-                        logError('Campaign', `Error during campaign call for lead ${lead.id} of org ${organization_id}: ${err.message}`, {
-                            stack: err.stack,
-                            leadData: lead
-                        });
-                        config.metrics.errors++;
-                        // Remove from processing set on error
-                        config.processingLeadIds.delete(lead.id);
-                        // Release call slot on error
-                        this.campaignEngine.releaseCallSlot(organization_id).catch(releaseErr => {
-                            logError('Campaign', `Error releasing call slot after campaign call failure:`, releaseErr);
-                        });
-                    });
-                config.lastDialTime = Date.now(); // Update last dial time immediately
-
-            } catch (error) {
-                logError('Autodialer', `Error in master dial loop for organization ${organization_id}:`, {
-                    error: error.message,
-                    stack: error.stack,
-                    timestamp: new Date().toISOString()
-                });
-                config.metrics.errors++;
-            } finally {
-                config.queueMutex.unlock();
-                
-                // Log org processing time if it's slow (>100ms)
-                const orgProcessingTime = Date.now() - orgStartTime;
-                if (orgProcessingTime > 100) {
-                    logWarn('Autodialer', `[SLOW ORG] Processing org ${organization_id.substring(0,8)}... took ${orgProcessingTime}ms`);
+                } else if (result.status === 'rejected') {
+                    logError('Autodialer', `[PARALLEL BATCH] Org processing failed:`, result.reason);
                 }
             }
         }
@@ -1273,6 +1044,182 @@ class Autodialer {
             });
             this.dialerMetrics.lastDetailedLog = now;
         }
+    }
+    
+    /**
+     * Process a single organization's dial loop - extracted for parallel execution
+     * @param {string} organization_id - Organization ID
+     * @param {Object} config - Organization config
+     * @param {number} now - Current timestamp
+     * @param {Object} blocksThisLoop - Shared object to track block reasons
+     * @returns {Promise<{callInitiated: boolean}>} Result of processing
+     */
+    async _processOrganizationDialLoop(organization_id, config, now, blocksThisLoop) {
+        const orgStartTime = Date.now();
+        let callInitiated = false;
+        
+        try {
+            // Only log details for active organizations with queued leads
+            if (config.isActive && config.callQueue.length > 0) {
+                logDebug('Autodialer', `[DIAL LOOP] Processing org ${organization_id}: queue=${config.callQueue.length}`);
+            }
+
+            // Auto-refill queue when it gets low (less than 10 leads) or empty
+            if (config.callQueue.length < 10) {
+                const timeSinceLastEmptyFetch = now - (config.lastEmptyFetchTime || 0);
+                const shouldFetch = config.callQueue.length > 0 || timeSinceLastEmptyFetch > 30000;
+                
+                if (shouldFetch) {
+                    const fetchStartTime = Date.now();
+                    logDebug('Autodialer', `Queue low for org ${organization_id} (${config.callQueue.length} leads). Auto-refilling...`);
+                    try {
+                        await this._fetchAndQueueLeads(organization_id);
+                        const fetchDuration = Date.now() - fetchStartTime;
+                        logDebug('Autodialer', `Queue refilled for org ${organization_id}. New size: ${config.callQueue.length}, took ${fetchDuration}ms`);
+                        
+                        if (config.callQueue.length === 0) {
+                            config.lastEmptyFetchTime = now;
+                        }
+                    } catch (error) {
+                        logError('Autodialer', `Error auto-refilling queue for org ${organization_id}:`, error);
+                    }
+                }
+            }
+
+            // Skip if queue is empty
+            if (config.callQueue.length === 0) {
+                return { callInitiated: false };
+            }
+
+            // Check concurrency limits
+            const dialingCheck = await this.concurrencyManager.canMakeCall({
+                organizationId: organization_id,
+                isUltravox: true
+            });
+            
+            if (!dialingCheck.canMakeCall) {
+                const blockReason = dialingCheck.reason || 'unknown';
+                blocksThisLoop[blockReason] = (blocksThisLoop[blockReason] || 0) + 1;
+                this.dialerMetrics.blockedReasons[blockReason] = (this.dialerMetrics.blockedReasons[blockReason] || 0) + 1;
+                logDebug('Autodialer', `[BLOCKED] org=${organization_id.substring(0,8)}... reason="${blockReason}"`);
+                return { callInitiated: false };
+            }
+
+            await config.queueMutex.lock();
+            try {
+                const activeCallsForOrg = await callTracker.getActiveCalls(organization_id);
+                config.metrics.activeCalls = activeCallsForOrg.length;
+
+                if (activeCallsForOrg.length >= config.maxConcurrentCalls) {
+                    blocksThisLoop['max_concurrent_reached'] = (blocksThisLoop['max_concurrent_reached'] || 0) + 1;
+                    this.dialerMetrics.blockedReasons['max_concurrent_reached'] = (this.dialerMetrics.blockedReasons['max_concurrent_reached'] || 0) + 1;
+                    return { callInitiated: false };
+                }
+
+                const currentTimeForRateLimit = Date.now();
+                const timeSinceLastDial = currentTimeForRateLimit - (config.lastDialTime || 0);
+                const minInterval = 1000 / config.dialingRate;
+
+                if (timeSinceLastDial < minInterval) {
+                    blocksThisLoop['rate_limit'] = (blocksThisLoop['rate_limit'] || 0) + 1;
+                    this.dialerMetrics.blockedReasons['rate_limit'] = (this.dialerMetrics.blockedReasons['rate_limit'] || 0) + 1;
+                    config.lastDialTime = currentTimeForRateLimit;
+                    return { callInitiated: false };
+                }
+
+                if (config.callQueue.length === 0) {
+                    return { callInitiated: false };
+                }
+                
+                const lead = config.callQueue.shift();
+                config.metrics.leadsInQueue = config.callQueue.length;
+
+                if (!lead) {
+                    return { callInitiated: false };
+                }
+
+                // Verify campaign is still active
+                if (lead._campaign_id) {
+                    const { data: campaign, error: campaignError } = await supabase
+                        .from('campaigns')
+                        .select('status, name')
+                        .eq('id', lead._campaign_id)
+                        .eq('organization_id', organization_id)
+                        .single();
+                    
+                    if (campaignError || !campaign) {
+                        logWarn('Campaign', `⚠️ Campaign ${lead._campaign_id} not found for lead ${lead.id} - skipping`);
+                        return { callInitiated: false };
+                    }
+                    
+                    if (campaign.status !== 'active') {
+                        logInfo('Campaign', `🛑 PAUSED CAMPAIGN PROTECTION: Discarding queued lead ${lead.id} - campaign "${campaign.name}" is ${campaign.status}`);
+                        return { callInitiated: false };
+                    }
+                }
+
+                // Balance check
+                const ESTIMATED_CALL_COST_DOLLARS = 0.16;
+                try {
+                    const balanceCheck = await this.billingService.checkSufficientBalance(
+                        organization_id,
+                        ESTIMATED_CALL_COST_DOLLARS,
+                        0.10
+                    );
+                    
+                    if (!balanceCheck.hasSufficientBalance) {
+                        blocksThisLoop['insufficient_balance'] = (blocksThisLoop['insufficient_balance'] || 0) + 1;
+                        this.dialerMetrics.blockedReasons['insufficient_balance'] = (this.dialerMetrics.blockedReasons['insufficient_balance'] || 0) + 1;
+                        config.callQueue.unshift(lead);
+                        config.metrics.leadsInQueue = config.callQueue.length;
+                        return { callInitiated: false };
+                    }
+                } catch (balanceError) {
+                    logError('Autodialer', `Error checking balance for org ${organization_id}:`, balanceError);
+                }
+
+                // Mark lead as processing
+                if (!config.processingLeadIds) {
+                    config.processingLeadIds = new Set();
+                }
+                config.processingLeadIds.add(lead.id);
+
+                const callInitiationStart = Date.now();
+                config.metrics.callsMade++;
+                
+                this._processCampaignLead(lead, organization_id, config)
+                    .then(() => {
+                        logDebug('Autodialer', `[CALL INITIATED] lead=${lead.id} duration=${Date.now() - callInitiationStart}ms`);
+                        config.processingLeadIds.delete(lead.id);
+                    })
+                    .catch(err => {
+                        logError('Campaign', `Error during campaign call for lead ${lead.id}: ${err.message}`);
+                        config.metrics.errors++;
+                        config.processingLeadIds.delete(lead.id);
+                        this.campaignEngine.releaseCallSlot(organization_id).catch(() => {});
+                    });
+                    
+                config.lastDialTime = Date.now();
+                callInitiated = true;
+
+            } finally {
+                config.queueMutex.unlock();
+            }
+        } catch (error) {
+            logError('Autodialer', `Error in dial loop for organization ${organization_id}:`, {
+                error: error.message,
+                stack: error.stack
+            });
+            config.metrics.errors++;
+        }
+        
+        // Log slow org processing
+        const orgProcessingTime = Date.now() - orgStartTime;
+        if (orgProcessingTime > 100) {
+            logWarn('Autodialer', `[SLOW ORG] Processing org ${organization_id.substring(0,8)}... took ${orgProcessingTime}ms`);
+        }
+        
+        return { callInitiated };
     }
     
     _selectDID(organization_id, orgConfig) {
@@ -2012,24 +1959,11 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
                     campaign_id: lead._campaign_id
                 });
                 
-                // RACE CONDITION FIX: Verify record is readable before creating Twilio call
-                // This ensures AMD webhook won't fire before the record is visible in the database
-                logDebug('Campaign', `Verifying temp_call_details record ${tempRecord.id} is readable before Twilio call...`);
-                const { data: verifyData, error: verifyError } = await supabase
-                    .from('temp_call_details')
-                    .select('id')
-                    .eq('id', tempRecord.id)
-                    .single();
-                
-                if (verifyError || !verifyData) {
-                    logError('Campaign', `RACE CONDITION DETECTED: temp_call_details record not readable after insert!`, {
-                        temp_id: tempRecord.id,
-                        verifyError
-                    });
-                    throw new Error(`Database race condition: temp_call_details record ${tempRecord.id} not readable after insert`);
-                }
-                
-                logDebug('Campaign', `Verified temp_call_details record ${tempRecord.id} is readable - safe to create Twilio call`);
+                // NOTE: Removed blocking verify query - was adding unnecessary latency (~5-10ms per call)
+                // The INSERT with .select().single() uses Postgres RETURNING clause which guarantees
+                // immediate visibility within the same transaction. The AMD webhook handler now has
+                // retry logic with exponential backoff as a safety net for any rare timing edge cases.
+                logDebug('Campaign', `temp_call_details record ${tempRecord.id} ready - INSERT with RETURNING guarantees visibility`);
                 
             } catch (error) {
                 if (error.message && error.message.includes('429')) {
