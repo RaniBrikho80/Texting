@@ -1,0 +1,261 @@
+mber_id_fkey" on table "receptionist_configs"
+[Approval] Campaign treastfsatsa (2f0f1cb4-ea6e-4fcf-8a6e-5d582d651411) approved by user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[Approval] Save to library preference: true
+[Agent Library] ✅ Saved agent from campaign treastfsatsa to library
+Error fetching campaign messages: {
+  code: 'PGRST200',
+  details: "Searched for a foreign key relationship between 'prompt_engineering_messages' and 'users' using the hint 'prompt_engineering_messages_sender_id_fkey' in the schema 'public', but no matches were found.",
+  hint: null,
+  message: "Could not find a relationship between 'prompt_engineering_messages' and 'users' in the schema cache"
+}
+Error fetching messages: {
+  code: 'PGRST200',
+  details: "Searched for a foreign key relationship between 'prompt_engineering_messages' and 'users' using the hint 'prompt_engineering_messages_sender_id_fkey' in the schema 'public', but no matches were found.",
+  hint: null,
+  message: "Could not find a relationship between 'prompt_engineering_messages' and 'users' in the schema cache"
+}
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Sync completed in 20129ms - 44 orgs synced, 2 blacklisted
+[LegalDocumentService] Recorded campaign acknowledgement for campaign 2f0f1cb4-ea6e-4fcf-8a6e-5d582d651411 by user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[LegalRoutes] User 1fd40992-5550-44ba-9a44-32dc5fc7714f acknowledged campaign 2f0f1cb4-ea6e-4fcf-8a6e-5d582d651411 from IP 149.40.62.9
+[LegalDocumentService] Recorded campaign acknowledgement for campaign 2f0f1cb4-ea6e-4fcf-8a6e-5d582d651411 by user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[LegalRoutes] User 1fd40992-5550-44ba-9a44-32dc5fc7714f acknowledged campaign 2f0f1cb4-ea6e-4fcf-8a6e-5d582d651411 from IP 149.40.62.9
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 6aad3f8a-ac59-4ac5-a80b-dddd28c239b4
+🔍 AMD Webhook: Query result for temp_id 6aad3f8a-ac59-4ac5-a80b-dddd28c239b4: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  created_at: '2025-12-17T20:24:22.59374+00:00',
+  expires_at: '2025-12-17T20:54:22.567+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '+17346868703',
+  caller_id_mode: 'customer_number'
+}
+🔒 AMD RACE FIX: Using transfer settings from calls table (primary source): {
+  callSid: 'CA360900faaedf5fe72684bd3e0f0da9e1',
+  transfer_mode: 'phone',
+  transfer_number: '+17346868703',
+  caller_id_mode: 'customer_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '6aad3f8a-ac59-4ac5-a80b-dddd28c239b4',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '+17346868703',
+  caller_id_mode: 'customer_number',
+  age_seconds: 7
+}
+✅ AMD Webhook: Campaign "treastfsatsa" is active - proceeding with AMD result
+✅ AMD Webhook: Keeping temp_call_details record 6aad3f8a-ac59-4ac5-a80b-dddd28c239b4 for billing webhook
+Human detected for call CA360900faaedf5fe72684bd3e0f0da9e1 - creating Ultravox call and connecting
+
+=== Creating Ultravox Call (Human Detected) ===
+[Retry] Attempt 1/2 for createUltravoxCall {
+  operation: 'createUltravoxCall',
+  callSid: 'CA360900faaedf5fe72684bd3e0f0da9e1',
+  tempId: '6aad3f8a-ac59-4ac5-a80b-dddd28c239b4',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  callType: 'campaign',
+  attempt: 1,
+  timestamp: '2025-12-17T20:24:30.395Z'
+}
+✅ Ultravox call created for human: a4d9a8e9-1468-4a12-b670-112fca760a7c
+Using Ultravox joinUrl: wss://voice.ultravox.ai/calls/a4d9a8e9-1468-4a12-b670-112fca760a7c/telephony
+✅ AMD Webhook: Updated temp_call_details 6aad3f8a-ac59-4ac5-a80b-dddd28c239b4 with ultravox_call_id a4d9a8e9-1468-4a12-b670-112fca760a7c
+[AMD] Human detected - updating existing call record for campaign call CA360900faaedf5fe72684bd3e0f0da9e1
+[AMD] 🔍 Campaign call - checking for record by temp_id first: 6aad3f8a-ac59-4ac5-a80b-dddd28c239b4
+[AMD] ✅ Found call record by temp_id: {
+  id: 1220651,
+  temp_id: '6aad3f8a-ac59-4ac5-a80b-dddd28c239b4',
+  call_sid: 'CA360900faaedf5fe72684bd3e0f0da9e1',
+  amd_pending: false
+}
+[AMD] Updating existing call record id=1220651 for CA360900faaedf5fe72684bd3e0f0da9e1 (amd_pending: false)
+[AMD] ✅ Copying transfer_mode from temp_call_details: phone
+[AMD] ✅ Copying transfer_number from temp_call_details: +17346868703
+[AMD] ✅ Copying caller_id_mode from temp_call_details: customer_number
+[AMD] 🔍 DIAGNOSTIC: About to update database with ultravox_call_id: {
+  recordId: 1220651,
+  callSid: 'CA360900faaedf5fe72684bd3e0f0da9e1',
+  ultravoxCallId: 'a4d9a8e9-1468-4a12-b670-112fca760a7c',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  updateData: {
+    answered_by: 'human',
+    machine_detection_duration: '3597',
+    ultravox_call_id: 'a4d9a8e9-1468-4a12-b670-112fca760a7c',
+    status: 'in-progress',
+    amd_pending: false,
+    call_connected: true,
+    call_outcome: 'human_answered',
+    human_answer_timestamp: '2025-12-17T20:24:30.800Z',
+    transfer_mode: 'phone',
+    transfer_number: '+17346868703',
+    caller_id_mode: 'customer_number'
+  },
+  timestamp: '2025-12-17T20:24:30.800Z'
+}
+[AMD] ✅ Database update successful for record id=1220651: {
+  updatedRows: 1,
+  ultravox_call_id: 'a4d9a8e9-1468-4a12-b670-112fca760a7c',
+  call_sid: 'CA360900faaedf5fe72684bd3e0f0da9e1'
+}
+[AMD] Checking mapping conditions: {
+  ultravoxCallId: 'a4d9a8e9-1468-4a12-b670-112fca760a7c',
+  hasCallTracker: true,
+  hasUltravoxToTwilioMap: true,
+  timestamp: '2025-12-17T20:24:30.846Z'
+}
+[AMD] Adding Ultravox-to-Twilio mapping for campaign call: {
+  ultravoxCallId: 'a4d9a8e9-1468-4a12-b670-112fca760a7c',
+  twilioCallSid: 'CA360900faaedf5fe72684bd3e0f0da9e1',
+  timestamp: '2025-12-17T20:24:30.847Z'
+}
+[AMD] ✅ Mapping added successfully. Total mappings: 2
+[AMD] 🔥 CRITICAL FIX: Adding call to callTracker.activeCalls for ultravox_call_id: a4d9a8e9-1468-4a12-b670-112fca760a7c
+[AMD] ✅ Call added to activeCalls. Total active calls: 1
+[AMD] 🔍 Call object structure: {
+  ultravoxCallId: 'a4d9a8e9-1468-4a12-b670-112fca760a7c',
+  callSid: 'CA360900faaedf5fe72684bd3e0f0da9e1',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  campaign_id: '2f0f1cb4-ea6e-4fcf-8a6e-5d582d651411',
+  has_leadData: true,
+  transfer_mode: 'phone',
+  transfer_number: '+17346868703'
+}
+[AMD] Call record processing completed successfully for CA360900faaedf5fe72684bd3e0f0da9e1
+[Campaign AMD] Campaign attempt already recorded during call initiation for lead 4587d237-35ae-49ce-878b-fb277bef9595
+Stream status updated successfully in Supabase: {
+  callSid: 'CA360900faaedf5fe72684bd3e0f0da9e1',
+  streamSid: 'MZf7336956d9e3d76646d6973af4f3007d',
+  status: 'stream-started',
+  timestamp: '2025-12-17T20:24:31.063Z'
+}
+[TwiMLHandler] Received inbound call request {
+  CallSid: 'CA81cd3a9ff0fd3c17ef23466a88747ae3',
+  Direction: 'inbound',
+  To: '+15594131045',
+  From: '+17704016350',
+  timestamp: '2025-12-17T20:24:32.792Z'
+}
+[TwiMLHandler] Inbound call detected, delegating to /ai-agents/incoming
+[TwiMLHandler] Redirecting inbound call to: https://clearaivoice.com/api/v1/ai-agents/incoming
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+No specific AI agent found for +15594131045 in org 64d54e3c-b750-4e14-9729-757e9bb72e8b. Attempting fallback. Error: undefined
+No fallback CUSTOMER_SERVICE agent found for org 64d54e3c-b750-4e14-9729-757e9bb72e8b. Error: undefined
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+
+=== 📞 TRANSFER INITIATION REQUEST ===
+🔍 Transfer request details: {
+  requestedCallId: 'a4d9a8e9-1468-4a12-b670-112fca760a7c',
+  reason: 'Caller explicitly requested immediate transfer to a human representative',
+  notes: undefined,
+  target: 'licensed loan officer',
+  transfer_notes: 'Caller requested immediate transfer - no additional information gathered about their mortgage needs or situation.',
+  organization_id: undefined,
+  transfer_mode: 'NOT PROVIDED',
+  transfer_number: 'NOT PROVIDED',
+  timestamp: '2025-12-17T20:24:42.255Z',
+  requestBody: {
+    reason: 'Caller explicitly requested immediate transfer to a human representative',
+    target: 'licensed loan officer',
+    conversationSummary: 'Caller requested immediate transfer to a human representative without engaging in conversation about mortgage options. Caller appears to want direct human assistance.',
+    transfer_notes: 'Caller requested immediate transfer - no additional information gathered about their mortgage needs or situation.',
+    callId: 'a4d9a8e9-1468-4a12-b670-112fca760a7c'
+  }
+}
+Currently active calls: {
+  trackerCallsCount: 1,
+  trackerCalls: [ 'a4d9a8e9-1468-4a12-b670-112fca760a7c' ],
+  autodialerCallsCount: 0,
+  autodialerCalls: [],
+  timestamp: '2025-12-17T20:24:42.255Z'
+}
+Non-Twilio call ID format detected: {
+  callId: 'a4d9a8e9-1468-4a12-b670-112fca760a7c',
+  isUuid: true,
+  timestamp: '2025-12-17T20:24:42.256Z'
+}
+Fetching Ultravox call details to extract organization_id...
+Extracted organization_id 7187482b-cf6e-4a5c-af77-d627e94e050c from Ultravox call metadata
+Attempting transfer with potential Ultravox call ID: a4d9a8e9-1468-4a12-b670-112fca760a7c
+🔍 TRANSFER SETTINGS LOOKUP: Querying call record: {
+  callId: 'a4d9a8e9-1468-4a12-b670-112fca760a7c',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  lookingFor: 'transfer_mode, transfer_number, caller_id_mode, campaign_id, lead_id'
+}
+✅ TRANSFER SETTINGS LOOKUP: Found settings in call record: {
+  transferMode: 'phone',
+  transferNumber: '+17346868703',
+  callerIdMode: 'customer_number',
+  campaignId: '2f0f1cb4-ea6e-4fcf-8a6e-5d582d651411',
+  source: 'calls_table_direct'
+}
+🔍 TRANSFER VALIDATION: Checking transfer mode and required data: {
+  transferMode: 'phone',
+  transferNumber: '+17346868703',
+  hasZoomMetadata: false,
+  hasUserId: false,
+  callId: 'a4d9a8e9-1468-4a12-b670-112fca760a7c'
+}
+[WHISPER] Warm transfer check result: {
+  campaignId: '2f0f1cb4-ea6e-4fcf-8a6e-5d582d651411',
+  campaignName: 'treastfsatsa',
+  warm_transfer_enabled: false,
+  columnExists: true,
+  queryError: null
+}
+[TwilioSyncWorker] Sync completed in 23340ms - 44 orgs synced, 0 blacklisted
+Stream status updated successfully in Supabase: {
+  callSid: 'CA360900faaedf5fe72684bd3e0f0da9e1',
+  streamSid: 'MZf7336956d9e3d76646d6973af4f3007d',
+  status: 'stream-stopped',
+  timestamp: '2025-12-17T20:24:45.622Z'
+}
+[2025-12-17T20:24:49.469Z] 🟠 IMPORTANT [TRANSFER] Starting transfer request processing
+[2025-12-17T20:24:49.542Z] 🟠 IMPORTANT [MONITOR] Starting transfer status monitoring for call CA360900faaedf5fe72684bd3e0f0da9e1 (org: 7187482b-cf6e-4a5c-af77-d627e94e050c)
+Transfer request received: {
+  originalCallId: 'a4d9a8e9-1468-4a12-b670-112fca760a7c',
+  twilioCallId: 'CA360900faaedf5fe72684bd3e0f0da9e1',
+  status: 'queued',
+  queuePosition: 1,
+  phoneNumber: '+15864001646',
+  warmTransfer: false,
+  timestamp: '2025-12-17T20:24:49.583Z'
+}
+[2025-12-17T20:24:49.586Z] 🟠 IMPORTANT [QUEUE] Processing next queued transfer for org: all
+[2025-12-17T20:24:49.586Z] 🟠 IMPORTANT [QUEUE] Mutex lock status: agentMutex=false, transferQueueMutex=true
+[2025-12-17T20:24:49.586Z] 🟠 IMPORTANT [QUEUE] No calls waiting in transfer queue for org: all - nothing to process
+[2025-12-17T20:24:49.603Z] 🟠 IMPORTANT [TRANSFER] Connecting call to phone number with Twilio API
+[2025-12-17T20:24:49.693Z] 🟠 IMPORTANT [TRANSFER] Successfully initiated phone number transfer {
+  callId: 'CA360900faaedf5fe72684bd3e0f0da9e1',
+  transferNumber: '+17346868703',
+  leadPhoneNumber: '+15864001646'
+}
+[2025-12-17T20:24:49.782Z] 🟠 IMPORTANT [TRANSFER] Phone transfer request processing complete
+[2025-12-17T20:24:51.633Z] 🟠 IMPORTANT [SuperChargeSMS] Failed to fetch campaign {
+  error: 'column campaigns.sms_on_voicemail_enabled does not exist',
+  campaignId: '2f0f1cb4-ea6e-4fcf-8a6e-5d582d651411'
+}
+[2025-12-17T20:24:54.584Z] 🟠 IMPORTANT [MONITOR] Call CA360900faaedf5fe72684bd3e0f0da9e1 (org: 7187482b-cf6e-4a5c-af77-d627e94e050c) ended with status in-progress - stopping monitor
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+Updated lead 4587d237-35ae-49ce-878b-fb277bef9595 status to 'contacted'
+[Campaign Analysis] Triggering analysis for campaign call CA360900faaedf5fe72684bd3e0f0da9e1
+[Campaign Analysis] Starting analysis for call CA360900faaedf5fe72684bd3e0f0da9e1, campaign 2f0f1cb4-ea6e-4fcf-8a6e-5d582d651411 (attempt 1/4)
