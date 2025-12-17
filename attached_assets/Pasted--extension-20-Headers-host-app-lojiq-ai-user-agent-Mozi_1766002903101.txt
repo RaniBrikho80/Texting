@@ -1,0 +1,133 @@
+  extension: '20'
+}
+Headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
+  accept: 'application/json',
+  'accept-encoding': 'gzip, deflate, br, zstd',
+  'accept-language': 'en-US,en;q=0.9',
+  authorization: 'Bearer eyJhbGciOiJIUzI1NiIsImtpZCI6ImVxNEo0RHhGVFZYTXdNZHciLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL3Rsa251YWt1cXJxa3RyanJmb2d2LnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiIxZmQ0MDk5Mi01NTUwLTQ0YmEtOWE0NC0zMmRjNWZjNzcxNGYiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzY2MDA1MzkzLCJpYXQiOjE3NjYwMDE3OTMsImVtYWlsIjoiem9vbXZvaWNlQGNsZWFydm9pY2UuYWkiLCJwaG9uZSI6IiIsImFwcF9tZXRhZGF0YSI6eyJwcm92aWRlciI6ImVtYWlsIiwicHJvdmlkZXJzIjpbImVtYWlsIl19LCJ1c2VyX21ldGFkYXRhIjp7ImVtYWlsX3ZlcmlmaWVkIjp0cnVlfSwicm9sZSI6ImF1dGhlbnRpY2F0ZWQiLCJhYWwiOiJhYWwxIiwiYW1yIjpbeyJtZXRob2QiOiJwYXNzd29yZCIsInRpbWVzdGFtcCI6MTc2NTIxMTIyMX1dLCJzZXNzaW9uX2lkIjoiN2QyZjQ1MDItNTQ1Zi00NzY1LWJiZjYtZWYxOTkzZTUzYzBhIiwiaXNfYW5vbnltb3VzIjpmYWxzZX0.mSkvHMMGFX4wSk-4_U-MkN_p8YYidnkipF7uirnmu0w',
+  'content-type': 'application/json',
+  cookie: '__stripe_mid=608f8970-ac93-4857-be42-1a9ec9886c86dd7f57; _ga=GA1.1.1791883562.1758042701; __stripe_sid=379a4e66-53e0-4328-88af-37cde27306ab5c1373; _ga_XS8X8C2WQC=GS2.1.s1765985429$o66$g0$t1765985674$j60$l0$h0',
+  'if-none-match': 'W/"311-hTaUEiMZYzmOFqzXjPRo0Abnh58"',
+  priority: 'u=1, i',
+  referer: 'https://app.lojiq.ai/dashboard',
+  'sec-ch-ua': '"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"',
+  'sec-ch-ua-mobile': '?0',
+  'sec-ch-ua-platform': '"Windows"',
+  'sec-fetch-dest': 'empty',
+  'sec-fetch-mode': 'cors',
+  'sec-fetch-site': 'same-origin',
+  'x-forwarded-for': '149.40.62.9',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-organization-id': '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  origin: undefined
+}
+Found extension data: {
+  clientName: 'client:extension20',
+  extension: '20',
+  email: 'zoomvoice@clearvoice.ai'
+}
+Credential format check: {
+  accountSidLength: 34,
+  accountSidPrefix: 'AC',
+  apiKeyLength: 34,
+  apiKeyPrefix: 'SK',
+  apiSecretLength: 122,
+  twimlAppSidLength: 34,
+  twimlAppSidPrefix: 'AP'
+}
+Token details: {
+  length: 542,
+  identity: 'client:extension20',
+  grants: [
+    {
+      key: 'voice',
+      incomingAllow: true,
+      outgoingApplicationSid: 'AP66ed16f1e9a691b33782fa1fc912fa9d'
+    }
+  ],
+  ttl: 3600,
+  timestamp: '2025-12-17T20:21:04.655Z'
+}
+[Socket.IO Auth] Token extraction: {
+  hasAuthToken: true,
+  hasQueryToken: false,
+  tokenPreview: 'eyJhbGciOiJIUzI1NiIs...'
+}
+[Socket.IO Auth] User lookup from users table failed, using Supabase auth data: {
+  userId: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+  email: 'zoomvoice@clearvoice.ai',
+  errorCode: 'PGRST116'
+}
+[Socket.IO Auth] User 1fd40992-5550-44ba-9a44-32dc5fc7714f authenticated via Supabase auth (users table fallback)
+[Socket.IO] Client connected: {
+  id: 'j03LiuHJA6AfE1g-AAAL',
+  user: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+  isAnonymous: false
+}
+========================================
+[ChatHandler] NEW CONNECTION ESTABLISHED
+Connection ID: j03LiuHJA6AfE1g-AAAL
+User ID: 1fd40992-5550-44ba-9a44-32dc5fc7714f
+Is Anonymous: false
+========================================
+[Socket.IO] User 1fd40992-5550-44ba-9a44-32dc5fc7714f joined personal notification room
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[Socket.IO] User 1fd40992-5550-44ba-9a44-32dc5fc7714f attempted to join org 7187482b-cf6e-4a5c-af77-d627e94e050c without permission
+[ChatHandler] [ChatWebSocket] Connection closed { connectionId: 'j03LiuHJA6AfE1g-AAAL', reason: 'transport close' }
+[Socket.IO] Client disconnected: {
+  id: 'j03LiuHJA6AfE1g-AAAL',
+  user: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+  reason: 'transport close'
+}
+[Socket.IO Auth] Token extraction: {
+  hasAuthToken: true,
+  hasQueryToken: false,
+  tokenPreview: 'eyJhbGciOiJIUzI1NiIs...'
+}
+[Socket.IO Auth] User 1fd40992-5550-44ba-9a44-32dc5fc7714f authenticated via Supabase auth (users table fallback)
+[Socket.IO Auth] User lookup from users table failed, using Supabase auth data: {
+  userId: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+  email: 'zoomvoice@clearvoice.ai',
+  errorCode: 'PGRST116'
+}
+[Socket.IO] Client connected: {
+  id: 'sBGG6jYMD2ji8_vnAAAN',
+  user: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+  isAnonymous: false
+}
+========================================
+[ChatHandler] NEW CONNECTION ESTABLISHED
+Connection ID: sBGG6jYMD2ji8_vnAAAN
+User ID: 1fd40992-5550-44ba-9a44-32dc5fc7714f
+Is Anonymous: false
+========================================
+[Socket.IO] User 1fd40992-5550-44ba-9a44-32dc5fc7714f joined personal notification room
+[Socket.IO] User 1fd40992-5550-44ba-9a44-32dc5fc7714f attempted to join org 7187482b-cf6e-4a5c-af77-d627e94e050c without permission
+[TwilioSyncWorker] Sync completed in 20508ms - 44 orgs synced, 2 blacklisted
+[2025-12-17T20:21:18.413Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign cps-budget for organization 7187482b-cf6e-4a5c-af77-d627e94e050c Error: Failed to get campaign: invalid input syntax for type uuid: "cps-budget"
+    at CampaignService.getCampaign (file:///app/src/domains/campaigns/services/CampaignService.js:310:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///app/src/domains/campaigns/routes/campaign-routes.js:377:26
+[2025-12-17T20:21:18.414Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign cps-budget for organization 7187482b-cf6e-4a5c-af77-d627e94e050c Error: Failed to get campaign: invalid input syntax for type uuid: "cps-budget"
+    at CampaignService.getCampaign (file:///app/src/domains/campaigns/services/CampaignService.js:310:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///app/src/domains/campaigns/routes/campaign-routes.js:377:26
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwiMLHandler] Received inbound call request {
+  CallSid: 'CA6ac6cc89240484a283dca0b03c2855f0',
+  Direction: 'inbound',
+  To: '+19545398781',
+  From: '+19547939958',
+  timestamp: '2025-12-17T20:21:28.055Z'
+}
+[TwiMLHandler] Inbound call detected, delegating to /ai-agents/incoming
+[TwiMLHandler] Redirecting inbound call to: https://clearaivoice.com/api/v1/ai-agents/incoming
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+No specific AI agent found for +19545398781 in org f533163a-40ee-45e1-a247-28b0918e8f79. Attempting fallback. Error: undefined
+No fallback CUSTOMER_SERVICE agent found for org f533163a-40ee-45e1-a247-28b0918e8f79. Error: undefined
+[CampaignRoutes] AI lead parsing request from user: 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[AILeadParsingService] Starting AI parsing for file: lea
