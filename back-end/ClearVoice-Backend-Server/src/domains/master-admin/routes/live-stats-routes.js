@@ -184,13 +184,14 @@ router.get('/live-campaign-stats', requireMasterAdmin, async (req, res) => {
                     };
                 }
                 
-                // Count connected calls for these campaigns
+                // Count connected calls (human answered) for these campaigns
+                // Match Campaign Analytics logic: answered_by = 'human'
                 const { count: connectedCount } = await supabase
                     .from('calls')
                     .select('*', { count: 'exact', head: true })
                     .eq('organization_id', orgId)
                     .in('campaign_id', campaignIds)
-                    .in('status', ['completed', 'transferred', 'in_progress']);
+                    .eq('answered_by', 'human');
                 
                 // Count intent identified for these campaigns
                 const { count: intentCount } = await supabase
