@@ -178,6 +178,7 @@ class CampaignService {
                 max_concurrent_calls: campaignData.max_concurrent_calls || null,
                 transfer_mode: campaignData.transfer_mode || 'softphone',
                 transfer_phone_number: campaignData.transfer_phone_number || campaignData.transfer_number || null,
+                warm_transfer_enabled: campaignData.warm_transfer_enabled === true,
                 caller_id_mode: campaignData.caller_id_mode || 'lojiq_number',
                 scheduled_launch_date: campaignData.scheduled_launch_date || null,
                 auto_start_enabled: campaignData.auto_start_enabled || false,
