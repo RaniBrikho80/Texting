@@ -163,12 +163,13 @@ router.get('/live-campaign-stats', requireMasterAdmin, async (req, res) => {
                 .in('status', ['completed', 'transferred', 'in_progress']);
             
             // Query today's transfers
+            // Note: The column is 'transfer_status' not 'status' in call_transfers table
             const { data: todayTransfers } = await supabase
                 .from('call_transfers')
                 .select('organization_id')
                 .in('organization_id', metricsOrgIds)
                 .gte('created_at', todayStart.toISOString())
-                .eq('status', 'completed');
+                .eq('transfer_status', 'completed');
             
             // Aggregate call metrics by org
             if (todayCalls) {
