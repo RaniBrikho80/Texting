@@ -1,0 +1,480 @@
+      interested: null,
+      created_at: '2025-12-17T17:14:26.838329+00:00',
+      ultravox_call_id: 'e832dda7-8e8b-4a19-9d54-d8dda6436ed1',
+      organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+      claimed_by: null,
+      claimed_at: null,
+      claim_expires_at: null,
+      claim_timeout_minutes: 15,
+      deal_value: 'high',
+      urgency: 'short_term',
+      pain_points: [],
+      next_steps: [Array],
+      custom_fields: [Object],
+      notes: null,
+      deal_stage: 'new',
+      assigned_to: null,
+      last_contacted_at: null,
+      discarded: false,
+      discarded_at: null,
+      discarded_by: null,
+      discard_reason: null,
+      campaign_id: 'fdb3ed1d-48a6-4355-9aba-ea23c127f780',
+      campaign_name: 'Run 12/17 Trigger Data',
+      meta_ai_used: true,
+      updated_at: '2025-12-17T17:53:30.538641+00:00',
+      lead_email: null,
+      lead_address: null,
+      lead_city: null,
+      lead_state: null,
+      lead_postal_code: null,
+      lead_first_name: null,
+      lead_last_name: null,
+      lead_credit_score: null,
+      lead_annual_income: null,
+      lead_id: 'b0c0c98b-5509-4de9-84ae-af752f285756',
+      archived_at: null,
+      archive_reason: null,
+      archived_by: null
+    },
+    {
+      id: 'a580ad1f-91d8-4d80-86a6-a4556524cecd',
+      call_datetime: '2025-12-17T17:08:20.64074',
+      lead_name: 'Valued Customer',
+      phone_number: '+17243448327',
+      call_length_seconds: 126,
+      transcript: 'User: (New Call) Respond as if you are answering the phone.\n' +
+        '\n' +
+        "Agent: Hi there, this is Kyle calling from Zoom Mortgage. How's your day going so far?\n" +
+        '\n' +
+        'User: Good. But not looking for any mortgages right now.\n' +
+        '\n' +
+        'Agent: I\n' +
+        '\n' +
+        'User: It might be in the future, but not right now.\n' +
+        '\n' +
+        'Agent: I totally understand - timing is everything with these things. Since you\n' +
+        '\n' +
+        'User: Mhmm.\n' +
+        '\n' +
+        "Agent: I appreciate you letting me know! Since you mentioned it might be in the future, would it be helpful if I sent you some information about what we offer? That way you'll have it handy when the time feels right. No pressure at all - just wanted to make sure you have the details if you need them down the road.\n" +
+        '\n' +
+        "User: Yeah. If if if it gives me some idea I mean, if you've researched my credit score and you have some idea of what you could lend and what the interest rate would be, then sure. But if it's just fluff, we can talk. We can talk more more detail in the future.\n" +
+        '\n' +
+        'Agent: I hear\n' +
+        '\n' +
+        "User: If you wanna send me you you wanna send me just your your contact information, that's fine.\n" +
+        '\n' +
+        "Agent: Absolutely! I can send you our contact information so you have it when you're ready. What's the best email or phone number for you? And just to confirm - you'd prefer just our basic contact details rather than any specific loan information right now, is that right?\n" +
+        '\n' +
+        "Agent: Perfect! I'll get our contact information sent over to you. Just to make sure I have the right details - what's the best email address or phone number\n" +
+        '\n' +
+        "User: That would be my that'd be t a c l a y.\n" +
+        '\n' +
+        "Agent: Perfect! I'll make sure our contact information gets sent to you at that email address. Thanks for being open to keeping Zoom Mortgage in mind for the future - rates and programs change all the time, so when you're ready to explore your options, we'll be here to help.\n" +
+        '\n' +
+        'Is there anything else I can help you with today?\n' +
+        '\n' +
+        "Agent: Great! Thanks for your time today, and I'll get that contact information sent over to you. Have a wonderful rest of your day, and feel free to reach out whenever you're ready to explore your mortgage options down the road. Take care!",
+      ai_confidence: 60,
+      contacted: false,
+      interested: null,
+      created_at: '2025-12-17T17:10:29.807863+00:00',
+      ultravox_call_id: '648e5f14-b087-42c9-a65d-b44aac281569',
+      organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+      claimed_by: null,
+      claimed_at: null,
+      claim_expires_at: null,
+      claim_timeout_minutes: 15,
+      deal_value: 'medium',
+      urgency: 'long_term',
+      pain_points: [],
+      next_steps: [Array],
+      custom_fields: [Object],
+      notes: null,
+      deal_stage: 'new',
+      assigned_to: null,
+      last_contacted_at: null,
+      discarded: false,
+      discarded_at: null,
+      discarded_by: null,
+      discard_reason: null,
+      campaign_id: 'fdb3ed1d-48a6-4355-9aba-ea23c127f780',
+      campaign_name: 'Run 12/17 Trigger Data',
+      meta_ai_used: true,
+      updated_at: '2025-12-17T17:34:13.728292+00:00',
+      lead_email: null,
+      lead_address: null,
+      lead_city: null,
+      lead_state: null,
+      lead_postal_code: null,
+      lead_first_name: null,
+      lead_last_name: null,
+      lead_credit_score: null,
+      lead_annual_income: null,
+      lead_id: '864792d8-2592-4c22-a89d-4f0fc70ca54d',
+      archived_at: null,
+      archive_reason: null,
+      archived_by: null
+    }
+  ]
+}
+Enriched 3 deals with transfer status
+[2025-12-17T17:53:31.141Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 197ms
+[2025-12-17T17:53:32.129Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 184ms
+[Socket.IO] User 1fd40992-5550-44ba-9a44-32dc5fc7714f left organization room: 64d54e3c-b750-4e14-9729-757e9bb72e8b
+[ChatHandler] [ChatWebSocket] Connection closed {
+  connectionId: 'gvkOdwA1jvZyyuciAAAB',
+  reason: 'client namespace disconnect'
+}
+[Socket.IO] Client disconnected: {
+  id: 'gvkOdwA1jvZyyuciAAAB',
+  user: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+  reason: 'client namespace disconnect'
+}
+
+=== Local Presence Coverage Report for Org: 64d54e3c-b750-4e14-9729-757e9bb72e8b ===
+
+=== Local Presence Coverage Report for Org: 64d54e3c-b750-4e14-9729-757e9bb72e8b ===
+No required area codes found for organization 64d54e3c-b750-4e14-9729-757e9bb72e8b. Coverage check might be incomplete.
+No required area codes found for organization 64d54e3c-b750-4e14-9729-757e9bb72e8b. Coverage check might be incomplete.
+
+🟢 Full Coverage: 0
+
+🟡 Fallback Coverage: 0
+
+🔴 Missing Coverage: 0
+
+=== Coverage Summary for Org: 64d54e3c-b750-4e14-9729-757e9bb72e8b ===
+Total Required: 0
+Full Coverage: 0
+Fallback Coverage: 0
+Missing Coverage: 0
+========================
+
+
+🟢 Full Coverage: 0
+
+🟡 Fallback Coverage: 0
+
+🔴 Missing Coverage: 0
+
+=== Coverage Summary for Org: 64d54e3c-b750-4e14-9729-757e9bb72e8b ===
+Total Required: 0
+Full Coverage: 0
+Fallback Coverage: 0
+Missing Coverage: 0
+========================
+
+[2025-12-17T17:53:33.222Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 273ms
+
+=== Local Presence Coverage Report for Org: 64d54e3c-b750-4e14-9729-757e9bb72e8b ===
+No required area codes found for organization 64d54e3c-b750-4e14-9729-757e9bb72e8b. Coverage check might be incomplete.
+
+🟢 Full Coverage: 0
+
+🟡 Fallback Coverage: 0
+
+🔴 Missing Coverage: 0
+
+=== Coverage Summary for Org: 64d54e3c-b750-4e14-9729-757e9bb72e8b ===
+Total Required: 0
+Full Coverage: 0
+Fallback Coverage: 0
+Missing Coverage: 0
+========================
+
+
+=== Manage Extension Request ===
+Request headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
+  'content-length': '52',
+  accept: 'application/json',
+  'accept-encoding': 'gzip, deflate, br, zstd',
+  'accept-language': 'en-US,en;q=0.9',
+  authorization: 'Bearer eyJhbGciOiJIUzI1NiIsImtpZCI6ImVxNEo0RHhGVFZYTXdNZHciLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL3Rsa251YWt1cXJxa3RyanJmb2d2LnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiIxZmQ0MDk5Mi01NTUwLTQ0YmEtOWE0NC0zMmRjNWZjNzcxNGYiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzY1OTk0NTkzLCJpYXQiOjE3NjU5OTA5OTMsImVtYWlsIjoiem9vbXZvaWNlQGNsZWFydm9pY2UuYWkiLCJwaG9uZSI6IiIsImFwcF9tZXRhZGF0YSI6eyJwcm92aWRlciI6ImVtYWlsIiwicHJvdmlkZXJzIjpbImVtYWlsIl19LCJ1c2VyX21ldGFkYXRhIjp7ImVtYWlsX3ZlcmlmaWVkIjp0cnVlfSwicm9sZSI6ImF1dGhlbnRpY2F0ZWQiLCJhYWwiOiJhYWwxIiwiYW1yIjpbeyJtZXRob2QiOiJwYXNzd29yZCIsInRpbWVzdGFtcCI6MTc2NTIxMTIyMX1dLCJzZXNzaW9uX2lkIjoiN2QyZjQ1MDItNTQ1Zi00NzY1LWJiZjYtZWYxOTkzZTUzYzBhIiwiaXNfYW5vbnltb3VzIjpmYWxzZX0.4D4VFEFTDzrL9u4vB44Ak7sCq8XHZhaN3uxffdUoGi4',
+  'content-type': 'application/json',
+  cookie: '__stripe_mid=608f8970-ac93-4857-be42-1a9ec9886c86dd7f57; _ga=GA1.1.1791883562.1758042701; __stripe_sid=379a4e66-53e0-4328-88af-37cde27306ab5c1373; _ga_XS8X8C2WQC=GS2.1.s1765985429$o66$g0$t1765985674$j60$l0$h0',
+  origin: 'https://app.lojiq.ai',
+  priority: 'u=1, i',
+  referer: 'https://app.lojiq.ai/dashboard',
+  'sec-ch-ua': '"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"',
+  'sec-ch-ua-mobile': '?0',
+  'sec-ch-ua-platform': '"Windows"',
+  'sec-fetch-dest': 'empty',
+  'sec-fetch-mode': 'cors',
+  'sec-fetch-site': 'same-origin',
+  'x-forwarded-for': '149.40.62.9',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-organization-id': '64d54e3c-b750-4e14-9729-757e9bb72e8b'
+}
+Request body: { email: 'zoomvoice@clearvoice.ai', extension: '20' }
+Processing extension registration: {
+  email: 'zoomvoice@clearvoice.ai',
+  extension: '20',
+  organization_id: '64d54e3c-b750-4e14-9729-757e9bb72e8b'
+}
+Existing extension found for this organization, updating: {
+  id: 'd766d069-895c-4645-8e71-28852154dcab',
+  user_email: 'zoomvoice@clearvoice.ai',
+  extension: '20',
+  client_name: 'client:extension20',
+  created_at: '2025-12-03T19:05:25.898362+00:00',
+  status: 'offline',
+  last_seen: '2025-12-17T17:51:12.626747+00:00',
+  device_status: 'offline',
+  organization_id: '64d54e3c-b750-4e14-9729-757e9bb72e8b'
+}
+Supabase update successful: {
+  id: 'd766d069-895c-4645-8e71-28852154dcab',
+  user_email: 'zoomvoice@clearvoice.ai',
+  extension: '20',
+  client_name: 'client:extension20',
+  created_at: '2025-12-03T19:05:25.898362+00:00',
+  status: 'offline',
+  last_seen: '2025-12-17T17:53:33.691165+00:00',
+  device_status: 'offline',
+  organization_id: '64d54e3c-b750-4e14-9729-757e9bb72e8b'
+}
+Agent zoomvoice@clearvoice.ai (ext: 20) already exists in database for org 64d54e3c-b750-4e14-9729-757e9bb72e8b, skipping registration
+=== Manage Extension Complete ===
+
+[2025-12-17T17:53:34.158Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 209ms
+
+=== Token Generation Request ===
+Request URL: /api/v1/twilio-token?agentEmail=zoomvoice%40clearvoice.ai&clientName=client%3Aextension20&extension=20
+Query parameters: {
+  agentEmail: 'zoomvoice@clearvoice.ai',
+  clientName: 'client:extension20',
+  extension: '20'
+}
+Headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
+  accept: 'application/json',
+  'accept-encoding': 'gzip, deflate, br, zstd',
+  'accept-language': 'en-US,en;q=0.9',
+  authorization: 'Bearer eyJhbGciOiJIUzI1NiIsImtpZCI6ImVxNEo0RHhGVFZYTXdNZHciLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL3Rsa251YWt1cXJxa3RyanJmb2d2LnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiIxZmQ0MDk5Mi01NTUwLTQ0YmEtOWE0NC0zMmRjNWZjNzcxNGYiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzY1OTk0NTkzLCJpYXQiOjE3NjU5OTA5OTMsImVtYWlsIjoiem9vbXZvaWNlQGNsZWFydm9pY2UuYWkiLCJwaG9uZSI6IiIsImFwcF9tZXRhZGF0YSI6eyJwcm92aWRlciI6ImVtYWlsIiwicHJvdmlkZXJzIjpbImVtYWlsIl19LCJ1c2VyX21ldGFkYXRhIjp7ImVtYWlsX3ZlcmlmaWVkIjp0cnVlfSwicm9sZSI6ImF1dGhlbnRpY2F0ZWQiLCJhYWwiOiJhYWwxIiwiYW1yIjpbeyJtZXRob2QiOiJwYXNzd29yZCIsInRpbWVzdGFtcCI6MTc2NTIxMTIyMX1dLCJzZXNzaW9uX2lkIjoiN2QyZjQ1MDItNTQ1Zi00NzY1LWJiZjYtZWYxOTkzZTUzYzBhIiwiaXNfYW5vbnltb3VzIjpmYWxzZX0.4D4VFEFTDzrL9u4vB44Ak7sCq8XHZhaN3uxffdUoGi4',
+  'content-type': 'application/json',
+  cookie: '__stripe_mid=608f8970-ac93-4857-be42-1a9ec9886c86dd7f57; _ga=GA1.1.1791883562.1758042701; __stripe_sid=379a4e66-53e0-4328-88af-37cde27306ab5c1373; _ga_XS8X8C2WQC=GS2.1.s1765985429$o66$g0$t1765985674$j60$l0$h0',
+  'if-none-match': 'W/"311-XlF9+5TFLsd6bhi3epnwDLRxGZc"',
+  priority: 'u=1, i',
+  referer: 'https://app.lojiq.ai/dashboard',
+  'sec-ch-ua': '"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"',
+  'sec-ch-ua-mobile': '?0',
+  'sec-ch-ua-platform': '"Windows"',
+  'sec-fetch-dest': 'empty',
+  'sec-fetch-mode': 'cors',
+  'sec-fetch-site': 'same-origin',
+  'x-forwarded-for': '149.40.62.9',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-organization-id': '64d54e3c-b750-4e14-9729-757e9bb72e8b',
+  origin: undefined
+}
+Found extension data: {
+  clientName: 'client:extension20',
+  extension: '20',
+  email: 'zoomvoice@clearvoice.ai'
+}
+Credential format check: {
+  accountSidLength: 34,
+  accountSidPrefix: 'AC',
+  apiKeyLength: 34,
+  apiKeyPrefix: 'SK',
+  apiSecretLength: 122,
+  twimlAppSidLength: 34,
+  twimlAppSidPrefix: 'AP'
+}
+Token details: {
+  length: 542,
+  identity: 'client:extension20',
+  grants: [
+    {
+      key: 'voice',
+      incomingAllow: true,
+      outgoingApplicationSid: 'AP3697829fb86a9bc6cee9242ebe8b37f0'
+    }
+  ],
+  ttl: 3600,
+  timestamp: '2025-12-17T17:53:35.032Z'
+}
+[2025-12-17T17:53:35.152Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 201ms
+[TwilioSyncWorker] Starting sync sync-1765994015953...
+[TwilioSyncWorker] Processing 44 organizations (2 blacklisted)
+[2025-12-17T17:53:36.149Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 198ms
+[2025-12-17T17:53:37.156Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 204ms
+[2025-12-17T17:53:37.170Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 64d54e3c... took 24233ms
+[GET /organizations/me] Request received. req.user: {
+  id: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+  aud: 'authenticated',
+  role: 'authenticated',
+  email: 'zoomvoice@clearvoice.ai',
+  email_confirmed_at: '2025-02-14T18:12:49.581845Z',
+  phone: '',
+  confirmed_at: '2025-02-14T18:12:49.581845Z',
+  last_sign_in_at: '2025-12-17T00:47:41.654867Z',
+  app_metadata: { provider: 'email', providers: [ 'email' ] },
+  user_metadata: { email_verified: true },
+  identities: [
+    {
+      identity_id: '408ba628-2356-4abd-a350-427bd3fb5d42',
+      id: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+      user_id: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+      identity_data: [Object],
+      provider: 'email',
+      last_sign_in_at: '2025-02-14T18:12:49.564315Z',
+      created_at: '2025-02-14T18:12:49.564377Z',
+      updated_at: '2025-02-14T18:12:49.564377Z',
+      email: 'zoomvoice@clearvoice.ai'
+    }
+  ],
+  created_at: '2025-02-14T18:12:49.526611Z',
+  updated_at: '2025-12-17T17:49:02.344876Z',
+  is_anonymous: false,
+  organization_id: null,
+  system_role: 'master_admin',
+  system_roles: [ 'master_admin' ]
+}
+[GET /organizations/me] userRole: master_admin
+[GET /organizations/me] userId: 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[GET /organizations/me] Master admin branch: Fetching all organizations.
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: +16502670810 (Area Code: 650) for Organization ID: 64d54e3c-b750-4e14-9729-757e9bb72e8b
+Looking for available DID matching area code 650 for Org ID: 64d54e3c-b750-4e14-9729-757e9bb72e8b.
+  📞 ⚡ Fast DID selected: +16507508960 for area 650 (87ms, exact match)
+Using available DID matching area code 650: +16507508960
+  └─ Using DID: area code match (650) (null match)
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: +16502670810 (Area Code: 650) for Organization ID: 64d54e3c-b750-4e14-9729-757e9bb72e8b
+Looking for available DID matching area code 650 for Org ID: 64d54e3c-b750-4e14-9729-757e9bb72e8b.
+  📞 ⚡ Fast DID selected: +16507508960 for area 650 (76ms, exact match)
+Using available DID matching area code 650: +16507508960
+  └─ Using DID: area code match (650) (null match)
+Webhook OrgID Lookup: Found organization_id '64d54e3c-b750-4e14-9729-757e9bb72e8b' via CallSid CA5b5627c306d88346cc9681e8b5fa3081 in 'calls' table for path /api/v1/call-status.
+[2025-12-17T17:53:38.397Z] 🟠 IMPORTANT [Autodialer] [SLOW LEAD PROCESSING] lead=e3412792-6df0-44b2-814b-de026a8b12ff took 1227ms {
+  campaignStatusCheck: 48,
+  availabilityCheck: 154,
+  slotReservation: 91,
+  dncCheck: 88,
+  didCheck: 163,
+  callInitiation: 683
+}
+Successfully updated call status in Supabase: {
+  callSid: 'CA5b5627c306d88346cc9681e8b5fa3081',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-12-17T17:53:38.413Z'
+}
+[Socket.IO] Emitted call:status-updated to org:64d54e3c-b750-4e14-9729-757e9bb72e8b: { callSid: 'CA5b5627c306d88346cc9681e8b5fa3081', status: 'initiated' }
+[TwilioWebhook] Skipping billing - Status: initiated, Duration: undefined, Terminal: false
+Webhook OrgID Lookup: Found organization_id '64d54e3c-b750-4e14-9729-757e9bb72e8b' via CallSid CA5b5627c306d88346cc9681e8b5fa3081 in 'calls' table for path /api/v1/call-status.
+[2025-12-17T17:53:40.223Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 2272ms
+Successfully updated call status in Supabase: {
+  callSid: 'CA5b5627c306d88346cc9681e8b5fa3081',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-12-17T17:53:40.244Z'
+}
+[Socket.IO] Emitted call:status-updated to org:64d54e3c-b750-4e14-9729-757e9bb72e8b: { callSid: 'CA5b5627c306d88346cc9681e8b5fa3081', status: 'ringing' }
+[TwilioWebhook] Skipping billing - Status: ringing, Duration: undefined, Terminal: false
+[2025-12-17T17:53:41.195Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 243ms
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[2025-12-17T17:53:41.263Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 64d54e3c... took 311ms
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: +17143946843 (Area Code: 714) for Organization ID: 64d54e3c-b750-4e14-9729-757e9bb72e8b
+Looking for available DID matching area code 714 for Org ID: 64d54e3c-b750-4e14-9729-757e9bb72e8b.
+  📞 ⚡ Fast DID selected: +17145823864 for area 714 (85ms, exact match)
+Using available DID matching area code 714: +17145823864
+  └─ Using DID: area code match (714) (null match)
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: +17143946843 (Area Code: 714) for Organization ID: 64d54e3c-b750-4e14-9729-757e9bb72e8b
+Looking for available DID matching area code 714 for Org ID: 64d54e3c-b750-4e14-9729-757e9bb72e8b.
+  📞 ⚡ Fast DID selected: +17145823864 for area 714 (78ms, exact match)
+Using available DID matching area code 714: +17145823864
+  └─ Using DID: area code match (714) (null match)
+[2025-12-17T17:53:42.182Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 230ms
+Webhook OrgID Lookup: Found organization_id '64d54e3c-b750-4e14-9729-757e9bb72e8b' via CallSid CA03c99089cc0897055a9942af1d68c587 in 'calls' table for path /api/v1/call-status.
+[2025-12-17T17:53:42.553Z] 🟠 IMPORTANT [Autodialer] [SLOW LEAD PROCESSING] lead=2853a22c-fcc9-4418-a50a-e978cf7a7a36 took 1290ms {
+  campaignStatusCheck: 84,
+  availabilityCheck: 154,
+  slotReservation: 91,
+  dncCheck: 82,
+  didCheck: 172,
+  callInitiation: 707
+}
+Successfully updated call status in Supabase: {
+  callSid: 'CA03c99089cc0897055a9942af1d68c587',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-12-17T17:53:42.592Z'
+}
+[Socket.IO] Emitted call:status-updated to org:64d54e3c-b750-4e14-9729-757e9bb72e8b: { callSid: 'CA03c99089cc0897055a9942af1d68c587', status: 'initiated' }
+[TwilioWebhook] Skipping billing - Status: initiated, Duration: undefined, Terminal: false
+[2025-12-17T17:53:43.178Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 225ms
+[2025-12-17T17:53:43.231Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 64d54e3c... took 278ms
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: +17193387434 (Area Code: 719) for Organization ID: 64d54e3c-b750-4e14-9729-757e9bb72e8b
+Looking for available DID matching area code 719 for Org ID: 64d54e3c-b750-4e14-9729-757e9bb72e8b.
+  📞 ⚡ Fast DID selected: +17197455899 for area 719 (99ms, exact match)
+Using available DID matching area code 719: +17197455899
+  └─ Using DID: area code match (719) (null match)
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: +17193387434 (Area Code: 719) for Organization ID: 64d54e3c-b750-4e14-9729-757e9bb72e8b
+Looking for available DID matching area code 719 for Org ID: 64d54e3c-b750-4e14-9729-757e9bb72e8b.
+  📞 ⚡ Fast DID selected: +17197455899 for area 719 (71ms, exact match)
+Using available DID matching area code 719: +17197455899
+  └─ Using DID: area code match (719) (null match)
+[2025-12-17T17:53:44.221Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 268ms
+Webhook OrgID Lookup: Found organization_id '64d54e3c-b750-4e14-9729-757e9bb72e8b' via CallSid CA2ed51c257c850616da22738acf855793 in 'calls' table for path /api/v1/call-status.
+[2025-12-17T17:53:44.460Z] 🟠 IMPORTANT [Autodialer] [SLOW LEAD PROCESSING] lead=6e6ae3e0-80a3-4398-8bd5-b429be4a9598 took 1229ms {
+  campaignStatusCheck: 39,
+  availabilityCheck: 162,
+  slotReservation: 101,
+  dncCheck: 72,
+  didCheck: 179,
+  callInitiation: 676
+}
+Successfully updated call status in Supabase: {
+  callSid: 'CA2ed51c257c850616da22738acf855793',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-12-17T17:53:44.490Z'
+}
+[Socket.IO] Emitted call:status-updated to org:64d54e3c-b750-4e14-9729-757e9bb72e8b: { callSid: 'CA2ed51c257c850616da22738acf855793', status: 'initiated' }
+[TwilioWebhook] Skipping billing - Status: initiated, Duration: undefined, Terminal: false
+Webhook OrgID Lookup: Found organization_id '64d54e3c-b750-4e14-9729-757e9bb72e8b' via CallSid CA03c99089cc0897055a9942af1d68c587 in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CA03c99089cc0897055a9942af1d68c587',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-12-17T17:53:45.013Z'
+}
+[Socket.IO] Emitted call:status-updated to org:64d54e3c-b750-4e14-9729-757e9bb72e8b: { callSid: 'CA03c99089cc0897055a9942af1d68c587', status: 'ringing' }
+[TwilioWebhook] Skipping billing - Status: ringing, Duration: undefined, Terminal: false
+[2025-12-17T17:53:45.264Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 309ms
+[2025-12-17T17:53:46.176Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 222ms
+[2025-12-17T17:53:46.288Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 64d54e3c... took 334ms
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: +15309231175 (Area Code: 530) for Organization ID: 64d54e3c-b750-4e14-9729-757e9bb72e8b
+Looking for available DID matching area code 530 for Org ID: 64d54e3c-b750-4e14-9729-757e9bb72e8b.
+  📞 ⚡ Fast DID selected: +15304615436 for area 530 (99ms, exact match)
+Using available DID matching area code 530: +15304615436
+  └─ Using DID: area code match (530) (null match)
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: +15309231175 (Area Code: 530) for Organization ID: 64d54e3c-b750-4e14-9729-757e9bb72e8b
+Looking for available DID matching area code 530 for Org ID: 64d54e3c-b750-4e14-9729-757e9bb72e8b.
+  📞 ⚡ Fast DID selected: +15304615436 for area 530 (80ms, exact match)
+Using available DID matching area code 530: +15304615436
+  └─ Using DID: area code match (530) (null match)
+[2025-12-17T17:53:47.214Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 260ms

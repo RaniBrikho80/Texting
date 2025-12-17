@@ -1,0 +1,592 @@
+
+[Socket.IO] Emitted call:status-updated to org:64d54e3c-b750-4e14-9729-757e9bb72e8b: { callSid: 'CAfac6f1fb5cd45eb070456ba10445eb88', status: 'ringing' }
+[TwilioWebhook] Skipping billing - Status: ringing, Duration: undefined, Terminal: false
+[BillingService] ✅ Auto-deducted $0.0100 from org 7e4567b3-ab05-46f6-ac60-67a4c282b44c balance for twilio_connection_fee
+Successfully updated call status in Supabase: {
+  callSid: 'CA8fb4d4d99a57129e97dfae02414c0d18',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-12-17T18:27:24.710Z'
+}
+[Socket.IO] Emitted call:status-updated to org:64d54e3c-b750-4e14-9729-757e9bb72e8b: { callSid: 'CA8fb4d4d99a57129e97dfae02414c0d18', status: 'ringing' }
+[TwilioWebhook] Skipping billing - Status: ringing, Duration: undefined, Terminal: false
+Debited $0.03 from organization f533163a-40ee-45e1-a247-28b0918e8f79
+[TwilioWebhook] ✅ AMD/Voicemail billing complete: 9s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CAba85a4840e5c21815f4997323043eec5, 9s, $0.0400
+[BillingService] ✅ Auto-deducted $0.0300 from org f533163a-40ee-45e1-a247-28b0918e8f79 balance for twilio_call
+Debited $0.03 from organization 64d54e3c-b750-4e14-9729-757e9bb72e8b
+[BillingService] ✅ Auto-deducted $0.0300 from org 64d54e3c-b750-4e14-9729-757e9bb72e8b balance for twilio_call
+Webhook OrgID Lookup: Found organization_id 'f533163a-40ee-45e1-a247-28b0918e8f79' via CallSid CA3b38891b2bceeb311985d229e0a76b85 in 'calls' table for path /api/v1/call-status.
+[2025-12-17T18:27:24.888Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 217ms
+Successfully updated call status in Supabase: {
+  callSid: 'CA3b38891b2bceeb311985d229e0a76b85',
+  status: 'no-answer',
+  duration: 0,
+  timestamp: '2025-12-17T18:27:24.972Z'
+}
+[Socket.IO] Emitted call:status-updated to org:f533163a-40ee-45e1-a247-28b0918e8f79: { callSid: 'CA3b38891b2bceeb311985d229e0a76b85', status: 'no-answer' }
+[TwilioWebhook] Skipping billing - Status: no-answer, Duration: 0, Terminal: true
+Skipping call tracker update for terminal state 'no-answer' to avoid race condition
+[Campaign Analysis] Transcript fetched for call CA5e850e3901f25d3ae21d858a8053a59a: 6 messages, 143 characters
+Debited $0.01 from organization f533163a-40ee-45e1-a247-28b0918e8f79
+Webhook OrgID Lookup: Found organization_id 'f533163a-40ee-45e1-a247-28b0918e8f79' via CallSid CA887c39333dc02d82a152172ea2ddeeac in 'calls' table for path /api/v1/call-status.
+[BillingService] ✅ Auto-deducted $0.0100 from org f533163a-40ee-45e1-a247-28b0918e8f79 balance for twilio_connection_fee
+Debited $0.01 from organization 64d54e3c-b750-4e14-9729-757e9bb72e8b
+Updated lead 02042d5f-014e-4cf6-aaaf-4f551906e0cd status to 'no_answer'
+[TwilioWebhook] ✅ AMD/Voicemail billing complete: 10s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CAf560b751317bbf4b60c059db1a67c3da, 10s, $0.0400
+[BillingService] ✅ Auto-deducted $0.0100 from org 64d54e3c-b750-4e14-9729-757e9bb72e8b balance for twilio_connection_fee
+Webhook OrgID Lookup: Found organization_id '64d54e3c-b750-4e14-9729-757e9bb72e8b' via CallSid CA382bfaafb5756cd6691df67028888f46 in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CA887c39333dc02d82a152172ea2ddeeac',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-12-17T18:27:25.101Z'
+}
+[Socket.IO] Emitted call:status-updated to org:f533163a-40ee-45e1-a247-28b0918e8f79: { callSid: 'CA887c39333dc02d82a152172ea2ddeeac', status: 'initiated' }
+[TwilioWebhook] Skipping billing - Status: initiated, Duration: undefined, Terminal: false
+[TwilioWebhook] ✅ AMD/Voicemail billing complete: 9s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CA0d86d147660ace2da95e591878c8cb3e, 9s, $0.0400
+[2025-12-17T18:27:25.126Z] 🟠 IMPORTANT [Autodialer] [SLOW LEAD PROCESSING] lead=3b6c1dcb-f542-4c18-8878-8acd5765dbb4 took 1218ms {
+  campaignStatusCheck: 36,
+  availabilityCheck: 177,
+  slotReservation: 76,
+  dncCheck: 64,
+  didCheck: 111,
+  callInitiation: 754
+}
+[Campaign Analysis] Analysis complete for call CAebae5d0c0164f831b12f8689d91fb7d8: FAILURE (90%)
+[Campaign Analysis] Stored results for call CAebae5d0c0164f831b12f8689d91fb7d8: FAILURE (90%)
+Successfully updated call status in Supabase: {
+  callSid: 'CA382bfaafb5756cd6691df67028888f46',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-12-17T18:27:25.169Z'
+}
+[Socket.IO] Emitted call:status-updated to org:64d54e3c-b750-4e14-9729-757e9bb72e8b: { callSid: 'CA382bfaafb5756cd6691df67028888f46', status: 'initiated' }
+[TwilioWebhook] Skipping billing - Status: initiated, Duration: undefined, Terminal: false
+[2025-12-17T18:27:25.181Z] 🟠 IMPORTANT [Autodialer] [SLOW LEAD PROCESSING] lead=3c7bcdf5-237d-4064-8ee3-df6ff1869c93 took 1263ms {
+  campaignStatusCheck: 40,
+  availabilityCheck: 244,
+  slotReservation: 88,
+  dncCheck: 83,
+  didCheck: 122,
+  callInitiation: 686
+}
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: +15188679378 (Area Code: 518) for Organization ID: f533163a-40ee-45e1-a247-28b0918e8f79
+Looking for available DID matching area code 518 for Org ID: f533163a-40ee-45e1-a247-28b0918e8f79.
+Webhook OrgID Lookup: Found organization_id 'f533163a-40ee-45e1-a247-28b0918e8f79' via CallSid CA887c39333dc02d82a152172ea2ddeeac in 'calls' table for path /api/v1/call-status.
+  📞 ⚡ Fast DID selected: +19362592240 for area 518 (74ms, fallback)
+Using available DID matching area code 518: +19362592240
+Successfully updated call status in Supabase: {
+  callSid: 'CA887c39333dc02d82a152172ea2ddeeac',
+  status: 'busy',
+  duration: 0,
+  timestamp: '2025-12-17T18:27:25.349Z'
+}
+[Socket.IO] Emitted call:status-updated to org:f533163a-40ee-45e1-a247-28b0918e8f79: { callSid: 'CA887c39333dc02d82a152172ea2ddeeac', status: 'busy' }
+[TwilioWebhook] Skipping billing - Status: busy, Duration: 0, Terminal: true
+Skipping call tracker update for terminal state 'busy' to avoid race condition
+  └─ Using DID: area code match (518) (null match)
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: +15188679378 (Area Code: 518) for Organization ID: f533163a-40ee-45e1-a247-28b0918e8f79
+Looking for available DID matching area code 518 for Org ID: f533163a-40ee-45e1-a247-28b0918e8f79.
+Updated lead 3b6c1dcb-f542-4c18-8878-8acd5765dbb4 status to 'busy'
+  📞 ⚡ Fast DID selected: +19404277606 for area 518 (68ms, fallback)
+Using available DID matching area code 518: +19404277606
+  └─ Using DID: area code match (518) (null match)
+[Meta-AI] Campaign-specific analysis for 029289d8-98fd-4f9c-bbd5-653b38f04ad9: {
+  potentialDeal: false,
+  confidence: 30,
+  dealValue: 'low',
+  urgency: 'none'
+}
+[2025-12-17T18:27:25.575Z] 🟠 IMPORTANT [UltravoxWebhook] Skipping memory extraction - missing required metadata: callType=unknown, agentId=undefined, phoneNumber=+16302838586
+[2025-12-17T18:27:25.799Z] 🟠 IMPORTANT [UltravoxWebhook] Signature mismatch - continuing anyway (received: 61d5ebf005d0167ddd7c..., expected: e4a1771f2418808b4b61...)
+[2025-12-17T18:27:25.898Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 227ms
+[2025-12-17T18:27:25.909Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org 64d54e3c... took 238ms
+[2025-12-17T18:27:25.933Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to track enterprise usage: Could not choose the best candidate function between: public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => character varying, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb), public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => uuid, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb)
+Webhook OrgID Lookup: Found organization_id 'f533163a-40ee-45e1-a247-28b0918e8f79' via CallSid CAf6f2eb487a0663548bfc10431ad3cd90 in 'calls' table for path /api/v1/call-status.
+Webhook OrgID Lookup: Found organization_id 'f533163a-40ee-45e1-a247-28b0918e8f79' via CallSid CAefd8efd499c5e5ef8ed828f2fc0cc869 in 'calls' table for path /api/v1/call-status.
+[Campaign Analysis] Successfully completed analysis and updated analytics for call CAebae5d0c0164f831b12f8689d91fb7d8
+Successfully updated call status in Supabase: {
+  callSid: 'CAf6f2eb487a0663548bfc10431ad3cd90',
+  status: 'in-progress',
+  duration: undefined,
+  timestamp: '2025-12-17T18:27:26.070Z'
+}
+[Socket.IO] Emitted call:status-updated to org:f533163a-40ee-45e1-a247-28b0918e8f79: {
+  callSid: 'CAf6f2eb487a0663548bfc10431ad3cd90',
+  status: 'in-progress'
+}
+[TwilioWebhook] Skipping billing - Status: in-progress, Duration: undefined, Terminal: false
+[2025-12-17T18:27:26.098Z] 🟠 IMPORTANT [Autodialer] [SLOW LEAD PROCESSING] lead=e836f7b1-b0af-46b8-907a-d7bdefe31853 took 1210ms {
+  campaignStatusCheck: 34,
+  availabilityCheck: 151,
+  slotReservation: 72,
+  dncCheck: 98,
+  didCheck: 145,
+  callInitiation: 710
+}
+Successfully updated call status in Supabase: {
+  callSid: 'CAefd8efd499c5e5ef8ed828f2fc0cc869',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-12-17T18:27:26.106Z'
+}
+[Socket.IO] Emitted call:status-updated to org:f533163a-40ee-45e1-a247-28b0918e8f79: { callSid: 'CAefd8efd499c5e5ef8ed828f2fc0cc869', status: 'initiated' }
+[TwilioWebhook] Skipping billing - Status: initiated, Duration: undefined, Terminal: false
+Webhook OrgID Lookup: Found organization_id 'f533163a-40ee-45e1-a247-28b0918e8f79' via CallSid CA59294e3264fe1653de4722813d2f1e77 in 'calls' table for path /api/v1/call-status.
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+14148707615',
+  ToState: 'WI',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'WI',
+  ToZip: '53205',
+  StirStatus: 'A',
+  CallSid: 'CA3ac29fc27ad87c447ad6c29cbf86eb1b',
+  To: '+14148707615',
+  CallerZip: '',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-A',
+  CalledZip: '53205',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '2747',
+  CalledCity: 'MILWAUKEE',
+  CallStatus: 'in-progress',
+  From: '+14142404379',
+  AccountSid: 'AC4e43e7c6863d4e99bed4ba14fd72958d',
+  CalledCountry: 'US',
+  CallerCity: '',
+  ToCity: 'MILWAUKEE',
+  FromCountry: 'US',
+  Caller: '+14142404379',
+  FromCity: '',
+  CalledState: 'WI',
+  FromZip: '',
+  AnsweredBy: 'machine_start',
+  FromState: 'WI'
+}
+Request query: { temp_id: '94be4a07-bade-4b8c-8ff1-582d49b222b6', type: 'campaign' }
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 94be4a07-bade-4b8c-8ff1-582d49b222b6
+[DB Query] Starting query with 1000ms timeout {
+  operation: 'temp_call_details_query',
+  tempId: '94be4a07-bade-4b8c-8ff1-582d49b222b6',
+  callSid: 'CA3ac29fc27ad87c447ad6c29cbf86eb1b',
+  attempt: 1,
+  timestamp: '2025-12-17T18:27:26.198Z'
+}
+Successfully updated call status in Supabase: {
+  callSid: 'CA59294e3264fe1653de4722813d2f1e77',
+  status: 'completed',
+  duration: 9,
+  timestamp: '2025-12-17T18:27:26.205Z'
+}
+[Socket.IO] Emitted call:status-updated to org:f533163a-40ee-45e1-a247-28b0918e8f79: { callSid: 'CA59294e3264fe1653de4722813d2f1e77', status: 'completed' }
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+[TwilioWebhook] AMD/Voicemail scenario - billing Twilio + connection fee for CA59294e3264fe1653de4722813d2f1e77
+Debited $0.13 from organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+✅ [DB Query] Completed in 35ms {
+  operation: 'temp_call_details_query',
+  tempId: '94be4a07-bade-4b8c-8ff1-582d49b222b6',
+  callSid: 'CA3ac29fc27ad87c447ad6c29cbf86eb1b',
+  attempt: 1,
+  duration: 35,
+  timestamp: '2025-12-17T18:27:26.233Z'
+}
+🔍 AMD Webhook: Query result for temp_id 94be4a07-bade-4b8c-8ff1-582d49b222b6: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+  created_at: '2025-12-17T18:26:58.617118+00:00',
+  expires_at: '2025-12-17T18:56:58.593+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '+18337110812',
+  caller_id_mode: 'customer_number'
+}
+[BillingService] ✅ Auto-deducted $0.1300 from org 7e4567b3-ab05-46f6-ac60-67a4c282b44c balance for ultravox_call
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: +14074040778 (Area Code: 407) for Organization ID: f533163a-40ee-45e1-a247-28b0918e8f79
+Looking for available DID matching area code 407 for Org ID: f533163a-40ee-45e1-a247-28b0918e8f79.
+🔒 AMD RACE FIX: Using transfer settings from calls table (primary source): {
+  callSid: 'CA3ac29fc27ad87c447ad6c29cbf86eb1b',
+  transfer_mode: 'phone',
+  transfer_number: '+18337110812',
+  caller_id_mode: 'customer_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '94be4a07-bade-4b8c-8ff1-582d49b222b6',
+  organization_id: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '+18337110812',
+  caller_id_mode: 'customer_number',
+  age_seconds: 27
+}
+Updated lead 40ced669-6d9b-4811-905e-d1d412bcc8bc status to 'contacted'
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: +16192182945 (Area Code: 619) for Organization ID: 64d54e3c-b750-4e14-9729-757e9bb72e8b
+Looking for available DID matching area code 619 for Org ID: 64d54e3c-b750-4e14-9729-757e9bb72e8b.
+✅ AMD Webhook: Campaign "Run 12/16: Cookie Data" is active - proceeding with AMD result
+✅ AMD Webhook: Keeping temp_call_details record 94be4a07-bade-4b8c-8ff1-582d49b222b6 for billing webhook
+AMD result for call CA3ac29fc27ad87c447ad6c29cbf86eb1b: {
+  answeredBy: 'machine_start',
+  status: 'in-progress',
+  machineDetectionDuration: '2747',
+  direction: 'outbound-api',
+  from: '+14142404379',
+  to: '+14148707615',
+  hasCallDetails: true,
+  organizationId: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+  callType: 'campaign',
+  tempId: '94be4a07-bade-4b8c-8ff1-582d49b222b6',
+  timestamp: '2025-12-17T18:27:26.321Z'
+}
+Voicemail detected for call CA3ac29fc27ad87c447ad6c29cbf86eb1b - playing message and hanging up
+[AMD] Voicemail detected for campaign call CA3ac29fc27ad87c447ad6c29cbf86eb1b
+  📞 ⚡ Fast DID selected: +19563742393 for area 407 (86ms, fallback)
+Using available DID matching area code 407: +19563742393
+[Campaign Analysis] Analysis complete for call CA5e850e3901f25d3ae21d858a8053a59a: FAILURE (95%)
+  📞 ⚡ Fast DID selected: +16197374548 for area 619 (80ms, exact match)
+Using available DID matching area code 619: +16197374548
+[AMD] Campaign call CA3ac29fc27ad87c447ad6c29cbf86eb1b should have existing record - this may indicate a race condition
+[AMD] Voicemail call record processing completed for CA3ac29fc27ad87c447ad6c29cbf86eb1b
+[Campaign AMD] Voicemail - updating lead d305a8e9-4229-4bcf-b167-114b7aa11cc1 status for retry eligibility
+[Campaign Analysis] Stored results for call CA5e850e3901f25d3ae21d858a8053a59a: FAILURE (95%)
+  └─ Using DID: area code match (619) (null match)
+[Campaign AMD] Lead status updated to voicemail for retry eligibility - lead d305a8e9-4229-4bcf-b167-114b7aa11cc1
+[2025-12-17T18:27:26.411Z] 🟠 IMPORTANT [SuperChargeSMS] Failed to fetch campaign {
+  error: 'column campaigns.sms_on_voicemail_enabled does not exist',
+  campaignId: 'c7995793-9032-4623-bb01-961243a3979b'
+}
+[2025-12-17T18:27:26.430Z] 🟠 IMPORTANT [UltravoxWebhook] Skipping memory extraction - missing required metadata: callType=unknown, agentId=undefined, phoneNumber=+15617863996
+  └─ Using DID: area code match (407) (null match)
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: +16192182945 (Area Code: 619) for Organization ID: 64d54e3c-b750-4e14-9729-757e9bb72e8b
+Looking for available DID matching area code 619 for Org ID: 64d54e3c-b750-4e14-9729-757e9bb72e8b.
+Debited $0.03 from organization f533163a-40ee-45e1-a247-28b0918e8f79
+[BillingService] ✅ Auto-deducted $0.0300 from org f533163a-40ee-45e1-a247-28b0918e8f79 balance for twilio_call
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: +14074040778 (Area Code: 407) for Organization ID: f533163a-40ee-45e1-a247-28b0918e8f79
+Looking for available DID matching area code 407 for Org ID: f533163a-40ee-45e1-a247-28b0918e8f79.
+  📞 ⚡ Fast DID selected: +16197374548 for area 619 (118ms, exact match)
+Using available DID matching area code 619: +16197374548
+  📞 ⚡ Fast DID selected: +19794012324 for area 407 (79ms, fallback)
+Using available DID matching area code 407: +19794012324
+Webhook OrgID Lookup: Found organization_id '7e4567b3-ab05-46f6-ac60-67a4c282b44c' via CallSid CA23f7197697d8e8224e8ac58983b0e748 in 'calls' table for path /api/v1/call-status.
+  └─ Using DID: area code match (619) (null match)
+Webhook OrgID Lookup: Found organization_id 'f533163a-40ee-45e1-a247-28b0918e8f79' via CallSid CAe4d55182e1f2dda3c32b1f35f0967807 in 'calls' table for path /api/v1/call-status.
+  └─ Using DID: area code match (407) (null match)
+Successfully updated call status in Supabase: {
+  callSid: 'CA23f7197697d8e8224e8ac58983b0e748',
+  status: 'completed',
+  duration: 17,
+  timestamp: '2025-12-17T18:27:26.656Z'
+}
+[Socket.IO] Emitted call:status-updated to org:7e4567b3-ab05-46f6-ac60-67a4c282b44c: { callSid: 'CA23f7197697d8e8224e8ac58983b0e748', status: 'completed' }
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+[TwilioWebhook] Ultravox connected - marking as pending for dual billing (CA23f7197697d8e8224e8ac58983b0e748)
+Successfully updated call status in Supabase: {
+  callSid: 'CAe4d55182e1f2dda3c32b1f35f0967807',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-12-17T18:27:26.688Z'
+}
+[Socket.IO] Emitted call:status-updated to org:f533163a-40ee-45e1-a247-28b0918e8f79: { callSid: 'CAe4d55182e1f2dda3c32b1f35f0967807', status: 'ringing' }
+[TwilioWebhook] Skipping billing - Status: ringing, Duration: undefined, Terminal: false
+[TwilioWebhook] ✅ Marked pending Ultravox billing for CA23f7197697d8e8224e8ac58983b0e748
+Updated lead 5b5367f6-b20f-4e36-a376-16d95eda8714 status to 'contacted'
+[Campaign Analysis] Triggering analysis for campaign call CA23f7197697d8e8224e8ac58983b0e748
+[Campaign Analysis] Starting analysis for call CA23f7197697d8e8224e8ac58983b0e748, campaign daca04da-8f14-402c-8c4e-5f4677e7acc1 (attempt 1/4)
+Debited $0.01 from organization f533163a-40ee-45e1-a247-28b0918e8f79
+[Campaign Analysis] Analysis complete for call CA3565f58e9006f6718d6b222c90e4664a: FAILURE (85%)
+[BillingService] ✅ Auto-deducted $0.0100 from org f533163a-40ee-45e1-a247-28b0918e8f79 balance for twilio_connection_fee
+Webhook OrgID Lookup: Found organization_id 'f533163a-40ee-45e1-a247-28b0918e8f79' via CallSid CAc233e9fce89e78cea38ee1c10f73e170 in 'calls' table for path /api/v1/call-status.
+
+=== Local Presence Coverage Report for Org: 0e367a62-532e-4b46-a1dc-21833792f223 ===
+[Campaign Analysis] Stored results for call CA3565f58e9006f6718d6b222c90e4664a: FAILURE (85%)
+[TwilioWebhook] ✅ AMD/Voicemail billing complete: 9s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CA59294e3264fe1653de4722813d2f1e77, 9s, $0.0400
+No required area codes found for organization 0e367a62-532e-4b46-a1dc-21833792f223. Coverage check might be incomplete.
+Successfully updated call status in Supabase: {
+  callSid: 'CAc233e9fce89e78cea38ee1c10f73e170',
+  status: 'failed',
+  duration: 0,
+  timestamp: '2025-12-17T18:27:26.885Z'
+}
+[Socket.IO] Emitted call:status-updated to org:f533163a-40ee-45e1-a247-28b0918e8f79: { callSid: 'CAc233e9fce89e78cea38ee1c10f73e170', status: 'failed' }
+[TwilioWebhook] Skipping billing - Status: failed, Duration: 0, Terminal: true
+Skipping call tracker update for terminal state 'failed' to avoid race condition
+
+🟢 Full Coverage: 0
+
+🟡 Fallback Coverage: 0
+
+🔴 Missing Coverage: 0
+
+=== Coverage Summary for Org: 0e367a62-532e-4b46-a1dc-21833792f223 ===
+Total Required: 0
+Full Coverage: 0
+Fallback Coverage: 0
+Missing Coverage: 0
+========================
+
+[2025-12-17T18:27:26.935Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 264ms
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+17865978288',
+  ToState: 'FL',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'FL',
+  ToZip: '33131',
+  StirStatus: 'A',
+  CallSid: 'CA163b3d786d3fc1f79bec4d5a451c1fa9',
+  To: '+17865978288',
+  CallerZip: '',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-A',
+  CalledZip: '33131',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '3086',
+  CalledCity: 'MIAMI',
+  CallStatus: 'in-progress',
+  From: '+17868914158',
+  AccountSid: 'AC4e43e7c6863d4e99bed4ba14fd72958d',
+  CalledCountry: 'US',
+  CallerCity: '',
+  ToCity: 'MIAMI',
+  FromCountry: 'US',
+  Caller: '+17868914158',
+  FromCity: '',
+  CalledState: 'FL',
+  FromZip: '',
+  AnsweredBy: 'machine_start',
+  FromState: 'FL'
+}
+Request query: { temp_id: '0e9b4fc2-659b-4d30-98df-8cee5e46bc18', type: 'campaign' }
+[2025-12-17T18:27:26.970Z] 🟠 IMPORTANT [SuperChargeSMS] Failed to fetch campaign {
+  error: 'column campaigns.sms_on_voicemail_enabled does not exist',
+  campaignId: 'daca04da-8f14-402c-8c4e-5f4677e7acc1'
+}
+Updated lead d6d096f8-7f35-47d7-aedc-a7d4ee2e064c status to 'call_failed'
+[2025-12-17T18:27:27.023Z] 🟠 IMPORTANT [UltravoxWebhook] Signature mismatch - continuing anyway (received: 3aa1983371fc234d65fb..., expected: 79788b84d8f940e1ec9d...)
+Webhook OrgID Lookup: Found organization_id '64d54e3c-b750-4e14-9729-757e9bb72e8b' via CallSid CA1256fe5788428b437e8af7854b7a6768 in 'calls' table for path /api/v1/call-status.
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 0e9b4fc2-659b-4d30-98df-8cee5e46bc18
+[DB Query] Starting query with 1000ms timeout {
+  operation: 'temp_call_details_query',
+  tempId: '0e9b4fc2-659b-4d30-98df-8cee5e46bc18',
+  callSid: 'CA163b3d786d3fc1f79bec4d5a451c1fa9',
+  attempt: 1,
+  timestamp: '2025-12-17T18:27:27.032Z'
+}
+Webhook OrgID Lookup: Found organization_id 'f533163a-40ee-45e1-a247-28b0918e8f79' via CallSid CAec7285b8f6488989c59ab33dc5e6dc5b in 'calls' table for path /api/v1/call-status.
+✅ [DB Query] Completed in 60ms {
+  operation: 'temp_call_details_query',
+  tempId: '0e9b4fc2-659b-4d30-98df-8cee5e46bc18',
+  callSid: 'CA163b3d786d3fc1f79bec4d5a451c1fa9',
+  attempt: 1,
+  duration: 60,
+  timestamp: '2025-12-17T18:27:27.092Z'
+}
+🔍 AMD Webhook: Query result for temp_id 0e9b4fc2-659b-4d30-98df-8cee5e46bc18: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+  created_at: '2025-12-17T18:26:56.644965+00:00',
+  expires_at: '2025-12-17T18:56:56.626+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '+18337110812',
+  caller_id_mode: 'customer_number'
+}
+Successfully updated call status in Supabase: {
+  callSid: 'CA1256fe5788428b437e8af7854b7a6768',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-12-17T18:27:27.104Z'
+}
+[Socket.IO] Emitted call:status-updated to org:64d54e3c-b750-4e14-9729-757e9bb72e8b: { callSid: 'CA1256fe5788428b437e8af7854b7a6768', status: 'initiated' }
+[TwilioWebhook] Skipping billing - Status: initiated, Duration: undefined, Terminal: false
+Successfully updated call status in Supabase: {
+  callSid: 'CAec7285b8f6488989c59ab33dc5e6dc5b',
+  status: 'no-answer',
+  duration: 0,
+  timestamp: '2025-12-17T18:27:27.126Z'
+}
+[Socket.IO] Emitted call:status-updated to org:f533163a-40ee-45e1-a247-28b0918e8f79: { callSid: 'CAec7285b8f6488989c59ab33dc5e6dc5b', status: 'no-answer' }
+[TwilioWebhook] Skipping billing - Status: no-answer, Duration: 0, Terminal: true
+Skipping call tracker update for terminal state 'no-answer' to avoid race condition
+🔒 AMD RACE FIX: Using transfer settings from calls table (primary source): {
+  callSid: 'CA163b3d786d3fc1f79bec4d5a451c1fa9',
+  transfer_mode: 'phone',
+  transfer_number: '+18337110812',
+  caller_id_mode: 'customer_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '0e9b4fc2-659b-4d30-98df-8cee5e46bc18',
+  organization_id: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '+18337110812',
+  caller_id_mode: 'customer_number',
+  age_seconds: 30
+}
+[2025-12-17T18:27:27.133Z] 🟠 IMPORTANT [Autodialer] [SLOW LEAD PROCESSING] lead=fc306207-4515-414e-b8a0-99bebdb97135 took 1224ms {
+  campaignStatusCheck: 45,
+  availabilityCheck: 170,
+  slotReservation: 87,
+  dncCheck: 71,
+  didCheck: 119,
+  callInitiation: 732
+}
+[Campaign Analysis] Successfully completed analysis and updated analytics for call CA5e850e3901f25d3ae21d858a8053a59a
+[2025-12-17T18:27:27.144Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to track enterprise usage: Could not choose the best candidate function between: public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => character varying, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb), public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => uuid, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb)
+✅ AMD Webhook: Campaign "Run 12/16: Cookie Data" is active - proceeding with AMD result
+✅ AMD Webhook: Keeping temp_call_details record 0e9b4fc2-659b-4d30-98df-8cee5e46bc18 for billing webhook
+AMD result for call CA163b3d786d3fc1f79bec4d5a451c1fa9: {
+  answeredBy: 'machine_start',
+  status: 'in-progress',
+  machineDetectionDuration: '3086',
+  direction: 'outbound-api',
+  from: '+17868914158',
+  to: '+17865978288',
+  hasCallDetails: true,
+  organizationId: '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+  callType: 'campaign',
+  tempId: '0e9b4fc2-659b-4d30-98df-8cee5e46bc18',
+  timestamp: '2025-12-17T18:27:27.164Z'
+}
+Voicemail detected for call CA163b3d786d3fc1f79bec4d5a451c1fa9 - playing message and hanging up
+[AMD] Voicemail detected for campaign call CA163b3d786d3fc1f79bec4d5a451c1fa9
+Updated lead 374cfa0c-5f70-4d2b-beb3-bd3359b96699 status to 'no_answer'
+Webhook OrgID Lookup: Found organization_id 'f533163a-40ee-45e1-a247-28b0918e8f79' via CallSid CAfd7ac8dcc934077f43431502dd940739 in 'calls' table for path /api/v1/call-status.
+[AMD] Campaign call CA163b3d786d3fc1f79bec4d5a451c1fa9 should have existing record - this may indicate a race condition
+[AMD] Voicemail call record processing completed for CA163b3d786d3fc1f79bec4d5a451c1fa9
+[Campaign AMD] Voicemail - updating lead ccbc17f9-0cf0-4d24-a644-58d8c612b2cb status for retry eligibility
+[Campaign AMD] Lead status updated to voicemail for retry eligibility - lead ccbc17f9-0cf0-4d24-a644-58d8c612b2cb
+[2025-12-17T18:27:27.246Z] 🟠 IMPORTANT [Autodialer] [SLOW LEAD PROCESSING] lead=f1278bef-af9c-44e5-8f78-02d39bb15269 took 1348ms {
+  campaignStatusCheck: 32,
+  availabilityCheck: 133,
+  slotReservation: 113,
+  dncCheck: 77,
+  didCheck: 180,
+  callInitiation: 813
+}
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: +12089088357 (Area Code: 208) for Organization ID: f533163a-40ee-45e1-a247-28b0918e8f79
+Looking for available DID matching area code 208 for Org ID: f533163a-40ee-45e1-a247-28b0918e8f79.
+Successfully updated call status in Supabase: {
+  callSid: 'CAfd7ac8dcc934077f43431502dd940739',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-12-17T18:27:27.279Z'
+}
+[Socket.IO] Emitted call:status-updated to org:f533163a-40ee-45e1-a247-28b0918e8f79: { callSid: 'CAfd7ac8dcc934077f43431502dd940739', status: 'initiated' }
+[TwilioWebhook] Skipping billing - Status: initiated, Duration: undefined, Terminal: false
+Webhook OrgID Lookup: Found organization_id '7e4567b3-ab05-46f6-ac60-67a4c282b44c' via CallSid CAb4448fb3f287694948946248af43b503 in 'calls' table for path /api/v1/call-status.
+Webhook OrgID Lookup: Found organization_id 'f533163a-40ee-45e1-a247-28b0918e8f79' via CallSid CAb7c77cbd279eaaf18eaf1eda44c7f1dd in 'calls' table for path /api/v1/call-status.
+  📞 ⚡ Fast DID selected: +12018319875 for area 208 (106ms, fallback)
+Using available DID matching area code 208: +12018319875
+Successfully updated call status in Supabase: {
+  callSid: 'CAb4448fb3f287694948946248af43b503',
+  status: 'in-progress',
+  duration: undefined,
+  timestamp: '2025-12-17T18:27:27.375Z'
+}
+[Socket.IO] Emitted call:status-updated to org:7e4567b3-ab05-46f6-ac60-67a4c282b44c: {
+  callSid: 'CAb4448fb3f287694948946248af43b503',
+  status: 'in-progress'
+}
+[TwilioWebhook] Skipping billing - Status: in-progress, Duration: undefined, Terminal: false
+Successfully updated call status in Supabase: {
+  callSid: 'CAb7c77cbd279eaaf18eaf1eda44c7f1dd',
+  status: 'no-answer',
+  duration: 0,
+  timestamp: '2025-12-17T18:27:27.395Z'
+}
+[Socket.IO] Emitted call:status-updated to org:f533163a-40ee-45e1-a247-28b0918e8f79: { callSid: 'CAb7c77cbd279eaaf18eaf1eda44c7f1dd', status: 'no-answer' }
+[TwilioWebhook] Skipping billing - Status: no-answer, Duration: 0, Terminal: true
+Skipping call tracker update for terminal state 'no-answer' to avoid race condition
+  └─ Using DID: area code match (208) (null match)
+Debited $0.05 from organization f533163a-40ee-45e1-a247-28b0918e8f79
+
+=== Local Presence DID Lookup ===
+Attempting to find DID for: +12089088357 (Area Code: 208) for Organization ID: f533163a-40ee-45e1-a247-28b0918e8f79
+Looking for available DID matching area code 208 for Org ID: f533163a-40ee-45e1-a247-28b0918e8f79.
+Updated lead dd63a28a-ec13-47d7-ac65-53194d465669 status to 'no_answer'
+[BillingService] ✅ Auto-deducted $0.0500 from org f533163a-40ee-45e1-a247-28b0918e8f79 balance for twilio_call
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+15734657963',
+  ToState: 'MO',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'NM',
+  ToZip: '65401',
+  StirStatus: 'B',
+  CallSid: 'CAca8ad409e10c5c5c7545ca1fd3c43dce',
+  To: '+15734657963',
+  CallerZip: '88310',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-B',
+  CalledZip: '65401',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '3600',
+  CalledCity: 'ROLLA',
+  CallStatus: 'in-progress',
+  From: '+15755519618',
+  AccountSid: 'AC29dff70792a10154c34f9d2d751b56ff',
+  CalledCountry: 'US',
+  CallerCity: 'ALAMOGORDO',
+  ToCity: 'ROLLA',
+  FromCountry: 'US',
+  Caller: '+15755519618',
+  FromCity: 'ALAMOGORDO',
+  CalledState: 'MO',
+  FromZip: '88310',
+  AnsweredBy: 'machine_start',
+  FromState: 'NM'
+}
+Request query: { temp_id: '0e89caaf-9307-4ecd-932b-2b5c7faf450b', type: 'campaign' }
+  📞 ⚡ Fast DID selected: +12068256230 for area 208 (77ms, fallback)
+Using available DID matching area code 208: +12068256230
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 0e89caaf-9307-4ecd-932b-2b5c7faf450b
