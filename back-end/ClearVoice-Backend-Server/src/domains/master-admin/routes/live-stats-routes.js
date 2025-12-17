@@ -147,33 +147,28 @@ router.get('/live-campaign-stats', requireMasterAdmin, async (req, res) => {
             }
         }
         
-        // Fetch today's call metrics (intent identified, transfers, connected) for orgs with active calls
+        // Fetch all-time call metrics (intent identified, transfers, connected) for orgs with active calls
         const metricsOrgIds = Array.from(organizationStats.keys());
         if (metricsOrgIds.length > 0) {
-            const todayStart = new Date();
-            todayStart.setHours(0, 0, 0, 0);
-            
-            // Query completed calls from today for these orgs
+            // Query all connected calls for these orgs (all-time, not just today)
             // Note: Status values use snake_case (in_progress) not kebab-case
-            const { data: todayCalls } = await supabase
+            const { data: allCalls } = await supabase
                 .from('calls')
                 .select('organization_id, status, intent_identified')
                 .in('organization_id', metricsOrgIds)
-                .gte('created_at', todayStart.toISOString())
                 .in('status', ['completed', 'transferred', 'in_progress']);
             
-            // Query today's transfers
+            // Query all-time transfers
             // Note: The column is 'transfer_status' not 'status' in call_transfers table
-            const { data: todayTransfers } = await supabase
+            const { data: allTransfers } = await supabase
                 .from('call_transfers')
                 .select('organization_id')
                 .in('organization_id', metricsOrgIds)
-                .gte('created_at', todayStart.toISOString())
                 .eq('transfer_status', 'completed');
             
             // Aggregate call metrics by org
-            if (todayCalls) {
-                todayCalls.forEach(call => {
+            if (allCalls) {
+                allCalls.forEach(call => {
                     const orgStats = organizationStats.get(call.organization_id);
                     if (orgStats) {
                         // Count connected calls (completed, in_progress, or transferred means connected)
@@ -190,8 +185,8 @@ router.get('/live-campaign-stats', requireMasterAdmin, async (req, res) => {
             }
             
             // Aggregate transfer metrics by org
-            if (todayTransfers) {
-                todayTransfers.forEach(transfer => {
+            if (allTransfers) {
+                allTransfers.forEach(transfer => {
                     const orgStats = organizationStats.get(transfer.organization_id);
                     if (orgStats) {
                         orgStats.transfers_completed++;
