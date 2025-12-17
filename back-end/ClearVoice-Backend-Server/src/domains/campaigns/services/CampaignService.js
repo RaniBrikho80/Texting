@@ -955,9 +955,8 @@ class CampaignService {
                         status === 'voicemail') {
                         callOutcomes.voicemailMachine += count;
                     }
-                    // Human answered (connected call)
-                    else if (answeredBy === 'human' ||
-                             (status === 'completed' && answeredBy !== 'no_answer' && answeredBy !== 'busy')) {
+                    // Human answered (connected call) - strict check for AMD confirmation
+                    else if (answeredBy === 'human') {
                         callOutcomes.humanConnected += count;
                         connectedCalls += count;
                     }
