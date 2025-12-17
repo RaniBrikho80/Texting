@@ -567,29 +567,9 @@ function fetchMessagesPage(url) {
  * @returns {Promise<{joinUrl: string, callId: string}>} - Resolves with Ultravox join URL and call ID.
  */
 export async function createUltravoxCall(callDetails) {
-    // Debug: Log the incoming callDetails to see what we receive
-    console.log('🔍 ULTRAVOX DEBUG: Received callDetails:', {
-        hasAgent: !!callDetails.agent,
-        hasAiAgent: !!callDetails.ai_agent,
-        agentKeys: callDetails.agent ? Object.keys(callDetails.agent) : 'null',
-        agentVoice: callDetails.agent?.voice || 'no agent voice',
-        aiAgentVoice: callDetails.ai_agent?.voice || 'no ai_agent voice',
-        callType: callDetails.call_type,
-        calledNumber: callDetails.called_number
-    });
-    
     const { call_type, lead, caller_id, ai_agent_id, prompt_content: explicit_prompt_content, transfer_mode, transfer_number } = callDetails; // Extract prompt_content and transfer settings
     let agentObject = callDetails.agent || callDetails.ai_agent; // Handle deprecated ai_agent key
     const timestamp = new Date().toISOString();
-    
-    // Additional debugging for agentObject
-    console.log('🔍 ULTRAVOX DEBUG: agentObject after extraction:', {
-        isNull: agentObject === null,
-        isUndefined: agentObject === undefined,
-        hasVoice: !!agentObject?.voice,
-        voice: agentObject?.voice,
-        agentId: agentObject?.agent_id
-    });
 
     campaignLog('\n=== Creating Ultravox Call ===');
     campaignLog('Initial Call Details Received:', {
@@ -977,18 +957,6 @@ export async function createUltravoxCall(callDetails) {
     const resolvedVoiceId = await resolveVoiceId(voiceInput);
     config.voice = resolvedVoiceId;
     
-    // Additional debugging for voice selection
-    console.log('🎯 VOICE SELECTION FIXED DEBUG:', {
-        agentObjectVoice: agentObject?.voice || 'null',
-        callDetailsAgentVoice: callDetails.agent?.voice || 'null',
-        campaignVoiceId: campaignVoiceId || 'null',
-        campaignVoiceConfig: callDetails.lead?._campaign_voice_config || 'null',
-        effectiveAgentVoice: effectiveAgent?.voice || 'null',
-        baseConfigVoice: baseCallConfig.voice,
-        voiceInput: voiceInput,
-        resolvedVoiceId: resolvedVoiceId,
-        calledNumber: callDetails.called_number
-    });
     
     config.temperature = effectiveAgent?.temperature ?? baseCallConfig.temperature;
     
@@ -999,21 +967,6 @@ export async function createUltravoxCall(callDetails) {
         config.selectedTools = selectedTools; // Use default tools
     }
     
-    // Enhanced voice selection debugging for special numbers
-    console.log('🎤 Voice Selection Debug:', {
-        step1_agentObjectFull: agentObject ? {
-            hasVoice: !!agentObject.voice,
-            voice: agentObject.voice,
-            agentId: agentObject.agent_id
-        } : 'null',
-        step2_effectiveAgentVoice: effectiveAgent?.voice || 'null',
-        step3_baseConfigVoice: baseCallConfig.voice,
-        step4_voiceInput: voiceInput,
-        step5_resolvedVoiceId: resolvedVoiceId,
-        step6_configVoiceAfterSet: config.voice,
-        calledNumber: callDetails.called_number,
-        isSpecialNumber: ['+15863276598', '+15863316958', '+15863376498'].includes(callDetails.called_number)
-    });
 
     if (effectiveAgent?.first_speaker) {
         config.firstSpeaker = effectiveAgent.first_speaker;
@@ -1096,12 +1049,6 @@ export async function createUltravoxCall(callDetails) {
         });
     }
 
-    // Final voice check before request body creation
-    console.log('🔍 Final Voice Check Before Request:', {
-        configVoice: config.voice,
-        configKeys: Object.keys(config),
-        willBeUsedInRequest: config.voice
-    });
     
     // --- 5. Construct Request Body for Ultravox ---
     const requestBody = {
@@ -1165,16 +1112,7 @@ export async function createUltravoxCall(callDetails) {
         delete requestBody.selectedTools; // Ultravox might error if this is present but empty
     }
 
-    // Enhanced logging for voice selection verification
-    console.log('🎤 Voice Selection Summary:');
-    console.log(`   Phone Number: ${lead?.phone_number || lead?.lead_phone || caller_id}`);
-    console.log(`   Voice Input: ${voiceInput}`);
-    console.log(`   Resolved Voice ID: ${resolvedVoiceId}`);
-    console.log(`   Config Voice Before Spread: ${config.voice}`);
-    console.log(`   RequestBody Voice After Spread: ${requestBody.voice}`);
-    console.log(`   Model: ${requestBody.model || config.model}`);
-    
-    // Check if voice is being overwritten somehow
+    // Voice mismatch detection - always log if there's a problem
     if (config.voice !== requestBody.voice) {
         console.error('⚠️ VOICE MISMATCH DETECTED!');
         console.error(`   Expected: ${config.voice}`);
