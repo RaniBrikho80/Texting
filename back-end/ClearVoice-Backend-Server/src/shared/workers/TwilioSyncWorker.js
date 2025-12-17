@@ -47,7 +47,9 @@ class TwilioSyncWorker {
 
     async performSync() {
         if (this.circuitBreaker.isOpen()) {
-            console.log('[TwilioSyncWorker] Circuit breaker is OPEN, skipping sync');
+            if (!DISABLE_TWILIO_SYNC_LOGS) {
+                console.log('[TwilioSyncWorker] Circuit breaker is OPEN, skipping sync');
+            }
             this.stats.skippedCount++;
             return { success: false, reason: 'circuit_breaker_open' };
         }
@@ -63,7 +65,9 @@ class TwilioSyncWorker {
         }, MAX_SYNC_DURATION);
 
         try {
-            console.log(`[TwilioSyncWorker] Starting sync ${syncId}...`);
+            if (!DISABLE_TWILIO_SYNC_LOGS) {
+                console.log(`[TwilioSyncWorker] Starting sync ${syncId}...`);
+            }
 
             const organizations = await this.fetchOrganizations(abortController);
             if (abortController.aborted) {
@@ -71,19 +75,25 @@ class TwilioSyncWorker {
             }
 
             if (!organizations || organizations.length === 0) {
-                console.log('[TwilioSyncWorker] No organizations with Twilio credentials');
+                if (!DISABLE_TWILIO_SYNC_LOGS) {
+                    console.log('[TwilioSyncWorker] No organizations with Twilio credentials');
+                }
                 return { success: true, orgsProcessed: 0 };
             }
 
             const activeOrganizations = this.filterBlacklistedOrganizations(organizations);
-            console.log(`[TwilioSyncWorker] Processing ${activeOrganizations.length} organizations (${organizations.length - activeOrganizations.length} blacklisted)`);
+            if (!DISABLE_TWILIO_SYNC_LOGS) {
+                console.log(`[TwilioSyncWorker] Processing ${activeOrganizations.length} organizations (${organizations.length - activeOrganizations.length} blacklisted)`);
+            }
 
             let processedCount = 0;
             let errorCount = 0;
 
             for (let i = 0; i < activeOrganizations.length; i += ORG_BATCH_SIZE) {
                 if (abortController.aborted) {
-                    console.log('[TwilioSyncWorker] Sync aborted, stopping batch processing');
+                    if (!DISABLE_TWILIO_SYNC_LOGS) {
+                        console.log('[TwilioSyncWorker] Sync aborted, stopping batch processing');
+                    }
                     break;
                 }
 
