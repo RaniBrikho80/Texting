@@ -148,51 +148,51 @@ router.get('/live-campaign-stats', requireMasterAdmin, async (req, res) => {
         }
         
         // Fetch all-time call metrics (intent identified, transfers, connected) for orgs with active calls
+        // Use individual count queries per org to avoid row limits
         const metricsOrgIds = Array.from(organizationStats.keys());
         if (metricsOrgIds.length > 0) {
-            // Query all connected calls for these orgs (all-time, not just today)
-            // Note: Status values use snake_case (in_progress) not kebab-case
-            const { data: allCalls } = await supabase
-                .from('calls')
-                .select('organization_id, status, intent_identified')
-                .in('organization_id', metricsOrgIds)
-                .in('status', ['completed', 'transferred', 'in_progress']);
+            // Query metrics for each organization in parallel
+            const metricsPromises = metricsOrgIds.map(async (orgId) => {
+                // Count connected calls (completed, in_progress, or transferred)
+                const { count: connectedCount } = await supabase
+                    .from('calls')
+                    .select('*', { count: 'exact', head: true })
+                    .eq('organization_id', orgId)
+                    .in('status', ['completed', 'transferred', 'in_progress']);
+                
+                // Count intent identified
+                const { count: intentCount } = await supabase
+                    .from('calls')
+                    .select('*', { count: 'exact', head: true })
+                    .eq('organization_id', orgId)
+                    .eq('intent_identified', true);
+                
+                // Count completed transfers
+                const { count: transferCount } = await supabase
+                    .from('call_transfers')
+                    .select('*', { count: 'exact', head: true })
+                    .eq('organization_id', orgId)
+                    .eq('transfer_status', 'completed');
+                
+                return {
+                    orgId,
+                    connected_calls: connectedCount || 0,
+                    intent_identified: intentCount || 0,
+                    transfers_completed: transferCount || 0
+                };
+            });
             
-            // Query all-time transfers
-            // Note: The column is 'transfer_status' not 'status' in call_transfers table
-            const { data: allTransfers } = await supabase
-                .from('call_transfers')
-                .select('organization_id')
-                .in('organization_id', metricsOrgIds)
-                .eq('transfer_status', 'completed');
+            const metricsResults = await Promise.all(metricsPromises);
             
-            // Aggregate call metrics by org
-            if (allCalls) {
-                allCalls.forEach(call => {
-                    const orgStats = organizationStats.get(call.organization_id);
-                    if (orgStats) {
-                        // Count connected calls (completed, in_progress, or transferred means connected)
-                        // Status uses snake_case: in_progress not in-progress
-                        if (call.status === 'completed' || call.status === 'in_progress' || call.status === 'transferred') {
-                            orgStats.connected_calls++;
-                        }
-                        // Count intent identified
-                        if (call.intent_identified) {
-                            orgStats.intent_identified++;
-                        }
-                    }
-                });
-            }
-            
-            // Aggregate transfer metrics by org
-            if (allTransfers) {
-                allTransfers.forEach(transfer => {
-                    const orgStats = organizationStats.get(transfer.organization_id);
-                    if (orgStats) {
-                        orgStats.transfers_completed++;
-                    }
-                });
-            }
+            // Apply metrics to organization stats
+            metricsResults.forEach(metrics => {
+                const orgStats = organizationStats.get(metrics.orgId);
+                if (orgStats) {
+                    orgStats.connected_calls = metrics.connected_calls;
+                    orgStats.intent_identified = metrics.intent_identified;
+                    orgStats.transfers_completed = metrics.transfers_completed;
+                }
+            });
         }
         
         const organizationsArray = Array.from(organizationStats.values()).sort((a, b) => 
