@@ -1,0 +1,423 @@
+ => CACHED [4/6] COPY package.json pnpm-lock.yaml ./                                                        0.0s
+ => CACHED [5/6] RUN pnpm install                                                                           0.0s
+ => [6/6] COPY . .                                                                                          6.0s
+ => exporting to image                                                                                      5.1s
+ => => exporting layers                                                                                     5.1s
+ => => writing image sha256:59dfc6855ed24b912a4d046ef213fbd63b97e07aecda8038308141580aabeb68                0.0s
+ => => naming to docker.io/library/clearvoice-backend-image                                                 0.0s
+root@Main:~/ClearVoice-Backend-Server# docker compose up -d
+[+] Running 2/2
+ ✔ Network clearvoice-backend-server_default  Created                                                       0.0s 
+ ✔ Container ClearVoice-Backend               Started                                                       0.2s 
+root@Main:~/ClearVoice-Backend-Server# docker logs -f --tail 200 ClearVoice-Backend
+
+> twilio-outgoing-quickstart-js@0.0.1 start /app
+> NODE_ENV=${NODE_ENV:-development} node --env-file=.env index.js
+
+[EnvironmentService] Initialized for environment: production
+[EnvironmentService] App environment: production
+[EnvironmentService] Dev phone whitelist: 0 numbers
+[2025-12-17T17:48:59.315Z] 🟠 IMPORTANT [NotificationService] ⚠️  EMAILS DISABLED: DISABLE_EMAILS flag is set to true. No emails will be sent.
+[Twilio] Master client initialized successfully
+[Organization Routes] Master Twilio client initialized successfully
+🔑 Stripe initialized in LIVE mode
+🔑 Stripe initialized in LIVE mode
+[PortalAnalyticsRoutes] Analytics routes initialized successfully
+🔑 Stripe initialized in LIVE mode
+[DIDManagement] Master Twilio client initialized
+🔑 Stripe initialized in LIVE mode
+🔴 [CHATBOT_FACTORY_ERROR] [ChatbotFactory] Registered chatbot type {
+  type: 'lead_collection',
+  name: 'Lead Collection Chatbot',
+  toolCount: 4,
+  allowAnonymous: true
+}
+🔴 [CHATBOT_FACTORY_ERROR] [ChatbotFactory] Registered chatbot type {
+  type: 'escalation_phrase_generator',
+  name: 'Escalation Phrase Generator',
+  toolCount: 3,
+  allowAnonymous: true
+}
+<<<<<<<<<< EXECUTING INDEX.JS - VS CODE WORKSPACE VERSION - TOP LEVEL CHECK >>>>>>>>>>
+[IndexJS_Entry] Script execution started.
+INDEX.JS: Loading .env file...
+INDEX.JS: .env loaded successfully from /app/.env
+[IndexJS_ImportStep] dotenv.config() successfully called.
+[MeteringService] ⚠️ Automatic metering verification DISABLED to prevent phantom usage records
+Twilio credentials and configuration loaded: {
+  masterAccountSid: 'Present',
+  masterAuthToken: 'Present',
+  masterApiKey: 'Present',
+  maxConcurrentCalls: 150
+}
+[CampaignMonitorSocket] Socket.io instance initialized for campaign monitoring
+[Server] Campaign Monitor Socket.io initialized
+[ProvisioningJobManager] Socket.IO instance configured
+[Server] Provisioning Job Manager Socket.io initialized
+[Server] Socket.IO server initialized for chat
+[SupportSocket] Support chat socket handler initialized
+[Server] Support chat socket handler initialized
+[AIFallback] Starting AI fallback monitoring
+[Server] AI fallback monitoring started
+[IndexJS] About to define startServer function...
+[IndexJS] About to call startServer()...
+<<<<<<<<<< ENTERING startServer() - EXECUTING FILE CHECK >>>>>>>>>>
+[IndexJS] startServer function invoked.
+<<<<<<<<<< INSIDE startServer(), STARTING SERVER IMMEDIATELY >>>>>>>>>>
+[ServerSetup] Attempting to start server on port 6000...
+[IndexJS] Called startServer(). Script execution continues...
+[Server] lojiq Backend Server listening on 0.0.0.0:6000
+[Server] Server is ready to accept connections
+[Server] Starting background service initialization...
+[Startup] Cleaning up orphaned calls from previous sessions...
+[Startup] Orphaned call cleanup completed.
+[Startup] Starting periodic orphaned call cleanup...
+[Cleanup] Starting periodic orphaned call cleanup (every 15 minutes)
+[Startup] Initializing Autodialer...
+[Startup] Autodialer initialized.
+[Startup] Checking for organizations with active campaigns...
+[Startup] No active campaigns found. Autodialer will remain idle.
+[EnvSafety] Starting environment safety initialization...
+
+================================================================================
+[DevEnvironmentInit] Starting Development Environment Safety System
+================================================================================
+[DevEnvironmentInit] Step 1: Environment Configuration
+[EnvironmentService] Configuration Summary:
+  - Environment: production
+  - Is Development: false
+  - Is Production: true
+  - Twilio Account: AC21207992...
+  - Whitelist Size: 0 numbers
+
+[DevEnvironmentInit] Step 2: Running Runtime Assertions
+[RuntimeAssertions] Starting environment safety checks...
+[RuntimeAssertions] ✓ Environment variables validated (production)
+[EnvironmentService] Credentials validated for production
+[RuntimeAssertions] ✓ Twilio credentials validated for production
+[RuntimeAssertions] ✓ Database environment validated
+[RuntimeAssertions] ✓ Webhook configuration validated for production
+[RuntimeAssertions] ✅ All startup assertions passed
+
+[DevEnvironmentInit] Step 3: Checking Development Organization
+[DevEnvironmentInit] Skipping dev org check in production environment
+
+[DevEnvironmentInit] Step 5: Startup Summary
+
+============================================================
+DEVELOPMENT ENVIRONMENT SAFETY SYSTEM - STARTUP SUMMARY
+============================================================
+Environment: production
+Is Development: ✗
+Assertions Passed: ✓
+============================================================
+
+[DevEnvironmentInit] ✅ Development environment safety system initialized successfully
+================================================================================
+
+[EnvSafety] Environment safety initialization complete
+[Server] Twilio credentials status: {
+  accountSid: 'Present',
+  authToken: 'Present',
+  apiKey: 'Present',
+  apiSecret: 'Present',
+  twimlAppSid: 'Present',
+  maxConcurrentCalls: 150
+}
+[Server] Starting BackgroundJobScheduler (non-blocking worker queue)...
+[BackgroundJobScheduler] Starting background job scheduler...
+[BackgroundJobScheduler] TwilioSyncWorker initialized
+[BackgroundJobScheduler] Scheduled twilio-sync every 15s
+[deal-auto-archive] Starting auto-archive check for deals older than 2025-12-16T17:49:05.946Z
+[BackgroundJobScheduler] Scheduled deal-auto-archive every 60 minutes
+[BackgroundJobScheduler] Background job scheduler started
+[Server] ✅ BackgroundJobScheduler started successfully
+[Server] ✅ AI Scheduler Processor started successfully
+[Server] ✅ DID Daily Reset Service started successfully
+[Server] ✅ Campaign Auto-Launch Service started successfully
+[BillingMonitor] 🚀 Starting billing monitor (balance checks every 5 minutes, DID billing daily)
+[TwilioSyncWorker] Starting sync sync-1765993745954...
+[deal-auto-archive] No expired deals to archive
+[TwilioSyncWorker] Processing 46 organizations (0 blacklisted)
+[BillingMonitor] 📞 Starting phone number billing check
+[PhoneNumberBilling] 🔍 Starting daily billing check
+[PhoneNumberBilling] No phone numbers due for billing or retries
+[BillingMonitor] ✅ Phone number billing check complete
+[BillingMonitor] 📅 Next phone number billing check scheduled for 2025-12-18T02:00:00.000Z
+[BillingMonitor] ✅ Billing monitor started successfully
+[Server] ✅ Billing Monitor Service started successfully (checks every 5 minutes)
+[Server] ✅ Salesforce Retry Processor started successfully (checks every 5 minutes)
+[Server] ✅ Drip Campaign Scheduler started successfully (polls every 60 seconds)
+[SMSInactivityMonitor] Starting monitor
+[Server] ✅ SMS Inactivity Monitor started successfully (checks every 60 seconds for 5min inactivity)
+[Server] Background service initialization complete
+[SMSInactivityMonitor] ✅ Schema verified - monitor enabled
+[2025-12-17T17:49:09.954Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 3128ms
+[2025-12-17T17:49:11.017Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 190ms
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[2025-12-17T17:49:12.050Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 223ms
+[2025-12-17T17:49:13.025Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 198ms
+[2025-12-17T17:49:14.037Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 210ms
+
+=== Local Presence Coverage Report for Org: 7e4567b3-ab05-46f6-ac60-67a4c282b44c ===
+
+=== Local Presence Coverage Report for Org: 7e4567b3-ab05-46f6-ac60-67a4c282b44c ===
+No required area codes found for organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c. Coverage check might be incomplete.
+No required area codes found for organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c. Coverage check might be incomplete.
+
+🟢 Full Coverage: 0
+
+🟡 Fallback Coverage: 0
+
+🔴 Missing Coverage: 0
+
+=== Coverage Summary for Org: 7e4567b3-ab05-46f6-ac60-67a4c282b44c ===
+Total Required: 0
+Full Coverage: 0
+Fallback Coverage: 0
+Missing Coverage: 0
+========================
+
+
+🟢 Full Coverage: 0
+
+🟡 Fallback Coverage: 0
+
+🔴 Missing Coverage: 0
+
+=== Coverage Summary for Org: 7e4567b3-ab05-46f6-ac60-67a4c282b44c ===
+Total Required: 0
+Full Coverage: 0
+Fallback Coverage: 0
+Missing Coverage: 0
+========================
+
+
+=== Manage Extension Request ===
+Request headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
+  'content-length': '52',
+  accept: 'application/json',
+  'accept-encoding': 'gzip, deflate, br, zstd',
+  'accept-language': 'en-US,en;q=0.9',
+  authorization: 'Bearer eyJhbGciOiJIUzI1NiIsImtpZCI6ImVxNEo0RHhGVFZYTXdNZHciLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL3Rsa251YWt1cXJxa3RyanJmb2d2LnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiIxZmQ0MDk5Mi01NTUwLTQ0YmEtOWE0NC0zMmRjNWZjNzcxNGYiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzY1OTk0NTkzLCJpYXQiOjE3NjU5OTA5OTMsImVtYWlsIjoiem9vbXZvaWNlQGNsZWFydm9pY2UuYWkiLCJwaG9uZSI6IiIsImFwcF9tZXRhZGF0YSI6eyJwcm92aWRlciI6ImVtYWlsIiwicHJvdmlkZXJzIjpbImVtYWlsIl19LCJ1c2VyX21ldGFkYXRhIjp7ImVtYWlsX3ZlcmlmaWVkIjp0cnVlfSwicm9sZSI6ImF1dGhlbnRpY2F0ZWQiLCJhYWwiOiJhYWwxIiwiYW1yIjpbeyJtZXRob2QiOiJwYXNzd29yZCIsInRpbWVzdGFtcCI6MTc2NTIxMTIyMX1dLCJzZXNzaW9uX2lkIjoiN2QyZjQ1MDItNTQ1Zi00NzY1LWJiZjYtZWYxOTkzZTUzYzBhIiwiaXNfYW5vbnltb3VzIjpmYWxzZX0.4D4VFEFTDzrL9u4vB44Ak7sCq8XHZhaN3uxffdUoGi4',
+  'content-type': 'application/json',
+  cookie: '__stripe_mid=608f8970-ac93-4857-be42-1a9ec9886c86dd7f57; _ga=GA1.1.1791883562.1758042701; __stripe_sid=379a4e66-53e0-4328-88af-37cde27306ab5c1373; _ga_XS8X8C2WQC=GS2.1.s1765985429$o66$g0$t1765985674$j60$l0$h0',
+  origin: 'https://app.lojiq.ai',
+  priority: 'u=1, i',
+  referer: 'https://app.lojiq.ai/dashboard',
+  'sec-ch-ua': '"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"',
+  'sec-ch-ua-mobile': '?0',
+  'sec-ch-ua-platform': '"Windows"',
+  'sec-fetch-dest': 'empty',
+  'sec-fetch-mode': 'cors',
+  'sec-fetch-site': 'same-origin',
+  'x-forwarded-for': '149.40.62.9',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-organization-id': '7e4567b3-ab05-46f6-ac60-67a4c282b44c'
+}
+Request body: { email: 'zoomvoice@clearvoice.ai', extension: '20' }
+Processing extension registration: {
+  email: 'zoomvoice@clearvoice.ai',
+  extension: '20',
+  organization_id: '7e4567b3-ab05-46f6-ac60-67a4c282b44c'
+}
+Existing extension found for this organization, updating: {
+  id: '1b7b1832-e308-432a-ac56-2078965301b3',
+  user_email: 'zoomvoice@clearvoice.ai',
+  extension: '20',
+  client_name: 'client:extension20',
+  created_at: '2025-11-06T21:58:05.130405+00:00',
+  status: 'offline',
+  last_seen: '2025-12-17T17:46:51.184062+00:00',
+  device_status: 'offline',
+  organization_id: '7e4567b3-ab05-46f6-ac60-67a4c282b44c'
+}
+Supabase update successful: {
+  id: '1b7b1832-e308-432a-ac56-2078965301b3',
+  user_email: 'zoomvoice@clearvoice.ai',
+  extension: '20',
+  client_name: 'client:extension20',
+  created_at: '2025-11-06T21:58:05.130405+00:00',
+  status: 'offline',
+  last_seen: '2025-12-17T17:49:14.847929+00:00',
+  device_status: 'offline',
+  organization_id: '7e4567b3-ab05-46f6-ac60-67a4c282b44c'
+}
+Agent zoomvoice@clearvoice.ai (ext: 20) already exists in database for org 7e4567b3-ab05-46f6-ac60-67a4c282b44c, skipping registration
+=== Manage Extension Complete ===
+
+
+=== Local Presence Coverage Report for Org: 7e4567b3-ab05-46f6-ac60-67a4c282b44c ===
+No required area codes found for organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c. Coverage check might be incomplete.
+[2025-12-17T17:49:15.060Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 233ms
+
+🟢 Full Coverage: 0
+
+🟡 Fallback Coverage: 0
+
+🔴 Missing Coverage: 0
+
+=== Coverage Summary for Org: 7e4567b3-ab05-46f6-ac60-67a4c282b44c ===
+Total Required: 0
+Full Coverage: 0
+Fallback Coverage: 0
+Missing Coverage: 0
+========================
+
+
+=== Token Generation Request ===
+Request URL: /api/v1/twilio-token?agentEmail=zoomvoice%40clearvoice.ai&clientName=client%3Aextension20&extension=20
+Query parameters: {
+  agentEmail: 'zoomvoice@clearvoice.ai',
+  clientName: 'client:extension20',
+  extension: '20'
+}
+Headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
+  accept: 'application/json',
+  'accept-encoding': 'gzip, deflate, br, zstd',
+  'accept-language': 'en-US,en;q=0.9',
+  authorization: 'Bearer eyJhbGciOiJIUzI1NiIsImtpZCI6ImVxNEo0RHhGVFZYTXdNZHciLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL3Rsa251YWt1cXJxa3RyanJmb2d2LnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiIxZmQ0MDk5Mi01NTUwLTQ0YmEtOWE0NC0zMmRjNWZjNzcxNGYiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzY1OTk0NTkzLCJpYXQiOjE3NjU5OTA5OTMsImVtYWlsIjoiem9vbXZvaWNlQGNsZWFydm9pY2UuYWkiLCJwaG9uZSI6IiIsImFwcF9tZXRhZGF0YSI6eyJwcm92aWRlciI6ImVtYWlsIiwicHJvdmlkZXJzIjpbImVtYWlsIl19LCJ1c2VyX21ldGFkYXRhIjp7ImVtYWlsX3ZlcmlmaWVkIjp0cnVlfSwicm9sZSI6ImF1dGhlbnRpY2F0ZWQiLCJhYWwiOiJhYWwxIiwiYW1yIjpbeyJtZXRob2QiOiJwYXNzd29yZCIsInRpbWVzdGFtcCI6MTc2NTIxMTIyMX1dLCJzZXNzaW9uX2lkIjoiN2QyZjQ1MDItNTQ1Zi00NzY1LWJiZjYtZWYxOTkzZTUzYzBhIiwiaXNfYW5vbnltb3VzIjpmYWxzZX0.4D4VFEFTDzrL9u4vB44Ak7sCq8XHZhaN3uxffdUoGi4',
+  'content-type': 'application/json',
+  cookie: '__stripe_mid=608f8970-ac93-4857-be42-1a9ec9886c86dd7f57; _ga=GA1.1.1791883562.1758042701; __stripe_sid=379a4e66-53e0-4328-88af-37cde27306ab5c1373; _ga_XS8X8C2WQC=GS2.1.s1765985429$o66$g0$t1765985674$j60$l0$h0',
+  'if-none-match': 'W/"311-YGjTlPEyIkTMx1B90VXZ7OvhweQ"',
+  priority: 'u=1, i',
+  referer: 'https://app.lojiq.ai/dashboard',
+  'sec-ch-ua': '"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"',
+  'sec-ch-ua-mobile': '?0',
+  'sec-ch-ua-platform': '"Windows"',
+  'sec-fetch-dest': 'empty',
+  'sec-fetch-mode': 'cors',
+  'sec-fetch-site': 'same-origin',
+  'x-forwarded-for': '149.40.62.9',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-organization-id': '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+  origin: undefined
+}
+[2025-12-17T17:49:16.066Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 238ms
+Found extension data: {
+  clientName: 'client:extension20',
+  extension: '20',
+  email: 'zoomvoice@clearvoice.ai'
+}
+Credential format check: {
+  accountSidLength: 34,
+  accountSidPrefix: 'AC',
+  apiKeyLength: 34,
+  apiKeyPrefix: 'SK',
+  apiSecretLength: 122,
+  twimlAppSidLength: 34,
+  twimlAppSidPrefix: 'AP'
+}
+Token details: {
+  length: 542,
+  identity: 'client:extension20',
+  grants: [
+    {
+      key: 'voice',
+      incomingAllow: true,
+      outgoingApplicationSid: 'AP8113d16f63a19f42cb07befc41283bd3'
+    }
+  ],
+  ttl: 3600,
+  timestamp: '2025-12-17T17:49:16.135Z'
+}
+[2025-12-17T17:49:17.033Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 204ms
+[2025-12-17T17:49:18.040Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 212ms
+[2025-12-17T17:49:19.106Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 277ms
+[TwiMLHandler] Received inbound call request {
+  CallSid: 'CA0da0937aea5d0d672b38e04c02081b25',
+  Direction: 'inbound',
+  To: '+18038916811',
+  From: '+18039711262',
+  timestamp: '2025-12-17T17:49:19.301Z'
+}
+[TwiMLHandler] Inbound call detected, delegating to /ai-agents/incoming
+[TwiMLHandler] Redirecting inbound call to: https://clearaivoice.com/api/v1/ai-agents/incoming
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+No specific AI agent found for +18038916811 in org 7e4567b3-ab05-46f6-ac60-67a4c282b44c. Attempting fallback. Error: undefined
+No fallback CUSTOMER_SERVICE agent found for org 7e4567b3-ab05-46f6-ac60-67a4c282b44c. Error: undefined
+[2025-12-17T17:49:20.029Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 199ms
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[2025-12-17T17:49:21.028Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 197ms
+[2025-12-17T17:49:22.039Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 206ms
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[2025-12-17T17:49:23.062Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 229ms
+
+=== Local Presence Coverage Report for Org: 7e4567b3-ab05-46f6-ac60-67a4c282b44c ===
+No required area codes found for organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c. Coverage check might be incomplete.
+
+🟢 Full Coverage: 0
+
+🟡 Fallback Coverage: 0
+
+🔴 Missing Coverage: 0
+
+=== Coverage Summary for Org: 7e4567b3-ab05-46f6-ac60-67a4c282b44c ===
+Total Required: 0
+Full Coverage: 0
+Fallback Coverage: 0
+Missing Coverage: 0
+========================
+
+[2025-12-17T17:49:24.091Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 257ms
+[2025-12-17T17:49:25.033Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 199ms
+[2025-12-17T17:49:27.695Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 1860ms
+[2025-12-17T17:49:28.023Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 186ms
+[2025-12-17T17:49:29.065Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 228ms
+[TwilioSyncWorker] Sync completed in 23832ms - 44 orgs synced, 0 blacklisted
+[2025-12-17T17:49:30.078Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 241ms
+[2025-12-17T17:49:31.064Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 226ms
+[2025-12-17T17:49:32.057Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 218ms
+[2025-12-17T17:49:33.038Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 199ms
+[TwiMLHandler] Received inbound call request {
+  CallSid: 'CA5da5053dfbd592fc8cbffdb669364305',
+  Direction: 'inbound',
+  To: '+18038916811',
+  From: '+18039711262',
+  timestamp: '2025-12-17T17:49:33.431Z'
+}
+[TwiMLHandler] Inbound call detected, delegating to /ai-agents/incoming
+[TwiMLHandler] Redirecting inbound call to: https://clearaivoice.com/api/v1/ai-agents/incoming
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+No specific AI agent found for +18038916811 in org 7e4567b3-ab05-46f6-ac60-67a4c282b44c. Attempting fallback. Error: undefined
+No fallback CUSTOMER_SERVICE agent found for org 7e4567b3-ab05-46f6-ac60-67a4c282b44c. Error: undefined
+[2025-12-17T17:49:34.058Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 219ms
+[2025-12-17T17:49:35.053Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 213ms
+[TwilioSyncWorker] Starting sync sync-1765993775946...
+[TwilioSyncWorker] Processing 46 organizations (0 blacklisted)
+[2025-12-17T17:49:36.038Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 197ms
+[2025-12-17T17:49:37.031Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 189ms
+[2025-12-17T17:49:38.056Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 214ms
+[2025-12-17T17:49:39.039Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 197ms
+[2025-12-17T17:49:40.058Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 217ms
+[2025-12-17T17:49:41.070Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 229ms
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[2025-12-17T17:49:42.066Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 225ms
+
+=== Local Presence Coverage Report for Org: 7e4567b3-ab05-46f6-ac60-67a4c282b44c ===
+No required area codes found for organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c. Coverage check might be incomplete.
+
+🟢 Full Coverage: 0
+
+🟡 Fallback Coverage: 0
+
+🔴 Missing Coverage: 0
+
+=== Coverage Summary for Org: 7e4567b3-ab05-46f6-ac60-67a4c282b44c ===
+Total Required: 0
+Full Coverage: 0
+Fallback Coverage: 0
+Missing Coverage: 0
+========================
+
+[2025-12-17T17:49:44.834Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 1992ms
+[2025-12-17T17:49:46.044Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 200ms
+[2025-12-17T17:49:47.037Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 194ms
+[2025-12-17T17:49:48.070Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 227ms
+[2025-12-17T17:49:49.045Z] 🟠 IMPORTANT [Autodialer] [SLOW ORG] Processing org f533163a... took 201ms
