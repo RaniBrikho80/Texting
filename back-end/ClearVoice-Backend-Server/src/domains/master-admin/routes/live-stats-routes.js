@@ -82,17 +82,36 @@ router.get('/live-campaign-stats', requireMasterAdmin, async (req, res) => {
         
         const orgIds = Array.from(organizationStats.keys());
         if (orgIds.length > 0) {
-            const { data: orgs } = await supabase
-                .from('organizations')
-                .select('id, name, balance_cents')
-                .in('id', orgIds);
+            // Fetch organization names and balances in parallel
+            const [orgsResult, balancesResult] = await Promise.all([
+                supabase
+                    .from('organizations')
+                    .select('id, name')
+                    .in('id', orgIds),
+                supabase
+                    .from('organization_balances')
+                    .select('organization_id, balance')
+                    .in('organization_id', orgIds)
+            ]);
+            
+            const orgs = orgsResult.data;
+            const balances = balancesResult.data;
+            
+            // Create a balance lookup map
+            const balanceMap = new Map();
+            if (balances) {
+                balances.forEach(b => {
+                    // Convert dollars to cents for consistency
+                    balanceMap.set(b.organization_id, Math.round((b.balance || 0) * 100));
+                });
+            }
             
             if (orgs) {
                 orgs.forEach(org => {
                     const stats = organizationStats.get(org.id);
                     if (stats) {
                         stats.organization_name = org.name;
-                        stats.balance_cents = org.balance_cents || 0;
+                        stats.balance_cents = balanceMap.get(org.id) || 0;
                     }
                 });
             }
