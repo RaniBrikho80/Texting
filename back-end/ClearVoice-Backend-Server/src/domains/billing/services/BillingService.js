@@ -185,7 +185,7 @@ class BillingService {
                             })
                             .eq('id', data.id);
                             
-                        console.log(`[BillingService] ✅ Auto-deducted $${totalCostDollars.toFixed(4)} from org ${organizationId} balance for ${usageType}`);
+                        billingLog(`✅ Auto-deducted $${totalCostDollars.toFixed(4)} from org ${organizationId} balance for ${usageType}`);
                     } catch (deductError) {
                         console.error(`[BillingService] ⚠️ Failed to auto-deduct balance for org ${organizationId}:`, deductError.message);
                         // Don't throw - usage is recorded, just balance deduction failed
@@ -1227,7 +1227,7 @@ class BillingService {
                 throw new Error(`Failed to debit balance: ${error.message}`);
             }
 
-            console.log(`Debited $${amount} from organization ${organizationId}`);
+            billingLog(`Debited $${amount} from organization ${organizationId}`);
             return {
                 success: true,
                 transactionId: data,

@@ -1982,20 +1982,24 @@ async function queryWithTimeout(queryFn, timeoutMs = 3000, context = {}) {
     });
     
     try {
-        console.log(`[DB Query] Starting query with ${timeoutMs}ms timeout`, {
-            ...context,
-            timestamp: new Date().toISOString()
-        });
+        if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+            console.log(`[DB Query] Starting query with ${timeoutMs}ms timeout`, {
+                ...context,
+                timestamp: new Date().toISOString()
+            });
+        }
         
         const startTime = Date.now();
         const result = await Promise.race([queryFn(), timeoutPromise]);
         const duration = Date.now() - startTime;
         
-        console.log(`✅ [DB Query] Completed in ${duration}ms`, {
-            ...context,
-            duration,
-            timestamp: new Date().toISOString()
-        });
+        if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+            console.log(`✅ [DB Query] Completed in ${duration}ms`, {
+                ...context,
+                duration,
+                timestamp: new Date().toISOString()
+            });
+        }
         
         return result;
     } catch (error) {
@@ -2232,12 +2236,14 @@ app.post('/api/v1/call-status', async (req, res) => {
         if (error) {
             console.error('Error updating call in Supabase:', error);
         } else {
-            console.log('Successfully updated call status in Supabase:', {
-                callSid: CallSid,
-                status: CallStatus,
-                duration: callData.duration,
-                timestamp: new Date().toISOString()
-            });
+            if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                console.log('Successfully updated call status in Supabase:', {
+                    callSid: CallSid,
+                    status: CallStatus,
+                    duration: callData.duration,
+                    timestamp: new Date().toISOString()
+                });
+            }
 
             // ============================================================================
             // REAL-TIME SOCKET.IO UPDATE: Broadcast call status change to organization
