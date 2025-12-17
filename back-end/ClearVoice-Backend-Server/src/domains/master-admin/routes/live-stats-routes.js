@@ -147,27 +147,35 @@ router.get('/live-campaign-stats', requireMasterAdmin, async (req, res) => {
             }
         }
         
-        // Fetch metrics for ACTIVE campaigns only (not all-time history)
-        // Group active campaign IDs by organization
+        // Get unique campaign IDs from the active calls themselves
+        // This ensures we get metrics for campaigns that actually have active calls right now
         const activeCampaignsByOrg = new Map();
-        if (activeCampaigns) {
-            activeCampaigns.forEach(campaign => {
-                if (!activeCampaignsByOrg.has(campaign.organization_id)) {
-                    activeCampaignsByOrg.set(campaign.organization_id, []);
-                }
-                activeCampaignsByOrg.get(campaign.organization_id).push(campaign.id);
-            });
+        for (const call of allCalls) {
+            const orgId = call.organization_id;
+            const campaignId = call.campaign_id;
+            if (!orgId || !campaignId) continue;
+            
+            if (!activeCampaignsByOrg.has(orgId)) {
+                activeCampaignsByOrg.set(orgId, new Set());
+            }
+            activeCampaignsByOrg.get(orgId).add(campaignId);
         }
         
-        // Use individual count queries per org, filtered by active campaign IDs
+        // Convert Sets to Arrays for the queries
+        activeCampaignsByOrg.forEach((campaigns, orgId) => {
+            activeCampaignsByOrg.set(orgId, Array.from(campaigns));
+        });
+        
+        // Use individual count queries per org, filtered by campaign IDs from active calls
         const metricsOrgIds = Array.from(organizationStats.keys());
+        
         if (metricsOrgIds.length > 0) {
             // Query metrics for each organization in parallel
             const metricsPromises = metricsOrgIds.map(async (orgId) => {
-                const activeCampaignIds = activeCampaignsByOrg.get(orgId) || [];
+                const campaignIds = activeCampaignsByOrg.get(orgId) || [];
                 
-                // If no active campaigns for this org, skip counting
-                if (activeCampaignIds.length === 0) {
+                // If no campaigns found for this org, skip counting
+                if (campaignIds.length === 0) {
                     return {
                         orgId,
                         connected_calls: 0,
@@ -176,28 +184,28 @@ router.get('/live-campaign-stats', requireMasterAdmin, async (req, res) => {
                     };
                 }
                 
-                // Count connected calls for active campaigns only
+                // Count connected calls for these campaigns
                 const { count: connectedCount } = await supabase
                     .from('calls')
                     .select('*', { count: 'exact', head: true })
                     .eq('organization_id', orgId)
-                    .in('campaign_id', activeCampaignIds)
+                    .in('campaign_id', campaignIds)
                     .in('status', ['completed', 'transferred', 'in_progress']);
                 
-                // Count intent identified for active campaigns only
+                // Count intent identified for these campaigns
                 const { count: intentCount } = await supabase
                     .from('calls')
                     .select('*', { count: 'exact', head: true })
                     .eq('organization_id', orgId)
-                    .in('campaign_id', activeCampaignIds)
+                    .in('campaign_id', campaignIds)
                     .eq('intent_identified', true);
                 
-                // Count completed transfers for active campaigns only
+                // Count completed transfers for these campaigns
                 const { count: transferCount } = await supabase
                     .from('call_transfers')
                     .select('*', { count: 'exact', head: true })
                     .eq('organization_id', orgId)
-                    .in('campaign_id', activeCampaignIds)
+                    .in('campaign_id', campaignIds)
                     .eq('transfer_status', 'completed');
                 
                 return {
