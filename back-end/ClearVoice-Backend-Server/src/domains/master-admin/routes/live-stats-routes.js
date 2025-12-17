@@ -31,7 +31,9 @@ router.get('/live-campaign-stats', requireMasterAdmin, async (req, res) => {
         let totalActiveCalls = 0;
         let totalInQueue = 0;
         
-        for (const [callSid, call] of allCalls) {
+        // allCalls is an array of call objects from Supabase, not a Map
+        for (const call of allCalls) {
+            const callSid = call.call_sid;
             const orgId = call.organization_id;
             if (!orgId) continue;
             
