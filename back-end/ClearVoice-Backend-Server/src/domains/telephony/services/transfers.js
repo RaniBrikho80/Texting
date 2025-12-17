@@ -2833,17 +2833,13 @@ class CallTracker {
                     // Import and trigger GoHighLevel webhook service
                     const { GoHighLevelWebhookService } = await import('../../integrations/services/GoHighLevelWebhookService.js');
                     
-                    // Re-use the lead data already fetched above (or fetch if not available)
-                    let ghlLeadData = leadData;
-                    if (!ghlLeadData) {
-                        const { data: fetchedLeadData } = await supabase
-                            .from('leads')
-                            .select('first_name, last_name, phone_number, email_address, property_address, city, state, postal_code, credit_score, ssn')
-                            .eq('id', call.lead_id)
-                            .eq('organization_id', organization_id)
-                            .single();
-                        ghlLeadData = fetchedLeadData;
-                    }
+                    // Fetch lead data for GoHighLevel webhook
+                    const { data: ghlLeadData } = await supabase
+                        .from('leads')
+                        .select('first_name, last_name, phone_number, email_address, property_address, city, state, postal_code, credit_score, ssn')
+                        .eq('id', call.lead_id)
+                        .eq('organization_id', organization_id)
+                        .single();
 
                     if (ghlLeadData) {
                         const aiSummary = transferNotes || call.metadata?.ai_summary || null;
