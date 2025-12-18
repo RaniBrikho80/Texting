@@ -128,7 +128,7 @@ CREATE POLICY "email_intake_configs_select_policy" ON email_intake_configs
         organization_id IN (
             SELECT organization_id FROM users WHERE id = auth.uid()
         )
-        OR EXISTS (SELECT 1 FROM users WHERE id = auth.uid() AND system_role IN ('super_admin', 'master_admin', 'lojiq_internal'))
+        OR EXISTS (SELECT 1 FROM users WHERE id = auth.uid() AND system_role::text IN ('super_admin', 'master_admin', 'lojiq_internal'))
     );
 
 CREATE POLICY "email_intake_configs_insert_policy" ON email_intake_configs
@@ -143,7 +143,7 @@ CREATE POLICY "email_intake_configs_update_policy" ON email_intake_configs
         organization_id IN (
             SELECT organization_id FROM users WHERE id = auth.uid()
         )
-        OR EXISTS (SELECT 1 FROM users WHERE id = auth.uid() AND system_role IN ('super_admin', 'master_admin', 'lojiq_internal'))
+        OR EXISTS (SELECT 1 FROM users WHERE id = auth.uid() AND system_role::text IN ('super_admin', 'master_admin', 'lojiq_internal'))
     );
 
 CREATE POLICY "email_intake_configs_delete_policy" ON email_intake_configs
@@ -161,7 +161,7 @@ CREATE POLICY "email_intake_versions_select_policy" ON email_intake_config_versi
                 SELECT organization_id FROM users WHERE id = auth.uid()
             )
         )
-        OR EXISTS (SELECT 1 FROM users WHERE id = auth.uid() AND system_role IN ('super_admin', 'master_admin', 'lojiq_internal'))
+        OR EXISTS (SELECT 1 FROM users WHERE id = auth.uid() AND system_role::text IN ('super_admin', 'master_admin', 'lojiq_internal'))
     );
 
 CREATE POLICY "email_intake_versions_insert_policy" ON email_intake_config_versions
@@ -180,7 +180,7 @@ CREATE POLICY "email_intake_versions_update_policy" ON email_intake_config_versi
                 SELECT organization_id FROM users WHERE id = auth.uid()
             )
         )
-        OR EXISTS (SELECT 1 FROM users WHERE id = auth.uid() AND system_role IN ('super_admin', 'master_admin', 'lojiq_internal'))
+        OR EXISTS (SELECT 1 FROM users WHERE id = auth.uid() AND system_role::text IN ('super_admin', 'master_admin', 'lojiq_internal'))
     );
 
 -- Submissions: Org members can view their own, lojiq internal can view all
@@ -189,7 +189,7 @@ CREATE POLICY "email_intake_submissions_select_policy" ON email_intake_submissio
         organization_id IN (
             SELECT organization_id FROM users WHERE id = auth.uid()
         )
-        OR EXISTS (SELECT 1 FROM users WHERE id = auth.uid() AND system_role IN ('super_admin', 'master_admin', 'lojiq_internal'))
+        OR EXISTS (SELECT 1 FROM users WHERE id = auth.uid() AND system_role::text IN ('super_admin', 'master_admin', 'lojiq_internal'))
     );
 
 CREATE POLICY "email_intake_submissions_insert_policy" ON email_intake_submissions
