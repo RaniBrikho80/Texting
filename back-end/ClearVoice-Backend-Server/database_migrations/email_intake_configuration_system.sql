@@ -126,7 +126,7 @@ ALTER TABLE email_intake_submissions ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "email_intake_configs_select_policy" ON email_intake_configs
     FOR SELECT USING (
         organization_id IN (
-            SELECT organization_id FROM organization_users WHERE user_id = auth.uid()
+            SELECT organization_id FROM users WHERE id = auth.uid()
         )
         OR EXISTS (SELECT 1 FROM users WHERE id = auth.uid() AND system_role IN ('super_admin', 'master_admin', 'lojiq_internal'))
     );
@@ -134,14 +134,14 @@ CREATE POLICY "email_intake_configs_select_policy" ON email_intake_configs
 CREATE POLICY "email_intake_configs_insert_policy" ON email_intake_configs
     FOR INSERT WITH CHECK (
         organization_id IN (
-            SELECT organization_id FROM organization_users WHERE user_id = auth.uid()
+            SELECT organization_id FROM users WHERE id = auth.uid()
         )
     );
 
 CREATE POLICY "email_intake_configs_update_policy" ON email_intake_configs
     FOR UPDATE USING (
         organization_id IN (
-            SELECT organization_id FROM organization_users WHERE user_id = auth.uid()
+            SELECT organization_id FROM users WHERE id = auth.uid()
         )
         OR EXISTS (SELECT 1 FROM users WHERE id = auth.uid() AND system_role IN ('super_admin', 'master_admin', 'lojiq_internal'))
     );
@@ -149,7 +149,7 @@ CREATE POLICY "email_intake_configs_update_policy" ON email_intake_configs
 CREATE POLICY "email_intake_configs_delete_policy" ON email_intake_configs
     FOR DELETE USING (
         organization_id IN (
-            SELECT organization_id FROM organization_users WHERE user_id = auth.uid()
+            SELECT organization_id FROM users WHERE id = auth.uid()
         )
     );
 
@@ -158,7 +158,7 @@ CREATE POLICY "email_intake_versions_select_policy" ON email_intake_config_versi
     FOR SELECT USING (
         config_id IN (
             SELECT id FROM email_intake_configs WHERE organization_id IN (
-                SELECT organization_id FROM organization_users WHERE user_id = auth.uid()
+                SELECT organization_id FROM users WHERE id = auth.uid()
             )
         )
         OR EXISTS (SELECT 1 FROM users WHERE id = auth.uid() AND system_role IN ('super_admin', 'master_admin', 'lojiq_internal'))
@@ -168,7 +168,7 @@ CREATE POLICY "email_intake_versions_insert_policy" ON email_intake_config_versi
     FOR INSERT WITH CHECK (
         config_id IN (
             SELECT id FROM email_intake_configs WHERE organization_id IN (
-                SELECT organization_id FROM organization_users WHERE user_id = auth.uid()
+                SELECT organization_id FROM users WHERE id = auth.uid()
             )
         )
     );
@@ -177,7 +177,7 @@ CREATE POLICY "email_intake_versions_update_policy" ON email_intake_config_versi
     FOR UPDATE USING (
         config_id IN (
             SELECT id FROM email_intake_configs WHERE organization_id IN (
-                SELECT organization_id FROM organization_users WHERE user_id = auth.uid()
+                SELECT organization_id FROM users WHERE id = auth.uid()
             )
         )
         OR EXISTS (SELECT 1 FROM users WHERE id = auth.uid() AND system_role IN ('super_admin', 'master_admin', 'lojiq_internal'))
@@ -187,7 +187,7 @@ CREATE POLICY "email_intake_versions_update_policy" ON email_intake_config_versi
 CREATE POLICY "email_intake_submissions_select_policy" ON email_intake_submissions
     FOR SELECT USING (
         organization_id IN (
-            SELECT organization_id FROM organization_users WHERE user_id = auth.uid()
+            SELECT organization_id FROM users WHERE id = auth.uid()
         )
         OR EXISTS (SELECT 1 FROM users WHERE id = auth.uid() AND system_role IN ('super_admin', 'master_admin', 'lojiq_internal'))
     );
