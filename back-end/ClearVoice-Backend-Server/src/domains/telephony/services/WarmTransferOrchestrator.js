@@ -154,9 +154,9 @@ class WarmTransferOrchestrator {
                 agent:campaign_agent_library!campaign_agent_id(
                     id,
                     name,
-                    persona_name,
                     voice_config,
-                    company_name
+                    prompt,
+                    description
                 )
             `)
             .eq('id', campaignId)
