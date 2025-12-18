@@ -151,7 +151,7 @@ class WarmTransferOrchestrator {
             .from('campaigns')
             .select(`
                 *,
-                agent:campaign_agent_library(
+                agent:campaign_agent_library!campaign_agent_id(
                     id,
                     name,
                     persona_name,
