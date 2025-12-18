@@ -8,8 +8,9 @@ import { logInfo, logError, logWarn } from '../../../shared/logger.js';
 import { debugLog, webhookLog, campaignLog, logCampaignDebug, logWebhookDebug, logDIDDebug } from '../../../shared/logging-config.js';
 import ContextAwarenessEngine from '../../campaigns/services/ContextAwarenessEngine.js';
 import PromptBuilder from '../../campaigns/services/PromptBuilder.js';
-import { buildSelectedTools } from './ToolRegistry.js';
+import { buildSelectedTools, buildEmailIntakeTool } from './ToolRegistry.js';
 import PromptInjectionService from '../../../shared/services/PromptInjectionService.js';
+import emailIntakeService from '../../integrations/services/EmailIntakeService.js';
 
 dotenv.config();
 
@@ -964,9 +965,41 @@ export async function createUltravoxCall(callDetails) {
     if (effectiveAgent?.tools && Array.isArray(effectiveAgent.tools)) {
         config.selectedTools = buildSelectedTools(effectiveAgent.tools) || selectedTools;
     } else {
-        config.selectedTools = selectedTools; // Use default tools
+        config.selectedTools = [...selectedTools]; // Clone to avoid mutating default
     }
     
+    // --- 3a. Add dynamic email intake tool if configured for receptionist ---
+    // This injects a customized submitIntakeViaEmail tool with the client's specific questions
+    if (call_type === 'inbound') {
+        try {
+            // Get receptionist config ID from callDetails or metadata
+            const receptionistConfigId = callDetails.receptionist_config_id || 
+                                          callDetails.metadata?.receptionist_config_id ||
+                                          lead?.metadata?.receptionist_config_id;
+            
+            if (receptionistConfigId) {
+                const emailIntakeConfig = await emailIntakeService.getActiveConfigForCall(receptionistConfigId);
+                
+                if (emailIntakeConfig && emailIntakeConfig.is_enabled) {
+                    // Build dynamic tool with custom schema from approved config
+                    const dynamicEmailIntakeTool = buildEmailIntakeTool(emailIntakeConfig);
+                    
+                    // Remove static email intake tool if present, add dynamic one
+                    config.selectedTools = config.selectedTools.filter(
+                        t => t?.temporaryTool?.modelToolName !== 'submitIntakeViaEmail'
+                    );
+                    config.selectedTools.push(dynamicEmailIntakeTool);
+                    
+                    campaignLog('Added dynamic email intake tool with custom schema', {
+                        receptionistConfigId,
+                        questionCount: emailIntakeConfig.current_version?.questions_json?.length || 0
+                    });
+                }
+            }
+        } catch (emailIntakeError) {
+            logWarn('Failed to load email intake config, using default tool:', emailIntakeError.message);
+        }
+    }
 
     if (effectiveAgent?.first_speaker) {
         config.firstSpeaker = effectiveAgent.first_speaker;

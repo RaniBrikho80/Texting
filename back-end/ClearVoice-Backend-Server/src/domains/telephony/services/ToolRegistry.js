@@ -351,8 +351,107 @@ export const TOOL_LIBRARY = {
         }
       }
     }
+  },
+  
+  submitIntakeViaEmail: {
+    id: 'submitIntakeViaEmail',
+    name: 'Submit Intake via Email',
+    category: 'integrations',
+    description: 'Submit collected intake information via email to configured recipient',
+    isDynamic: true, // Indicates this tool has dynamic schema per-config
+    ultravoxDefinition: {
+      temporaryTool: {
+        modelToolName: "submitIntakeViaEmail",
+        description: "Submit the intake information via email. CRITICAL: Only call this tool AFTER you have completed the intake conversation and gathered all the required information from the caller. The information will be sent to the configured email recipient. Do NOT call this tool until you have asked all necessary questions and confirmed the caller's information.",
+        automaticParameters: [
+          {
+            name: "ultravoxCallId",
+            location: "PARAMETER_LOCATION_BODY",
+            knownValue: "KNOWN_PARAM_CALL_ID"
+          }
+        ],
+        dynamicParameters: [
+          {
+            name: 'intakeData',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'object',
+              description: 'The intake information collected from the caller. Fields depend on the configured questions for this receptionist.',
+              properties: {
+                caller_name: {
+                  type: 'string',
+                  description: 'Full name of the caller'
+                },
+                caller_phone: {
+                  type: 'string',
+                  description: 'Phone number of the caller'
+                },
+                additional_info: {
+                  type: 'string',
+                  description: 'Additional information or notes from the conversation'
+                }
+              }
+            },
+            required: true
+          }
+        ],
+        http: {
+          baseUrlPattern: `${BASE_URL}/api/v1/email-intake/tools/submit`,
+          httpMethod: 'POST'
+        }
+      }
+    }
   }
 };
+
+/**
+ * Build a dynamic submitIntakeViaEmail tool with custom schema from config
+ * @param {Object} config - Email intake config with questions
+ * @returns {Object} Customized Ultravox tool definition
+ */
+export function buildEmailIntakeTool(config) {
+  if (!config || !config.current_version || !config.current_version.questions_json) {
+    return TOOL_LIBRARY.submitIntakeViaEmail.ultravoxDefinition;
+  }
+  
+  const questions = config.current_version.questions_json;
+  const toolSchema = config.current_version.tool_schema_json;
+  
+  // Build description that includes the specific questions to collect
+  const questionDescriptions = questions
+    .map((q, i) => `${i + 1}. ${q.field_key}: ${q.question_text}`)
+    .join('; ');
+  
+  return {
+    temporaryTool: {
+      modelToolName: "submitIntakeViaEmail",
+      description: `Submit the intake information via email after collecting ALL required information. Fields to collect: ${questionDescriptions}. Call this tool only after gathering all information and confirming with the caller.`,
+      automaticParameters: [
+        {
+          name: "ultravoxCallId",
+          location: "PARAMETER_LOCATION_BODY",
+          knownValue: "KNOWN_PARAM_CALL_ID"
+        }
+      ],
+      dynamicParameters: [
+        {
+          name: 'intakeData',
+          location: 'PARAMETER_LOCATION_BODY',
+          schema: toolSchema || {
+            type: 'object',
+            description: 'The intake information collected from the caller.',
+            properties: {}
+          },
+          required: true
+        }
+      ],
+      http: {
+        baseUrlPattern: `${BASE_URL}/api/v1/email-intake/tools/submit`,
+        httpMethod: 'POST'
+      }
+    }
+  };
+}
 
 /**
  * Get all available tools
@@ -431,5 +530,6 @@ export default {
   getToolsByCategory,
   buildSelectedTools,
   getDefaultTools,
-  validateToolIds
+  validateToolIds,
+  buildEmailIntakeTool
 };
