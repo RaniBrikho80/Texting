@@ -79,7 +79,7 @@ CREATE TABLE IF NOT EXISTS email_intake_submissions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     config_id UUID NOT NULL REFERENCES email_intake_configs(id) ON DELETE CASCADE,
     config_version_id UUID REFERENCES email_intake_config_versions(id),
-    call_id UUID REFERENCES calls(id),
+    call_id BIGINT REFERENCES calls(id),
     ultravox_call_id VARCHAR(255),
     organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
     
