@@ -40,6 +40,54 @@ const WHISPER_STATUS = {
     SKIPPED: 'skipped'
 };
 
+// Helper functions to serialize/deserialize warm transfer state in the disposition column
+function serializeWarmTransferState(warmTransferData) {
+    return JSON.stringify({
+        type: 'warm_transfer',
+        state: warmTransferData
+    });
+}
+
+function deserializeWarmTransferState(disposition) {
+    if (!disposition) return {};
+    
+    try {
+        const parsed = typeof disposition === 'string' ? JSON.parse(disposition) : disposition;
+        if (parsed?.type === 'warm_transfer' && parsed?.state) {
+            return parsed.state;
+        }
+        return {};
+    } catch (e) {
+        // Legacy string disposition - return empty state
+        return {};
+    }
+}
+
+// Enrich a transfer record with warm transfer state from disposition
+function enrichTransferRecord(record) {
+    if (!record) return null;
+    
+    const warmState = deserializeWarmTransferState(record.disposition);
+    
+    return {
+        ...record,
+        // Map warm transfer state to expected fields
+        phase: warmState.phase || null,
+        whisper_status: warmState.whisper_status || null,
+        conference_name: warmState.conference_name || null,
+        conference_sid: warmState.conference_sid || null,
+        lead_call_sid: warmState.lead_call_sid || null,
+        rep_participant_sid: warmState.rep_participant_sid || null,
+        lead_context: warmState.lead_context || {},
+        agent_voice_config: warmState.agent_voice_config || {},
+        conversation_summary: warmState.conversation_summary || null,
+        metadata: warmState.metadata || {},
+        whisper_prompt_used: warmState.whisper_prompt_used || null,
+        briefing_started_at: warmState.briefing_started_at || null,
+        rep_ready_at: warmState.rep_ready_at || null
+    };
+}
+
 class WarmTransferOrchestrator {
     constructor() {
         this.activeTransfers = new Map();
@@ -184,27 +232,36 @@ class WarmTransferOrchestrator {
         agentVoiceConfig,
         conversationSummary
     }) {
+        // Serialize warm transfer state into disposition column
+        const warmTransferState = {
+            phase: TRANSFER_PHASES.INITIATED,
+            whisper_status: WHISPER_STATUS.PENDING,
+            conference_name: conferenceName,
+            lead_context: leadData || {},
+            agent_voice_config: agentVoiceConfig || {},
+            conversation_summary: conversationSummary || null,
+            metadata: {
+                ultravox_call_id: ultravoxCallId,
+                campaign_id: campaignId,
+                transfer_reason: transferReason,
+                transfer_notes: transferNotes
+            }
+        };
+
         const { data, error } = await supabase
             .from('call_transfers')
             .insert({
                 call_sid: callSid,
                 organization_id: organizationId,
-                transfer_mode: 'warm',
-                phase: TRANSFER_PHASES.INITIATED,
-                conference_name: conferenceName,
-                transfer_to: transferNumber,
+                transfer_type: 'warm',
+                transfer_number: transferNumber,
                 transfer_status: 'initiated',
-                whisper_status: WHISPER_STATUS.PENDING,
-                lead_context: leadData || {},
-                agent_voice_config: agentVoiceConfig || {},
-                conversation_summary: conversationSummary || null,
-                metadata: {
-                    ultravox_call_id: ultravoxCallId,
-                    campaign_id: campaignId,
-                    transfer_reason: transferReason,
-                    transfer_notes: transferNotes,
-                    ai_conversation_summary: conversationSummary
-                }
+                transfer_notes: transferNotes || null,
+                transfer_timestamp: new Date().toISOString(),
+                campaign_id: campaignId,
+                lead_id: leadData?.id || null,
+                lead_name: leadData?.first_name ? `${leadData.first_name} ${leadData.last_name || ''}`.trim() : null,
+                disposition: serializeWarmTransferState(warmTransferState)
             })
             .select()
             .single();
@@ -214,16 +271,57 @@ class WarmTransferOrchestrator {
             throw error;
         }
 
-        return data;
+        // Return enriched record with warm transfer state
+        return enrichTransferRecord(data);
     }
 
     async updateTransferRecord(transferId, updates, organizationId) {
+        // Define which fields are warm transfer state (stored in disposition JSON)
+        const warmTransferStateFields = [
+            'phase', 'whisper_status', 'conference_name', 'conference_sid',
+            'lead_call_sid', 'rep_participant_sid', 'lead_context', 'agent_voice_config',
+            'conversation_summary', 'metadata', 'whisper_prompt_used', 'briefing_started_at',
+            'rep_ready_at', 'lead_participant_sid'
+        ];
+        
+        // Separate warm transfer state updates from regular column updates
+        const warmStateUpdates = {};
+        const columnUpdates = {};
+        
+        for (const [key, value] of Object.entries(updates)) {
+            if (warmTransferStateFields.includes(key)) {
+                warmStateUpdates[key] = value;
+            } else {
+                columnUpdates[key] = value;
+            }
+        }
+        
+        // If there are warm state updates, we need to fetch, merge, and update disposition
+        if (Object.keys(warmStateUpdates).length > 0) {
+            const { data: currentRecord, error: fetchError } = await supabase
+                .from('call_transfers')
+                .select('disposition')
+                .eq('id', transferId)
+                .eq('organization_id', organizationId)
+                .single();
+            
+            if (fetchError) {
+                logError('WARM_TRANSFER', `Error fetching transfer record for update: ${fetchError.message}`, { transferId });
+                throw fetchError;
+            }
+            
+            // Deserialize existing state, merge with updates, re-serialize
+            const existingState = deserializeWarmTransferState(currentRecord?.disposition);
+            const mergedState = { ...existingState, ...warmStateUpdates };
+            columnUpdates.disposition = serializeWarmTransferState(mergedState);
+        }
+        
+        // Always add updated_at
+        columnUpdates.updated_at = new Date().toISOString();
+        
         const { error } = await supabase
             .from('call_transfers')
-            .update({
-                ...updates,
-                updated_at: new Date().toISOString()
-            })
+            .update(columnUpdates)
             .eq('id', transferId)
             .eq('organization_id', organizationId);
 
@@ -248,11 +346,13 @@ class WarmTransferOrchestrator {
             event: StatusCallbackEvent
         });
 
-        const { data: transferRecord } = await supabase
+        const { data: rawTransferRecord } = await supabase
             .from('call_transfers')
             .select('*')
             .eq('id', transferId)
             .single();
+
+        const transferRecord = enrichTransferRecord(rawTransferRecord);
 
         if (!transferRecord) {
             logWarn('WARM_TRANSFER', `Transfer not found for conference event`, { transferId });
@@ -385,13 +485,14 @@ class WarmTransferOrchestrator {
 
         const transferData = this.activeTransfers.get(transferId);
         if (!transferData) {
-            const { data: transferRecord } = await supabase
+            const { data: rawTransferRecord } = await supabase
                 .from('call_transfers')
                 .select('*')
                 .eq('id', transferId)
                 .eq('organization_id', organizationId)
                 .single();
 
+            const transferRecord = enrichTransferRecord(rawTransferRecord);
             if (!transferRecord) {
                 throw new Error(`Transfer record not found: ${transferId}`);
             }
@@ -414,18 +515,19 @@ class WarmTransferOrchestrator {
         logInfo('WARM_TRANSFER', `Starting Ultravox whisper briefing`, { transferId, repCallSid });
 
         try {
-            const { data: transferRecord } = await supabase
+            const { data: rawTransferRecord } = await supabase
                 .from('call_transfers')
                 .select('*')
                 .eq('id', transferId)
                 .eq('organization_id', organizationId)
                 .single();
 
+            const transferRecord = enrichTransferRecord(rawTransferRecord);
             if (!transferRecord) {
                 throw new Error(`Transfer not found: ${transferId}`);
             }
 
-            const campaignId = transferRecord.metadata?.campaign_id;
+            const campaignId = transferRecord.metadata?.campaign_id || transferRecord.campaign_id;
             const ultravoxCallId = transferRecord.metadata?.ultravox_call_id;
             
             // Use AI-generated conversation summary if available (faster - no API fetch delay)
@@ -692,13 +794,14 @@ class WarmTransferOrchestrator {
         logInfo('WARM_TRANSFER', `Executing handoff - connecting lead to rep`, { transferId });
 
         try {
-            const { data: transferRecord } = await supabase
+            const { data: rawTransferRecord } = await supabase
                 .from('call_transfers')
                 .select('*')
                 .eq('id', transferId)
                 .eq('organization_id', organizationId)
                 .single();
 
+            const transferRecord = enrichTransferRecord(rawTransferRecord);
             if (!transferRecord) {
                 throw new Error(`Transfer not found: ${transferId}`);
             }
@@ -885,13 +988,14 @@ class WarmTransferOrchestrator {
         logInfo('WARM_TRANSFER', `Handling transfer decline - cleaning up calls`, { transferId, reason });
 
         try {
-            const { data: transferRecord } = await supabase
+            const { data: rawTransferRecord } = await supabase
                 .from('call_transfers')
                 .select('*')
                 .eq('id', transferId)
                 .eq('organization_id', organizationId)
                 .single();
 
+            const transferRecord = enrichTransferRecord(rawTransferRecord);
             if (!transferRecord) {
                 logWarn('WARM_TRANSFER', `Transfer not found for decline cleanup`, { transferId });
                 return;
@@ -969,13 +1073,14 @@ class WarmTransferOrchestrator {
         logInfo('WARM_TRANSFER', `Cleaning up transfer resources`, { transferId });
 
         try {
-            const { data: transferRecord } = await supabase
+            const { data: rawTransferRecord } = await supabase
                 .from('call_transfers')
                 .select('*')
                 .eq('id', transferId)
                 .eq('organization_id', organizationId)
                 .single();
 
+            const transferRecord = enrichTransferRecord(rawTransferRecord);
             if (!transferRecord) {
                 logWarn('WARM_TRANSFER', `Transfer not found for cleanup`, { transferId });
                 return;
@@ -1046,7 +1151,7 @@ class WarmTransferOrchestrator {
             return null;
         }
 
-        return data;
+        return enrichTransferRecord(data);
     }
 
     isWarmTransferEnabled(campaign) {
