@@ -148,6 +148,8 @@ import salesforceIntakeRoutes from './src/domains/integrations/routes/salesforce
 import salesforceRetryProcessor from './src/domains/integrations/services/SalesforceRetryProcessor.js';
 import vicidialRoutes from './src/domains/integrations/routes/vicidial-routes.js';
 import gohighlevelRoutes from './src/domains/integrations/routes/gohighlevel-routes.js';
+import emailIntakeRoutes from './src/domains/integrations/routes/email-intake-routes.js';
+import emailIntakeToolRoutes from './src/domains/integrations/routes/email-intake-tool-routes.js';
 import campaignTransfersRoutes from './src/domains/campaigns/routes/campaign-transfers-routes.js';
 import legalRoutes from './src/domains/legal/routes/legal-routes.js';
 import { requireTermsAcceptance } from './src/domains/legal/middleware/legalGateMiddleware.js';
@@ -1248,6 +1250,8 @@ app.use('/api/v1/salesforce/admin', authenticateToken, salesforceAdminRoutes); /
 app.use('/api/v1/salesforce', salesforceIntakeRoutes); // Salesforce intake webhook (no auth - called by Ultravox)
 app.use('/api/v1/integrations/vicidial', authenticateToken, vicidialRoutes); // Vicidial integration routes
 app.use('/api/v1/integrations/gohighlevel', authenticateToken, gohighlevelRoutes); // GoHighLevel integration routes
+app.use('/api/v1/email-intake', authenticateToken, emailIntakeRoutes); // Email intake configuration routes
+app.use('/api/v1/email-intake/tools', emailIntakeToolRoutes); // Email intake tool webhook (Ultravox - no auth)
 
 // Add reporting routes
 app.use('/api/v1/master/reporting', authenticateToken, reportingRouter); // Master Admin reporting

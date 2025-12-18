@@ -23,6 +23,7 @@
 import { logInfo, logError, logWarn } from '../logger.js';
 import PhoneBookPromptFormatter from '../../domains/telephony/services/PhoneBookPromptFormatter.js';
 import ConditionalPromptInjections from '../../domains/agents/services/ConditionalPromptInjections.js';
+import EmailIntakeService from '../../domains/integrations/services/EmailIntakeService.js';
 
 class PromptInjectionService {
     constructor() {
@@ -37,6 +38,12 @@ class PromptInjectionService {
                     handler: this.injectConditionalSections.bind(this),
                     priority: 10, // Highest priority - inject first
                     description: 'Injects universal and feature-conditional sections (conversation principles, identity checks, tools, language rules, transfer protocols)'
+                },
+                {
+                    name: 'email_intake_collection',
+                    handler: this.injectEmailIntakeSection.bind(this),
+                    priority: 5, // Medium priority - inject after conditional but before phone book
+                    description: 'Injects email intake collection instructions and question list when feature is enabled'
                 },
                 {
                     name: 'phone_book_directory',
@@ -307,6 +314,66 @@ class PromptInjectionService {
      * Phone Book Directory Injection Handler (for receptionist agents)
      * Injects formatted phone book entries into the prompt
      */
+    /**
+     * Inject email intake collection section if enabled for this receptionist
+     */
+    async injectEmailIntakeSection(basePrompt, context) {
+        const { receptionistConfigId, organizationId } = context;
+
+        if (!receptionistConfigId) {
+            logWarn('PromptInjectionService', 'Missing receptionistConfigId for email intake injection');
+            return null;
+        }
+
+        try {
+            // Check if email intake is enabled and approved for this receptionist
+            const config = await EmailIntakeService.getActiveConfigForCall(receptionistConfigId);
+
+            if (!config || !config.current_version || !config.current_version.prompt_snippet) {
+                logInfo('PromptInjectionService', `No active email intake config for receptionist ${receptionistConfigId}`);
+                return null;
+            }
+
+            const promptSnippet = config.current_version.prompt_snippet;
+            const questions = config.current_version.questions_json || [];
+
+            logInfo('PromptInjectionService', `Injecting email intake section with ${questions.length} questions`);
+
+            // Create injection with markers for UI parsing
+            const injectionContent = this.wrapInjection(
+                'email_intake_collection',
+                promptSnippet,
+                {
+                    entriesCount: questions.length,
+                    configId: config.id,
+                    versionId: config.current_version.id,
+                    recipientEmail: config.recipient_email,
+                    source: 'EmailIntakeService'
+                }
+            );
+
+            // Insert the injection into the prompt
+            const modifiedPrompt = this.insertInjection(basePrompt, injectionContent);
+
+            return {
+                injectedContent: injectionContent,
+                modifiedPrompt,
+                entriesCount: questions.length,
+                hasContent: true,
+                injectedAt: this.getInjectionPlacement(basePrompt),
+                metadata: {
+                    configId: config.id,
+                    versionId: config.current_version.id,
+                    questionCount: questions.length
+                }
+            };
+
+        } catch (error) {
+            logError('PromptInjectionService', 'Error injecting email intake section:', error);
+            return null;
+        }
+    }
+
     async injectPhoneBookDirectory(basePrompt, context) {
         const { receptionistConfigId, organizationId } = context;
 
