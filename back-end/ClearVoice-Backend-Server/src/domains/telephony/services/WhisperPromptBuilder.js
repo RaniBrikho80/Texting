@@ -8,9 +8,9 @@ class WhisperPromptBuilder {
         transferReason,
         transferNotes
     }) {
-        const personaName = campaign?.agent?.persona_name || campaign?.agent?.agent_name || 'AI Assistant';
-        const agentName = campaign?.agent?.agent_name || 'AI Assistant';
-        const companyName = campaign?.agent?.company_name || campaign?.company_name || 'the company';
+        const personaName = campaign?.agent?.name || 'AI Assistant';
+        const agentName = campaign?.agent?.name || 'AI Assistant';
+        const companyName = campaign?.company_name || campaign?.name || 'the company';
         
         const leadName = this.extractLeadName(leadData);
         const conversationSummary = this.summarizeConversation(transcript);
@@ -70,8 +70,8 @@ REMEMBER:
         transferNotes,
         transferId
     }) {
-        const personaName = campaign?.agent?.persona_name || campaign?.agent?.agent_name || 'AI Assistant';
-        const companyName = campaign?.agent?.company_name || campaign?.company_name || 'the company';
+        const personaName = campaign?.agent?.name || 'AI Assistant';
+        const companyName = campaign?.company_name || campaign?.name || 'the company';
         
         const leadName = this.extractLeadName(leadData);
         const conversationSummary = this.summarizeConversation(transcript);
@@ -224,9 +224,9 @@ ${keyPoints.length > 0 ? keyPoints.map((point, i) => `${i + 1}. ${point}`).join(
         let customPrompt = template;
 
         const replacements = {
-            '{{agent_name}}': variables.campaign?.agent?.agent_name || 'AI Assistant',
-            '{{agent_persona_name}}': variables.campaign?.agent?.persona_name || variables.campaign?.agent?.agent_name || 'AI Assistant',
-            '{{company_name}}': variables.campaign?.agent?.company_name || 'the company',
+            '{{agent_name}}': variables.campaign?.agent?.name || 'AI Assistant',
+            '{{agent_persona_name}}': variables.campaign?.agent?.name || 'AI Assistant',
+            '{{company_name}}': variables.campaign?.company_name || variables.campaign?.name || 'the company',
             '{{lead_name}}': this.extractLeadName(variables.leadData),
             '{{transfer_reason}}': variables.transferReason || 'Requested representative',
             '{{transfer_notes}}': variables.transferNotes || '',
