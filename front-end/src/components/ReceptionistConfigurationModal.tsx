@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Settings, Save, Loader2, AlertCircle, CheckCircle2, Phone, User, Mic, Route, Zap, Star, Bot, Trash2, Users, BookOpen, Edit2 } from 'lucide-react';
+import { X, Settings, Save, Loader2, AlertCircle, CheckCircle2, Phone, User, Mic, Route, Zap, Star, Bot, Trash2, Users, BookOpen, Edit2, Mail } from 'lucide-react';
 import { useOrganization } from '../lib/context';
 import VIPNumbersManager from './VIPNumbersManager';
 import { PhoneBookModal } from './PhoneBookModal';
 import { VoiceSelectionModal } from './voice/VoiceSelectionModal';
 import type { Voice as VoiceSelectionVoice } from './voice/VoiceCard';
 import { getVoiceAsset } from '../config/voiceAssets';
+import { EmailIntakeTab } from './EmailIntakeTab';
 
 interface Voice {
   id: string;
@@ -67,7 +68,7 @@ export function ReceptionistConfigurationModal({
   const [transferTimeout, setTransferTimeout] = useState(30);
   const [smartRoutingEnabled, setSmartRoutingEnabled] = useState(true);
   const [callRecordingEnabled, setCallRecordingEnabled] = useState(true);
-  const [activeTab, setActiveTab] = useState<'general' | 'features' | 'routing' | 'vip' | 'voicemail'>('general');
+  const [activeTab, setActiveTab] = useState<'general' | 'features' | 'routing' | 'vip' | 'voicemail' | 'email-intake'>('general');
   const [showPhoneBookModal, setShowPhoneBookModal] = useState(false);
   const [phoneBookData, setPhoneBookData] = useState<{ totalEntries: number; categories: number; entries: any[] } | null>(null);
   const [showVoiceLibrary, setShowVoiceLibrary] = useState(false);
@@ -313,7 +314,8 @@ export function ReceptionistConfigurationModal({
     { id: 'general', label: 'General', icon: User },
     { id: 'features', label: 'Features', icon: Star },
     { id: 'routing', label: 'Routing', icon: Route },
-    { id: 'vip', label: 'VIP Numbers', icon: Users }
+    { id: 'vip', label: 'VIP Numbers', icon: Users },
+    { id: 'email-intake', label: 'Email Intake', icon: Mail }
   ];
 
   if (!isOpen) return null;
@@ -799,6 +801,12 @@ export function ReceptionistConfigurationModal({
                     organizationId={organization?.id || ''}
                     receptionistConfigId={receptionist.id}
                   />
+                </div>
+              )}
+
+              {activeTab === 'email-intake' && (
+                <div>
+                  <EmailIntakeTab receptionistId={receptionist.id} />
                 </div>
               )}
             </motion.div>

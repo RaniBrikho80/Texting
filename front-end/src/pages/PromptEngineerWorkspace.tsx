@@ -22,6 +22,8 @@ import { ConfigureAgentModal } from '../components/ConfigureAgentModal';
 import { TestAgentModal } from '../components/TestAgentModal';
 import { MessagingPanel } from '../components/MessagingPanel';
 import { PromptEngineerReceptionistWorkspace } from '../components/PromptEngineerReceptionistWorkspace';
+import { EmailIntakeReviewWorkspace } from '../components/EmailIntakeReviewWorkspace';
+import { Mail } from 'lucide-react';
 
 interface Campaign {
   id: string;
@@ -44,7 +46,7 @@ interface Campaign {
   total_leads: number;
 }
 
-type WorkspaceTab = 'campaigns' | 'receptionists';
+type WorkspaceTab = 'campaigns' | 'receptionists' | 'email-intake';
 
 export function PromptEngineerWorkspace() {
   const { user, systemRole } = useAuth();
@@ -371,6 +373,17 @@ export function PromptEngineerWorkspace() {
               <Bot className="w-5 h-5" />
               <span className="font-medium">Receptionists</span>
             </motion.button>
+            <motion.button
+              onClick={() => setActiveTab('email-intake')}
+              className={`flex items-center gap-2 px-6 py-3 border-b-2 transition-all duration-200 ${
+                activeTab === 'email-intake'
+                  ? 'border-green-400 text-green-400 bg-green-400/5'
+                  : 'border-transparent text-slate-400 hover:text-slate-300 hover:bg-slate-700/30'
+              }`}
+            >
+              <Mail className="w-5 h-5" />
+              <span className="font-medium">Email Intake</span>
+            </motion.button>
           </div>
         </div>
       </motion.header>
@@ -665,8 +678,10 @@ export function PromptEngineerWorkspace() {
           )}
         </div>
       </div>
-      ) : (
+      ) : activeTab === 'receptionists' ? (
         <PromptEngineerReceptionistWorkspace />
+      ) : (
+        <EmailIntakeReviewWorkspace />
       )}
 
       {/* Configure Agent Modal */}
