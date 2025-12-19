@@ -322,8 +322,11 @@ class WarmTransferOrchestrator {
             columnUpdates.disposition = serializeWarmTransferState(mergedState);
         }
         
-        // Always add updated_at
-        columnUpdates.updated_at = new Date().toISOString();
+        // Only update if there are actual column changes
+        if (Object.keys(columnUpdates).length === 0) {
+            logDebug('WARM_TRANSFER', `No column updates needed for transfer ${transferId}`);
+            return;
+        }
         
         const { error } = await supabase
             .from('call_transfers')
