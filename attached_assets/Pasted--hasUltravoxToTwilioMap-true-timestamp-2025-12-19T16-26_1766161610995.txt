@@ -1,0 +1,182 @@
+
+  hasUltravoxToTwilioMap: true,
+  timestamp: '2025-12-19T16:26:17.479Z'
+}
+[AMD] Adding Ultravox-to-Twilio mapping for campaign call: {
+  ultravoxCallId: '272e17d5-8c14-48c1-8cc6-50201356efdb',
+  twilioCallSid: 'CA79ee07a4a54ce2a7534cc8f57ee1c878',
+  timestamp: '2025-12-19T16:26:17.479Z'
+}
+[AMD] ✅ Mapping added successfully. Total mappings: 2
+[AMD] 🔥 CRITICAL FIX: Adding call to callTracker.activeCalls for ultravox_call_id: 272e17d5-8c14-48c1-8cc6-50201356efdb
+[AMD] ✅ Call added to activeCalls. Total active calls: 1
+[AMD] 🔍 Call object structure: {
+  ultravoxCallId: '272e17d5-8c14-48c1-8cc6-50201356efdb',
+  callSid: 'CA79ee07a4a54ce2a7534cc8f57ee1c878',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  campaign_id: '5097e828-6786-42d2-a5f5-4dd0e4d0c868',
+  has_leadData: true,
+  transfer_mode: 'phone',
+  transfer_number: '+17346868703'
+}
+[AMD] Call record processing completed successfully for CA79ee07a4a54ce2a7534cc8f57ee1c878
+[Campaign AMD] Campaign attempt already recorded during call initiation for lead 2761951b-7095-475f-9d57-0e85e0cb60fd
+Stream status updated successfully in Supabase: {
+  callSid: 'CA79ee07a4a54ce2a7534cc8f57ee1c878',
+  streamSid: 'MZbfc7524981efd390130c9e140fbe3896',
+  status: 'stream-started',
+  timestamp: '2025-12-19T16:26:17.661Z'
+}
+[TwilioSyncWorker] Sync completed in 23848ms - 45 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[Meta-AI] Generating new campaign-specific prompt for agent 7a8d008a-8be1-49a7-9509-b7a2a2b29380
+
+=== 📞 TRANSFER INITIATION REQUEST ===
+🔍 Transfer request details: {
+  requestedCallId: '272e17d5-8c14-48c1-8cc6-50201356efdb',
+  reason: 'Caller requested immediate transfer to a human representative without engaging in conversation about mortgage options',
+  notes: undefined,
+  target: 'licensed loan officer',
+  transfer_notes: 'Caller requested immediate human transfer - no qualifying information gathered. Please assist with their mortgage inquiry directly.',
+  organization_id: undefined,
+  transfer_mode: 'NOT PROVIDED',
+  transfer_number: 'NOT PROVIDED',
+  timestamp: '2025-12-19T16:26:34.569Z',
+  requestBody: {
+    reason: 'Caller requested immediate transfer to a human representative without engaging in conversation about mortgage options',
+    target: 'licensed loan officer',
+    conversationSummary: 'Caller answered the phone and immediately requested to be transferred to a human without discussing their mortgage needs or situation. They were not interested in speaking with me about mortgage options and wanted direct human assistance.',
+    transfer_notes: 'Caller requested immediate human transfer - no qualifying information gathered. Please assist with their mortgage inquiry directly.',
+    callId: '272e17d5-8c14-48c1-8cc6-50201356efdb'
+  }
+}
+Currently active calls: {
+  trackerCallsCount: 1,
+  trackerCalls: [ '272e17d5-8c14-48c1-8cc6-50201356efdb' ],
+  autodialerCallsCount: 0,
+  autodialerCalls: [],
+  timestamp: '2025-12-19T16:26:34.570Z'
+}
+Non-Twilio call ID format detected: {
+  callId: '272e17d5-8c14-48c1-8cc6-50201356efdb',
+  isUuid: true,
+  timestamp: '2025-12-19T16:26:34.570Z'
+}
+Fetching Ultravox call details to extract organization_id...
+Extracted organization_id 7187482b-cf6e-4a5c-af77-d627e94e050c from Ultravox call metadata
+Attempting transfer with potential Ultravox call ID: 272e17d5-8c14-48c1-8cc6-50201356efdb
+🔍 TRANSFER SETTINGS LOOKUP: Querying call record: {
+  callId: '272e17d5-8c14-48c1-8cc6-50201356efdb',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  lookingFor: 'transfer_mode, transfer_number, caller_id_mode, campaign_id, lead_id'
+}
+✅ TRANSFER SETTINGS LOOKUP: Found settings in call record: {
+  transferMode: 'phone',
+  transferNumber: '+17346868703',
+  callerIdMode: 'customer_number',
+  campaignId: '5097e828-6786-42d2-a5f5-4dd0e4d0c868',
+  source: 'calls_table_direct'
+}
+🔍 TRANSFER VALIDATION: Checking transfer mode and required data: {
+  transferMode: 'phone',
+  transferNumber: '+17346868703',
+  hasZoomMetadata: false,
+  hasUserId: false,
+  callId: '272e17d5-8c14-48c1-8cc6-50201356efdb'
+}
+[WHISPER] Warm transfer check result: {
+  campaignId: '5097e828-6786-42d2-a5f5-4dd0e4d0c868',
+  campaignName: 'kogsdfgsdg',
+  warm_transfer_enabled: true,
+  columnExists: true,
+  queryError: null
+}
+🔥 WARM TRANSFER: Campaign has warm transfer enabled {
+  campaignId: '5097e828-6786-42d2-a5f5-4dd0e4d0c868',
+  callId: '272e17d5-8c14-48c1-8cc6-50201356efdb',
+  transferNumber: '+17346868703',
+  hasLeadData: false
+}
+🔥 WARM TRANSFER: Initiating warm transfer flow
+[2025-12-19T16:26:34.794Z] [WHISPER][PHASE:INITIATED] transferId=62420d8e-c197-43fa-8ffb-0ec2257d8761 {
+  callSid: 'CA79ee07a4a54ce2a7534cc8f57ee1c878',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  campaignId: '5097e828-6786-42d2-a5f5-4dd0e4d0c868',
+  transferNumber: '+17346868703'
+}
+[2025-12-19T16:26:34.795Z] [WHISPER] Initiating whisper transfer for call CA79ee07a4a54ce2a7534cc8f57ee1c878 {
+  transferId: '62420d8e-c197-43fa-8ffb-0ec2257d8761',
+  transferNumber: '+17346868703',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+Missing X-Organization-ID header for required route: POST /api/v1/webhooks/warm-transfer/conference-status
+Stream status updated successfully in Supabase: {
+  callSid: 'CA79ee07a4a54ce2a7534cc8f57ee1c878',
+  streamSid: 'MZbfc7524981efd390130c9e140fbe3896',
+  status: 'stream-stopped',
+  timestamp: '2025-12-19T16:26:35.171Z'
+}
+[2025-12-19T16:26:35.326Z] 🟠 IMPORTANT [WARM_TRANSFER] Error dialing representative: No caller ID available for dialing representative {
+  transferNumber: '+17346868703',
+  conferenceName: 'warm-transfer-62420d8e'
+}
+🔄 WARM TRANSFER ERROR: Falling back to blind transfer: No caller ID available for dialing representative
+[2025-12-19T16:26:35.327Z] 🟠 IMPORTANT [WARM_TRANSFER] Failed to initiate warm transfer: No caller ID available for dialing representative {
+  callSid: 'CA79ee07a4a54ce2a7534cc8f57ee1c878',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  error: 'Error: No caller ID available for dialing representative\n' +
+    '    at WarmTransferOrchestrator.dialRepresentative (file:///app/src/domains/telephony/services/WarmTransferOrchestrator.js:463:23)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n' +
+    '    at async WarmTransferOrchestrator.initiateWarmTransfer (file:///app/src/domains/telephony/services/WarmTransferOrchestrator.js:161:13)\n' +
+    '    at async file:///app/index.js:4451:44'
+}
+Missing X-Organization-ID header for required route: POST /api/v1/webhooks/warm-transfer/conference-status
+Missing X-Organization-ID header for required route: POST /api/v1/webhooks/warm-transfer/conference-status
+[Meta-AI] Cached new prompt for agent 7a8d008a-8be1-49a7-9509-b7a2a2b29380
+(node:18) [node-fetch#buffer] DeprecationWarning: Please use 'response.arrayBuffer()' instead of 'response.buffer()'
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[2025-12-19T16:26:38.465Z] 🟠 IMPORTANT [SuperChargeSMS] Failed to fetch campaign {
+  error: 'column campaigns.sms_on_voicemail_enabled does not exist',
+  campaignId: '5097e828-6786-42d2-a5f5-4dd0e4d0c868'
+}
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[Meta-AI] Campaign-specific analysis for 368ec35d-e89a-44fd-9053-8d73926dbddf: {
+  potentialDeal: false,
+  confidence: 0,
+  dealValue: 'low',
+  urgency: 'none'
+}
+[2025-12-19T16:26:40.512Z] 🟠 IMPORTANT [CallRecordingService] No recording found for call 368ec35d-e89a-44fd-9053-8d73926dbddf
+[2025-12-19T16:26:40.513Z] 🟠 IMPORTANT [CallRecordingService] No recording available for call 368ec35d-e89a-44fd-9053-8d73926dbddf
+[2025-12-19T16:26:40.583Z] 🟠 IMPORTANT [SuperChargeSMS] Failed to fetch campaign {
+  error: 'column campaigns.sms_on_voicemail_enabled does not exist',
+  campaignId: '5097e828-6786-42d2-a5f5-4dd0e4d0c868'
+}
+[2025-12-19T16:26:41.052Z] 🟠 IMPORTANT [TRANSFER] Starting transfer request processing
+[2025-12-19T16:26:41.090Z] 🟠 IMPORTANT [MONITOR] Starting transfer status monitoring for call CA79ee07a4a54ce2a7534cc8f57ee1c878 (org: 7187482b-cf6e-4a5c-af77-d627e94e050c)
+Transfer request received: {
+  originalCallId: '272e17d5-8c14-48c1-8cc6-50201356efdb',
+  twilioCallId: 'CA79ee07a4a54ce2a7534cc8f57ee1c878',
+  status: 'queued',
+  queuePosition: 1,
+  phoneNumber: '+15864001646',
+  warmTransfer: true,
+  timestamp: '2025-12-19T16:26:41.122Z'
+}
+[2025-12-19T16:26:41.124Z] 🟠 IMPORTANT [QUEUE] Processing next queued transfer for org: all
+[2025-12-19T16:26:41.124Z] 🟠 IMPORTANT [QUEUE] Mutex lock status: agentMutex=false, transferQueueMutex=true
+[2025-12-19T16:26:41.124Z] 🟠 IMPORTANT [QUEUE] No calls waiting in transfer queue for org: all - nothing to process
+[2025-12-19T16:26:41.190Z] 🟠 IMPORTANT [TRANSFER] Connecting call to phone number with Twilio API
+[2025-12-19T16:26:41.280Z] 🟠 IMPORTANT [TRANSFER] Successfully initiated phone number transfer {
+  callId: 'CA79ee07a4a54ce2a7534cc8f57ee1c878',
+  transferNumber: '+17346868703',
+  leadPhoneNumber: '+15864001646'
+}
+[2025-12-19T16:26:41.367Z] 🟠 IMPORTANT [TRANSFER] Phone transfer request processing complete
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[2025-12-19T16:26:46.124Z] 🟠 IMPORTANT [MONITOR] Call CA79ee07a4a54ce2a7534cc8f57ee1c878 (org: 7187482b-cf6e-4a5c-af77-d627e94e050c) ended with status in-progress - stopping monitor
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+Updated lead 2761951b-7095-475f-9d57-0e85e0cb60fd status to 'contacted'
+[Campaign Analysis] Triggering analysis for campaign call CA79ee07a4a54ce2a7534cc8f57ee1c878
+[Campaign Analysis] Starting analysis for call CA79ee07a4a54ce2a7534cc8f57ee1c878, campaign 5097e828-6786-42d2-a5f5-4dd0e4d0c868 (attempt 1/4)
+[TwilioSyncWorker] Sync completed in 23571ms - 45 orgs synced, 1 blacklisted
