@@ -1151,8 +1151,9 @@ class UserService {
                 }
 
                 // Remove current role if exists
+                // Signature: removeUserFromRole(userId, organizationId, revokedBy)
                 if (currentRole) {
-                    await this.roleService.removeUserFromRole(userId, currentRole.id, updatedBy);
+                    await this.roleService.removeUserFromRole(userId, organizationId, updatedBy);
                     console.log(`[UserService] Removed current role: ${currentRole.name}`);
                 } else {
                     // Role entry exists in user_roles but no role found via roleService
