@@ -1124,32 +1124,51 @@ class UserService {
         try {
             console.log(`[UserService] Updating role for user ${userId} in org ${organizationId} to role ${newRoleId}`);
 
-            // Check if user has an existing role in organization
-            const { data: userRole, error: membershipError } = await this.supabase
+            // Check if user has an existing role in organization (using maybeSingle to avoid errors)
+            const { data: existingUserRoles, error: membershipError } = await this.supabase
                 .from('user_roles')
-                .select('id')
+                .select('id, role_id')
                 .eq('user_id', userId)
-                .eq('organization_id', organizationId)
-                .single();
+                .eq('organization_id', organizationId);
 
-            // Get current role assignment
+            const hasExistingRole = existingUserRoles && existingUserRoles.length > 0;
+            console.log(`[UserService] User ${userId} existing roles in org ${organizationId}:`, {
+                count: existingUserRoles?.length || 0,
+                roles: existingUserRoles?.map(r => r.role_id) || [],
+                error: membershipError?.message || null
+            });
+
+            // Get current role assignment and remove it if exists
             let currentRole = null;
             
-            if (userRole) {
+            if (hasExistingRole) {
                 // User has an existing entry in user_roles
                 try {
                     currentRole = await this.roleService.getUserRole(userId, organizationId);
+                    console.log(`[UserService] User ${userId} current role: ${currentRole?.name || 'none'}`);
                 } catch (error) {
-                    console.log(`[UserService] User ${userId} has no current role in org ${organizationId}`);
+                    console.log(`[UserService] User ${userId} getUserRole error: ${error.message}`);
                 }
 
                 // Remove current role if exists
                 if (currentRole) {
                     await this.roleService.removeUserFromRole(userId, currentRole.id, updatedBy);
                     console.log(`[UserService] Removed current role: ${currentRole.name}`);
+                } else {
+                    // Role entry exists in user_roles but no role found via roleService
+                    // This can happen if the role data is inconsistent - clean up by removing the existing entry
+                    for (const existingRole of existingUserRoles) {
+                        console.log(`[UserService] Cleaning up orphan user_role entry: ${existingRole.id}`);
+                        const { error: deleteError } = await this.supabase
+                            .from('user_roles')
+                            .delete()
+                            .eq('id', existingRole.id);
+                        if (deleteError) {
+                            console.warn(`[UserService] Failed to clean up orphan entry: ${deleteError.message}`);
+                        }
+                    }
                 }
             } else {
-                // User is not a member yet, but we'll add them with the new role
                 console.log(`[UserService] User ${userId} has no existing role in org ${organizationId}, will create new assignment`);
             }
 
