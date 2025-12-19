@@ -79,6 +79,7 @@ function enrichTransferRecord(record) {
         lead_call_sid: warmState.lead_call_sid || null,
         rep_participant_sid: warmState.rep_participant_sid || null,
         lead_context: warmState.lead_context || {},
+        lead_name: warmState.lead_name || null,
         agent_voice_config: warmState.agent_voice_config || {},
         conversation_summary: warmState.conversation_summary || null,
         metadata: warmState.metadata || {},
@@ -232,12 +233,18 @@ class WarmTransferOrchestrator {
         agentVoiceConfig,
         conversationSummary
     }) {
+        // Build lead name for storage in warm transfer state
+        const leadName = leadData?.first_name 
+            ? `${leadData.first_name} ${leadData.last_name || ''}`.trim() 
+            : null;
+
         // Serialize warm transfer state into disposition column
         const warmTransferState = {
             phase: TRANSFER_PHASES.INITIATED,
             whisper_status: WHISPER_STATUS.PENDING,
             conference_name: conferenceName,
             lead_context: leadData || {},
+            lead_name: leadName,
             agent_voice_config: agentVoiceConfig || {},
             conversation_summary: conversationSummary || null,
             metadata: {
@@ -260,7 +267,6 @@ class WarmTransferOrchestrator {
                 transfer_timestamp: new Date().toISOString(),
                 campaign_id: campaignId,
                 lead_id: leadData?.id || null,
-                lead_name: leadData?.first_name ? `${leadData.first_name} ${leadData.last_name || ''}`.trim() : null,
                 disposition: serializeWarmTransferState(warmTransferState)
             })
             .select()
@@ -279,9 +285,9 @@ class WarmTransferOrchestrator {
         // Define which fields are warm transfer state (stored in disposition JSON)
         const warmTransferStateFields = [
             'phase', 'whisper_status', 'conference_name', 'conference_sid',
-            'lead_call_sid', 'rep_participant_sid', 'lead_context', 'agent_voice_config',
-            'conversation_summary', 'metadata', 'whisper_prompt_used', 'briefing_started_at',
-            'rep_ready_at', 'lead_participant_sid'
+            'lead_call_sid', 'rep_participant_sid', 'lead_context', 'lead_name',
+            'agent_voice_config', 'conversation_summary', 'metadata', 'whisper_prompt_used',
+            'briefing_started_at', 'rep_ready_at', 'lead_participant_sid'
         ];
         
         // Separate warm transfer state updates from regular column updates
@@ -1160,4 +1166,4 @@ class WarmTransferOrchestrator {
 }
 
 export default new WarmTransferOrchestrator();
-export { TRANSFER_PHASES, WHISPER_STATUS };
+export { TRANSFER_PHASES, WHISPER_STATUS, enrichTransferRecord };
