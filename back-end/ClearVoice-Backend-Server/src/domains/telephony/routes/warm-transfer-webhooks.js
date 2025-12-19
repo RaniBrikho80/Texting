@@ -2,7 +2,7 @@ import express from 'express';
 import twilio from 'twilio';
 import { createClient } from '@supabase/supabase-js';
 import { logInfo, logError, logWarn, logDebug } from '../../../shared/logger.js';
-import warmTransferOrchestrator, { TRANSFER_PHASES, WHISPER_STATUS } from '../services/WarmTransferOrchestrator.js';
+import warmTransferOrchestrator, { TRANSFER_PHASES, WHISPER_STATUS, enrichTransferRecord } from '../services/WarmTransferOrchestrator.js';
 
 const router = express.Router();
 
@@ -328,15 +328,17 @@ router.get('/status/:transferId', async (req, res) => {
     try {
         const { transferId } = req.params;
         
-        const { data: transferRecord, error } = await supabase
+        const { data: rawRecord, error } = await supabase
             .from('call_transfers')
             .select('*')
             .eq('id', transferId)
             .single();
 
-        if (error || !transferRecord) {
+        if (error || !rawRecord) {
             return res.status(404).json({ error: 'Transfer not found' });
         }
+
+        const transferRecord = enrichTransferRecord(rawRecord);
 
         res.json({
             transferId: transferRecord.id,
@@ -410,13 +412,13 @@ router.post('/confirmHandoff', async (req, res) => {
             });
         }
 
-        const { data: transferRecord, error: fetchError } = await supabase
+        const { data: rawRecord, error: fetchError } = await supabase
             .from('call_transfers')
             .select('*')
             .eq('id', transferId)
             .single();
 
-        if (fetchError || !transferRecord) {
+        if (fetchError || !rawRecord) {
             logError('WARM_TRANSFER_WEBHOOK', 'Transfer not found for confirmHandoff', { transferId });
             return res.status(404).json({ 
                 success: false, 
@@ -425,16 +427,15 @@ router.post('/confirmHandoff', async (req, res) => {
             });
         }
 
+        const transferRecord = enrichTransferRecord(rawRecord);
         const organizationId = transferRecord.organization_id;
 
-        await supabase
-            .from('call_transfers')
-            .update({ 
-                phase: 'briefing_complete',
-                whisper_status: 'completed',
-                briefing_completed_at: new Date().toISOString()
-            })
-            .eq('id', transferId);
+        // Use orchestrator's update method to properly serialize the warm transfer state
+        await warmTransferOrchestrator.updateTransferRecord(transferId, { 
+            phase: 'briefing_complete',
+            whisper_status: 'completed',
+            briefing_completed_at: new Date().toISOString()
+        }, organizationId);
 
         await warmTransferOrchestrator.executeHandoff(transferId, organizationId);
 
@@ -529,11 +530,13 @@ router.post('/whisper-call-status', async (req, res) => {
         });
 
         if (CallStatus === 'completed' || CallStatus === 'failed' || CallStatus === 'busy' || CallStatus === 'no-answer') {
-            const { data: transferRecord } = await supabase
+            const { data: rawRecord } = await supabase
                 .from('call_transfers')
-                .select('phase, whisper_status, organization_id')
+                .select('*')
                 .eq('id', transferId)
                 .single();
+
+            const transferRecord = enrichTransferRecord(rawRecord);
 
             if (transferRecord && transferRecord.phase === 'whisper_briefing' && transferRecord.whisper_status === 'briefing') {
                 logWarn('WARM_TRANSFER_WEBHOOK', `Whisper call ended without tool call, skipping to handoff`, { 
