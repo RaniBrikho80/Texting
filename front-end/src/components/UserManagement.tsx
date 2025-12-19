@@ -284,7 +284,7 @@ export function UserManagement() {
         throw new Error('Authentication or organization context missing');
       }
 
-      // Update user details
+      // Update user details (name, status)
       const userResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/users/${userId}`, {
         method: 'PUT',
         headers: {
@@ -295,14 +295,37 @@ export function UserManagement() {
         },
         body: JSON.stringify({
           full_name: data.full_name,
-          status: data.status,
-          role_id: data.role_id
+          status: data.status
         })
       });
 
       if (!userResponse.ok) {
         const errorData = await userResponse.json();
         throw new Error(errorData.message || 'Failed to update user details');
+      }
+
+      // Update user role if role_id is provided (uses separate endpoint)
+      if (data.role_id) {
+        console.log('[UserManagement] Updating user role:', { userId, role_id: data.role_id, organization_id: organization.id });
+        const roleResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/users/${userId}/role`, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-Organization-ID': organization.id
+          },
+          body: JSON.stringify({
+            organization_id: organization.id,
+            role_id: data.role_id
+          })
+        });
+
+        if (!roleResponse.ok) {
+          const errorData = await roleResponse.json();
+          throw new Error(errorData.message || 'Failed to update user role');
+        }
+        console.log('[UserManagement] User role updated successfully');
       }
 
       // Refresh user list
