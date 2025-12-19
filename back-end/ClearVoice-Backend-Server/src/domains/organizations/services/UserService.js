@@ -1154,17 +1154,19 @@ class UserService {
             }
 
             // Assign new role (this also adds user to organization if not already a member)
+            // Signature: assignUserToRole(userId, roleId, organizationId, assignedBy, expiresAt, notes)
             const roleAssignment = await this.roleService.assignUserToRole(
                 userId,
                 newRoleId,
+                organizationId,
                 updatedBy,
-                {
+                null,
+                JSON.stringify({
                     action: 'role_update',
-                    organization_id: organizationId,
                     previous_role_id: currentRole?.id || null,
                     user_agent: 'UserService',
                     ip_address: '127.0.0.1'
-                }
+                })
             );
 
             // Log audit event
