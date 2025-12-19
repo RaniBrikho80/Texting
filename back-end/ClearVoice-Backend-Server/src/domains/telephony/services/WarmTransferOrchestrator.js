@@ -158,7 +158,7 @@ class WarmTransferOrchestrator {
 
             await this.updateTransferPhase(transferRecord.id, TRANSFER_PHASES.DIALING_REP, organizationId);
 
-            await this.dialRepresentative(twilioClient, transferNumber, conferenceName, transferRecord.id, organizationId, campaign);
+            await this.dialRepresentative(twilioClient, transferNumber, conferenceName, transferRecord.id, organizationId, campaign, callSid);
 
             this.activeTransfers.set(transferRecord.id, {
                 callSid,
@@ -435,7 +435,7 @@ class WarmTransferOrchestrator {
         }
     }
 
-    async dialRepresentative(twilioClient, transferNumber, conferenceName, transferId, organizationId, campaign) {
+    async dialRepresentative(twilioClient, transferNumber, conferenceName, transferId, organizationId, campaign, callSid) {
         logInfo('WARM_TRANSFER', `Dialing representative`, { transferNumber, conferenceName, transferId });
 
         try {
@@ -443,21 +443,49 @@ class WarmTransferOrchestrator {
             const repTwimlUrl = `${APP_BASE_URL}/api/v1/webhooks/warm-transfer/rep-answer-twiml?transferId=${transferId}&conferenceName=${encodeURIComponent(conferenceName)}`;
             const callbackUrl = `${APP_BASE_URL}/api/v1/webhooks/warm-transfer/rep-status?transferId=${transferId}&conferenceName=${encodeURIComponent(conferenceName)}`;
 
-            const { data: orgData } = await supabase
-                .from('organizations')
-                .select('default_outbound_did')
-                .eq('id', organizationId)
-                .single();
+            // First, try to get the from_did from the original call record
+            let callerId = null;
+            
+            if (callSid) {
+                const { data: callRecord } = await supabase
+                    .from('calls')
+                    .select('from_did, from_number')
+                    .eq('call_sid', callSid)
+                    .single();
+                
+                callerId = callRecord?.from_did || callRecord?.from_number;
+                if (callerId) {
+                    logDebug('WARM_TRANSFER', `Using caller ID from original call record: ${callerId}`);
+                }
+            }
 
-            const { data: didData } = await supabase
-                .from('dids')
-                .select('phone_number')
-                .eq('organization_id', organizationId)
-                .eq('is_active', true)
-                .limit(1)
-                .single();
+            // Fall back to organization's default outbound DID
+            if (!callerId) {
+                const { data: orgData } = await supabase
+                    .from('organizations')
+                    .select('default_outbound_did')
+                    .eq('id', organizationId)
+                    .single();
+                callerId = orgData?.default_outbound_did;
+                if (callerId) {
+                    logDebug('WARM_TRANSFER', `Using organization default outbound DID: ${callerId}`);
+                }
+            }
 
-            const callerId = orgData?.default_outbound_did || didData?.phone_number;
+            // Fall back to any active phone number for the organization
+            if (!callerId) {
+                const { data: phoneData } = await supabase
+                    .from('phone_numbers')
+                    .select('phone_number')
+                    .eq('organization_id', organizationId)
+                    .eq('status', 'active')
+                    .limit(1)
+                    .single();
+                callerId = phoneData?.phone_number;
+                if (callerId) {
+                    logDebug('WARM_TRANSFER', `Using phone number from phone_numbers table: ${callerId}`);
+                }
+            }
 
             if (!callerId) {
                 throw new Error('No caller ID available for dialing representative');
