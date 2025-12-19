@@ -1124,7 +1124,7 @@ class UserService {
         try {
             console.log(`[UserService] Updating role for user ${userId} in org ${organizationId} to role ${newRoleId}`);
 
-            // Verify user has role in organization using RBAC system
+            // Check if user has an existing role in organization
             const { data: userRole, error: membershipError } = await this.supabase
                 .from('user_roles')
                 .select('id')
@@ -1132,26 +1132,28 @@ class UserService {
                 .eq('organization_id', organizationId)
                 .single();
 
-            if (membershipError || !userRole) {
-                throw new Error('User is not a member of this organization');
-            }
-
             // Get current role assignment
             let currentRole = null;
-            try {
-                currentRole = await this.roleService.getUserRole(userId, organizationId);
-            } catch (error) {
-                // User might not have a role assigned yet
-                console.log(`[UserService] User ${userId} has no current role in org ${organizationId}`);
+            
+            if (userRole) {
+                // User has an existing entry in user_roles
+                try {
+                    currentRole = await this.roleService.getUserRole(userId, organizationId);
+                } catch (error) {
+                    console.log(`[UserService] User ${userId} has no current role in org ${organizationId}`);
+                }
+
+                // Remove current role if exists
+                if (currentRole) {
+                    await this.roleService.removeUserFromRole(userId, currentRole.id, updatedBy);
+                    console.log(`[UserService] Removed current role: ${currentRole.name}`);
+                }
+            } else {
+                // User is not a member yet, but we'll add them with the new role
+                console.log(`[UserService] User ${userId} has no existing role in org ${organizationId}, will create new assignment`);
             }
 
-            // Remove current role if exists
-            if (currentRole) {
-                await this.roleService.removeUserFromRole(userId, currentRole.id, updatedBy);
-                console.log(`[UserService] Removed current role: ${currentRole.name}`);
-            }
-
-            // Assign new role
+            // Assign new role (this also adds user to organization if not already a member)
             const roleAssignment = await this.roleService.assignUserToRole(
                 userId,
                 newRoleId,
