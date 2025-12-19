@@ -1138,11 +1138,10 @@ class UserService {
                 error: membershipError?.message || null
             });
 
-            // Get current role assignment and remove it if exists
+            // Get current role for audit logging
             let currentRole = null;
             
             if (hasExistingRole) {
-                // User has an existing entry in user_roles
                 try {
                     currentRole = await this.roleService.getUserRole(userId, organizationId);
                     console.log(`[UserService] User ${userId} current role: ${currentRole?.name || 'none'}`);
@@ -1150,25 +1149,20 @@ class UserService {
                     console.log(`[UserService] User ${userId} getUserRole error: ${error.message}`);
                 }
 
-                // Remove current role if exists
-                // Signature: removeUserFromRole(userId, organizationId, revokedBy)
-                if (currentRole) {
-                    await this.roleService.removeUserFromRole(userId, organizationId, updatedBy);
-                    console.log(`[UserService] Removed current role: ${currentRole.name}`);
-                } else {
-                    // Role entry exists in user_roles but no role found via roleService
-                    // This can happen if the role data is inconsistent - clean up by removing the existing entry
-                    for (const existingRole of existingUserRoles) {
-                        console.log(`[UserService] Cleaning up orphan user_role entry: ${existingRole.id}`);
-                        const { error: deleteError } = await this.supabase
-                            .from('user_roles')
-                            .delete()
-                            .eq('id', existingRole.id);
-                        if (deleteError) {
-                            console.warn(`[UserService] Failed to clean up orphan entry: ${deleteError.message}`);
-                        }
-                    }
+                // ALWAYS delete all existing role entries directly to handle duplicates and inconsistencies
+                // This is more reliable than calling removeUserFromRole which uses .single()
+                console.log(`[UserService] Deleting ${existingUserRoles.length} existing role entries for user ${userId}`);
+                const { error: deleteError } = await this.supabase
+                    .from('user_roles')
+                    .delete()
+                    .eq('user_id', userId)
+                    .eq('organization_id', organizationId);
+                
+                if (deleteError) {
+                    console.warn(`[UserService] Failed to delete existing roles: ${deleteError.message}`);
+                    throw new Error(`Failed to remove existing roles: ${deleteError.message}`);
                 }
+                console.log(`[UserService] Successfully deleted existing role entries`);
             } else {
                 console.log(`[UserService] User ${userId} has no existing role in org ${organizationId}, will create new assignment`);
             }
