@@ -743,20 +743,26 @@ export function UserManagement() {
                       </div>
                     </div>
                     <div className="flex gap-1">
-                      <button
-                        disabled
-                        className="text-slate-500 p-1.5 rounded cursor-not-allowed opacity-50"
-                        title="User actions temporarily disabled"
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </button>
-                      <button
-                        disabled
-                        className="text-slate-500 p-1.5 rounded cursor-not-allowed opacity-50"
-                        title="User actions temporarily disabled"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      {(isMasterAdmin || isOrganizationAdmin) && (
+                        <button
+                          onClick={() => setEditingUser(user)}
+                          className="text-indigo-400 hover:text-indigo-300 p-1.5 rounded 
+                                   hover:bg-indigo-500/10 transition-colors"
+                          title="Edit user"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                      )}
+                      {(isMasterAdmin || isOrganizationAdmin) && (
+                        <button
+                          onClick={() => setShowDeleteModal(user.id)}
+                          className="text-red-400 hover:text-red-300 p-1.5 rounded 
+                                   hover:bg-red-500/10 transition-colors"
+                          title="Remove user from organization"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
                     </div>
                   </div>
                   
@@ -853,13 +859,16 @@ export function UserManagement() {
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                           <div className="flex items-center justify-end gap-2">
-                            <button
-                              disabled
-                              className="text-slate-500 p-1 rounded cursor-not-allowed opacity-50"
-                              title="User actions temporarily disabled"
-                            >
-                              <Edit2 className="w-4 h-4" />
-                            </button>
+                            {(isMasterAdmin || isOrganizationAdmin) && (
+                              <button
+                                onClick={() => setEditingUser(user)}
+                                className="text-indigo-400 hover:text-indigo-300 p-1.5 rounded 
+                                         hover:bg-indigo-500/10 transition-colors"
+                                title="Edit user"
+                              >
+                                <Edit2 className="w-4 h-4" />
+                              </button>
+                            )}
                             {isMasterAdmin && (
                               <button
                                 onClick={() => {
@@ -873,18 +882,22 @@ export function UserManagement() {
                                 <Key className="w-4 h-4" />
                               </button>
                             )}
-                            <button
-                              disabled
-                              className="text-slate-500 p-1 rounded cursor-not-allowed opacity-50"
-                              title="User actions temporarily disabled"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
+                            {(isMasterAdmin || isOrganizationAdmin) && (
+                              <button
+                                onClick={() => setShowDeleteModal(user.id)}
+                                className="text-red-400 hover:text-red-300 p-1.5 rounded 
+                                         hover:bg-red-500/10 transition-colors"
+                                title="Remove user from organization"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )}
                             {isMasterAdmin && (
                               <button
-                                disabled
-                                className="text-slate-500 p-1 rounded cursor-not-allowed opacity-50"
-                                title="User actions temporarily disabled"
+                                onClick={() => setShowPermanentDeleteModal(user.id)}
+                                className="text-orange-400 hover:text-orange-300 p-1.5 rounded 
+                                         hover:bg-orange-500/10 transition-colors"
+                                title="Permanently delete user"
                               >
                                 <UserX2 className="w-4 h-4" />
                               </button>
