@@ -1,0 +1,228 @@
+ campaign 281e03c5-8250-4c8a-925e-44dde09547f4 by user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[LegalRoutes] User 1fd40992-5550-44ba-9a44-32dc5fc7714f acknowledged campaign 281e03c5-8250-4c8a-925e-44dde09547f4 from IP 138.199.50.142
+[LegalDocumentService] Recorded campaign acknowledgement for campaign 281e03c5-8250-4c8a-925e-44dde09547f4 by user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[LegalRoutes] User 1fd40992-5550-44ba-9a44-32dc5fc7714f acknowledged campaign 281e03c5-8250-4c8a-925e-44dde09547f4 from IP 138.199.50.142
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 054ae12b-e580-4c3a-8147-6f9f72cb77a6
+🔍 AMD Webhook: Query result for temp_id 054ae12b-e580-4c3a-8147-6f9f72cb77a6: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  created_at: '2025-12-19T16:19:32.329196+00:00',
+  expires_at: '2025-12-19T16:49:32.308+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '+17346868703',
+  caller_id_mode: 'customer_number'
+}
+🔒 AMD RACE FIX: Using transfer settings from calls table (primary source): {
+  callSid: 'CAdd6e4e5194bb9035884aac5c0e254add',
+  transfer_mode: 'phone',
+  transfer_number: '+17346868703',
+  caller_id_mode: 'customer_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '054ae12b-e580-4c3a-8147-6f9f72cb77a6',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '+17346868703',
+  caller_id_mode: 'customer_number',
+  age_seconds: 11
+}
+✅ AMD Webhook: Campaign "aslfsalfas" is active - proceeding with AMD result
+✅ AMD Webhook: Keeping temp_call_details record 054ae12b-e580-4c3a-8147-6f9f72cb77a6 for billing webhook
+Human detected for call CAdd6e4e5194bb9035884aac5c0e254add - creating Ultravox call and connecting
+
+=== Creating Ultravox Call (Human Detected) ===
+[Retry] Attempt 1/2 for createUltravoxCall {
+  operation: 'createUltravoxCall',
+  callSid: 'CAdd6e4e5194bb9035884aac5c0e254add',
+  tempId: '054ae12b-e580-4c3a-8147-6f9f72cb77a6',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  callType: 'campaign',
+  attempt: 1,
+  timestamp: '2025-12-19T16:19:43.567Z'
+}
+✅ Ultravox call created for human: 8103dccd-b21d-4b04-b9c0-e42ba7be2e1f
+Using Ultravox joinUrl: wss://voice.ultravox.ai/calls/8103dccd-b21d-4b04-b9c0-e42ba7be2e1f/telephony
+✅ AMD Webhook: Updated temp_call_details 054ae12b-e580-4c3a-8147-6f9f72cb77a6 with ultravox_call_id 8103dccd-b21d-4b04-b9c0-e42ba7be2e1f
+[AMD] Human detected - updating existing call record for campaign call CAdd6e4e5194bb9035884aac5c0e254add
+[AMD] 🔍 Campaign call - checking for record by temp_id first: 054ae12b-e580-4c3a-8147-6f9f72cb77a6
+[AMD] ✅ Found call record by temp_id: {
+  id: 1349593,
+  temp_id: '054ae12b-e580-4c3a-8147-6f9f72cb77a6',
+  call_sid: 'CAdd6e4e5194bb9035884aac5c0e254add',
+  amd_pending: false
+}
+[AMD] Updating existing call record id=1349593 for CAdd6e4e5194bb9035884aac5c0e254add (amd_pending: false)
+[AMD] ✅ Copying transfer_mode from temp_call_details: phone
+[AMD] ✅ Copying transfer_number from temp_call_details: +17346868703
+[AMD] ✅ Copying caller_id_mode from temp_call_details: customer_number
+[AMD] 🔍 DIAGNOSTIC: About to update database with ultravox_call_id: {
+  recordId: 1349593,
+  callSid: 'CAdd6e4e5194bb9035884aac5c0e254add',
+  ultravoxCallId: '8103dccd-b21d-4b04-b9c0-e42ba7be2e1f',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  updateData: {
+    answered_by: 'human',
+    machine_detection_duration: '3649',
+    ultravox_call_id: '8103dccd-b21d-4b04-b9c0-e42ba7be2e1f',
+    status: 'in-progress',
+    amd_pending: false,
+    call_connected: true,
+    call_outcome: 'human_answered',
+    human_answer_timestamp: '2025-12-19T16:19:44.097Z',
+    transfer_mode: 'phone',
+    transfer_number: '+17346868703',
+    caller_id_mode: 'customer_number'
+  },
+  timestamp: '2025-12-19T16:19:44.097Z'
+}
+[AMD] ✅ Database update successful for record id=1349593: {
+  updatedRows: 1,
+  ultravox_call_id: '8103dccd-b21d-4b04-b9c0-e42ba7be2e1f',
+  call_sid: 'CAdd6e4e5194bb9035884aac5c0e254add'
+}
+[AMD] Checking mapping conditions: {
+  ultravoxCallId: '8103dccd-b21d-4b04-b9c0-e42ba7be2e1f',
+  hasCallTracker: true,
+  hasUltravoxToTwilioMap: true,
+  timestamp: '2025-12-19T16:19:44.134Z'
+}
+[AMD] Adding Ultravox-to-Twilio mapping for campaign call: {
+  ultravoxCallId: '8103dccd-b21d-4b04-b9c0-e42ba7be2e1f',
+  twilioCallSid: 'CAdd6e4e5194bb9035884aac5c0e254add',
+  timestamp: '2025-12-19T16:19:44.134Z'
+}
+[AMD] ✅ Mapping added successfully. Total mappings: 2
+[AMD] 🔥 CRITICAL FIX: Adding call to callTracker.activeCalls for ultravox_call_id: 8103dccd-b21d-4b04-b9c0-e42ba7be2e1f
+[AMD] ✅ Call added to activeCalls. Total active calls: 1
+[AMD] 🔍 Call object structure: {
+  ultravoxCallId: '8103dccd-b21d-4b04-b9c0-e42ba7be2e1f',
+  callSid: 'CAdd6e4e5194bb9035884aac5c0e254add',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  campaign_id: '281e03c5-8250-4c8a-925e-44dde09547f4',
+  has_leadData: true,
+  transfer_mode: 'phone',
+  transfer_number: '+17346868703'
+}
+[AMD] Call record processing completed successfully for CAdd6e4e5194bb9035884aac5c0e254add
+[Campaign AMD] Campaign attempt already recorded during call initiation for lead b8d6d773-86c6-42e7-af2a-cf080b5bd88f
+Stream status updated successfully in Supabase: {
+  callSid: 'CAdd6e4e5194bb9035884aac5c0e254add',
+  streamSid: 'MZaa74d8efd461dadc68fe0776787ba958',
+  status: 'stream-started',
+  timestamp: '2025-12-19T16:19:44.318Z'
+}
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Sync completed in 24159ms - 45 orgs synced, 1 blacklisted
+
+=== 📞 TRANSFER INITIATION REQUEST ===
+🔍 Transfer request details: {
+  requestedCallId: '8103dccd-b21d-4b04-b9c0-e42ba7be2e1f',
+  reason: 'Caller requested immediate transfer to a human representative',
+  notes: undefined,
+  target: 'licensed loan officer',
+  transfer_notes: 'Caller requested immediate transfer upon answering - did not discuss mortgage needs or qualifications.',
+  organization_id: undefined,
+  transfer_mode: 'NOT PROVIDED',
+  transfer_number: 'NOT PROVIDED',
+  timestamp: '2025-12-19T16:20:00.279Z',
+  requestBody: {
+    reason: 'Caller requested immediate transfer to a human representative',
+    target: 'licensed loan officer',
+    conversationSummary: 'Caller requested immediate transfer to a human representative without engaging in conversation about mortgage options. They appear to want to speak directly with a licensed loan officer.',
+    transfer_notes: 'Caller requested immediate transfer upon answering - did not discuss mortgage needs or qualifications.',
+    callId: '8103dccd-b21d-4b04-b9c0-e42ba7be2e1f'
+  }
+}
+Currently active calls: {
+  trackerCallsCount: 1,
+  trackerCalls: [ '8103dccd-b21d-4b04-b9c0-e42ba7be2e1f' ],
+  autodialerCallsCount: 0,
+  autodialerCalls: [],
+  timestamp: '2025-12-19T16:20:00.280Z'
+}
+Non-Twilio call ID format detected: {
+  callId: '8103dccd-b21d-4b04-b9c0-e42ba7be2e1f',
+  isUuid: true,
+  timestamp: '2025-12-19T16:20:00.280Z'
+}
+Fetching Ultravox call details to extract organization_id...
+Extracted organization_id 7187482b-cf6e-4a5c-af77-d627e94e050c from Ultravox call metadata
+Attempting transfer with potential Ultravox call ID: 8103dccd-b21d-4b04-b9c0-e42ba7be2e1f
+🔍 TRANSFER SETTINGS LOOKUP: Querying call record: {
+  callId: '8103dccd-b21d-4b04-b9c0-e42ba7be2e1f',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  lookingFor: 'transfer_mode, transfer_number, caller_id_mode, campaign_id, lead_id'
+}
+✅ TRANSFER SETTINGS LOOKUP: Found settings in call record: {
+  transferMode: 'phone',
+  transferNumber: '+17346868703',
+  callerIdMode: 'customer_number',
+  campaignId: '281e03c5-8250-4c8a-925e-44dde09547f4',
+  source: 'calls_table_direct'
+}
+🔍 TRANSFER VALIDATION: Checking transfer mode and required data: {
+  transferMode: 'phone',
+  transferNumber: '+17346868703',
+  hasZoomMetadata: false,
+  hasUserId: false,
+  callId: '8103dccd-b21d-4b04-b9c0-e42ba7be2e1f'
+}
+[WHISPER] Warm transfer check result: {
+  campaignId: '281e03c5-8250-4c8a-925e-44dde09547f4',
+  campaignName: 'aslfsalfas',
+  warm_transfer_enabled: true,
+  columnExists: true,
+  queryError: null
+}
+🔥 WARM TRANSFER: Campaign has warm transfer enabled {
+  campaignId: '281e03c5-8250-4c8a-925e-44dde09547f4',
+  callId: '8103dccd-b21d-4b04-b9c0-e42ba7be2e1f',
+  transferNumber: '+17346868703',
+  hasLeadData: false
+}
+🔥 WARM TRANSFER: Initiating warm transfer flow
+[2025-12-19T16:20:00.636Z] [WHISPER][PHASE:INITIATED] transferId=d9f21516-ac8c-498d-99fe-54f2d99c9e48 {
+  callSid: 'CAdd6e4e5194bb9035884aac5c0e254add',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  campaignId: '281e03c5-8250-4c8a-925e-44dde09547f4',
+  transferNumber: '+17346868703'
+}
+[2025-12-19T16:20:00.637Z] [WHISPER] Initiating whisper transfer for call CAdd6e4e5194bb9035884aac5c0e254add {
+  transferId: 'd9f21516-ac8c-498d-99fe-54f2d99c9e48',
+  transferNumber: '+17346868703',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+[2025-12-19T16:20:00.840Z] 🟠 IMPORTANT [WARM_TRANSFER] Error updating transfer record: Could not find the 'updated_at' column of 'call_transfers' in the schema cache {
+  transferId: '28686a1f-b424-46ff-a6c1-e2cc3a8bd376',
+  updates: { phase: 'initiated' }
+}
+[2025-12-19T16:20:00.840Z] 🟠 IMPORTANT [WARM_TRANSFER] Failed to initiate warm transfer: Could not find the 'updated_at' column of 'call_transfers' in the schema cache {
+  callSid: 'CAdd6e4e5194bb9035884aac5c0e254add',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  error: undefined
+}
+🔄 WARM TRANSFER ERROR: Falling back to blind transfer: Could not find the 'updated_at' column of 'call_transfers' in the schema cache
+Stream status updated successfully in Supabase: {
+  callSid: 'CAdd6e4e5194bb9035884aac5c0e254add',
+  streamSid: 'MZaa74d8efd461dadc68fe0776787ba958',
+  status: 'stream-stopped',
+  timestamp: '2025-12-19T16:20:02.736Z'
+}
+[2025-12-19T16:20:06.567Z] 🟠 IMPORTANT [TRANSFER] Starting transfer request processing

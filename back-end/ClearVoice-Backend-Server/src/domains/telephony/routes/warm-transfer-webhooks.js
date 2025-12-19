@@ -346,8 +346,7 @@ router.get('/status/:transferId', async (req, res) => {
             transferStatus: transferRecord.transfer_status,
             whisperStatus: transferRecord.whisper_status,
             conferenceSid: transferRecord.conference_sid,
-            createdAt: transferRecord.created_at,
-            updatedAt: transferRecord.updated_at
+            createdAt: transferRecord.created_at
         });
     } catch (error) {
         logError('WARM_TRANSFER_WEBHOOK', `Error fetching transfer status: ${error.message}`);
