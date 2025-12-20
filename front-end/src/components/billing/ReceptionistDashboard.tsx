@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Target, TrendingUp, Clock } from 'lucide-react';
 import { useBillingData } from '../../hooks/useBillingData';
@@ -25,14 +25,8 @@ export function ReceptionistDashboard({ organizationId, planOverview }: Receptio
     analytics,
     validationStats,
     loading,
-    error,
-    lastUpdated,
     refreshAll
   } = useBillingData(organizationId);
-
-  // Determine if this is an enterprise plan
-  const isEnterprise = planOverview?.organization?.organization_type === 'enterprise';
-  const showBalance = planOverview?.ui_configuration?.show_balance_section;
 
   const tabContentVariants = {
     initial: { opacity: 0, x: 20 },

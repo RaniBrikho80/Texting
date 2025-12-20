@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AlertCircle, CreditCard, Loader2, Sparkles } from 'lucide-react';
+import { AlertCircle, CreditCard, Loader2, Sparkles, ExternalLink, Wallet } from 'lucide-react';
 import { ServiceTabNavigation } from './ServiceTabNavigation';
 import { ReceptionistDashboard } from './ReceptionistDashboard';
 import { OutboundComingSoon } from './OutboundComingSoon';
@@ -8,18 +8,17 @@ import { CustomAgentsComingSoon } from './CustomAgentsComingSoon';
 import EnterpriseBillingDashboard from './EnterpriseBillingDashboard';
 import { usePlanDetection } from '../../hooks/usePlanDetection';
 import { useOrganization } from '../../lib/context';
+import axios from '../../lib/axiosConfig';
 
 export function MultiServiceDashboard() {
   const { organization } = useOrganization();
   const [activeTab, setActiveTab] = useState<'receptionist' | 'outbound' | 'custom-agents'>('receptionist');
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  const [portalLoading, setPortalLoading] = useState(false);
 
   const {
     planOverview,
-    outboundPreview,
-    customAgentsPreview,
     loading,
-    error,
     refetch
   } = usePlanDetection(organization?.id || '');
 
@@ -27,6 +26,28 @@ export function MultiServiceDashboard() {
   // Only set isEnterprise if we actually have plan data to avoid flash of wrong dashboard
   const isEnterprise = planOverview?.organization?.organization_type === 'enterprise';
   const hasLoadedPlan = !!planOverview;
+
+  const openBillingPortal = async () => {
+    if (!organization?.id) return;
+    
+    setPortalLoading(true);
+    try {
+      const response = await axios.post('/api/v1/billing/create-portal-session', {
+        return_url: window.location.href
+      }, {
+        headers: { 'X-Organization-ID': organization.id }
+      });
+      
+      if (response.data.success && response.data.url) {
+        window.open(response.data.url, '_blank');
+      }
+    } catch (error: any) {
+      console.error('Failed to open billing portal:', error);
+      alert(error.response?.data?.error || 'Failed to open payment settings. Please try again.');
+    } finally {
+      setPortalLoading(false);
+    }
+  };
 
   // Mouse tracking for parallax effects
   useEffect(() => {
@@ -270,25 +291,47 @@ export function MultiServiceDashboard() {
               </div>
             </div>
             
-            <motion.button
-              onClick={refetch}
-              disabled={loading}
-              whileHover={{ scale: 1.05, y: -2 }}
-              whileTap={{ scale: 0.95 }}
-              className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 lg:px-6 py-1.5 sm:py-2 lg:py-3 billing-muted 
-                       hover:billing-skeleton text-slate-300 hover:text-white 
-                       border admin-border hover:admin-border 
-                       rounded-lg sm:rounded-xl transition-all duration-200 shadow-md sm:shadow-lg hover:shadow-xl
-                       disabled:opacity-50 font-medium text-sm sm:text-base self-start sm:self-auto"
-            >
-              <motion.div
-                animate={{ rotate: loading ? 360 : 0 }}
-                transition={{ duration: 1, repeat: loading ? Infinity : 0, ease: "linear" }}
+            <div className="flex items-center gap-2 sm:gap-3">
+              <motion.button
+                onClick={openBillingPortal}
+                disabled={portalLoading}
+                whileHover={{ scale: 1.05, y: -2 }}
+                whileTap={{ scale: 0.95 }}
+                className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 lg:px-5 py-1.5 sm:py-2 lg:py-3
+                         bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700
+                         text-white rounded-lg sm:rounded-xl transition-all duration-200 
+                         shadow-md sm:shadow-lg hover:shadow-xl disabled:opacity-50 font-medium text-sm sm:text-base"
               >
-                <Loader2 className="w-4 h-4 sm:w-5 sm:h-5" />
-              </motion.div>
-              Refresh
-            </motion.button>
+                {portalLoading ? (
+                  <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
+                ) : (
+                  <Wallet className="w-4 h-4 sm:w-5 sm:h-5" />
+                )}
+                <span className="hidden sm:inline">Manage Payment</span>
+                <span className="sm:hidden">Payment</span>
+                <ExternalLink className="w-3 h-3 sm:w-4 sm:h-4 opacity-70" />
+              </motion.button>
+
+              <motion.button
+                onClick={refetch}
+                disabled={loading}
+                whileHover={{ scale: 1.05, y: -2 }}
+                whileTap={{ scale: 0.95 }}
+                className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 lg:px-6 py-1.5 sm:py-2 lg:py-3 billing-muted 
+                         hover:billing-skeleton text-slate-300 hover:text-white 
+                         border admin-border hover:admin-border 
+                         rounded-lg sm:rounded-xl transition-all duration-200 shadow-md sm:shadow-lg hover:shadow-xl
+                         disabled:opacity-50 font-medium text-sm sm:text-base"
+              >
+                <motion.div
+                  animate={{ rotate: loading ? 360 : 0 }}
+                  transition={{ duration: 1, repeat: loading ? Infinity : 0, ease: "linear" }}
+                >
+                  <Loader2 className="w-4 h-4 sm:w-5 sm:h-5" />
+                </motion.div>
+                <span className="hidden sm:inline">Refresh</span>
+              </motion.button>
+            </div>
           </div>
         </motion.div>
 

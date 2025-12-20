@@ -1,6 +1,6 @@
-import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { CheckCircle2, Crown, Sparkles, ArrowRight, Zap, Users, Target } from 'lucide-react';
+import { CheckCircle2, Crown, Sparkles, ArrowRight, Zap, Users, Target, Phone, Settings } from 'lucide-react';
 import { ServiceType, SubscriptionPlan } from '../../types/subscription';
 
 interface OnboardingSuccessProps {
@@ -18,7 +18,20 @@ export function OnboardingSuccess({
   isRenewalFlow = false,
   onComplete 
 }: OnboardingSuccessProps) {
+  const navigate = useNavigate();
   const Icon = service?.icon || Crown;
+  
+  const isReceptionist = service?.id === 'receptionist' || plan?.id?.includes('receptionist');
+  
+  const handleSetupReceptionist = () => {
+    localStorage.setItem('lojiq_first_time_setup', 'true');
+    localStorage.setItem('lojiq_setup_service', 'receptionist');
+    navigate('/ai-calling/inbound');
+  };
+  
+  const handleGoToDashboard = () => {
+    onComplete();
+  };
 
   return (
     <div className="max-w-3xl mx-auto text-center space-y-12">
@@ -158,6 +171,44 @@ export function OnboardingSuccess({
               You can now access all features and continue where you left off.
             </p>
           </div>
+        ) : isReceptionist ? (
+          <div className="space-y-6">
+            <p className="text-gray-600 leading-relaxed text-center">
+              Your AI Receptionist is ready to be configured! We'll guide you through setting up your 
+              virtual receptionist to handle calls professionally.
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-left">
+              <div className="flex items-start gap-3 p-4 rounded-xl bg-white/5 border border-white/10">
+                <div className="w-8 h-8 rounded-full bg-green-500/20 flex items-center justify-center flex-shrink-0">
+                  <span className="text-green-400 font-bold text-sm">1</span>
+                </div>
+                <div>
+                  <div className="font-semibold text-gray-900 text-sm">Phone Number Ready</div>
+                  <div className="text-xs text-gray-500">Auto-provisioned for you</div>
+                </div>
+              </div>
+              
+              <div className="flex items-start gap-3 p-4 rounded-xl bg-white/5 border border-white/10">
+                <div className="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center flex-shrink-0">
+                  <span className="text-blue-400 font-bold text-sm">2</span>
+                </div>
+                <div>
+                  <div className="font-semibold text-gray-900 text-sm">Configure Greetings</div>
+                  <div className="text-xs text-gray-500">Personalize your AI voice</div>
+                </div>
+              </div>
+              
+              <div className="flex items-start gap-3 p-4 rounded-xl bg-white/5 border border-white/10">
+                <div className="w-8 h-8 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0">
+                  <span className="text-purple-400 font-bold text-sm">3</span>
+                </div>
+                <div>
+                  <div className="font-semibold text-gray-900 text-sm">Go Live</div>
+                  <div className="text-xs text-gray-500">Start receiving calls</div>
+                </div>
+              </div>
+            </div>
+          </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-left">
             <div className="space-y-2">
@@ -191,24 +242,56 @@ export function OnboardingSuccess({
         )}
       </motion.div>
 
-      {/* CTA */}
+      {/* CTA Buttons */}
       <motion.div
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 1 }}
+        className="space-y-4"
       >
-        <motion.button
-          onClick={onComplete}
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          className="w-full max-w-md mx-auto flex items-center justify-center gap-3 
-                   px-8 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 
-                   text-white rounded-xl font-bold text-lg shadow-xl hover:shadow-2xl
-                   hover:from-blue-700 hover:to-indigo-700 transition-all duration-200"
-        >
-          <span>Access Your Dashboard</span>
-          <ArrowRight className="w-6 h-6" />
-        </motion.button>
+        {isReceptionist && !isRenewalFlow ? (
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <motion.button
+              onClick={handleSetupReceptionist}
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              className="flex items-center justify-center gap-3 
+                       px-8 py-4 bg-gradient-to-r from-green-600 to-emerald-600 
+                       text-white rounded-xl font-bold text-lg shadow-xl hover:shadow-2xl
+                       hover:from-green-700 hover:to-emerald-700 transition-all duration-200"
+            >
+              <Phone className="w-6 h-6" />
+              <span>Set Up Your AI Receptionist</span>
+              <ArrowRight className="w-5 h-5" />
+            </motion.button>
+            
+            <motion.button
+              onClick={handleGoToDashboard}
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              className="flex items-center justify-center gap-3 
+                       px-6 py-4 bg-white/10 border border-white/20 
+                       text-gray-700 rounded-xl font-semibold text-base
+                       hover:bg-white/20 transition-all duration-200"
+            >
+              <Settings className="w-5 h-5" />
+              <span>Go to Dashboard</span>
+            </motion.button>
+          </div>
+        ) : (
+          <motion.button
+            onClick={handleGoToDashboard}
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            className="w-full max-w-md mx-auto flex items-center justify-center gap-3 
+                     px-8 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 
+                     text-white rounded-xl font-bold text-lg shadow-xl hover:shadow-2xl
+                     hover:from-blue-700 hover:to-indigo-700 transition-all duration-200"
+          >
+            <span>Access Your Dashboard</span>
+            <ArrowRight className="w-6 h-6" />
+          </motion.button>
+        )}
       </motion.div>
 
       {/* Support Notice */}

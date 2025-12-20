@@ -4,6 +4,7 @@ import { BillingService } from '../services/BillingService.js';
 import { authenticateToken } from '../../../shared/middleware/auth.js';
 import { requirePermission } from '../../../shared/middleware/rbac.js';
 import { createClient } from '@supabase/supabase-js';
+import organizationQuotaManagerService from '../services/OrganizationQuotaManagerService.js';
 
 const router = express.Router();
 const stripeService = new StripeService();
@@ -25,6 +26,148 @@ function ensureSupabaseConfigured() {
     if (!supabase) {
         throw new Error('Supabase is not configured. Please set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY environment variables.');
     }
+}
+
+/**
+ * Sync Stripe subscription status to database
+ * Called on customer.subscription.created and customer.subscription.updated webhooks
+ */
+async function syncSubscriptionStatus(stripeSubscription) {
+    if (!supabase) {
+        console.error('❌ Supabase not configured, cannot sync subscription');
+        return;
+    }
+    
+    const updateData = {
+        status: stripeSubscription.status,
+        current_period_start: new Date(stripeSubscription.current_period_start * 1000).toISOString(),
+        current_period_end: new Date(stripeSubscription.current_period_end * 1000).toISOString()
+    };
+    
+    // Add cancel info if subscription is set to cancel at period end
+    if (stripeSubscription.cancel_at_period_end) {
+        updateData.canceled_at = stripeSubscription.canceled_at 
+            ? new Date(stripeSubscription.canceled_at * 1000).toISOString() 
+            : null;
+    }
+    
+    const { data, error } = await supabase
+        .from('user_subscriptions')
+        .update(updateData)
+        .eq('stripe_subscription_id', stripeSubscription.id)
+        .select('id, status, current_period_end')
+        .single();
+    
+    if (error) {
+        console.error('❌ Error syncing subscription status:', error);
+    } else {
+        console.log('✅ Subscription synced:', {
+            subscriptionId: data.id,
+            status: data.status,
+            periodEnd: data.current_period_end
+        });
+    }
+    
+    return data;
+}
+
+/**
+ * Handle invoice.paid webhook - update subscription period and reset usage
+ * This fires on successful monthly/annual subscription renewal
+ */
+async function handleInvoicePaid(invoice) {
+    if (!supabase) {
+        console.error('❌ Supabase not configured, cannot handle invoice paid');
+        return;
+    }
+    
+    const stripeSubscriptionId = invoice.subscription;
+    
+    // Get the subscription from Stripe to get updated period info
+    const stripe = stripeService.stripe;
+    let stripeSubscription;
+    try {
+        stripeSubscription = await stripe.subscriptions.retrieve(stripeSubscriptionId);
+    } catch (err) {
+        console.error('❌ Error retrieving subscription from Stripe:', err);
+        return;
+    }
+    
+    // Update subscription with new period and reset usage counter
+    const updateData = {
+        status: 'active', // Payment succeeded, subscription is active
+        current_period_start: new Date(stripeSubscription.current_period_start * 1000).toISOString(),
+        current_period_end: new Date(stripeSubscription.current_period_end * 1000).toISOString(),
+        calls_used_this_period: 0 // Reset usage counter for new billing period
+    };
+    
+    const { data, error } = await supabase
+        .from('user_subscriptions')
+        .update(updateData)
+        .eq('stripe_subscription_id', stripeSubscriptionId)
+        .select('id, user_id, status, current_period_start, current_period_end, calls_used_this_period')
+        .single();
+    
+    if (error) {
+        console.error('❌ Error updating subscription on invoice.paid:', error);
+    } else {
+        console.log('✅ Subscription renewed successfully:', {
+            subscriptionId: data.id,
+            userId: data.user_id,
+            newPeriodStart: data.current_period_start,
+            newPeriodEnd: data.current_period_end,
+            usageReset: data.calls_used_this_period === 0
+        });
+        
+        // CRITICAL: Also reset the organization_receptionist_quotas table
+        // This ensures quota tracking stays synchronized with billing periods
+        const organizationId = stripeSubscription.metadata?.organization_id;
+        if (organizationId) {
+            try {
+                const periodStart = new Date(stripeSubscription.current_period_start * 1000);
+                const periodEnd = new Date(stripeSubscription.current_period_end * 1000);
+                
+                const quotaResetResult = await organizationQuotaManagerService.resetQuotaForNewBillingPeriod(
+                    organizationId,
+                    periodStart,
+                    periodEnd
+                );
+                
+                console.log('✅ Quota reset for new billing period:', {
+                    organizationId,
+                    action: quotaResetResult.action,
+                    quotaId: quotaResetResult.quota?.id
+                });
+            } catch (quotaError) {
+                console.error('❌ Error resetting quota on invoice.paid:', quotaError);
+                // Log error but don't fail the webhook - subscription update was successful
+            }
+        } else {
+            console.warn('⚠️ No organization_id in subscription metadata, skipping quota reset');
+        }
+        
+        // Log the billing event for audit trail
+        await supabase.from('billing_events').insert({
+            organization_id: organizationId || null,
+            event_type: 'subscription_renewal',
+            description: `Subscription renewed via invoice ${invoice.id}`,
+            amount_cents: invoice.amount_paid,
+            metadata: {
+                invoice_id: invoice.id,
+                stripe_subscription_id: stripeSubscriptionId,
+                billing_reason: invoice.billing_reason,
+                period_start: updateData.current_period_start,
+                period_end: updateData.current_period_end,
+                quota_reset: organizationId ? 'attempted' : 'skipped'
+            }
+        }).then(({ error: logError }) => {
+            if (logError) {
+                console.warn('⚠️ Could not log billing event:', logError.message);
+            }
+        });
+    }
+    
+    return data;
 }
 
 // Create a payment intent for adding balance
@@ -209,6 +352,125 @@ router.post('/webhook', async (req, res) => {
                         failure_message: failedPayment.last_payment_error?.message 
                     })
                     .eq('payment_intent_id', failedPayment.id);
+                break;
+
+            // ==========================================
+            // SUBSCRIPTION LIFECYCLE WEBHOOKS
+            // ==========================================
+            
+            case 'customer.subscription.created':
+                console.log('📦 SUBSCRIPTION CREATED WEBHOOK');
+                const newSubscription = event.data.object;
+                console.log('📦 New Subscription:', {
+                    id: newSubscription.id,
+                    status: newSubscription.status,
+                    customerId: newSubscription.customer,
+                    metadata: newSubscription.metadata
+                });
+                
+                // Sync subscription status to database
+                await syncSubscriptionStatus(newSubscription);
+                console.log('✅ Subscription created and synced');
+                break;
+
+            case 'customer.subscription.updated':
+                console.log('🔄 SUBSCRIPTION UPDATED WEBHOOK');
+                const updatedSubscription = event.data.object;
+                console.log('🔄 Updated Subscription:', {
+                    id: updatedSubscription.id,
+                    status: updatedSubscription.status,
+                    cancelAtPeriodEnd: updatedSubscription.cancel_at_period_end,
+                    currentPeriodEnd: new Date(updatedSubscription.current_period_end * 1000).toISOString()
+                });
+                
+                // Sync subscription status to database
+                await syncSubscriptionStatus(updatedSubscription);
+                console.log('✅ Subscription updated and synced');
+                break;
+
+            case 'customer.subscription.deleted':
+                console.log('❌ SUBSCRIPTION DELETED/CANCELED WEBHOOK');
+                const deletedSubscription = event.data.object;
+                console.log('❌ Deleted Subscription:', {
+                    id: deletedSubscription.id,
+                    status: deletedSubscription.status
+                });
+                
+                // Mark subscription as canceled in database
+                const { error: cancelError } = await supabase
+                    .from('user_subscriptions')
+                    .update({ 
+                        status: 'canceled',
+                        canceled_at: new Date().toISOString()
+                    })
+                    .eq('stripe_subscription_id', deletedSubscription.id);
+                
+                if (cancelError) {
+                    console.error('❌ Error marking subscription as canceled:', cancelError);
+                } else {
+                    console.log('✅ Subscription marked as canceled');
+                }
+                break;
+
+            case 'invoice.paid':
+                console.log('💳 INVOICE PAID WEBHOOK - Subscription Renewal');
+                const paidInvoice = event.data.object;
+                console.log('💳 Paid Invoice:', {
+                    id: paidInvoice.id,
+                    subscriptionId: paidInvoice.subscription,
+                    amountPaid: paidInvoice.amount_paid,
+                    billingReason: paidInvoice.billing_reason
+                });
+                
+                // Only process subscription invoices (not one-time payments)
+                if (paidInvoice.subscription) {
+                    await handleInvoicePaid(paidInvoice);
+                    console.log('✅ Invoice payment processed, subscription period updated');
+                }
+                break;
+
+            case 'invoice.payment_failed':
+                console.log('⚠️ INVOICE PAYMENT FAILED WEBHOOK');
+                const failedInvoice = event.data.object;
+                console.log('⚠️ Failed Invoice:', {
+                    id: failedInvoice.id,
+                    subscriptionId: failedInvoice.subscription,
+                    attemptCount: failedInvoice.attempt_count,
+                    nextPaymentAttempt: failedInvoice.next_payment_attempt
+                });
+                
+                // Mark subscription as past_due if payment fails
+                if (failedInvoice.subscription) {
+                    // First get current metadata
+                    const { data: existingSub } = await supabase
+                        .from('user_subscriptions')
+                        .select('metadata')
+                        .eq('stripe_subscription_id', failedInvoice.subscription)
+                        .single();
+                    
+                    const updatedMetadata = {
+                        ...(existingSub?.metadata || {}),
+                        last_payment_failure: {
+                            invoice_id: failedInvoice.id,
+                            attempt_count: failedInvoice.attempt_count,
+                            failed_at: new Date().toISOString()
+                        }
+                    };
+                    
+                    const { error: pastDueError } = await supabase
+                        .from('user_subscriptions')
+                        .update({ 
+                            status: 'past_due',
+                            metadata: updatedMetadata
+                        })
+                        .eq('stripe_subscription_id', failedInvoice.subscription);
+                    
+                    if (pastDueError) {
+                        console.error('❌ Error marking subscription as past_due:', pastDueError);
+                    } else {
+                        console.log('✅ Subscription marked as past_due due to payment failure');
+                    }
+                }
                 break;
         }
         
@@ -717,6 +979,63 @@ router.put('/auto-billing-config', authenticateToken, requirePermission('billing
     } catch (error) {
         console.error('Update auto-billing config error:', error);
         res.status(500).json({ error: 'Failed to update auto-billing configuration' });
+    }
+});
+
+// POST /api/v1/billing/create-portal-session - Create Stripe Customer Portal session
+router.post('/create-portal-session', authenticateToken, async (req, res) => {
+    try {
+        ensureSupabaseConfigured();
+        const organizationId = req.headers['x-organization-id'];
+        const { return_url } = req.body;
+
+        if (!organizationId) {
+            console.error('No x-organization-id header found');
+            return res.status(400).json({ error: 'Organization ID header required' });
+        }
+
+        // Get the correct customer ID field for current environment (test/live)
+        const customerIdField = stripeService.getCustomerIdField();
+
+        const { data: org, error: orgError } = await supabase
+            .from('organizations')
+            .select(`${customerIdField}, name`)
+            .eq('id', organizationId)
+            .single();
+
+        if (orgError || !org) {
+            console.error('Organization not found:', orgError);
+            return res.status(400).json({ error: 'Organization not found' });
+        }
+
+        const customerId = org[customerIdField];
+        if (!customerId) {
+            return res.status(400).json({ 
+                error: 'No payment method on file. Please add a payment method first.' 
+            });
+        }
+
+        // Create Stripe Customer Portal session
+        const stripe = stripeService.stripe;
+        const portalSession = await stripe.billingPortal.sessions.create({
+            customer: customerId,
+            return_url: return_url || `${process.env.FRONTEND_URL || 'https://lojiq-ai-devdec19.replit.app'}/billing`
+        });
+
+        console.log('✅ Created Stripe Customer Portal session:', {
+            organizationId,
+            customerId,
+            portalUrl: portalSession.url
+        });
+
+        res.json({
+            success: true,
+            url: portalSession.url
+        });
+
+    } catch (error) {
+        console.error('Create portal session error:', error);
+        res.status(500).json({ error: 'Failed to create billing portal session' });
     }
 });
 
