@@ -927,12 +927,88 @@ router.post('/incoming', express.urlencoded({ extended: false }), async (req, re
   // Twilio sends form-encoded data
   const requestStartTime = Date.now();
   const twilioCallSid = req.body.CallSid || `req_${Date.now()}`;
+  const callDirection = req.body.Direction; // 'inbound' or 'outbound-api' or 'outbound-dial'
+  
+  // === TWILIO SIGNATURE VALIDATION (Production Security) ===
+  // Skip validation for dev webhook forwarding or development environment
+  const isDevEnvironment = process.env.APP_ENVIRONMENT === 'development' || process.env.NODE_ENV === 'development';
+  const isForwardedFromProd = req.headers['x-forwarded-from'] === 'production';
+  
+  if (!isDevEnvironment && !isForwardedFromProd) {
+    const twilioSignature = req.headers['x-twilio-signature'];
+    // Use X-Forwarded-Proto for proper protocol detection behind load balancers
+    const protocol = req.headers['x-forwarded-proto'] || req.protocol;
+    const webhookUrl = `${protocol}://${req.get('host')}${req.originalUrl}`;
+    
+    // Validate auth token is configured - FAIL CLOSED if missing
+    const authToken = process.env.TWILIO_AUTH_TOKEN;
+    if (!authToken) {
+      logError('AI_AGENTS', `[${twilioCallSid}] CRITICAL: TWILIO_AUTH_TOKEN not configured - rejecting request for security`);
+      // Fail closed - do not process webhooks without signature validation capability
+      return res.status(401).type('text/xml').send('<Response><Hangup/></Response>');
+    }
+    
+    if (!twilioSignature) {
+      logError('AI_AGENTS', `[${twilioCallSid}] Missing Twilio signature - rejecting request`);
+      return res.status(401).type('text/xml').send('<Response><Hangup/></Response>');
+    } else {
+      // Validate signature using master Twilio auth token
+      const isValid = twilio.validateRequest(authToken, twilioSignature, webhookUrl, req.body);
+      
+      if (!isValid) {
+        logError('AI_AGENTS', `[${twilioCallSid}] Invalid Twilio signature - rejecting request`, {
+          signature: twilioSignature?.substring(0, 10) + '...',
+          url: webhookUrl,
+          protocol: protocol
+        });
+        return res.status(401).type('text/xml').send('<Response><Hangup/></Response>');
+      }
+      
+      logInfo('AI_AGENTS', `[${twilioCallSid}] Twilio signature validated successfully`);
+    }
+  }
+  
+  // === ORPHAN OUTBOUND CALL DETECTION ===
+  // If this is an outbound call hitting the incoming endpoint, it's likely a fallback
+  // from a completed/failed campaign call. Hang up gracefully instead of playing error.
+  // Also check for DialCallStatus which indicates a completed dial (transfer callback)
+  const dialCallStatus = req.body.DialCallStatus;
+  const callStatus = req.body.CallStatus;
+  
+  if (callDirection && callDirection !== 'inbound') {
+    logWarn('AI_AGENTS', `[${twilioCallSid}] Outbound call fallback detected - hanging up gracefully`, {
+      direction: callDirection,
+      callSid: twilioCallSid,
+      to: req.body.To,
+      from: req.body.From
+    });
+    return res.status(200).type('text/xml').send('<Response><Hangup/></Response>');
+  }
+  
+  // If DialCallStatus is present, this is a dial callback - always hang up
+  if (dialCallStatus) {
+    logWarn('AI_AGENTS', `[${twilioCallSid}] Dial callback fallback detected - hanging up gracefully`, {
+      dialCallStatus: dialCallStatus,
+      callStatus: callStatus,
+      callSid: twilioCallSid
+    });
+    return res.status(200).type('text/xml').send('<Response><Hangup/></Response>');
+  }
+  
+  // If call status indicates completion/failure, hang up gracefully
+  if (callStatus && ['completed', 'failed', 'busy', 'no-answer', 'canceled'].includes(callStatus)) {
+    logWarn('AI_AGENTS', `[${twilioCallSid}] Call in terminal state fallback detected - hanging up gracefully`, {
+      callStatus: callStatus,
+      callSid: twilioCallSid
+    });
+    return res.status(200).type('text/xml').send('<Response><Hangup/></Response>');
+  }
   
   // === CHECK FOR DEV WEBHOOK FORWARDING ===
   // If this request is forwarded from production, validate and process it
   const { validateDevWebhookRequest } = await import('../../../shared/middleware/dev-webhook-router.js');
   
-  if (req.headers['x-forwarded-from'] === 'production') {
+  if (isForwardedFromProd) {
     const isValid = validateDevWebhookRequest(req);
     if (!isValid) {
       console.error('[DevWebhook] Invalid dev webhook forwarding request - authentication failed');
@@ -951,6 +1027,7 @@ router.post('/incoming', express.urlencoded({ extended: false }), async (req, re
       to: calledNumber,
       from: callerId,
       callSid: twilioCallSid,
+      direction: callDirection,
       timestamp: new Date().toISOString()
     });
 
@@ -1144,6 +1221,23 @@ router.post('/incoming', express.urlencoded({ extended: false }), async (req, re
       
       if (fallbackError || !fallbackAgent) {
         console.error(`No fallback CUSTOMER_SERVICE agent found for org ${organization_id}. Error: ${fallbackError?.message}`);
+        
+        // Check if this is an existing campaign/outbound call that's hitting us as a fallback
+        const { data: existingCall } = await supabase
+          .from('calls')
+          .select('id, call_type, campaign_id')
+          .eq('call_sid', twilioCallSid)
+          .maybeSingle();
+        
+        if (existingCall && (existingCall.campaign_id || existingCall.call_type === 'outbound')) {
+          logWarn('AI_AGENTS', `[${twilioCallSid}] Existing outbound/campaign call detected, hanging up gracefully`, {
+            callId: existingCall.id,
+            callType: existingCall.call_type,
+            campaignId: existingCall.campaign_id
+          });
+          return res.status(200).type('text/xml').send('<Response><Hangup/></Response>');
+        }
+        
         return res.status(404).type('text/xml').send('<Response><Say>No agent is currently available to take your call. Please try again later.</Say></Response>');
       }
       agent = fallbackAgent;

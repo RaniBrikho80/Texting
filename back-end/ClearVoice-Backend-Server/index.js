@@ -2670,7 +2670,10 @@ app.post('/api/v1/connect-action', async (req, res) => {
 
         if (callFetchError || !calls || calls.length === 0) {
             logError('connect-action', `Error fetching call ${CallSid} for connect action:`, callFetchError?.message || 'Call not found');
-            return res.status(404).send('Call not found or error fetching.');
+            // FIXED: Return proper TwiML hangup instead of plain text to prevent Twilio fallback
+            const hangupTwiml = new VoiceResponse();
+            hangupTwiml.hangup();
+            return res.status(200).type('text/xml').send(hangupTwiml.toString());
         }
 
         // Use the most recent call record if there are duplicates
@@ -3095,11 +3098,17 @@ app.post('/api/v1/connect-action', async (req, res) => {
                 
                 if (fallbackError) {
                     logCritical('connect-action', `Error updating transfer status for call ${CallSid}:`, fallbackError);
-                    return res.status(500).send('Error updating transfer status.');
+                    // FIXED: Return TwiML hangup instead of plain text to prevent Twilio fallback
+                    const errorTwiml = new VoiceResponse();
+                    errorTwiml.hangup();
+                    return res.status(200).type('text/xml').send(errorTwiml.toString());
                 }
             } else if (conditionalError) {
                 logCritical('connect-action', `Error updating call ${CallSid} disposition:`, conditionalError);
-                return res.status(500).send('Error updating call status.');
+                // FIXED: Return TwiML hangup instead of plain text to prevent Twilio fallback
+                const errorTwiml = new VoiceResponse();
+                errorTwiml.hangup();
+                return res.status(200).type('text/xml').send(errorTwiml.toString());
             }
         } else {
             // For non-completed transfers, just update transfer_status
@@ -3110,7 +3119,10 @@ app.post('/api/v1/connect-action', async (req, res) => {
                 
             if (updateError) {
                 logCritical('connect-action', `Error updating transfer status for call ${CallSid}:`, updateError);
-                return res.status(500).send('Error updating transfer status.');
+                // FIXED: Return TwiML hangup instead of plain text to prevent Twilio fallback
+                const errorTwiml = new VoiceResponse();
+                errorTwiml.hangup();
+                return res.status(200).type('text/xml').send(errorTwiml.toString());
             }
         }
         
