@@ -1,13 +1,19 @@
-import React from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '../components/DashboardLayout';
 import { AIReceptionists } from '../components/AIReceptionists';
-import { useOrganization } from '../lib/context';
+import { FirstTimeSetupTutorial } from '../components/subscription/FirstTimeSetupTutorial';
 
 export function InboundCallingPage() {
-  const { organization } = useOrganization();
-  const navigate = useNavigate();
+  const [showTutorial, setShowTutorial] = useState(false);
+  
+  useEffect(() => {
+    const isFirstTime = localStorage.getItem('lojiq_first_time_setup') === 'true';
+    const setupService = localStorage.getItem('lojiq_setup_service');
+    if (isFirstTime && setupService === 'receptionist') {
+      setShowTutorial(true);
+    }
+  }, []);
   // Animation variants
   const pageVariants = {
     initial: { 
@@ -82,6 +88,10 @@ export function InboundCallingPage() {
           <AIReceptionists />
         </div>
       </DashboardLayout>
+      
+      {showTutorial && (
+        <FirstTimeSetupTutorial onClose={() => setShowTutorial(false)} />
+      )}
     </motion.div>
   );
 }

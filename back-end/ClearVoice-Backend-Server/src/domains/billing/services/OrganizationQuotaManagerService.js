@@ -807,6 +807,141 @@ class OrganizationQuotaManagerService {
 
         return stats;
     }
+
+    /**
+     * Reset quota for a new billing period when subscription renews
+     * Called from Stripe invoice.paid webhook to synchronize quota with billing cycle
+     * @param {string} organizationId - Organization ID
+     * @param {Date} periodStart - New billing period start date
+     * @param {Date} periodEnd - New billing period end date
+     * @returns {Promise<Object>} Reset result
+     */
+    async resetQuotaForNewBillingPeriod(organizationId, periodStart, periodEnd) {
+        try {
+            billingLog('🔄 Resetting quota for new billing period', {
+                organizationId,
+                periodStart: periodStart.toISOString(),
+                periodEnd: periodEnd.toISOString()
+            });
+
+            // Get current quota to check if we need a new record or can update existing
+            const currentQuota = await this.getCurrentQuota(organizationId);
+            
+            // Check if we're starting a new billing period
+            const newPeriodStartStr = periodStart.toISOString().split('T')[0];
+            const newPeriodEndStr = periodEnd.toISOString().split('T')[0];
+            const currentPeriodEndStr = currentQuota.billing_period_end;
+            
+            // If the new period starts after the current period, create a new quota record
+            if (new Date(newPeriodStartStr) > new Date(currentPeriodEndStr)) {
+                billingLog('📅 Creating new quota record for billing period', {
+                    organizationId,
+                    newPeriod: `${newPeriodStartStr} to ${newPeriodEndStr}`
+                });
+                
+                // Get plan info for new quota
+                let planInfo;
+                try {
+                    planInfo = await this._getOrganizationPlan(organizationId);
+                } catch (planError) {
+                    billingLog('⚠️ Error getting plan info for reset, using current quota values', {
+                        organizationId,
+                        error: planError.message
+                    });
+                    planInfo = {
+                        subscription_plan_id: currentQuota.subscription_plan_id,
+                        plan_tier: currentQuota.plan_tier,
+                        monthly_calls_included: currentQuota.calls_included,
+                        monthly_price_cents: 9900
+                    };
+                }
+
+                const planDefaults = this.SERVICE_PLAN_DEFAULTS.receptionist[planInfo.plan_tier] ||
+                                    this.SERVICE_PLAN_DEFAULTS.receptionist.starter;
+
+                // Insert new quota record for new billing period
+                const quotaData = {
+                    organization_id: organizationId,
+                    billing_period_start: newPeriodStartStr,
+                    billing_period_end: newPeriodEndStr,
+                    subscription_plan_id: planInfo.subscription_plan_id,
+                    plan_tier: planInfo.plan_tier,
+                    calls_included: planDefaults.calls_included,
+                    legitimate_calls_used: 0,
+                    total_calls_processed: 0,
+                    is_unlimited: planDefaults.is_unlimited || false,
+                    overage_rate_cents: planDefaults.overage_rate_cents,
+                    quota_status: 'normal',
+                    overage_charges_cents: 0
+                };
+
+                const { data: newQuota, error } = await this.supabase
+                    .from('organization_receptionist_quotas')
+                    .insert(quotaData)
+                    .select()
+                    .single();
+
+                if (error) {
+                    throw new Error(`Failed to create new billing period quota: ${error.message}`);
+                }
+
+                billingLog('✅ New billing period quota created', {
+                    organizationId,
+                    quotaId: newQuota.id,
+                    callsIncluded: newQuota.calls_included,
+                    billingPeriod: `${newPeriodStartStr} to ${newPeriodEndStr}`
+                });
+
+                return {
+                    success: true,
+                    action: 'created_new_period',
+                    quota: newQuota
+                };
+
+            } else {
+                // Update existing quota record - reset usage counters
+                billingLog('🔄 Updating existing quota record for period reset', {
+                    organizationId,
+                    quotaId: currentQuota.quota_record_id
+                });
+
+                const { data: updatedQuota, error } = await this.supabase
+                    .from('organization_receptionist_quotas')
+                    .update({
+                        billing_period_start: newPeriodStartStr,
+                        billing_period_end: newPeriodEndStr,
+                        legitimate_calls_used: 0,
+                        total_calls_processed: 0,
+                        quota_status: 'normal',
+                        overage_charges_cents: 0,
+                        updated_at: new Date().toISOString()
+                    })
+                    .eq('id', currentQuota.quota_record_id)
+                    .select()
+                    .single();
+
+                if (error) {
+                    throw new Error(`Failed to reset quota for billing period: ${error.message}`);
+                }
+
+                billingLog('✅ Existing quota record reset for new billing period', {
+                    organizationId,
+                    quotaId: updatedQuota.id,
+                    billingPeriod: `${newPeriodStartStr} to ${newPeriodEndStr}`
+                });
+
+                return {
+                    success: true,
+                    action: 'reset_existing',
+                    quota: updatedQuota
+                };
+            }
+
+        } catch (error) {
+            console.error('[OrganizationQuotaManagerService] Error resetting quota for new billing period:', error);
+            throw error;
+        }
+    }
 }
 
 // Export singleton instance
