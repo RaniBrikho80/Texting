@@ -203,16 +203,16 @@ FOR ALL
 TO authenticated
 USING (
     EXISTS (
-        SELECT 1 FROM user_profiles
-        WHERE user_profiles.user_id = auth.uid()
-        AND user_profiles.system_role IN ('master_admin', 'super_admin')
+        SELECT 1 FROM users
+        WHERE users.id = auth.uid()
+        AND users.system_role::text IN ('master_admin', 'super_admin', 'lojiq_internal')
     )
 )
 WITH CHECK (
     EXISTS (
-        SELECT 1 FROM user_profiles
-        WHERE user_profiles.user_id = auth.uid()
-        AND user_profiles.system_role IN ('master_admin', 'super_admin')
+        SELECT 1 FROM users
+        WHERE users.id = auth.uid()
+        AND users.system_role::text IN ('master_admin', 'super_admin', 'lojiq_internal')
     )
 );
 
@@ -230,9 +230,9 @@ FOR SELECT
 TO authenticated
 USING (
     EXISTS (
-        SELECT 1 FROM user_profiles
-        WHERE user_profiles.user_id = auth.uid()
-        AND user_profiles.system_role IN ('master_admin', 'super_admin')
+        SELECT 1 FROM users
+        WHERE users.id = auth.uid()
+        AND users.system_role::text IN ('master_admin', 'super_admin', 'lojiq_internal')
     )
 );
 
