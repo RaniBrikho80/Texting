@@ -21,6 +21,7 @@ I prefer simple language and clear, concise explanations. I want iterative devel
 - **Security:** JWT authentication, RBAC, webhook validation, A2P 10DLC, DNC management, and audit trails.
 - **Database:** Supabase (PostgreSQL) with RLS for data isolation.
 - **Billing:** Itemized billing with per-second accuracy, negative balance support, and API endpoints for usage and card charges.
+- **Organization Subscriptions Architecture:** Organizations are the subscription holders (not users). The `organization_subscriptions` table is the primary subscription table with fields for `subscription_plan_id`, `status`, `stripe_subscription_id`, period dates, and `calls_used_this_period`. Subscription plans include Receptionist/Outbound/Custom Agents with starter/basic/pro tiers. Enterprise billing is usage-based (not subscription-based). Stripe webhooks sync to `organization_subscriptions`. Master admin org creation automatically provisions subscription records.
 - **Campaign Management:** Simplified 2-step workflow, reusable agent library, KPI tracking, and flexible weekly scheduling with presets.
 - **Prompt Engineering:** Unified messaging system for AI prompts.
 - **Receptionist Workflow:** Four-stage lifecycle for managing AI receptionist configurations.
