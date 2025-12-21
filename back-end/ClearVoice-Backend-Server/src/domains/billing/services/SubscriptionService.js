@@ -255,14 +255,17 @@ class SubscriptionService {
     /**
      * Create a new subscription with organization creation (Frontend API)
      * This method handles the frontend subscription flow that creates an organization automatically
+     * Supports trial_days for promotional code free trials
      */
-    async createSubscriptionWithOrganization({ user_id, service_type, plan_tier, billing_cycle, payment_method_id }) {
+    async createSubscriptionWithOrganization({ user_id, service_type, plan_tier, billing_cycle, payment_method_id, trial_days = null, promo_code_id = null }) {
         try {
             logInfo('SubscriptionService', 'Creating subscription with organization for new user', {
                 userId: user_id,
                 serviceType: service_type,
                 planTier: plan_tier,
-                billingCycle: billing_cycle
+                billingCycle: billing_cycle,
+                trialDays: trial_days,
+                hasPromoCode: !!promo_code_id
             });
 
             // Find the plan based on service type, tier, and billing cycle
@@ -384,43 +387,44 @@ class SubscriptionService {
                 .update({ stripe_customer_id: stripeCustomer.id })
                 .eq('id', organization.id);
 
-            // Attach payment method to customer with error handling
-            try {
-                await stripe.paymentMethods.attach(payment_method_id, {
-                    customer: stripeCustomer.id,
-                });
-
-                // Set as default payment method
-                await stripe.customers.update(stripeCustomer.id, {
-                    invoice_settings: {
-                        default_payment_method: payment_method_id,
-                    },
-                });
-            } catch (paymentMethodError) {
-                logError('SubscriptionService', 'Error attaching payment method', {
-                    error: paymentMethodError.message,
-                    paymentMethodId: payment_method_id,
-                    customerId: stripeCustomer.id
-                });
-                
-                // Cleanup: Delete the created organization and customer
+            // Attach payment method to customer with error handling (optional for trial subscriptions)
+            if (payment_method_id) {
                 try {
-                    await stripe.customers.del(stripeCustomer.id);
-                    await supabase.from('organizations').delete().eq('id', organization.id);
-                } catch (cleanupError) {
-                    logError('SubscriptionService', 'Error during payment method failure cleanup', {
-                        error: cleanupError.message
+                    await stripe.paymentMethods.attach(payment_method_id, {
+                        customer: stripeCustomer.id,
                     });
+
+                    // Set as default payment method
+                    await stripe.customers.update(stripeCustomer.id, {
+                        invoice_settings: {
+                            default_payment_method: payment_method_id,
+                        },
+                    });
+                } catch (paymentMethodError) {
+                    logError('SubscriptionService', 'Error attaching payment method', {
+                        error: paymentMethodError.message,
+                        paymentMethodId: payment_method_id,
+                        customerId: stripeCustomer.id
+                    });
+                    
+                    // Cleanup: Delete the created organization and customer
+                    try {
+                        await stripe.customers.del(stripeCustomer.id);
+                        await supabase.from('organizations').delete().eq('id', organization.id);
+                    } catch (cleanupError) {
+                        logError('SubscriptionService', 'Error during payment method failure cleanup', {
+                            error: cleanupError.message
+                        });
+                    }
+                    
+                    throw new Error(`Invalid payment method: ${paymentMethodError.message}`);
                 }
-                
-                throw new Error(`Invalid payment method: ${paymentMethodError.message}`);
             }
 
-            // Create Stripe subscription
-            const stripeSubscription = await stripe.subscriptions.create({
+            // Build Stripe subscription options
+            const subscriptionOptions = {
                 customer: stripeCustomer.id,
                 items: [{ price: plan.stripe_price_id }],
-                default_payment_method: payment_method_id,
                 metadata: {
                     user_id: user_id,
                     plan_id: plan.id,
@@ -428,10 +432,28 @@ class SubscriptionService {
                     plan_name: plan.name,
                     service_type: service_type,
                     plan_tier: plan_tier,
-                    billing_cycle: billing_cycle
+                    billing_cycle: billing_cycle,
+                    promo_code_id: promo_code_id || undefined
                 },
                 expand: ['latest_invoice.payment_intent']
-            });
+            };
+
+            // Add payment method if provided
+            if (payment_method_id) {
+                subscriptionOptions.default_payment_method = payment_method_id;
+            }
+
+            // Add trial period if promo code provides one
+            if (trial_days && trial_days > 0) {
+                subscriptionOptions.trial_period_days = trial_days;
+                logInfo('SubscriptionService', 'Creating subscription with trial period', {
+                    trialDays: trial_days,
+                    organizationId: organization.id
+                });
+            }
+
+            // Create Stripe subscription
+            const stripeSubscription = await stripe.subscriptions.create(subscriptionOptions);
 
             logInfo('SubscriptionService', 'Created Stripe subscription', {
                 stripeSubscriptionId: stripeSubscription.id,
@@ -440,23 +462,35 @@ class SubscriptionService {
 
             // Create subscription record directly in organization_subscriptions
             // (No longer using user_subscriptions for org billing - that table is for future consumer subscriptions)
+            const subscriptionMetadata = {
+                plan_name: plan.name,
+                service_type: service_type,
+                plan_tier: plan_tier,
+                billing_cycle: billing_cycle,
+                call_limits: plan.metadata?.call_limits || {}
+            };
+
+            // Add trial info to metadata if applicable
+            if (trial_days && stripeSubscription.trial_end) {
+                subscriptionMetadata.trial_info = {
+                    trial_days: trial_days,
+                    trial_start: new Date().toISOString(),
+                    trial_end: new Date(stripeSubscription.trial_end * 1000).toISOString(),
+                    promo_code_id: promo_code_id || null
+                };
+            }
+
             const orgSubscriptionData = {
                 organization_id: organization.id,
                 subscription_plan_id: plan.id,
-                status: stripeSubscription.status,
+                status: stripeSubscription.status, // Will be 'trialing' if trial period is set
                 stripe_subscription_id: stripeSubscription.id,
                 stripe_customer_id: stripeCustomer.id,
                 current_period_start: new Date(stripeSubscription.current_period_start * 1000).toISOString(),
                 current_period_end: new Date(stripeSubscription.current_period_end * 1000).toISOString(),
                 calls_used_this_period: 0,
                 is_primary: true,
-                metadata: {
-                    plan_name: plan.name,
-                    service_type: service_type,
-                    plan_tier: plan_tier,
-                    billing_cycle: billing_cycle,
-                    call_limits: plan.metadata?.call_limits || {}
-                }
+                metadata: subscriptionMetadata
             };
 
             const { data: subscription, error: subError } = await supabase

@@ -78,6 +78,7 @@ import enterpriseBillingRoutes from './src/domains/billing/routes/enterprise-bil
 import meteringRoutes from './src/domains/billing/routes/metering-routes.js';
 import paymentRoutes from './src/domains/billing/routes/payment-routes.js';
 import subscriptionRoutes from './src/domains/billing/routes/subscription-routes.js';
+import promotionalCodeRoutes from './src/domains/billing/routes/promotional-code-routes.js';
 import notificationRoutes from './src/domains/notifications/routes/notification-routes.js';
 import roleRoutes from './src/domains/organizations/routes/role-routes.js';
 import permissionRoutes from './src/domains/organizations/routes/permission-routes.js';
@@ -1280,6 +1281,9 @@ app.use('/api/v1/subscriptions', authenticateToken, subscriptionRoutes);
 
 // Add Stripe payment routes
 app.use('/api/v1/payments', paymentRoutes);
+
+// Add promotional code routes (public validation + admin management)
+app.use('/api/v1/promotional-codes', promotionalCodeRoutes);
 
 // Add metering routes for call tracking and verification
 app.use('/api/v1/metering', meteringRoutes);

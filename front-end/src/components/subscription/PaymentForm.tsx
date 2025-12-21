@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
-import { ArrowRight, ArrowLeft, CreditCard, Shield, Lock, CheckCircle2, Loader2, AlertCircle } from 'lucide-react';
+import { ArrowRight, ArrowLeft, CreditCard, Shield, Lock, CheckCircle2, Loader2, AlertCircle, Tag, Gift, X } from 'lucide-react';
 import { loadStripe } from '@stripe/stripe-js';
 import StripeCardElementWrapper from './StripeCardElementWrapper'; // Import the new component
 import { SubscriptionPlan } from '../../types/subscription';
@@ -56,6 +56,20 @@ function PaymentFormContent({
   const elements = useElements();
   const [cardComplete, setCardComplete] = useState(false);
   const [elementMounted, setElementMounted] = useState(false);
+  
+  const [promoCode, setPromoCode] = useState('');
+  const [promoCodeInput, setPromoCodeInput] = useState('');
+  const [promoCodeValidating, setPromoCodeValidating] = useState(false);
+  const [promoCodeError, setPromoCodeError] = useState<string | null>(null);
+  const [appliedPromo, setAppliedPromo] = useState<{
+    code: string;
+    type: 'trial' | 'discount' | 'credits';
+    trial_days?: number;
+    discount_percent?: number;
+    discount_amount?: number;
+    credits_amount?: number;
+    description?: string;
+  } | null>(null);
 
   // Log Stripe and Elements availability
   useEffect(() => {
@@ -86,6 +100,58 @@ function PaymentFormContent({
   };
 
   const currentPrice = billingCycle === 'annual' ? plan.annualPrice : plan.price;
+
+  const handleApplyPromoCode = async () => {
+    if (!promoCodeInput.trim()) {
+      setPromoCodeError('Please enter a promo code');
+      return;
+    }
+
+    setPromoCodeValidating(true);
+    setPromoCodeError(null);
+
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/promotional-codes/validate`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          code: promoCodeInput.trim().toUpperCase()
+        })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        setPromoCodeError(result.error || 'Invalid promo code');
+        return;
+      }
+
+      setAppliedPromo({
+        code: result.data.code,
+        type: result.data.type,
+        trial_days: result.data.trial_days,
+        discount_percent: result.data.discount_percent,
+        discount_amount: result.data.discount_amount,
+        credits_amount: result.data.credits_amount,
+        description: result.data.description
+      });
+      setPromoCode(result.data.code);
+      setPromoCodeInput('');
+    } catch (error) {
+      console.error('[PaymentForm] Promo code validation error:', error);
+      setPromoCodeError('Failed to validate promo code. Please try again.');
+    } finally {
+      setPromoCodeValidating(false);
+    }
+  };
+
+  const handleRemovePromoCode = () => {
+    setAppliedPromo(null);
+    setPromoCode('');
+    setPromoCodeError(null);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -150,6 +216,7 @@ function PaymentFormContent({
         planTier: plan.tier,
         billingCycle,
         paymentMethodId: paymentMethod.id,
+        promoCode: promoCode || undefined,
         timestamp: new Date().toISOString()
       });
 
@@ -159,6 +226,17 @@ function PaymentFormContent({
         throw new Error('Authentication required');
       }
 
+      const subscriptionPayload: any = {
+        service_type: serviceType,
+        plan_tier: plan.tier, 
+        billing_cycle: billingCycle,
+        payment_method_id: paymentMethod.id
+      };
+
+      if (promoCode) {
+        subscriptionPayload.promo_code = promoCode;
+      }
+
       const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/subscriptions`, {
         method: 'POST',
         headers: {
@@ -166,12 +244,7 @@ function PaymentFormContent({
           'Content-Type': 'application/json',
           'Accept': 'application/json'
         },
-        body: JSON.stringify({
-          service_type: serviceType,
-          plan_tier: plan.tier, 
-          billing_cycle: billingCycle,
-          payment_method_id: paymentMethod.id
-        })
+        body: JSON.stringify(subscriptionPayload)
       });
 
       console.log('[PaymentForm] BACKEND API RESPONSE - Subscription creation:', {
@@ -485,13 +558,113 @@ function PaymentFormContent({
             <span>Calls Included</span>
             <span>{plan.callsIncluded.toLocaleString()}</span>
           </div>
+
+          {/* Promo Code Section */}
+          <div className="border-t border-gray-200 pt-4 mt-4">
+            <div className="flex items-center gap-2 mb-3">
+              <Tag className="w-4 h-4 text-gray-500" />
+              <span className="text-sm font-medium text-gray-700">Promo Code</span>
+            </div>
+            
+            {appliedPromo ? (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded-xl"
+              >
+                <div className="flex items-center gap-2">
+                  <Gift className="w-5 h-5 text-green-600" />
+                  <div>
+                    <span className="font-semibold text-green-700">{appliedPromo.code}</span>
+                    {appliedPromo.type === 'trial' && appliedPromo.trial_days && (
+                      <p className="text-sm text-green-600">
+                        {appliedPromo.trial_days}-day free trial applied
+                      </p>
+                    )}
+                    {appliedPromo.type === 'discount' && appliedPromo.discount_percent && (
+                      <p className="text-sm text-green-600">
+                        {appliedPromo.discount_percent}% off applied
+                      </p>
+                    )}
+                    {appliedPromo.type === 'credits' && appliedPromo.credits_amount && (
+                      <p className="text-sm text-green-600">
+                        ${(appliedPromo.credits_amount / 100).toFixed(2)} credits applied
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleRemovePromoCode}
+                  className="p-1 text-gray-400 hover:text-red-500 transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </motion.div>
+            ) : (
+              <div className="space-y-2">
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={promoCodeInput}
+                    onChange={(e) => {
+                      setPromoCodeInput(e.target.value.toUpperCase());
+                      setPromoCodeError(null);
+                    }}
+                    placeholder="Enter promo code"
+                    className="flex-1 px-4 py-2 border-2 border-gray-200 rounded-xl text-sm
+                             focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10
+                             transition-all duration-200 uppercase"
+                    disabled={promoCodeValidating || isPaymentProcessing}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleApplyPromoCode}
+                    disabled={promoCodeValidating || isPaymentProcessing || !promoCodeInput.trim()}
+                    className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200
+                              ${promoCodeValidating || !promoCodeInput.trim()
+                                ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                                : 'bg-blue-500 text-white hover:bg-blue-600'
+                              }`}
+                  >
+                    {promoCodeValidating ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      'Apply'
+                    )}
+                  </button>
+                </div>
+                {promoCodeError && (
+                  <motion.p
+                    initial={{ opacity: 0, y: -5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="text-sm text-red-500 flex items-center gap-1"
+                  >
+                    <AlertCircle className="w-4 h-4" />
+                    {promoCodeError}
+                  </motion.p>
+                )}
+              </div>
+            )}
+          </div>
           
           <div className="border-t border-gray-200 pt-3 mt-3">
             <div className="flex justify-between items-center">
               <span className="text-lg font-bold text-gray-900">Total</span>
-              <span className="text-lg font-bold text-gray-900">
-                {formatPrice(currentPrice)}
-              </span>
+              <div className="text-right">
+                {appliedPromo?.type === 'trial' && appliedPromo.trial_days ? (
+                  <div>
+                    <span className="text-lg font-bold text-green-600">$0.00 today</span>
+                    <p className="text-xs text-gray-500">
+                      Then {formatPrice(currentPrice)}/{billingCycle === 'annual' ? 'year' : 'month'} after {appliedPromo.trial_days} days
+                    </p>
+                  </div>
+                ) : (
+                  <span className="text-lg font-bold text-gray-900">
+                    {formatPrice(currentPrice)}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
         </div>
