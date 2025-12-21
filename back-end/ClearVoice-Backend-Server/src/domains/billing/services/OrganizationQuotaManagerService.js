@@ -537,17 +537,15 @@ class OrganizationQuotaManagerService {
      */
     async _getOrganizationPlan(organizationId) {
         try {
+            // Now querying organization_subscriptions directly (no longer going through user_subscriptions)
             const { data: orgSub, error } = await this.supabase
                 .from('organization_subscriptions')
                 .select(`
                     *,
-                    user_subscriptions!inner (
-                        *,
-                        subscription_plans!inner (*)
-                    )
+                    subscription_plan:subscription_plans!inner (*)
                 `)
                 .eq('organization_id', organizationId)
-                .eq('user_subscriptions.status', 'active')
+                .eq('status', 'active')
                 .single();
 
             if (error || !orgSub) {
@@ -561,7 +559,7 @@ class OrganizationQuotaManagerService {
                 };
             }
 
-            const plan = orgSub.user_subscriptions.subscription_plans;
+            const plan = orgSub.subscription_plan;
             return {
                 subscription_plan_id: plan.id,
                 plan_tier: plan.plan_tier,

@@ -192,17 +192,25 @@ class SubscriptionService {
                 expand: ['latest_invoice.payment_intent']
             });
 
-            // Create subscription record in database
-            const subscriptionData = {
-                user_id: userId,
+            // Create subscription record directly in organization_subscriptions
+            // (No longer using user_subscriptions for org billing - that table is for future consumer subscriptions)
+            if (!organizationId) {
+                // Rollback Stripe subscription if no organization
+                await stripe.subscriptions.cancel(stripeSubscription.id);
+                throw new Error('Organization ID is required for subscription creation');
+            }
+
+            const orgSubscriptionData = {
+                organization_id: organizationId,
                 subscription_plan_id: planId,
                 status: stripeSubscription.status,
                 stripe_subscription_id: stripeSubscription.id,
+                stripe_customer_id: stripeCustomerId,
                 current_period_start: new Date(stripeSubscription.current_period_start * 1000).toISOString(),
                 current_period_end: new Date(stripeSubscription.current_period_end * 1000).toISOString(),
                 calls_used_this_period: 0,
+                is_primary: true,
                 metadata: {
-                    stripe_customer_id: stripeCustomerId,
                     plan_name: plan.name,
                     service_type: plan.service_type,
                     call_limits: plan.metadata?.call_limits || {}
@@ -210,8 +218,8 @@ class SubscriptionService {
             };
 
             const { data: subscription, error } = await supabase
-                .from('user_subscriptions')
-                .insert(subscriptionData)
+                .from('organization_subscriptions')
+                .insert(orgSubscriptionData)
                 .select('*')
                 .single();
 
@@ -220,17 +228,6 @@ class SubscriptionService {
                 await stripe.subscriptions.cancel(stripeSubscription.id);
                 logError('SubscriptionService', 'Error creating subscription record', { error: error.message });
                 throw new Error(`Failed to create subscription: ${error.message}`);
-            }
-
-            // Link to organization if provided
-            if (organizationId) {
-                await supabase
-                    .from('organization_subscriptions')
-                    .insert({
-                        organization_id: organizationId,
-                        user_subscription_id: subscription.id,
-                        is_primary: true
-                    });
             }
 
             logInfo('SubscriptionService', 'Successfully created subscription with Stripe', {
@@ -441,29 +438,30 @@ class SubscriptionService {
                 status: stripeSubscription.status
             });
 
-            // Create subscription record in database
-            const subscriptionData = {
-                user_id: user_id,
+            // Create subscription record directly in organization_subscriptions
+            // (No longer using user_subscriptions for org billing - that table is for future consumer subscriptions)
+            const orgSubscriptionData = {
+                organization_id: organization.id,
                 subscription_plan_id: plan.id,
                 status: stripeSubscription.status,
                 stripe_subscription_id: stripeSubscription.id,
+                stripe_customer_id: stripeCustomer.id,
                 current_period_start: new Date(stripeSubscription.current_period_start * 1000).toISOString(),
                 current_period_end: new Date(stripeSubscription.current_period_end * 1000).toISOString(),
                 calls_used_this_period: 0,
+                is_primary: true,
                 metadata: {
-                    stripe_customer_id: stripeCustomer.id,
                     plan_name: plan.name,
                     service_type: service_type,
                     plan_tier: plan_tier,
                     billing_cycle: billing_cycle,
-                    call_limits: plan.metadata?.call_limits || {},
-                    organization_id: organization.id
+                    call_limits: plan.metadata?.call_limits || {}
                 }
             };
 
             const { data: subscription, error: subError } = await supabase
-                .from('user_subscriptions')
-                .insert(subscriptionData)
+                .from('organization_subscriptions')
+                .insert(orgSubscriptionData)
                 .select('*')
                 .single();
 
@@ -479,15 +477,6 @@ class SubscriptionService {
                 logError('SubscriptionService', 'Error creating subscription record', { error: subError.message });
                 throw new Error(`Failed to create subscription: ${subError.message}`);
             }
-
-            // Link subscription to organization
-            await supabase
-                .from('organization_subscriptions')
-                .insert({
-                    organization_id: organization.id,
-                    user_subscription_id: subscription.id,
-                    is_primary: true
-                });
 
             // Make user an admin of the organization
             const { data: adminRole, error: roleError } = await supabase

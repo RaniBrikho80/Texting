@@ -519,10 +519,73 @@ class MasterOrganizationService {
         // Continue with organization creation even if extension creation fails
       }
 
-      // 10. Log the admin action
+      // 10. Create organization subscription for non-enterprise organizations
+      // This is critical for billing/quota enforcement to work
+      if (!isEnterprise && subscription) {
+        console.log(`[MasterOrganizationService] Creating subscription record for organization ${organizationRecord.id}`);
+        try {
+          // Look up the plan based on service_type and plan_tier
+          const { data: plan, error: planError } = await supabase
+            .from('subscription_plans')
+            .select('*')
+            .eq('service_type', subscription.serviceType)
+            .eq('plan_tier', subscription.planTier)
+            .eq('is_active', true)
+            .single();
+
+          if (planError || !plan) {
+            console.error(`[MasterOrganizationService] Failed to find plan for ${subscription.serviceType}/${subscription.planTier}:`, planError?.message);
+          } else {
+            // Calculate billing period dates
+            const now = new Date();
+            const periodStart = now.toISOString();
+            const periodEnd = new Date(now.getFullYear(), now.getMonth() + 1, now.getDate()).toISOString();
+
+            // Create subscription record directly in organization_subscriptions
+            const subscriptionData = {
+              organization_id: organizationRecord.id,
+              subscription_plan_id: plan.id,
+              status: subscription.bypassPayment ? 'active' : 'pending', // Active if bypass, pending if awaiting Stripe checkout
+              stripe_subscription_id: null, // Will be set when Stripe subscription is created
+              stripe_customer_id: null, // Will be set when Stripe customer is created
+              current_period_start: periodStart,
+              current_period_end: periodEnd,
+              cancel_at_period_end: false,
+              calls_used_this_period: 0,
+              is_primary: true,
+              metadata: {
+                plan_name: plan.name,
+                service_type: subscription.serviceType,
+                plan_tier: subscription.planTier,
+                billing_cycle: subscription.billingCycle || 'monthly',
+                call_limits: plan.metadata?.call_limits || {},
+                created_via: 'master_admin',
+                bypass_payment: subscription.bypassPayment || false
+              }
+            };
+
+            const { data: subscriptionRecord, error: subError } = await supabase
+              .from('organization_subscriptions')
+              .insert(subscriptionData)
+              .select('*')
+              .single();
+
+            if (subError) {
+              console.error(`[MasterOrganizationService] Failed to create subscription record:`, subError.message);
+            } else {
+              console.log(`[MasterOrganizationService] ✅ Subscription record created for organization ${organizationRecord.id}, plan: ${plan.name}, status: ${subscriptionData.status}`);
+            }
+          }
+        } catch (subscriptionError) {
+          console.error(`[MasterOrganizationService] Error creating subscription record:`, subscriptionError);
+          // Continue - don't fail org creation for subscription issues
+        }
+      }
+
+      // 11. Log the admin action
       await this.logAdminAction(adminId, 'create_organization', 'organization', organizationRecord.id, orgData);
 
-      // 11. Return organization data (excluding sensitive credentials)
+      // 12. Return organization data (excluding sensitive credentials)
       const { twilio_auth_token, twilio_api_secret, ...responsePayload } = organizationRecord;
       console.log(`[MasterOrganizationService] Organization ${name} created successfully`);
       return responsePayload;
