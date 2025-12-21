@@ -31,6 +31,7 @@ function ensureSupabaseConfigured() {
 /**
  * Sync Stripe subscription status to database
  * Called on customer.subscription.created and customer.subscription.updated webhooks
+ * Now syncs to organization_subscriptions (primary subscription table for organizations)
  */
 async function syncSubscriptionStatus(stripeSubscription) {
     if (!supabase) {
@@ -49,20 +50,26 @@ async function syncSubscriptionStatus(stripeSubscription) {
         updateData.canceled_at = stripeSubscription.canceled_at 
             ? new Date(stripeSubscription.canceled_at * 1000).toISOString() 
             : null;
+        updateData.cancel_at_period_end = true;
+    } else {
+        // Clear cancel flag when Stripe says it's not set to cancel
+        updateData.cancel_at_period_end = false;
     }
     
+    // Update organization_subscriptions (primary table for org billing)
     const { data, error } = await supabase
-        .from('user_subscriptions')
+        .from('organization_subscriptions')
         .update(updateData)
         .eq('stripe_subscription_id', stripeSubscription.id)
-        .select('id, status, current_period_end')
+        .select('id, organization_id, status, current_period_end')
         .single();
     
     if (error) {
-        console.error('❌ Error syncing subscription status:', error);
+        console.error('❌ Error syncing subscription status to organization_subscriptions:', error);
     } else {
-        console.log('✅ Subscription synced:', {
+        console.log('✅ Organization subscription synced:', {
             subscriptionId: data.id,
+            organizationId: data.organization_id,
             status: data.status,
             periodEnd: data.current_period_end
         });
@@ -74,6 +81,7 @@ async function syncSubscriptionStatus(stripeSubscription) {
 /**
  * Handle invoice.paid webhook - update subscription period and reset usage
  * This fires on successful monthly/annual subscription renewal
+ * Now updates organization_subscriptions (primary subscription table for organizations)
  */
 async function handleInvoicePaid(invoice) {
     if (!supabase) {
@@ -101,19 +109,20 @@ async function handleInvoicePaid(invoice) {
         calls_used_this_period: 0 // Reset usage counter for new billing period
     };
     
+    // Update organization_subscriptions (primary table for org billing)
     const { data, error } = await supabase
-        .from('user_subscriptions')
+        .from('organization_subscriptions')
         .update(updateData)
         .eq('stripe_subscription_id', stripeSubscriptionId)
-        .select('id, user_id, status, current_period_start, current_period_end, calls_used_this_period')
+        .select('id, organization_id, status, current_period_start, current_period_end, calls_used_this_period')
         .single();
     
     if (error) {
         console.error('❌ Error updating subscription on invoice.paid:', error);
     } else {
-        console.log('✅ Subscription renewed successfully:', {
+        console.log('✅ Organization subscription renewed successfully:', {
             subscriptionId: data.id,
-            userId: data.user_id,
+            organizationId: data.organization_id,
             newPeriodStart: data.current_period_start,
             newPeriodEnd: data.current_period_end,
             usageReset: data.calls_used_this_period === 0
@@ -121,7 +130,8 @@ async function handleInvoicePaid(invoice) {
         
         // CRITICAL: Also reset the organization_receptionist_quotas table
         // This ensures quota tracking stays synchronized with billing periods
-        const organizationId = stripeSubscription.metadata?.organization_id;
+        // Use organization_id from the updated record, fallback to Stripe metadata
+        const organizationId = data.organization_id || stripeSubscription.metadata?.organization_id;
         if (organizationId) {
             try {
                 const periodStart = new Date(stripeSubscription.current_period_start * 1000);
@@ -396,9 +406,9 @@ router.post('/webhook', async (req, res) => {
                     status: deletedSubscription.status
                 });
                 
-                // Mark subscription as canceled in database
+                // Mark subscription as canceled in organization_subscriptions (primary table for org billing)
                 const { error: cancelError } = await supabase
-                    .from('user_subscriptions')
+                    .from('organization_subscriptions')
                     .update({ 
                         status: 'canceled',
                         canceled_at: new Date().toISOString()
@@ -406,9 +416,9 @@ router.post('/webhook', async (req, res) => {
                     .eq('stripe_subscription_id', deletedSubscription.id);
                 
                 if (cancelError) {
-                    console.error('❌ Error marking subscription as canceled:', cancelError);
+                    console.error('❌ Error marking organization subscription as canceled:', cancelError);
                 } else {
-                    console.log('✅ Subscription marked as canceled');
+                    console.log('✅ Organization subscription marked as canceled');
                 }
                 break;
 
@@ -439,11 +449,11 @@ router.post('/webhook', async (req, res) => {
                     nextPaymentAttempt: failedInvoice.next_payment_attempt
                 });
                 
-                // Mark subscription as past_due if payment fails
+                // Mark subscription as past_due if payment fails (organization_subscriptions is primary table)
                 if (failedInvoice.subscription) {
-                    // First get current metadata
+                    // First get current metadata from organization_subscriptions
                     const { data: existingSub } = await supabase
-                        .from('user_subscriptions')
+                        .from('organization_subscriptions')
                         .select('metadata')
                         .eq('stripe_subscription_id', failedInvoice.subscription)
                         .single();
@@ -458,7 +468,7 @@ router.post('/webhook', async (req, res) => {
                     };
                     
                     const { error: pastDueError } = await supabase
-                        .from('user_subscriptions')
+                        .from('organization_subscriptions')
                         .update({ 
                             status: 'past_due',
                             metadata: updatedMetadata
@@ -466,9 +476,9 @@ router.post('/webhook', async (req, res) => {
                         .eq('stripe_subscription_id', failedInvoice.subscription);
                     
                     if (pastDueError) {
-                        console.error('❌ Error marking subscription as past_due:', pastDueError);
+                        console.error('❌ Error marking organization subscription as past_due:', pastDueError);
                     } else {
-                        console.log('✅ Subscription marked as past_due due to payment failure');
+                        console.log('✅ Organization subscription marked as past_due due to payment failure');
                     }
                 }
                 break;

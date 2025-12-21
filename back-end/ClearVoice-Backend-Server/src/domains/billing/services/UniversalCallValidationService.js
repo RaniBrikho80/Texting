@@ -230,18 +230,16 @@ class UniversalCallValidationService {
             billingLog('📊 Checking organization quota status', { organizationId, serviceType });
 
             // Get organization's active subscription for this service type
+            // Now querying organization_subscriptions directly (no longer going through user_subscriptions)
             const { data: subscription, error: subError } = await this.supabase
                 .from('organization_subscriptions')
                 .select(`
                     *,
-                    user_subscriptions!inner (
-                        *,
-                        subscription_plans!inner (*)
-                    )
+                    subscription_plan:subscription_plans!inner (*)
                 `)
                 .eq('organization_id', organizationId)
-                .eq('user_subscriptions.status', 'active')
-                .eq('user_subscriptions.subscription_plans.service_type', serviceType)
+                .eq('status', 'active')
+                .eq('subscription_plan.service_type', serviceType)
                 .single();
 
             if (subError || !subscription) {
@@ -260,12 +258,11 @@ class UniversalCallValidationService {
                 };
             }
 
-            const plan = subscription.user_subscriptions.subscription_plans;
-            const userSubscription = subscription.user_subscriptions;
+            const plan = subscription.subscription_plan;
 
             // Calculate current usage and remaining quota
             const planConfig = this.SERVICE_PLAN_CONFIGS[serviceType][plan.plan_tier];
-            const currentUsage = userSubscription.calls_used_this_period || 0;
+            const currentUsage = subscription.calls_used_this_period || 0;
             
             let canProcessCall = true;
             let remainingCalls = null;
@@ -292,7 +289,7 @@ class UniversalCallValidationService {
             return {
                 canProcessCall,
                 quota: {
-                    subscription_id: userSubscription.id,
+                    subscription_id: subscription.id,
                     plan_id: plan.id,
                     plan_tier: plan.plan_tier,
                     calls_included: planConfig.calls_included,
@@ -301,7 +298,7 @@ class UniversalCallValidationService {
                     overage_rate_cents: planConfig.overage_rate_cents,
                     is_unlimited: planConfig.is_unlimited || false
                 },
-                subscriptionStatus: userSubscription.status,
+                subscriptionStatus: subscription.status,
                 planTier: plan.plan_tier,
                 quotaStatus
             };
@@ -748,8 +745,9 @@ class UniversalCallValidationService {
 
                 if (countCall) {
                     // Get current subscription to increment properly
+                    // Now using organization_subscriptions directly
                     const { data: currentSub, error: fetchError } = await this.supabase
-                        .from('user_subscriptions')
+                        .from('organization_subscriptions')
                         .select('calls_used_this_period')
                         .eq('id', subscriptionId)
                         .single();
@@ -762,7 +760,7 @@ class UniversalCallValidationService {
 
                     // Update with new count
                     const { error } = await this.supabase
-                        .from('user_subscriptions')
+                        .from('organization_subscriptions')
                         .update({
                             calls_used_this_period: newCallCount,
                             ...updateData
