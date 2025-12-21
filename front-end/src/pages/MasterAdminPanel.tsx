@@ -5,7 +5,7 @@ import {
   Shield, Activity, Building2, DollarSign, Settings, 
   Database, Server, Menu, X, Home,
   Plus, Bell, Search, ChevronDown, BarChart3, PhoneCall,
-  Users, PhoneForwarded, PhoneIncoming, Phone, MessageSquare
+  Users, PhoneForwarded, PhoneIncoming, Phone, MessageSquare, Tag
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import SystemOverview from './MasterAdmin/Dashboard/SystemOverview';
@@ -20,6 +20,7 @@ import TransferEventLogsDashboard from './MasterAdmin/Telephony/TransferEventLog
 import CPSManagement from './MasterAdmin/Telephony/CPSManagement';
 import DIDManager from '../components/admin/DIDManager';
 import AITextingOversight from './MasterAdmin/Texting/AITextingOversight';
+import PromotionalCodesManager from './MasterAdmin/Billing/PromotionalCodesManager';
 
 interface SidebarItem {
   id: string;
@@ -117,6 +118,14 @@ const sidebarItems: SidebarItem[] = [
     color: 'emerald',
     section: 'analytics'
   },
+  {
+    id: 'promo-codes',
+    label: 'Promotional Codes',
+    icon: Tag,
+    description: 'Manage promo codes',
+    color: 'amber',
+    section: 'analytics'
+  },
   // System Section
   {
     id: 'database',
@@ -175,6 +184,7 @@ const SECTION_ROUTES: { id: string; path: string }[] = [
   { id: 'live-monitor', path: '/master-admin/analytics/live-monitor' },
   { id: 'analytics', path: '/master-admin/analytics/server' },
   { id: 'billing', path: '/master-admin/analytics/billing' },
+  { id: 'promo-codes', path: '/master-admin/analytics/promo-codes' },
   { id: 'database', path: '/master-admin/system/database' },
   { id: 'servers', path: '/master-admin/system/servers' },
   { id: 'settings', path: '/master-admin/system/settings' },
@@ -273,6 +283,8 @@ const MasterAdminPanel: React.FC = () => {
         return <ServerAnalytics />;
       case 'billing':
         return <BillingOverview />;
+      case 'promo-codes':
+        return <PromotionalCodesManager />;
       case 'database':
         return <DatabaseManager />;
       case 'servers':

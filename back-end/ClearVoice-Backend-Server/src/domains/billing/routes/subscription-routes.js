@@ -1,5 +1,6 @@
 import express from 'express';
 import SubscriptionService from '../services/SubscriptionService.js';
+import promotionalCodeService from '../services/PromotionalCodeService.js';
 import { authenticateToken, requireSystemAdmin } from '../../../shared/middleware/auth.js';
 import { logInfo, logError, logWarn } from '../../../../logger.js';
 import Stripe from 'stripe';
@@ -41,16 +42,49 @@ router.get('/plans', authenticateToken, async (req, res) => {
 /**
  * POST /api/subscriptions
  * Create a new subscription for user (for new organizations)
+ * Supports promotional codes for free trials
  */
 router.post('/', authenticateToken, async (req, res) => {
     try {
-        const { service_type, plan_tier, billing_cycle, payment_method_id } = req.body;
+        const { service_type, plan_tier, billing_cycle, payment_method_id, promo_code } = req.body;
+        
+        // If promo code is provided with a trial, payment_method_id is optional
+        let promoValidation = null;
+        let trialDays = null;
+        
+        if (promo_code) {
+            promoValidation = await promotionalCodeService.validateCode(promo_code, {
+                serviceType: service_type,
+                planTier: plan_tier,
+                userId: req.user.id
+            });
+            
+            if (!promoValidation.valid) {
+                return res.status(400).json({
+                    success: false,
+                    error: promoValidation.error
+                });
+            }
+            
+            // If it's a trial promo, set trial days
+            if (promoValidation.promoCode.promotionType === 'trial') {
+                trialDays = promoValidation.promoCode.trialDays;
+                logInfo('SubscriptionRoutes', 'Promo code validated for trial', {
+                    code: promo_code,
+                    trialDays
+                });
+            }
+        }
         
         // Validate required fields for frontend flow
-        if (!service_type || !plan_tier || !billing_cycle || !payment_method_id) {
+        // For trial promos, payment_method_id is optional (card saved for after trial)
+        const requiresPaymentMethod = !trialDays;
+        if (!service_type || !plan_tier || !billing_cycle || (requiresPaymentMethod && !payment_method_id)) {
             return res.status(400).json({
                 success: false,
-                error: 'service_type, plan_tier, billing_cycle, and payment_method_id are required'
+                error: requiresPaymentMethod 
+                    ? 'service_type, plan_tier, billing_cycle, and payment_method_id are required'
+                    : 'service_type, plan_tier, and billing_cycle are required'
             });
         }
 
@@ -80,7 +114,9 @@ router.post('/', authenticateToken, async (req, res) => {
             userId: req.user.id,
             serviceType: service_type,
             planTier: plan_tier,
-            billingCycle: billing_cycle
+            billingCycle: billing_cycle,
+            hasPromoCode: !!promo_code,
+            trialDays
         });
 
         // Create subscription with organization (for new users)
@@ -89,8 +125,31 @@ router.post('/', authenticateToken, async (req, res) => {
             service_type,
             plan_tier,
             billing_cycle,
-            payment_method_id
+            payment_method_id: payment_method_id || null,
+            trial_days: trialDays,
+            promo_code_id: promoValidation?.promoCode?.id || null
         });
+
+        // If promo code was used and subscription created successfully, redeem the code
+        if (promoValidation?.promoCode && result.organization?.id) {
+            try {
+                await promotionalCodeService.redeemCode(promo_code, {
+                    userId: req.user.id,
+                    organizationId: result.organization.id,
+                    subscriptionId: result.subscription?.id,
+                    stripeSubscriptionId: result.stripe_subscription?.id
+                });
+                logInfo('SubscriptionRoutes', 'Promo code redeemed successfully', {
+                    code: promo_code,
+                    organizationId: result.organization.id
+                });
+            } catch (redeemError) {
+                logWarn('SubscriptionRoutes', 'Failed to redeem promo code but subscription created', {
+                    code: promo_code,
+                    error: redeemError.message
+                });
+            }
+        }
 
         // Return structure expected by frontend
         res.status(201).json({
@@ -100,7 +159,9 @@ router.post('/', authenticateToken, async (req, res) => {
                 stripe_subscription_id: result.stripe_subscription?.id,
                 organization_id: result.organization?.id,
                 client_secret: result.client_secret,
-                requires_action: result.requires_action
+                requires_action: result.requires_action,
+                trial_end: trialDays ? new Date(Date.now() + trialDays * 24 * 60 * 60 * 1000).toISOString() : null,
+                promo_applied: !!promoValidation?.promoCode
             }
         });
 
