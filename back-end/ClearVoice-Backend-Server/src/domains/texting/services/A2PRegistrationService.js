@@ -1326,6 +1326,7 @@ class A2PRegistrationService {
         }
 
         // Clear the registration record in database but preserve business info for re-entry
+        // Use 'draft' status so frontend knows this is a reset (not brand new)
         const { error: updateError } = await supabase
             .from('texting_a2p_registrations')
             .update({
@@ -1337,7 +1338,7 @@ class A2PRegistrationService {
                 trust_hub_brand_failure_reason: null,
                 campaign_status: null,
                 campaign_failure_reason: null,
-                overall_status: 'not_started',
+                overall_status: 'draft',
                 texting_enabled: false
             })
             .eq('organization_id', organizationId);
