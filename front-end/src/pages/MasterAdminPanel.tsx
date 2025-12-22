@@ -325,7 +325,7 @@ const MasterAdminPanel: React.FC = () => {
             {!isSidebarCollapsed && (
               <div>
                 <h1 className="text-xl font-bold text-white">Master Admin</h1>
-                <p className="text-xs text-slate-400">ClearVoice Control</p>
+                <p className="text-xs text-slate-400">lojiq Control Panel</p>
               </div>
             )}
           </div>
