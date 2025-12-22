@@ -14,6 +14,8 @@ interface SystemMetrics {
   callsToday: number;
   totalRevenue: number;
   monthlyRecurringRevenue: number;
+  monthlyTopUpRevenue: number;
+  monthlyRevenue: number;
   serverStatus: 'healthy' | 'warning' | 'critical';
   databaseStatus: 'healthy' | 'warning' | 'critical';
   apiResponseTime: number;
@@ -207,8 +209,8 @@ const SystemOverview: React.FC = () => {
         />
         <MetricCard
           title="Monthly Revenue"
-          value={`$${(metrics?.monthlyRecurringRevenue || 0).toLocaleString()}`}
-          subValue={`$${(metrics?.totalRevenue || 0).toLocaleString()} total`}
+          value={`$${(metrics?.monthlyRevenue || 0).toLocaleString()}`}
+          subValue={`$${(metrics?.monthlyTopUpRevenue || 0).toLocaleString()} top-ups + $${(metrics?.monthlyRecurringRevenue || 0).toLocaleString()} subscriptions`}
           icon={DollarSign}
           trend={metrics?.trends?.revenue}
           color="yellow"
