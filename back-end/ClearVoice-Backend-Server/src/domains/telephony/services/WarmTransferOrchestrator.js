@@ -5,6 +5,7 @@ import { whisperLog, whisperErrorLog, whisperPhaseLog } from '../../../shared/lo
 import { getTwilioClientForOrganization } from './dids.js';
 import { createUltravoxCall, getUltravoxCallTranscript } from './ultravox.js';
 import WhisperPromptBuilder from './WhisperPromptBuilder.js';
+import IdentityExtractor from './IdentityExtractor.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -606,13 +607,55 @@ class WarmTransferOrchestrator {
 
             const campaign = await this.getCampaignWithAgent(campaignId, organizationId);
             
+            let originalPrompt = null;
+            let extractedIdentity = null;
+            
+            if (campaign?.agent?.prompt) {
+                originalPrompt = campaign.agent.prompt;
+                logInfo('WARM_TRANSFER', `Found original prompt from campaign agent`, { 
+                    transferId, 
+                    promptLength: originalPrompt.length 
+                });
+            } else {
+                const { data: orgPrompt } = await supabase
+                    .from('organization_prompts')
+                    .select('prompt_content')
+                    .eq('organization_id', organizationId)
+                    .eq('prompt_name', 'AUTODIALER_OUTBOUND_PROMPT')
+                    .single();
+                
+                if (orgPrompt?.prompt_content) {
+                    originalPrompt = orgPrompt.prompt_content;
+                    logInfo('WARM_TRANSFER', `Found original prompt from organization prompts`, { 
+                        transferId, 
+                        promptLength: originalPrompt.length 
+                    });
+                }
+            }
+            
+            if (originalPrompt) {
+                try {
+                    const extractStart = Date.now();
+                    extractedIdentity = await IdentityExtractor.extractIdentity(originalPrompt);
+                    logInfo('WARM_TRANSFER', `Identity extracted in ${Date.now() - extractStart}ms`, {
+                        transferId,
+                        personaName: extractedIdentity.personaName,
+                        speakingStyle: extractedIdentity.speakingStyle
+                    });
+                } catch (identityError) {
+                    logWarn('WARM_TRANSFER', `Identity extraction failed, using defaults: ${identityError.message}`, { transferId });
+                    extractedIdentity = IdentityExtractor.getDefaultIdentity();
+                }
+            }
+            
             const whisperSystemPrompt = WhisperPromptBuilder.buildUltravoxWhisperPrompt({
                 campaign,
                 leadData: transferRecord.lead_context,
                 transcript,
                 transferReason: transferRecord.metadata?.transfer_reason,
                 transferNotes: transferRecord.metadata?.transfer_notes,
-                transferId
+                transferId,
+                extractedIdentity
             });
 
             await this.updateTransferRecord(transferId, {
