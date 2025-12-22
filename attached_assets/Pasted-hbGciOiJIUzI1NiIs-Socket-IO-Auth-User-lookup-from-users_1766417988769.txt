@@ -1,0 +1,99 @@
+hbGciOiJIUzI1NiIs...'
+}
+[Socket.IO Auth] User lookup from users table failed, using Supabase auth data: {
+  userId: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+  email: 'zoomvoice@clearvoice.ai',
+  errorCode: 'PGRST116'
+}
+[Socket.IO Auth] User 1fd40992-5550-44ba-9a44-32dc5fc7714f authenticated via Supabase auth (users table fallback)
+[Socket.IO] Client connected: {
+  id: 'T3OVuI-k-ju8SyOGAAAD',
+  user: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+  isAnonymous: false
+}
+========================================
+[ChatHandler] NEW CONNECTION ESTABLISHED
+Connection ID: T3OVuI-k-ju8SyOGAAAD
+User ID: 1fd40992-5550-44ba-9a44-32dc5fc7714f
+Is Anonymous: false
+========================================
+[Socket.IO] User 1fd40992-5550-44ba-9a44-32dc5fc7714f joined personal notification room
+[Socket.IO] User 1fd40992-5550-44ba-9a44-32dc5fc7714f attempted to join org 7187482b-cf6e-4a5c-af77-d627e94e050c without permission
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[CampaignRoutes] AI lead parsing request from user: 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[AILeadParsingService] Starting AI parsing for file: leads_dev.txt, type: text/plain
+[AILeadParsingService] Using AI to analyze schema from 1 sample rows out of 1 total rows
+[AILeadParsingService] AI schema mapping response received
+[AILeadParsingService] Applying column mappings: {
+  firstName: 'name',
+  lastName: null,
+  phoneNumber: 'phone',
+  emailAddress: 'email',
+  companyName: 'company',
+  address: null
+}
+[AILeadParsingService] Applied AI schema mapping to 1 rows, got 1 valid leads
+[AILeadParsingService] Successfully parsed 1/1 leads from leads_dev.txt
+[CampaignRoutes] Successfully parsed 1 leads from leads_dev.txt
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[TwilioSyncWorker] Sync completed in 24109ms - 45 orgs synced, 0 blacklisted
+[2025-12-22T15:39:02.442Z] ⚪ DEBUG [checkCampaignRequirements] Checking campaign requirements for org: 7187482b-cf6e-4a5c-af77-d627e94e050c
+[2025-12-22T15:39:02.521Z] ⚪ DEBUG [checkCampaignRequirements] Payment bypass enabled for org 7187482b-cf6e-4a5c-af77-d627e94e050c - skipping payment method check
+[2025-12-22T15:39:02.521Z] ⚪ DEBUG [checkCampaignRequirements] Payment bypass enabled and balance verified for org 7187482b-cf6e-4a5c-af77-d627e94e050c - proceeding
+[2025-12-22T15:39:02.555Z] 🔵 INFO [CampaignService] Creating campaign for organization 7187482b-cf6e-4a5c-af77-d627e94e050c {
+  campaignData: {
+    name: 'saghsadgsad',
+    description: '',
+    max_attempts: 3,
+    attempt_spacing_minutes: 60,
+    dialing_window_start: '09:00:00',
+    dialing_window_end: '20:00:00',
+    dialing_window_timezone: 'Asia/Tokyo',
+    weekly_schedule: {
+      monday: [Object],
+      tuesday: [Object],
+      wednesday: [Object],
+      thursday: [Object],
+      friday: [Object],
+      saturday: [Object],
+      sunday: [Object]
+    },
+    auto_flag_attempts_threshold: 3,
+    transfer_mode: 'phone',
+    transfer_phone_number: '7346868703',
+    warm_transfer_enabled: true,
+    auto_flag_non_responsive: true,
+    voice_config: { voice_id: 'Conversationalist-English', voice_name: 'Kyle' },
+    caller_id_mode: 'customer_number',
+    dial_rate: 1
+  }
+}
+[2025-12-22T15:39:02.637Z] 🔵 INFO [CampaignService] Dial rate validated: 1 CPS (available: 3, limit: 3)
+[2025-12-22T15:39:02.638Z] 🔵 INFO [CampaignService] Transfer phone number validated and normalized to E.164: +17346868703
+[2025-12-22T15:39:02.682Z] 🔵 INFO [CampaignService] Campaign created successfully: 9d94868b-56bb-421d-ac12-8ffa001536b1
+[2025-12-22T15:39:02.682Z] 🔵 INFO [Campaign created] [object Object]
+[2025-12-22T15:39:03.365Z] 🔵 INFO [CampaignRoutes] Uploading 1 leads to campaign 9d94868b-56bb-421d-ac12-8ffa001536b1 {
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  campaign_id: '9d94868b-56bb-421d-ac12-8ffa001536b1',
+  lead_count: 1,
+  user_id: '1fd40992-5550-44ba-9a44-32dc5fc7714f'
+}
+[LEAD_UPLOAD] Cleared 0 leads from autodialer queue for organization 7187482b-cf6e-4a5c-af77-d627e94e050c
+[2025-12-22T15:39:03.503Z] 🔵 INFO [CampaignRoutes] Successfully uploaded 1 leads to campaign 9d94868b-56bb-421d-ac12-8ffa001536b1
+[2025-12-22T15:39:07.799Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+[2025-12-22T15:39:07.861Z] ⚪ DEBUG [CampaignAutoLaunchService] No campaigns ready for auto-launch
+[2025-12-22T15:39:07.871Z] ⚪ DEBUG [SCHEDULER] No due scheduled calls found.
+[2025-12-22T15:39:08.112Z] ⚪ DEBUG [DripScheduler] Polling for ready drip messages
+[2025-12-22T15:39:08.154Z] ⚪ DEBUG [DripScheduler] No ready messages to process
+[2025-12-22T15:39:08.726Z] 🔵 INFO [Autodialer] [DIAL LOOP SUMMARY - 30s] {
+  activeOrgs: 0,
+  orgsWithLeads: 0,
+  actualCPS: 0,
+  totalCallsThisPeriod: 0,
+  avgLoopTimeMs: 6,
+  bottlenecks: {},
+  orgDiagnostics: 'No active orgs with leads'
+}
+[TwilioSyncWorker] Blacklisting "First Class Cannabis" - Twilio credentials invalid or expired (after 3 failures)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
