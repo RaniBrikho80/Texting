@@ -406,11 +406,16 @@ export function A2PComplianceWizard() {
   };
 
   const handlePollStatus = async () => {
+    console.log('[A2P] handlePollStatus called - starting poll');
     setPolling(true);
     try {
-      await textingApi.a2p.poll();
+      console.log('[A2P] Calling textingApi.a2p.poll()...');
+      const pollResult = await textingApi.a2p.poll();
+      console.log('[A2P] Poll result:', pollResult);
       await checkExistingRegistration();
+      console.log('[A2P] Registration check complete');
     } catch (err: any) {
+      console.error('[A2P] Poll error:', err);
       setError(err.response?.data?.error || 'Failed to poll status');
     } finally {
       setPolling(false);

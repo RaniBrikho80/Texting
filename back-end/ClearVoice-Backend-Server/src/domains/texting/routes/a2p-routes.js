@@ -189,10 +189,16 @@ router.get('/status', async (req, res) => {
 });
 
 router.post('/poll', async (req, res) => {
+    console.log('[A2PRoutes] POST /poll received', { 
+        user: req.user?.email, 
+        org: req.user?.organization_id 
+    });
+    
     try {
         const organizationId = req.user?.organization_id;
         
         if (!organizationId) {
+            console.log('[A2PRoutes] No organization ID in request');
             return res.status(401).json({
                 success: false,
                 error: 'Unauthorized - organization ID required'
@@ -200,6 +206,7 @@ router.post('/poll', async (req, res) => {
         }
 
         logInfo('A2PRoutes', 'Manual poll request', { organizationId });
+        console.log('[A2PRoutes] Starting poll for org:', organizationId);
 
         const updated = await A2PRegistrationService.pollTwilioStatus(organizationId);
 
