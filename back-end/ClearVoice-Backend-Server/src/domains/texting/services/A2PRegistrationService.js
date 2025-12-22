@@ -781,34 +781,42 @@ class A2PRegistrationService {
                                             .single();
                                         
                                         if (org?.twilio_account_sid) {
-                                            // List brand registrations for this sub-account
-                                            const brandRegs = await masterClient.messaging.v1
-                                                .a2pBrandRegistrations
-                                                .list({ limit: 20 });
+                                            // List brand registrations using REST API
+                                            const axios = (await import('axios')).default;
+                                            const brandListUrl = 'https://messaging.twilio.com/v1/a2p/BrandRegistrations';
+                                            const brandResponse = await axios.get(brandListUrl, {
+                                                auth: {
+                                                    username: TWILIO_MASTER_ACCOUNT_SID,
+                                                    password: TWILIO_MASTER_AUTH_TOKEN
+                                                }
+                                            });
+                                            const brandRegs = brandResponse.data?.data || [];
                                             
                                             console.log('[A2P_POLL] Found', brandRegs.length, 'brand registrations in master account');
                                             
                                             // Find one linked to the trust product or matching by customer profile
                                             for (const brand of brandRegs) {
-                                                console.log('[A2P_POLL] Brand:', {
+                                                // REST API uses snake_case
+                                                const brandData = {
                                                     sid: brand.sid,
                                                     status: brand.status,
-                                                    customerProfileBundleSid: brand.customerProfileBundleSid,
-                                                    a2pProfileBundleSid: brand.a2pProfileBundleSid,
-                                                    failureReason: brand.failureReason
-                                                });
+                                                    customerProfileBundleSid: brand.customer_profile_bundle_sid,
+                                                    a2pProfileBundleSid: brand.a2p_profile_bundle_sid,
+                                                    failureReason: brand.failure_reason
+                                                };
+                                                console.log('[A2P_POLL] Brand:', brandData);
                                                 
                                                 // Match by trust product SID or customer profile SID
-                                                if (brand.a2pProfileBundleSid === registration.a2p_trust_product_sid ||
-                                                    brand.customerProfileBundleSid === registration.customer_profile_sid) {
+                                                if (brandData.a2pProfileBundleSid === registration.a2p_trust_product_sid ||
+                                                    brandData.customerProfileBundleSid === registration.customer_profile_sid) {
                                                     brandSid = brand.sid;
                                                     console.log('[A2P_POLL] Found matching brand registration:', brandSid);
                                                     
                                                     // Check failure reason directly
-                                                    if (brand.failureReason && 
-                                                        brand.failureReason !== 'Unknown' &&
-                                                        brand.failureReason.toLowerCase() !== 'unknown') {
-                                                        failureReason = brand.failureReason;
+                                                    if (brandData.failureReason && 
+                                                        brandData.failureReason !== 'Unknown' &&
+                                                        brandData.failureReason.toLowerCase() !== 'unknown') {
+                                                        failureReason = brandData.failureReason;
                                                         console.log('[A2P_POLL] Found failure reason from listed brand:', failureReason);
                                                         stillNeedsReason = false;
                                                     }
