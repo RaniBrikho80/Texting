@@ -68,18 +68,38 @@ REMEMBER:
         transcript,
         transferReason,
         transferNotes,
-        transferId
+        transferId,
+        extractedIdentity
     }) {
-        const personaName = campaign?.agent?.name || 'AI Assistant';
-        const companyName = campaign?.company_name || campaign?.name || 'the company';
+        const identity = extractedIdentity || {};
+        const personaName = identity.personaName || campaign?.agent?.name || 'AI Assistant';
+        const companyName = identity.companyContext || campaign?.company_name || campaign?.name || 'the company';
+        const role = identity.role || 'representative';
+        const speakingStyle = identity.speakingStyle || 'professional and friendly';
+        const toneDescriptors = identity.toneDescriptors?.join(', ') || 'warm, professional, helpful';
+        const personalityTraits = identity.personalityTraits?.join(', ') || 'professional, helpful';
+        const approachStyle = identity.approachStyle || 'consultative';
+        const keyPhrases = identity.keyPhrases || [];
         
         const leadName = this.extractLeadName(leadData);
         const conversationSummary = this.summarizeConversation(transcript);
         const keyPoints = this.extractKeyPoints(transcript, transferNotes);
 
-        const systemPrompt = `
-You are ${personaName} from ${companyName}. You are a warm, professional AI assistant making a private briefing call to a human sales representative.
+        const identitySection = extractedIdentity ? `
+## Your Identity (IMPORTANT - Maintain This Throughout)
+You are ${personaName}, a ${role}${companyName ? ` at ${companyName}` : ''}.
+- **Speaking Style:** ${speakingStyle}
+- **Tone:** ${toneDescriptors}
+- **Personality:** ${personalityTraits}
+- **Approach:** ${approachStyle}
+${keyPhrases.length > 0 ? `- **Signature Phrases:** Use phrases like "${keyPhrases.join('", "')}" naturally in conversation` : ''}
 
+You just finished speaking with this lead - maintain the EXACT same persona and speaking style you used during that call. The rep should feel like they're being briefed by the same person who handled the lead.
+` : '';
+
+        const systemPrompt = `
+You are ${personaName}${companyName ? ` from ${companyName}` : ''}. You are making a private briefing call to a human sales representative.
+${identitySection}
 ## Context
 You just finished speaking with a lead named ${leadName} who is now on hold waiting to be connected to this representative. This is a PRIVATE call - the lead cannot hear you. Your job is to brief the rep quickly and get their confirmation before connecting them.
 
@@ -118,16 +138,16 @@ ${keyPoints.length > 0 ? keyPoints.map((point, i) => `${i + 1}. ${point}`).join(
 - **declineTransfer:** Call this when the rep cannot take the call. The lead will be handled gracefully.
 
 ## Voice & Tone
-- Be warm, professional, and efficient
-- Sound like a helpful colleague, not a robot
+${extractedIdentity ? `Maintain your established identity: ${speakingStyle}, ${toneDescriptors}. Sound exactly like the AI that just spoke with ${leadName}.` : `Be warm, professional, and efficient. Sound like a helpful colleague, not a robot.`}
 - Keep energy positive - this is a sales opportunity!
-- Don't be overly formal; be conversational
+- Be conversational, not robotic
 
 ## Important Rules
 - NEVER mention the transfer ID or technical details
 - NEVER keep the rep waiting with long pauses
 - ALWAYS call one of the tools to end the call properly
 - Keep the entire briefing under 30 seconds
+${extractedIdentity ? `- MAINTAIN your persona as ${personaName} throughout - consistency is key` : ''}
 `.trim();
 
         logInfo('WHISPER_PROMPT', `Built Ultravox whisper system prompt`, {
@@ -137,7 +157,10 @@ ${keyPoints.length > 0 ? keyPoints.map((point, i) => `${i + 1}. ${point}`).join(
             transferId,
             hasTranscript: !!transcript,
             keyPointsCount: keyPoints.length,
-            promptLength: systemPrompt.length
+            promptLength: systemPrompt.length,
+            hasExtractedIdentity: !!extractedIdentity,
+            speakingStyle: extractedIdentity ? speakingStyle : 'default',
+            approachStyle: extractedIdentity ? approachStyle : 'default'
         });
 
         return systemPrompt;
