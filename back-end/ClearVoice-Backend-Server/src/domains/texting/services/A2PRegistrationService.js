@@ -684,54 +684,50 @@ class A2PRegistrationService {
                             failureReason.toLowerCase() === 'unknown';
                         
                         if (isGenericFailureReason) {
-                            console.log('[A2P_POLL] Twilio failureReason is generic/missing, checking evaluations API...');
+                            console.log('[A2P_POLL] Twilio failureReason is generic/missing, fetching evaluations via REST API...');
                             try {
-                                const masterClient = getMasterTwilioClient();
+                                const axios = (await import('axios')).default;
+                                const trustProductSid = registration.a2p_trust_product_sid;
                                 
-                                if (masterClient) {
-                                    console.log('[A2P_POLL] Using master client for evaluations API');
-                                    const trustProductResource = masterClient.trusthub.v1
-                                        .trustProducts(registration.a2p_trust_product_sid);
-                                    
-                                    console.log('[A2P_POLL] trustProductResource.evaluations available:', !!trustProductResource?.evaluations);
-                                    
-                                    if (trustProductResource && trustProductResource.evaluations) {
-                                        const evaluations = await trustProductResource.evaluations.list({ limit: 5 });
-                                        console.log('[A2P_POLL] Evaluations fetched:', evaluations?.length || 0);
-                                    
-                                        if (evaluations && evaluations.length > 0) {
-                                            const latestEval = evaluations[0];
-                                            console.log('[A2P_POLL] Latest evaluation:', {
-                                                status: latestEval.status,
-                                                resultsCount: latestEval.results?.length || 0
-                                            });
-                                            const failedResults = latestEval.results?.filter(r => 
-                                                r.status === 'noncompliant' || r.status === 'failed'
-                                            ) || [];
-                                            
-                                            if (failedResults.length > 0) {
-                                                console.log('[A2P_POLL] Failed results:', failedResults);
-                                                const reasons = failedResults.map(r => {
-                                                    const policyName = r.friendlyName || r.policyName || 'Policy Check';
-                                                    const errorMsg = r.errorMessage || r.failureReason || 'Failed verification';
-                                                    return `${policyName}: ${errorMsg}`;
-                                                });
-                                                failureReason = reasons.join('; ');
-                                                console.log('[A2P_POLL] Extracted failure reason:', failureReason);
-                                            } else if (latestEval.status === 'noncompliant') {
-                                                failureReason = 'Business verification failed. Please review your submitted information for accuracy.';
-                                            }
-                                        }
-                                    } else {
-                                        logDebug('A2PRegistration', 'Evaluations API not available on master client', {
-                                            hasEvaluations: !!trustProductResource?.evaluations
-                                        });
+                                const evalUrl = `https://trusthub.twilio.com/v1/TrustProducts/${trustProductSid}/Evaluations`;
+                                console.log('[A2P_POLL] Fetching evaluations from:', evalUrl);
+                                
+                                const response = await axios.get(evalUrl, {
+                                    auth: {
+                                        username: TWILIO_MASTER_ACCOUNT_SID,
+                                        password: TWILIO_MASTER_AUTH_TOKEN
                                     }
-                                } else {
-                                    console.log('[A2P_POLL] Master client not available');
+                                });
+                                
+                                console.log('[A2P_POLL] Evaluations API response status:', response.status);
+                                const evaluations = response.data?.evaluations || [];
+                                console.log('[A2P_POLL] Evaluations count:', evaluations.length);
+                                
+                                if (evaluations.length > 0) {
+                                    const latestEval = evaluations[0];
+                                    console.log('[A2P_POLL] Latest evaluation:', {
+                                        sid: latestEval.sid,
+                                        status: latestEval.status,
+                                        results: JSON.stringify(latestEval.results).substring(0, 500)
+                                    });
+                                    
+                                    if (latestEval.status === 'noncompliant' && latestEval.results) {
+                                        const invalidItems = latestEval.results.invalid || [];
+                                        if (invalidItems.length > 0) {
+                                            const reasons = invalidItems.map(item => 
+                                                item.failure_reason || item.failureReason || 'Verification failed'
+                                            );
+                                            failureReason = reasons.join('; ');
+                                            console.log('[A2P_POLL] Extracted failure reason from evaluations:', failureReason);
+                                        }
+                                    }
                                 }
                             } catch (evalError) {
-                                console.log('[A2P_POLL] Error fetching evaluations:', evalError.message);
+                                console.log('[A2P_POLL] Error fetching evaluations via REST:', evalError.message);
+                                if (evalError.response) {
+                                    console.log('[A2P_POLL] Response status:', evalError.response.status);
+                                    console.log('[A2P_POLL] Response data:', JSON.stringify(evalError.response.data).substring(0, 500));
+                                }
                                 logWarn('A2PRegistration', 'Failed to fetch trust product evaluations for rejection reason', {
                                     error: evalError.message
                                 });
