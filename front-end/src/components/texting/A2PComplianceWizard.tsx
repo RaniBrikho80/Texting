@@ -97,6 +97,7 @@ export function A2PComplianceWizard() {
   const [polling, setPolling] = useState(false);
   const [timeline, setTimeline] = useState<any[]>([]);
   const [showHero, setShowHero] = useState(true);
+  const [resubmitting, setResubmitting] = useState(false);
 
   const [businessInfo, setBusinessInfo] = useState<BusinessInfo>({
     businessName: '',
@@ -419,6 +420,21 @@ export function A2PComplianceWizard() {
       setError(err.response?.data?.error || 'Failed to poll status');
     } finally {
       setPolling(false);
+    }
+  };
+
+  const handleResubmit = async () => {
+    setResubmitting(true);
+    setError(null);
+    try {
+      await textingApi.a2p.resubmit();
+      setExistingRegistration(null);
+      setCurrentStep(1);
+      setShowHero(false);
+    } catch (err: any) {
+      setError(err.response?.data?.error || 'Failed to reset registration');
+    } finally {
+      setResubmitting(false);
     }
   };
 
@@ -1292,12 +1308,25 @@ export function A2PComplianceWizard() {
                   <div className="flex-1">
                     <p className="font-semibold text-red-300 mb-1">Brand Registration Failed</p>
                     <p className="text-sm text-red-200">{existingRegistration.trust_hub_brand_failure_reason}</p>
-                    {existingRegistration.trust_hub_brand_failure_reason === 'Unknown' && (
-                      <p className="text-xs text-red-300/70 mt-2">
-                        Click "Refresh Status" above to fetch the latest rejection details from Twilio, 
-                        or contact support for assistance with your registration.
-                      </p>
-                    )}
+                    <div className="mt-3">
+                      <button
+                        onClick={handleResubmit}
+                        disabled={resubmitting}
+                        className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {resubmitting ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            Resetting...
+                          </>
+                        ) : (
+                          <>
+                            <RefreshCw className="w-4 h-4" />
+                            Re-Submit Registration
+                          </>
+                        )}
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>

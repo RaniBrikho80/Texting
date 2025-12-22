@@ -229,6 +229,36 @@ router.post('/poll', async (req, res) => {
     }
 });
 
+router.post('/resubmit', async (req, res) => {
+    try {
+        const organizationId = req.user?.organization_id;
+        
+        if (!organizationId) {
+            return res.status(401).json({
+                success: false,
+                error: 'Unauthorized - organization ID required'
+            });
+        }
+
+        logInfo('A2PRoutes', 'Re-submit registration request', { organizationId });
+
+        const result = await A2PRegistrationService.resubmitRegistration(organizationId);
+
+        return res.status(200).json(result);
+
+    } catch (error) {
+        logError('A2PRoutes', 'Re-submit registration failed', {
+            error: error.message,
+            stack: error.stack
+        });
+
+        return res.status(500).json({
+            success: false,
+            error: error.message
+        });
+    }
+});
+
 router.get('/timeline', async (req, res) => {
     try {
         const organizationId = req.user?.organization_id;

@@ -176,6 +176,11 @@ export const textingApi = {
       const response = await axios.get(`${TEXTING_BASE_URL}/a2p/timeline`);
       return response.data;
     },
+
+    resubmit: async (): Promise<any> => {
+      const response = await axios.post(`${TEXTING_BASE_URL}/a2p/resubmit`);
+      return response.data;
+    },
   },
 
   dnc: {
