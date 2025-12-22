@@ -1284,9 +1284,15 @@ export function A2PComplianceWizard() {
               <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4">
                 <div className="flex gap-3">
                   <XCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
-                  <div>
+                  <div className="flex-1">
                     <p className="font-semibold text-red-300 mb-1">Brand Registration Failed</p>
                     <p className="text-sm text-red-200">{existingRegistration.trust_hub_brand_failure_reason}</p>
+                    {existingRegistration.trust_hub_brand_failure_reason === 'Unknown' && (
+                      <p className="text-xs text-red-300/70 mt-2">
+                        Click "Refresh Status" above to fetch the latest rejection details from Twilio, 
+                        or contact support for assistance with your registration.
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1296,9 +1302,16 @@ export function A2PComplianceWizard() {
               <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4">
                 <div className="flex gap-3">
                   <XCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
-                  <div>
+                  <div className="flex-1">
                     <p className="font-semibold text-red-300 mb-1">Campaign Registration Failed</p>
                     <p className="text-sm text-red-200">{existingRegistration.campaign_failure_reason}</p>
+                    {(existingRegistration.campaign_failure_reason === 'Unknown' || 
+                      existingRegistration.campaign_failure_reason === 'Campaign verification failed') && (
+                      <p className="text-xs text-red-300/70 mt-2">
+                        Click "Refresh Status" above to fetch the latest rejection details from Twilio, 
+                        or contact support for assistance with your campaign registration.
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>

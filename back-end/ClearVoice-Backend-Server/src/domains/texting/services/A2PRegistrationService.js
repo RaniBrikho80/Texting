@@ -655,19 +655,114 @@ class A2PRegistrationService {
                                 registration.overall_status !== 'active') {
                                 updates.overall_status = 'brand_approved';
                             }
-                        } else if (newStatus === 'twilio-rejected') {
-                            updates.trust_hub_brand_failure_reason = trustProduct.failureReason || 'Unknown';
-                            if (registration.overall_status !== 'campaign_submitted' && 
-                                registration.overall_status !== 'approved' &&
-                                registration.overall_status !== 'active') {
-                                updates.overall_status = 'failed';
+                        }
+                    }
+                    
+                    const isRejected = newStatus === 'twilio-rejected';
+                    const defaultFallbackMessage = 'Registration was rejected by Twilio. Common reasons include:';
+                    const hasGenericReason = !registration.trust_hub_brand_failure_reason || 
+                        registration.trust_hub_brand_failure_reason === 'Unknown' ||
+                        registration.trust_hub_brand_failure_reason.startsWith(defaultFallbackMessage);
+                    const needsFailureReason = isRejected && hasGenericReason;
+                    
+                    if (isRejected && (newStatus !== registration.trust_hub_brand_status || needsFailureReason)) {
+                        let failureReason = trustProduct.failureReason;
+                        
+                        const isGenericFailureReason = !failureReason || 
+                            failureReason === 'Unknown' || 
+                            failureReason.toLowerCase() === 'unknown';
+                        
+                        if (isGenericFailureReason) {
+                            try {
+                                const evaluations = await twilioClient.trusthub.v1
+                                    .trustProducts(registration.a2p_trust_product_sid)
+                                    .evaluations
+                                    .list({ limit: 5 });
+                                
+                                if (evaluations && evaluations.length > 0) {
+                                    const latestEval = evaluations[0];
+                                    const failedResults = latestEval.results?.filter(r => 
+                                        r.status === 'noncompliant' || r.status === 'failed'
+                                    ) || [];
+                                    
+                                    if (failedResults.length > 0) {
+                                        const reasons = failedResults.map(r => {
+                                            const policyName = r.friendlyName || r.policyName || 'Policy Check';
+                                            const errorMsg = r.errorMessage || r.failureReason || 'Failed verification';
+                                            return `${policyName}: ${errorMsg}`;
+                                        });
+                                        failureReason = reasons.join('; ');
+                                    } else if (latestEval.status === 'noncompliant') {
+                                        failureReason = 'Business verification failed. Please review your submitted information for accuracy.';
+                                    }
+                                }
+                            } catch (evalError) {
+                                logWarn('A2PRegistration', 'Failed to fetch trust product evaluations for rejection reason', {
+                                    error: evalError.message
+                                });
                             }
+                        }
+                        
+                        const stillNeedsReason = !failureReason || 
+                            failureReason === 'Unknown' || 
+                            failureReason.toLowerCase() === 'unknown';
+                        
+                        if (stillNeedsReason) {
+                            try {
+                                const entityAssignments = await twilioClient.trusthub.v1
+                                    .trustProducts(registration.a2p_trust_product_sid)
+                                    .entityAssignments
+                                    .list({ limit: 20 });
+                                
+                                for (const assignment of entityAssignments) {
+                                    if (assignment.objectSid?.startsWith('BU')) {
+                                        try {
+                                            const endUser = await twilioClient.trusthub.v1
+                                                .endUsers(assignment.objectSid)
+                                                .fetch();
+                                            if (endUser.failureReason && 
+                                                endUser.failureReason !== 'Unknown' && 
+                                                endUser.failureReason.toLowerCase() !== 'unknown') {
+                                                failureReason = endUser.failureReason;
+                                                break;
+                                            }
+                                        } catch (e) { /* ignore */ }
+                                    }
+                                }
+                            } catch (assignError) {
+                                logWarn('A2PRegistration', 'Failed to fetch entity assignments for rejection reason', {
+                                    error: assignError.message
+                                });
+                            }
+                        }
+                        
+                        const finalReason = (failureReason && 
+                            failureReason !== 'Unknown' && 
+                            failureReason.toLowerCase() !== 'unknown') 
+                            ? failureReason 
+                            : null;
+                        
+                        const newFailureReason = finalReason || 
+                            'Registration was rejected by Twilio. Common reasons include: incorrect business information, ' +
+                            'mismatched EIN/business name, or missing required documentation. Please contact support for assistance.';
+                        
+                        if (newFailureReason !== registration.trust_hub_brand_failure_reason) {
+                            updates.trust_hub_brand_failure_reason = newFailureReason;
+                        }
+                        
+                        if (registration.overall_status !== 'campaign_submitted' && 
+                            registration.overall_status !== 'approved' &&
+                            registration.overall_status !== 'active' &&
+                            registration.overall_status !== 'failed') {
+                            updates.overall_status = 'failed';
                         }
                     }
 
                     logDebug('A2PRegistration', 'Trust Product status', {
                         status: trustProduct.status,
-                        mappedStatus: newStatus
+                        mappedStatus: newStatus,
+                        failureReason: trustProduct.failureReason,
+                        needsFailureReason
                     });
                 } catch (error) {
                     logWarn('A2PRegistration', 'Failed to fetch trust product', {
