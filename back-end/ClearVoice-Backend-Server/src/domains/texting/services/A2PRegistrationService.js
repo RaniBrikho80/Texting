@@ -954,7 +954,7 @@ class A2PRegistrationService {
                         const newFailureReason = finalReason || 
                             `Your A2P registration was not approved. Our team is investigating the specific reason. ` +
                             `Reference ID: ${trustProductSidForMessage}. ` +
-                            `Please contact lojiq support or use the "Reset Registration" option to start fresh.`;
+                            `Please contact lojiq support or use the "Re-Submit Registration" option to start fresh.`;
                         
                         if (newFailureReason !== registration.trust_hub_brand_failure_reason) {
                             updates.trust_hub_brand_failure_reason = newFailureReason;
@@ -1234,6 +1234,128 @@ class A2PRegistrationService {
             action: 'unknown',
             message: 'Status unknown',
             description: 'Please contact support for assistance'
+        };
+    }
+
+    async resubmitRegistration(organizationId) {
+        logInfo('A2PRegistration', 'Re-submit registration requested', { organizationId });
+
+        const { data: registration, error: fetchError } = await supabase
+            .from('texting_a2p_registrations')
+            .select('*')
+            .eq('organization_id', organizationId)
+            .single();
+
+        if (fetchError || !registration) {
+            throw new Error('No existing registration found');
+        }
+
+        const twilioClient = await getTwilioClientForOrganization(organizationId);
+        let trustProductDeleted = !registration.a2p_trust_product_sid;
+        let brandRegistrationDeleted = !registration.brand_registration_sid;
+
+        // Delete Trust Product from Twilio if it exists
+        if (registration.a2p_trust_product_sid) {
+            try {
+                logInfo('A2PRegistration', 'Deleting Trust Product from Twilio', {
+                    sid: registration.a2p_trust_product_sid
+                });
+                await twilioClient.trusthub.v1
+                    .trustProducts(registration.a2p_trust_product_sid)
+                    .remove();
+                logInfo('A2PRegistration', 'Trust Product deleted successfully');
+                trustProductDeleted = true;
+            } catch (error) {
+                // 404 means already deleted - that's okay
+                if (error.status === 404 || error.code === 20404) {
+                    logInfo('A2PRegistration', 'Trust Product already deleted (404)', {
+                        sid: registration.a2p_trust_product_sid
+                    });
+                    trustProductDeleted = true;
+                } else {
+                    logError('A2PRegistration', 'Failed to delete Trust Product from Twilio', {
+                        sid: registration.a2p_trust_product_sid,
+                        error: error.message,
+                        status: error.status
+                    });
+                    throw new Error(`Failed to delete Trust Product: ${error.message}. Please try again or contact support.`);
+                }
+            }
+        }
+
+        // Delete Brand Registration from Twilio if it exists (requires master account)
+        if (registration.brand_registration_sid) {
+            try {
+                const masterClient = getMasterTwilioClient();
+                if (masterClient) {
+                    logInfo('A2PRegistration', 'Deleting Brand Registration from Twilio', {
+                        sid: registration.brand_registration_sid
+                    });
+                    await masterClient.messaging.v1
+                        .a2p
+                        .brandRegistrations(registration.brand_registration_sid)
+                        .remove();
+                    logInfo('A2PRegistration', 'Brand Registration deleted successfully');
+                    brandRegistrationDeleted = true;
+                } else {
+                    // No master client - log warning but continue if trust product was deleted
+                    logWarn('A2PRegistration', 'No master client available for Brand Registration deletion');
+                    brandRegistrationDeleted = true; // Allow proceeding
+                }
+            } catch (error) {
+                // 404 means already deleted - that's okay
+                if (error.status === 404 || error.code === 20404) {
+                    logInfo('A2PRegistration', 'Brand Registration already deleted (404)', {
+                        sid: registration.brand_registration_sid
+                    });
+                    brandRegistrationDeleted = true;
+                } else {
+                    logError('A2PRegistration', 'Failed to delete Brand Registration from Twilio', {
+                        sid: registration.brand_registration_sid,
+                        error: error.message,
+                        status: error.status
+                    });
+                    throw new Error(`Failed to delete Brand Registration: ${error.message}. Please try again or contact support.`);
+                }
+            }
+        }
+
+        // Only clear the database if both deletions were successful
+        if (!trustProductDeleted || !brandRegistrationDeleted) {
+            throw new Error('Cleanup incomplete. Please try again or contact support.');
+        }
+
+        // Clear the registration record in database but preserve business info for re-entry
+        const { error: updateError } = await supabase
+            .from('texting_a2p_registrations')
+            .update({
+                a2p_trust_product_sid: null,
+                brand_registration_sid: null,
+                campaign_sid: null,
+                messaging_service_sid: null,
+                trust_hub_brand_status: null,
+                trust_hub_brand_failure_reason: null,
+                campaign_status: null,
+                campaign_failure_reason: null,
+                overall_status: 'not_started',
+                texting_enabled: false
+            })
+            .eq('organization_id', organizationId);
+
+        if (updateError) {
+            logError('A2PRegistration', 'Failed to reset registration in database', {
+                error: updateError.message
+            });
+            throw new Error('Failed to reset registration');
+        }
+
+        logInfo('A2PRegistration', 'Registration reset successfully, ready for re-submission', {
+            organizationId
+        });
+
+        return {
+            success: true,
+            message: 'Registration has been reset. You can now re-submit your business information.'
         };
     }
 }
