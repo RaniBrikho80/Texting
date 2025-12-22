@@ -154,64 +154,78 @@ class SystemMetricsService {
             const now = new Date();
             const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
+            const { data: monthlyTopUps, error: topUpError } = await supabase
+                .from('balance_transactions')
+                .select('amount, reference_type')
+                .eq('transaction_type', 'credit')
+                .gte('created_at', startOfMonth.toISOString())
+                .not('reference_type', 'eq', 'promotional_credit');
+
+            if (topUpError) {
+                console.error('[SystemMetricsService] Error fetching monthly top-ups:', topUpError);
+            }
+
+            let monthlyTopUpRevenue = 0;
+            if (monthlyTopUps) {
+                monthlyTopUpRevenue = monthlyTopUps.reduce((sum, tx) => sum + Math.abs(parseFloat(tx.amount) || 0), 0);
+            }
+
             const { data: subscriptions, error: subError } = await supabase
                 .from('organization_subscriptions')
-                .select('stripe_subscription_id, status')
+                .select('subscription_plan_id, status')
                 .in('status', ['active', 'trialing']);
 
             if (subError) {
                 console.error('[SystemMetricsService] Error fetching subscriptions:', subError);
             }
 
-            const { data: mrrData, error: mrrError } = await supabase
-                .from('subscription_plans')
-                .select('price_monthly');
+            let monthlySubscriptionRevenue = 0;
+            if (subscriptions && subscriptions.length > 0) {
+                const planIds = [...new Set(subscriptions.map(s => s.subscription_plan_id).filter(Boolean))];
+                
+                if (planIds.length > 0) {
+                    const { data: plans, error: planError } = await supabase
+                        .from('subscription_plans')
+                        .select('id, price_monthly')
+                        .in('id', planIds);
 
-            if (mrrError) {
-                console.error('[SystemMetricsService] Error fetching MRR data:', mrrError);
-            }
+                    if (!planError && plans) {
+                        const planPriceMap = {};
+                        plans.forEach(p => {
+                            planPriceMap[p.id] = parseFloat(p.price_monthly) || 0;
+                        });
 
-            let monthlyRecurringRevenue = 0;
-            if (subscriptions && mrrData) {
-                const activeSubscriptionCount = subscriptions.length;
-                const avgPlanPrice = mrrData.length > 0 
-                    ? mrrData.reduce((sum, p) => sum + (p.price_monthly || 0), 0) / mrrData.length 
-                    : 0;
-                monthlyRecurringRevenue = activeSubscriptionCount * avgPlanPrice;
-            }
-
-            const { data: invoices, error: invError } = await supabase
-                .from('invoices')
-                .select('amount_paid')
-                .eq('status', 'paid');
-
-            if (invError) {
-                console.error('[SystemMetricsService] Error fetching invoices:', invError);
-            }
-
-            let totalRevenue = 0;
-            if (invoices) {
-                totalRevenue = invoices.reduce((sum, inv) => sum + (inv.amount_paid || 0), 0);
-            }
-
-            const { data: balances, error: balError } = await supabase
-                .from('organization_balances')
-                .select('balance');
-
-            if (!balError && balances) {
-                const totalBalances = balances.reduce((sum, b) => sum + (b.balance || 0), 0);
-                if (totalRevenue === 0) {
-                    totalRevenue = totalBalances;
+                        subscriptions.forEach(sub => {
+                            if (sub.subscription_plan_id && planPriceMap[sub.subscription_plan_id]) {
+                                monthlySubscriptionRevenue += planPriceMap[sub.subscription_plan_id];
+                            }
+                        });
+                    }
                 }
             }
 
+            const monthlyRevenue = monthlyTopUpRevenue + monthlySubscriptionRevenue;
+
+            const { data: allTopUps, error: allTopUpError } = await supabase
+                .from('balance_transactions')
+                .select('amount')
+                .eq('transaction_type', 'credit')
+                .not('reference_type', 'eq', 'promotional_credit');
+
+            let totalTopUpRevenue = 0;
+            if (!allTopUpError && allTopUps) {
+                totalTopUpRevenue = allTopUps.reduce((sum, tx) => sum + Math.abs(parseFloat(tx.amount) || 0), 0);
+            }
+
             return {
-                monthlyRecurringRevenue: Math.round(monthlyRecurringRevenue * 100) / 100,
-                totalRevenue: Math.round(totalRevenue * 100) / 100
+                monthlyRecurringRevenue: Math.round(monthlySubscriptionRevenue * 100) / 100,
+                monthlyTopUpRevenue: Math.round(monthlyTopUpRevenue * 100) / 100,
+                monthlyRevenue: Math.round(monthlyRevenue * 100) / 100,
+                totalRevenue: Math.round(totalTopUpRevenue * 100) / 100
             };
         } catch (error) {
             console.error('[SystemMetricsService] Error getting revenue metrics:', error);
-            return { monthlyRecurringRevenue: 0, totalRevenue: 0 };
+            return { monthlyRecurringRevenue: 0, monthlyTopUpRevenue: 0, monthlyRevenue: 0, totalRevenue: 0 };
         }
     }
 
@@ -345,7 +359,7 @@ class SystemMetricsService {
                     dateField = 'created_at';
                     break;
                 case 'revenue':
-                    return 0;
+                    return await this.calculateRevenueTrend(thirtyDaysAgo, sixtyDaysAgo);
                 default:
                     return 0;
             }
@@ -369,6 +383,44 @@ class SystemMetricsService {
             return trend;
         } catch (error) {
             console.error(`[SystemMetricsService] Error calculating trend for ${metricType}:`, error);
+            return 0;
+        }
+    }
+
+    async calculateRevenueTrend(thirtyDaysAgo, sixtyDaysAgo) {
+        try {
+            const { data: currentPeriodTx, error: currentError } = await supabase
+                .from('balance_transactions')
+                .select('amount')
+                .eq('transaction_type', 'credit')
+                .not('reference_type', 'eq', 'promotional_credit')
+                .gte('created_at', thirtyDaysAgo.toISOString());
+
+            const { data: previousPeriodTx, error: prevError } = await supabase
+                .from('balance_transactions')
+                .select('amount')
+                .eq('transaction_type', 'credit')
+                .not('reference_type', 'eq', 'promotional_credit')
+                .gte('created_at', sixtyDaysAgo.toISOString())
+                .lt('created_at', thirtyDaysAgo.toISOString());
+
+            if (currentError || prevError) {
+                console.error('[SystemMetricsService] Error calculating revenue trend');
+                return 0;
+            }
+
+            const currentRevenue = currentPeriodTx ? 
+                currentPeriodTx.reduce((sum, tx) => sum + Math.abs(parseFloat(tx.amount) || 0), 0) : 0;
+            const previousRevenue = previousPeriodTx ? 
+                previousPeriodTx.reduce((sum, tx) => sum + Math.abs(parseFloat(tx.amount) || 0), 0) : 0;
+
+            if (previousRevenue === 0) {
+                return currentRevenue > 0 ? 100 : 0;
+            }
+
+            return Math.round(((currentRevenue - previousRevenue) / previousRevenue) * 100);
+        } catch (error) {
+            console.error('[SystemMetricsService] Error calculating revenue trend:', error);
             return 0;
         }
     }
