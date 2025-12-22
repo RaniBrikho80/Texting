@@ -686,38 +686,52 @@ class A2PRegistrationService {
                         if (isGenericFailureReason) {
                             console.log('[A2P_POLL] Twilio failureReason is generic/missing, checking evaluations API...');
                             try {
-                                const trustProductResource = twilioClient.trusthub.v1
-                                    .trustProducts(registration.a2p_trust_product_sid);
+                                const masterClient = getMasterTwilioClient();
                                 
-                                console.log('[A2P_POLL] trustProductResource.evaluations available:', !!trustProductResource?.evaluations);
-                                
-                                if (trustProductResource && trustProductResource.evaluations) {
-                                    const evaluations = await trustProductResource.evaluations.list({ limit: 5 });
-                                    console.log('[A2P_POLL] Evaluations fetched:', evaluations?.length || 0);
-                                
-                                    if (evaluations && evaluations.length > 0) {
-                                        const latestEval = evaluations[0];
-                                        const failedResults = latestEval.results?.filter(r => 
-                                            r.status === 'noncompliant' || r.status === 'failed'
-                                        ) || [];
-                                        
-                                        if (failedResults.length > 0) {
-                                            const reasons = failedResults.map(r => {
-                                                const policyName = r.friendlyName || r.policyName || 'Policy Check';
-                                                const errorMsg = r.errorMessage || r.failureReason || 'Failed verification';
-                                                return `${policyName}: ${errorMsg}`;
+                                if (masterClient) {
+                                    console.log('[A2P_POLL] Using master client for evaluations API');
+                                    const trustProductResource = masterClient.trusthub.v1
+                                        .trustProducts(registration.a2p_trust_product_sid);
+                                    
+                                    console.log('[A2P_POLL] trustProductResource.evaluations available:', !!trustProductResource?.evaluations);
+                                    
+                                    if (trustProductResource && trustProductResource.evaluations) {
+                                        const evaluations = await trustProductResource.evaluations.list({ limit: 5 });
+                                        console.log('[A2P_POLL] Evaluations fetched:', evaluations?.length || 0);
+                                    
+                                        if (evaluations && evaluations.length > 0) {
+                                            const latestEval = evaluations[0];
+                                            console.log('[A2P_POLL] Latest evaluation:', {
+                                                status: latestEval.status,
+                                                resultsCount: latestEval.results?.length || 0
                                             });
-                                            failureReason = reasons.join('; ');
-                                        } else if (latestEval.status === 'noncompliant') {
-                                            failureReason = 'Business verification failed. Please review your submitted information for accuracy.';
+                                            const failedResults = latestEval.results?.filter(r => 
+                                                r.status === 'noncompliant' || r.status === 'failed'
+                                            ) || [];
+                                            
+                                            if (failedResults.length > 0) {
+                                                console.log('[A2P_POLL] Failed results:', failedResults);
+                                                const reasons = failedResults.map(r => {
+                                                    const policyName = r.friendlyName || r.policyName || 'Policy Check';
+                                                    const errorMsg = r.errorMessage || r.failureReason || 'Failed verification';
+                                                    return `${policyName}: ${errorMsg}`;
+                                                });
+                                                failureReason = reasons.join('; ');
+                                                console.log('[A2P_POLL] Extracted failure reason:', failureReason);
+                                            } else if (latestEval.status === 'noncompliant') {
+                                                failureReason = 'Business verification failed. Please review your submitted information for accuracy.';
+                                            }
                                         }
+                                    } else {
+                                        logDebug('A2PRegistration', 'Evaluations API not available on master client', {
+                                            hasEvaluations: !!trustProductResource?.evaluations
+                                        });
                                     }
                                 } else {
-                                    logDebug('A2PRegistration', 'Evaluations API not available on this client', {
-                                        hasEvaluations: !!trustProductResource?.evaluations
-                                    });
+                                    console.log('[A2P_POLL] Master client not available');
                                 }
                             } catch (evalError) {
+                                console.log('[A2P_POLL] Error fetching evaluations:', evalError.message);
                                 logWarn('A2PRegistration', 'Failed to fetch trust product evaluations for rejection reason', {
                                     error: evalError.message
                                 });
