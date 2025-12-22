@@ -689,13 +689,26 @@ class A2PRegistrationService {
                                 const axios = (await import('axios')).default;
                                 const trustProductSid = registration.a2p_trust_product_sid;
                                 
+                                const { data: org } = await supabase
+                                    .from('organizations')
+                                    .select('twilio_account_sid, twilio_auth_token')
+                                    .eq('id', organizationId)
+                                    .single();
+                                
+                                if (!org?.twilio_account_sid || !org?.twilio_auth_token) {
+                                    console.log('[A2P_POLL] No sub-account credentials found for org');
+                                    throw new Error('Organization Twilio credentials not found');
+                                }
+                                
+                                console.log('[A2P_POLL] Using org sub-account credentials for evaluations API');
+                                
                                 const evalUrl = `https://trusthub.twilio.com/v1/TrustProducts/${trustProductSid}/Evaluations`;
                                 console.log('[A2P_POLL] Fetching evaluations from:', evalUrl);
                                 
                                 const response = await axios.get(evalUrl, {
                                     auth: {
-                                        username: TWILIO_MASTER_ACCOUNT_SID,
-                                        password: TWILIO_MASTER_AUTH_TOKEN
+                                        username: org.twilio_account_sid,
+                                        password: org.twilio_auth_token
                                     }
                                 });
                                 
