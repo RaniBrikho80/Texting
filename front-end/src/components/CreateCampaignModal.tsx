@@ -294,28 +294,19 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
     fetchVoices();
   }, [isOpen]);
 
-  // Auto-detect timezone from IP address
+  // Auto-detect timezone from browser
   useEffect(() => {
-    const detectTimezone = async () => {
-      if (!isOpen) return;
-      
-      try {
-        // Try ipapi.co for timezone detection (free, no API key required)
-        const response = await fetch('https://ipapi.co/json/');
-        if (response.ok) {
-          const data = await response.json();
-          if (data.timezone) {
-            console.log('Detected timezone from IP:', data.timezone);
-            setTimezone(data.timezone);
-          }
-        }
-      } catch (error) {
-        console.log('Could not auto-detect timezone, using default:', error);
-        // Keep default America/New_York if detection fails
+    if (!isOpen) return;
+    
+    try {
+      const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (browserTimezone) {
+        console.log('Detected timezone from browser:', browserTimezone);
+        setTimezone(browserTimezone);
       }
-    };
-
-    detectTimezone();
+    } catch (error) {
+      console.log('Could not auto-detect timezone, using default:', error);
+    }
   }, [isOpen]);
 
   const handleVoiceSelect = (voice: Voice) => {
