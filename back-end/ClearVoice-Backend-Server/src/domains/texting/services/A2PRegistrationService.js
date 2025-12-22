@@ -615,12 +615,13 @@ class A2PRegistrationService {
                 logError('A2PRegistration', 'Master Twilio client not available for TrustHub operations', { organizationId });
                 return null;
             }
-            const twilioClient = masterClient;
+            
+            const orgClient = await getTwilioClientForOrganization(organizationId);
             const updates = {};
 
             if (registration.customer_profile_sid) {
                 try {
-                    const customerProfile = await twilioClient.trusthub.v1
+                    const customerProfile = await masterClient.trusthub.v1
                         .customerProfiles(registration.customer_profile_sid)
                         .fetch();
 
@@ -636,7 +637,7 @@ class A2PRegistrationService {
 
             if (registration.a2p_trust_product_sid) {
                 try {
-                    const trustProduct = await twilioClient.trusthub.v1
+                    const trustProduct = await masterClient.trusthub.v1
                         .trustProducts(registration.a2p_trust_product_sid)
                         .fetch();
 
@@ -679,7 +680,7 @@ class A2PRegistrationService {
                         
                         if (isGenericFailureReason) {
                             try {
-                                const evaluations = await twilioClient.trusthub.v1
+                                const evaluations = await masterClient.trusthub.v1
                                     .trustProducts(registration.a2p_trust_product_sid)
                                     .evaluations
                                     .list({ limit: 5 });
@@ -714,15 +715,15 @@ class A2PRegistrationService {
                         
                         if (stillNeedsReason) {
                             try {
-                                const entityAssignments = await twilioClient.trusthub.v1
+                                const entityAssignments = await masterClient.trusthub.v1
                                     .trustProducts(registration.a2p_trust_product_sid)
-                                    .entityAssignments
+                                    .trustProductsEntityAssignments
                                     .list({ limit: 20 });
                                 
                                 for (const assignment of entityAssignments) {
                                     if (assignment.objectSid?.startsWith('BU')) {
                                         try {
-                                            const endUser = await twilioClient.trusthub.v1
+                                            const endUser = await masterClient.trusthub.v1
                                                 .endUsers(assignment.objectSid)
                                                 .fetch();
                                             if (endUser.failureReason && 
@@ -778,7 +779,7 @@ class A2PRegistrationService {
 
             if (registration.brand_registration_sid) {
                 try {
-                    const brand = await twilioClient.messaging.v1.a2p
+                    const brand = await orgClient.messaging.v1.a2p
                         .brandRegistrations(registration.brand_registration_sid)
                         .fetch();
 
@@ -806,7 +807,7 @@ class A2PRegistrationService {
 
                 if (!brandRejected && !overallStatusIsFailed) {
                     try {
-                        const campaign = await twilioClient.messaging.v1
+                        const campaign = await orgClient.messaging.v1
                             .services(registration.messaging_service_sid)
                             .compliance
                             .usa2p(registration.campaign_sid)
