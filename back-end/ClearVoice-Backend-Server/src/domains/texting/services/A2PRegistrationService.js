@@ -639,6 +639,13 @@ class A2PRegistrationService {
                         .trustProducts(registration.a2p_trust_product_sid)
                         .fetch();
 
+                    console.log('[A2P_POLL] Trust Product fetched:', {
+                        sid: trustProduct.sid,
+                        status: trustProduct.status,
+                        failureReason: trustProduct.failureReason,
+                        friendlyName: trustProduct.friendlyName
+                    });
+
                     const statusMap = {
                         'draft': 'pending',
                         'pending-review': 'in-review',
@@ -677,12 +684,16 @@ class A2PRegistrationService {
                             failureReason.toLowerCase() === 'unknown';
                         
                         if (isGenericFailureReason) {
+                            console.log('[A2P_POLL] Twilio failureReason is generic/missing, checking evaluations API...');
                             try {
                                 const trustProductResource = twilioClient.trusthub.v1
                                     .trustProducts(registration.a2p_trust_product_sid);
                                 
+                                console.log('[A2P_POLL] trustProductResource.evaluations available:', !!trustProductResource?.evaluations);
+                                
                                 if (trustProductResource && trustProductResource.evaluations) {
                                     const evaluations = await trustProductResource.evaluations.list({ limit: 5 });
+                                    console.log('[A2P_POLL] Evaluations fetched:', evaluations?.length || 0);
                                 
                                     if (evaluations && evaluations.length > 0) {
                                         const latestEval = evaluations[0];
