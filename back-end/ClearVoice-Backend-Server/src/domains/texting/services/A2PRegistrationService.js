@@ -3,6 +3,7 @@ import twilio from 'twilio';
 import { getTwilioClientForOrganization } from '../../telephony/services/dids.js';
 import { logInfo, logError, logWarn, logDebug } from '../../../shared/logger.js';
 import TwilioMessagingService from './TwilioMessagingService.js';
+import { decrypt } from '../../../shared/encryption.js';
 
 // Master Twilio client for A2P BrandRegistrations API (sub-accounts don't have access)
 const TWILIO_MASTER_ACCOUNT_SID = process.env.TWILIO_MASTER_ACCOUNT_SID;
@@ -700,6 +701,16 @@ class A2PRegistrationService {
                                     throw new Error('Organization Twilio credentials not found');
                                 }
                                 
+                                let authToken = org.twilio_auth_token;
+                                if (typeof decrypt === 'function') {
+                                    try {
+                                        authToken = decrypt(org.twilio_auth_token);
+                                        console.log('[A2P_POLL] Auth token decrypted successfully');
+                                    } catch (e) {
+                                        console.log('[A2P_POLL] Auth token not encrypted or decrypt failed, using raw value');
+                                    }
+                                }
+                                
                                 console.log('[A2P_POLL] Using org sub-account credentials for evaluations API');
                                 
                                 const evalUrl = `https://trusthub.twilio.com/v1/TrustProducts/${trustProductSid}/Evaluations`;
@@ -708,7 +719,7 @@ class A2PRegistrationService {
                                 const response = await axios.get(evalUrl, {
                                     auth: {
                                         username: org.twilio_account_sid,
-                                        password: org.twilio_auth_token
+                                        password: authToken
                                     }
                                 });
                                 
