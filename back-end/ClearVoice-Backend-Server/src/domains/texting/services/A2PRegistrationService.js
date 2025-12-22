@@ -952,9 +952,9 @@ class A2PRegistrationService {
                         
                         const trustProductSidForMessage = registration.a2p_trust_product_sid || 'N/A';
                         const newFailureReason = finalReason || 
-                            `Registration was rejected by Twilio. The specific rejection reason is not available via API. ` +
-                            `To get details, contact Twilio Support with Trust Product SID: ${trustProductSidForMessage}. ` +
-                            `Alternatively, delete this registration and re-submit through the Twilio Console's A2P registration wizard.`;
+                            `Your A2P registration was not approved. Our team is investigating the specific reason. ` +
+                            `Reference ID: ${trustProductSidForMessage}. ` +
+                            `Please contact lojiq support or use the "Reset Registration" option to start fresh.`;
                         
                         if (newFailureReason !== registration.trust_hub_brand_failure_reason) {
                             updates.trust_hub_brand_failure_reason = newFailureReason;
