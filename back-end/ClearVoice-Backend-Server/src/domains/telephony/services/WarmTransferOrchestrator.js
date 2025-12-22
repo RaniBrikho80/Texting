@@ -487,6 +487,19 @@ class WarmTransferOrchestrator {
                 }
             }
 
+            // Fall back to fetching caller ID directly from Twilio API using the call SID
+            if (!callerId && callSid) {
+                try {
+                    const twilioCall = await twilioClient.calls(callSid).fetch();
+                    callerId = twilioCall.from;
+                    if (callerId) {
+                        logInfo('WARM_TRANSFER', `Using caller ID from Twilio API: ${callerId}`, { callSid });
+                    }
+                } catch (twilioFetchError) {
+                    logWarn('WARM_TRANSFER', `Could not fetch call details from Twilio: ${twilioFetchError.message}`, { callSid });
+                }
+            }
+
             if (!callerId) {
                 throw new Error('No caller ID available for dialing representative');
             }
