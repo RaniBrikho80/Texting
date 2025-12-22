@@ -2,9 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { 
   Building2, Users, Phone, TrendingUp, Activity, DollarSign, 
-  Server, Database, CheckCircle, AlertCircle, Clock, Globe
+  CheckCircle, AlertCircle, Clock, Globe
 } from 'lucide-react';
-import { useAuth } from '../../../lib/auth';
 
 interface SystemMetrics {
   totalOrganizations: number;
@@ -19,10 +18,21 @@ interface SystemMetrics {
   databaseStatus: 'healthy' | 'warning' | 'critical';
   apiResponseTime: number;
   errorRate: number;
+  recentActivity?: Array<{
+    type: string;
+    message: string;
+    timestamp: string;
+    color: string;
+  }>;
+  trends?: {
+    organizations: number;
+    users: number;
+    calls: number;
+    revenue: number;
+  };
 }
 
 const SystemOverview: React.FC = () => {
-  const { user } = useAuth();
   const [metrics, setMetrics] = useState<SystemMetrics | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -34,21 +44,40 @@ const SystemOverview: React.FC = () => {
 
   const fetchSystemMetrics = async () => {
     try {
-      const response = await fetch('/api/v1/admin/system-metrics', {
+      const token = localStorage.getItem('jwt_token');
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/system-metrics`, {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
         },
       });
       
       if (response.ok) {
         const data = await response.json();
+        console.log('[SystemOverview] Metrics fetched:', data);
         setMetrics(data);
+      } else {
+        console.error('[SystemOverview] Failed to fetch metrics:', response.status);
       }
     } catch (error) {
-      console.error('Failed to fetch system metrics:', error);
+      console.error('[SystemOverview] Failed to fetch system metrics:', error);
     } finally {
       setLoading(false);
     }
+  };
+
+  const formatTimeAgo = (timestamp: string) => {
+    const now = new Date();
+    const then = new Date(timestamp);
+    const diffMs = now.getTime() - then.getTime();
+    const diffMins = Math.floor(diffMs / (1000 * 60));
+    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+    if (diffMins < 1) return 'Just now';
+    if (diffMins < 60) return `${diffMins} minute${diffMins === 1 ? '' : 's'} ago`;
+    if (diffHours < 24) return `${diffHours} hour${diffHours === 1 ? '' : 's'} ago`;
+    return `${diffDays} day${diffDays === 1 ? '' : 's'} ago`;
   };
 
   const MetricCard = ({ 
@@ -157,7 +186,7 @@ const SystemOverview: React.FC = () => {
           value={metrics?.totalOrganizations || 0}
           subValue={`${metrics?.activeOrganizations || 0} active`}
           icon={Building2}
-          trend={12}
+          trend={metrics?.trends?.organizations}
           color="purple"
         />
         <MetricCard
@@ -165,15 +194,15 @@ const SystemOverview: React.FC = () => {
           value={metrics?.totalUsers || 0}
           subValue={`${metrics?.activeUsers || 0} active today`}
           icon={Users}
-          trend={8}
+          trend={metrics?.trends?.users}
           color="blue"
         />
         <MetricCard
           title="Total Calls"
-          value={metrics?.totalCalls || 0}
-          subValue={`${metrics?.callsToday || 0} today`}
+          value={(metrics?.totalCalls || 0).toLocaleString()}
+          subValue={`${(metrics?.callsToday || 0).toLocaleString()} today`}
           icon={Phone}
-          trend={15}
+          trend={metrics?.trends?.calls}
           color="green"
         />
         <MetricCard
@@ -181,7 +210,7 @@ const SystemOverview: React.FC = () => {
           value={`$${(metrics?.monthlyRecurringRevenue || 0).toLocaleString()}`}
           subValue={`$${(metrics?.totalRevenue || 0).toLocaleString()} total`}
           icon={DollarSign}
-          trend={23}
+          trend={metrics?.trends?.revenue}
           color="yellow"
         />
       </div>
@@ -255,14 +284,31 @@ const SystemOverview: React.FC = () => {
           Recent Activity
         </h2>
         <div className="space-y-3">
-          {/* Placeholder for activity items */}
-          <div className="flex items-center gap-4 p-3 rounded-lg bg-slate-800/30">
-            <div className="w-2 h-2 rounded-full bg-green-400" />
-            <p className="text-sm text-slate-300">
-              New organization "TechCorp" created
-            </p>
-            <span className="text-xs text-slate-500 ml-auto">2 minutes ago</span>
-          </div>
+          {metrics?.recentActivity && metrics.recentActivity.length > 0 ? (
+            metrics.recentActivity.map((activity, index) => (
+              <div key={index} className="flex items-center gap-4 p-3 rounded-lg bg-slate-800/30">
+                <div className={`w-2 h-2 rounded-full ${
+                  activity.color === 'green' ? 'bg-green-400' :
+                  activity.color === 'blue' ? 'bg-blue-400' :
+                  activity.color === 'purple' ? 'bg-purple-400' :
+                  'bg-slate-400'
+                }`} />
+                <p className="text-sm text-slate-300">
+                  {activity.message}
+                </p>
+                <span className="text-xs text-slate-500 ml-auto">
+                  {formatTimeAgo(activity.timestamp)}
+                </span>
+              </div>
+            ))
+          ) : (
+            <div className="flex items-center gap-4 p-3 rounded-lg bg-slate-800/30">
+              <div className="w-2 h-2 rounded-full bg-slate-400" />
+              <p className="text-sm text-slate-400">
+                No recent activity
+              </p>
+            </div>
+          )}
         </div>
       </motion.div>
     </div>
