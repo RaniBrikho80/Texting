@@ -1,0 +1,93 @@
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  created_at: '2025-12-22T20:58:58.007456+00:00',
+  expires_at: '2025-12-22T21:28:57.982+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '+12486713983',
+  caller_id_mode: 'customer_number'
+}
+🔒 AMD RACE FIX: Using transfer settings from calls table (primary source): {
+  callSid: 'CA26204a826c617d9b5a271c1603ba4fcf',
+  transfer_mode: 'phone',
+  transfer_number: '+12486713983',
+  caller_id_mode: 'customer_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '858322c0-5455-4215-8bee-37bc2b61f9d1',
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '+12486713983',
+  caller_id_mode: 'customer_number',
+  age_seconds: 35
+}
+🔍 PAUSED CAMPAIGN CHECK: Campaign "Run 12/19 Cookie Data" is paused {
+  campaign_id: 'e2d78ead-a0db-4b12-9378-960c57a2da3d',
+  campaign_name: 'Run 12/19 Cookie Data',
+  campaign_status: 'paused',
+  answered_by: 'machine_start',
+  is_human: false,
+  callSid: 'CA26204a826c617d9b5a271c1603ba4fcf',
+  temp_id: '858322c0-5455-4215-8bee-37bc2b61f9d1',
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  decision: 'REJECT - Machine/voicemail for paused campaign'
+}
+🛑 PAUSED CAMPAIGN AMD REJECTED: Campaign "Run 12/19 Cookie Data" is paused - rejecting machine_start call {
+  campaign_id: 'e2d78ead-a0db-4b12-9378-960c57a2da3d',
+  campaign_name: 'Run 12/19 Cookie Data',
+  campaign_status: 'paused',
+  answered_by: 'machine_start',
+  callSid: 'CA26204a826c617d9b5a271c1603ba4fcf',
+  temp_id: '858322c0-5455-4215-8bee-37bc2b61f9d1',
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  note: 'AMD result rejected because campaign was paused and call went to machine_start'
+}
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+Updated lead eb15a429-a717-416c-afe8-9c868460dfd5 status to 'contacted'
+[TwilioWebhook] ✅ AMD/Voicemail billing complete: 2s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CA26204a826c617d9b5a271c1603ba4fcf, 2s, $0.0400
+[TwiMLHandler] Received inbound call request {
+  CallSid: 'CAd2d89f3e310b3b0df454995c73e8516e',
+  Direction: 'inbound',
+  To: '+18106721598',
+  From: '+15868734576',
+  timestamp: '2025-12-22T20:59:37.625Z'
+}
+[TwiMLHandler] Inbound call detected, delegating to /ai-agents/incoming
+[TwiMLHandler] Redirecting inbound call to: https://clearaivoice.com/api/v1/ai-agents/incoming
+[2025-12-22T20:59:37.672Z] 🟠 IMPORTANT [AI_AGENTS] [CAd2d89f3e310b3b0df454995c73e8516e] Invalid Twilio signature - rejecting request {
+  signature: 'wO7L3QMiWu...',
+  url: 'https://clearaivoice.com/api/v1/ai-agents/incoming',
+  protocol: 'https'
+}
+Skipping call tracker update for terminal state 'no-answer' to avoid race condition
+Updated lead 2a6d1acb-c6d1-4bf6-b81b-7c4b238f9510 status to 'no_answer'
+[TwilioSyncWorker] Sync completed in 25708ms - 45 orgs synced, 0 blacklisted
+Skipping call tracker update for terminal state 'no-answer' to avoid race condition
+Updated lead 79d50e92-72cb-4942-a32d-366323445d39 status to 'no_answer'
+[2025-12-22T20:59:45.115Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 490ms
+[TwiMLHandler] Received inbound call request {
+  CallSid: 'CAc9b1bc32367c9f22b30578d1cf2b26c0',
+  Direction: 'inbound',
+  To: '+18106721598',
+  From: '+15868734576',
+  timestamp: '2025-12-22T20:59:51.037Z'
+}
+[TwiMLHandler] Inbound call detected, delegating to /ai-agents/incoming
+[TwiMLHandler] Redirecting inbound call to: https://clearaivoice.com/api/v1/ai-agents/incoming
+[2025-12-22T20:59:51.086Z] 🟠 IMPORTANT [AI_AGENTS] [CAc9b1bc32367c9f22b30578d1cf2b26c0] Invalid Twilio signature - rejecting request {
+  signature: 'y9NJLnFAiM...',
+  url: 'https://clearaivoice.com/api/v1/ai-agents/incoming',
+  protocol: 'https'
+}
+[TwilioSyncWorker] Blacklisting "First C

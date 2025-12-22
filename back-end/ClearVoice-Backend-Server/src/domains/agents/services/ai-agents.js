@@ -17,6 +17,8 @@ import TimeBasedRoutingService from '../../telephony/services/TimeBasedRoutingSe
 import ActionExecutionService from '../../telephony/services/ActionExecutionService.js';
 // Import PhoneBookService for universal phone book creation
 import PhoneBookService from '../../telephony/services/PhoneBookService.js';
+// Import decrypt for sub-account auth token decryption
+import { decrypt } from '../../../shared/encryption.js';
 // getTwilioClientForOrganization is in dids.js, not directly needed here if dids.js functions handle client creation.
 // getOrganizationIdForWebhook logic will be adapted for the /incoming route.
 // selectedTools will be handled within createUltravoxCall
@@ -940,22 +942,80 @@ router.post('/incoming', express.urlencoded({ extended: false }), async (req, re
     const protocol = req.headers['x-forwarded-proto'] || req.protocol;
     const webhookUrl = `${protocol}://${req.get('host')}${req.originalUrl}`;
     
-    // Validate auth token is configured - FAIL CLOSED if missing
-    const authToken = process.env.TWILIO_AUTH_TOKEN;
-    if (!authToken) {
-      logError('AI_AGENTS', `[${twilioCallSid}] CRITICAL: TWILIO_AUTH_TOKEN not configured - rejecting request for security`);
-      // Fail closed - do not process webhooks without signature validation capability
-      return res.status(401).type('text/xml').send('<Response><Hangup/></Response>');
-    }
-    
     if (!twilioSignature) {
       logError('AI_AGENTS', `[${twilioCallSid}] Missing Twilio signature - rejecting request`);
       return res.status(401).type('text/xml').send('<Response><Hangup/></Response>');
-    } else {
-      // Validate signature using master Twilio auth token
-      const isValid = twilio.validateRequest(authToken, twilioSignature, webhookUrl, req.body);
+    }
+    
+    // Get the auth token to use for validation
+    // If the phone number is on a sub-account, we need to use that sub-account's auth token
+    let authToken = process.env.TWILIO_AUTH_TOKEN;
+    const incomingToNumber = req.body.To || req.body.Called;
+    
+    if (incomingToNumber) {
+      const normalizedToNumber = incomingToNumber.startsWith('+') ? incomingToNumber : `+${incomingToNumber}`;
       
-      if (!isValid) {
+      // Look up which organization owns this phone number
+      const { data: phoneData } = await supabase
+        .from('phone_numbers')
+        .select('organization_id')
+        .eq('phone_number', normalizedToNumber)
+        .maybeSingle();
+      
+      if (phoneData?.organization_id) {
+        // Get the organization's Twilio auth token
+        const { data: orgData } = await supabase
+          .from('organizations')
+          .select('twilio_auth_token')
+          .eq('id', phoneData.organization_id)
+          .single();
+        
+        if (orgData?.twilio_auth_token) {
+          try {
+            const decryptedToken = decrypt(orgData.twilio_auth_token);
+            if (decryptedToken) {
+              authToken = decryptedToken;
+              logInfo('AI_AGENTS', `[${twilioCallSid}] Using sub-account auth token for signature validation`, {
+                organizationId: phoneData.organization_id,
+                toNumber: normalizedToNumber
+              });
+            }
+          } catch (decryptErr) {
+            logWarn('AI_AGENTS', `[${twilioCallSid}] Failed to decrypt sub-account auth token, falling back to master`, {
+              error: decryptErr.message
+            });
+          }
+        }
+      }
+    }
+    
+    // Validate auth token is configured - FAIL CLOSED if missing
+    if (!authToken) {
+      logError('AI_AGENTS', `[${twilioCallSid}] CRITICAL: No auth token available for signature validation - rejecting request`);
+      return res.status(401).type('text/xml').send('<Response><Hangup/></Response>');
+    }
+    
+    // Validate signature using the appropriate auth token (sub-account or master)
+    const isValid = twilio.validateRequest(authToken, twilioSignature, webhookUrl, req.body);
+    
+    if (!isValid) {
+      // If sub-account validation failed, try master as fallback (for master account numbers)
+      const masterAuthToken = process.env.TWILIO_AUTH_TOKEN;
+      if (authToken !== masterAuthToken && masterAuthToken) {
+        const isValidWithMaster = twilio.validateRequest(masterAuthToken, twilioSignature, webhookUrl, req.body);
+        if (isValidWithMaster) {
+          logInfo('AI_AGENTS', `[${twilioCallSid}] Twilio signature validated with master auth token (fallback)`);
+        } else {
+          logError('AI_AGENTS', `[${twilioCallSid}] Invalid Twilio signature - rejecting request`, {
+            signature: twilioSignature?.substring(0, 10) + '...',
+            url: webhookUrl,
+            protocol: protocol,
+            triedSubAccount: true,
+            triedMaster: true
+          });
+          return res.status(401).type('text/xml').send('<Response><Hangup/></Response>');
+        }
+      } else {
         logError('AI_AGENTS', `[${twilioCallSid}] Invalid Twilio signature - rejecting request`, {
           signature: twilioSignature?.substring(0, 10) + '...',
           url: webhookUrl,
@@ -963,7 +1023,7 @@ router.post('/incoming', express.urlencoded({ extended: false }), async (req, re
         });
         return res.status(401).type('text/xml').send('<Response><Hangup/></Response>');
       }
-      
+    } else {
       logInfo('AI_AGENTS', `[${twilioCallSid}] Twilio signature validated successfully`);
     }
   }
