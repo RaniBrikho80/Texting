@@ -758,9 +758,96 @@ class A2PRegistrationService {
                             }
                         }
                         
-                        const stillNeedsReason = !failureReason || 
+                        let stillNeedsReason = !failureReason || 
                             failureReason === 'Unknown' || 
                             failureReason.toLowerCase() === 'unknown';
+                        
+                        // Check Brand Registration for failure details (using master client)
+                        if (stillNeedsReason && registration.legacy_trust_hub_brand_sid) {
+                            try {
+                                const masterClient = getMasterTwilioClient();
+                                if (masterClient) {
+                                    console.log('[A2P_POLL] Checking Brand Registration for failure reason:', registration.legacy_trust_hub_brand_sid);
+                                    
+                                    const brandRegistration = await masterClient.messaging.v1
+                                        .a2pBrandRegistrations(registration.legacy_trust_hub_brand_sid)
+                                        .fetch();
+                                    
+                                    console.log('[A2P_POLL] Brand Registration response:', {
+                                        sid: brandRegistration.sid,
+                                        status: brandRegistration.status,
+                                        failureReason: brandRegistration.failureReason,
+                                        identityStatus: brandRegistration.identityStatus,
+                                        brandScore: brandRegistration.brandScore
+                                    });
+                                    
+                                    if (brandRegistration.failureReason && 
+                                        brandRegistration.failureReason !== 'Unknown' &&
+                                        brandRegistration.failureReason.toLowerCase() !== 'unknown') {
+                                        failureReason = brandRegistration.failureReason;
+                                        console.log('[A2P_POLL] Found failure reason from Brand Registration:', failureReason);
+                                        stillNeedsReason = false;
+                                    }
+                                }
+                            } catch (brandError) {
+                                console.log('[A2P_POLL] Error checking Brand Registration:', brandError.message);
+                            }
+                        }
+                        
+                        // Check Customer Profile evaluations if we still need a reason
+                        if (stillNeedsReason && registration.customer_profile_sid) {
+                            try {
+                                const axios = (await import('axios')).default;
+                                const customerProfileSid = registration.customer_profile_sid;
+                                
+                                console.log('[A2P_POLL] Checking Customer Profile evaluations:', customerProfileSid);
+                                
+                                const { data: org } = await supabase
+                                    .from('organizations')
+                                    .select('twilio_account_sid, twilio_auth_token')
+                                    .eq('id', organizationId)
+                                    .single();
+                                
+                                if (org?.twilio_account_sid && org?.twilio_auth_token) {
+                                    let authToken = org.twilio_auth_token;
+                                    try {
+                                        authToken = decrypt(org.twilio_auth_token);
+                                    } catch (e) { /* use raw */ }
+                                    
+                                    const profileEvalUrl = `https://trusthub.twilio.com/v1/CustomerProfiles/${customerProfileSid}/Evaluations`;
+                                    console.log('[A2P_POLL] Fetching customer profile evaluations from:', profileEvalUrl);
+                                    
+                                    const evalResponse = await axios.get(profileEvalUrl, {
+                                        auth: {
+                                            username: org.twilio_account_sid,
+                                            password: authToken
+                                        }
+                                    });
+                                    
+                                    const profileEvals = evalResponse.data?.results || [];
+                                    console.log('[A2P_POLL] Customer Profile evaluations count:', profileEvals.length);
+                                    
+                                    if (profileEvals.length > 0) {
+                                        const latestEval = profileEvals[0];
+                                        console.log('[A2P_POLL] Latest profile evaluation:', JSON.stringify(latestEval).substring(0, 500));
+                                        
+                                        if (latestEval.status === 'noncompliant' && latestEval.results) {
+                                            const invalidItems = latestEval.results.invalid || [];
+                                            if (invalidItems.length > 0) {
+                                                const reasons = invalidItems.map(item => 
+                                                    item.failure_reason || item.failureReason || 'Verification failed'
+                                                );
+                                                failureReason = reasons.join('; ');
+                                                console.log('[A2P_POLL] Extracted failure reason from customer profile:', failureReason);
+                                                stillNeedsReason = false;
+                                            }
+                                        }
+                                    }
+                                }
+                            } catch (profileError) {
+                                console.log('[A2P_POLL] Error checking Customer Profile evaluations:', profileError.message);
+                            }
+                        }
                         
                         if (stillNeedsReason) {
                             try {
