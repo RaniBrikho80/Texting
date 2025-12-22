@@ -131,7 +131,14 @@ export function A2PComplianceWizard() {
   const complianceChecklist = useMemo((): ComplianceStep[] => {
     const hasBusinessInfo = businessInfo.businessName && businessInfo.ein && businessInfo.address;
     const hasCampaignInfo = campaignInfo.useCase && campaignInfo.description;
-    const isSubmitted = existingRegistration !== null;
+    
+    // A registration is only "submitted" if it has an active Trust Product SID (not draft/reset)
+    const isDraftOrReset = existingRegistration?.overall_status === 'draft' || 
+                           existingRegistration?.overall_status === 'not_started';
+    const isSubmitted = existingRegistration !== null && 
+                        existingRegistration.a2p_trust_product_sid && 
+                        !isDraftOrReset;
+    
     const isBrandApproved = existingRegistration?.trust_hub_brand_status?.includes('approved') || 
                             existingRegistration?.trust_hub_brand_status?.includes('verified');
     const isCampaignApproved = existingRegistration?.campaign_status?.includes('approved') || 
@@ -142,9 +149,13 @@ export function A2PComplianceWizard() {
       {
         id: 'business',
         label: 'Business Information',
-        description: 'Company details and EIN verified',
+        description: isDraftOrReset && existingRegistration?.trust_hub_business_name 
+          ? 'Review and update your details' 
+          : 'Company details and EIN verified',
         icon: Building2,
-        status: hasBusinessInfo || currentStep > 1 || isSubmitted ? 'completed' : 
+        status: isSubmitted ? 'completed' :
+                isDraftOrReset ? (currentStep === 1 ? 'in_progress' : currentStep > 1 ? 'completed' : 'pending') :
+                (hasBusinessInfo || currentStep > 1) ? 'completed' : 
                 currentStep === 1 ? 'in_progress' : 'pending'
       },
       {
@@ -152,7 +163,9 @@ export function A2PComplianceWizard() {
         label: 'Campaign Details',
         description: 'Use case and messaging configured',
         icon: MessageSquare,
-        status: hasCampaignInfo || currentStep > 2 || isSubmitted ? 'completed' :
+        status: isSubmitted ? 'completed' :
+                isDraftOrReset ? (currentStep === 2 ? 'in_progress' : currentStep > 2 ? 'completed' : 'pending') :
+                (hasCampaignInfo || currentStep > 2) ? 'completed' :
                 currentStep === 2 ? 'in_progress' : 'pending'
       },
       {
@@ -160,7 +173,9 @@ export function A2PComplianceWizard() {
         label: 'Submit Registration',
         description: 'Application sent to carriers',
         icon: Send,
-        status: isSubmitted ? 'completed' : currentStep === 3 ? 'in_progress' : 'pending'
+        status: isSubmitted ? 'completed' : 
+                isDraftOrReset ? (currentStep === 3 ? 'in_progress' : 'pending') :
+                currentStep === 3 ? 'in_progress' : 'pending'
       },
       {
         id: 'brand',
@@ -225,6 +240,21 @@ export function A2PComplianceWizard() {
       };
     }
     
+    // Check if this is a draft/reset registration (user clicked Re-Submit)
+    const isDraft = existingRegistration?.overall_status === 'draft' || 
+                    existingRegistration?.overall_status === 'not_started';
+    const hasSavedBusinessInfo = existingRegistration?.trust_hub_business_name;
+    
+    if (existingRegistration && isDraft && hasSavedBusinessInfo) {
+      return {
+        status: 'draft',
+        title: 'Ready to Re-Submit',
+        description: 'Review your business information and submit again',
+        icon: Edit,
+        color: 'orange'
+      };
+    }
+
     // Only show "In Review" if there's an actual active submission
     const hasActiveSubmission = existingRegistration && (
       existingRegistration.a2p_trust_product_sid ||
@@ -232,7 +262,8 @@ export function A2PComplianceWizard() {
       existingRegistration.campaign_sid ||
       (existingRegistration.overall_status && 
        existingRegistration.overall_status !== 'not_started' && 
-       existingRegistration.overall_status !== 'failed')
+       existingRegistration.overall_status !== 'failed' &&
+       existingRegistration.overall_status !== 'draft')
     );
     
     if (hasActiveSubmission) {
@@ -245,7 +276,7 @@ export function A2PComplianceWizard() {
       };
     }
 
-    if (currentStep === 4) {
+    if (currentStep === 4 && !existingRegistration) {
       return {
         status: 'not_started',
         title: 'No Registration Found',
@@ -296,7 +327,35 @@ export function A2PComplianceWizard() {
       const status = await textingApi.a2p.getStatus();
       if (status.exists && status.registration) {
         setExistingRegistration(status.registration);
-        setCurrentStep(4);
+        
+        // For draft/reset registrations, show the wizard at step 1 to re-enter info
+        const isDraftOrReset = status.registration.overall_status === 'draft' || 
+                               status.registration.overall_status === 'not_started';
+        const hasNoActiveSubmission = !status.registration.a2p_trust_product_sid;
+        
+        if (isDraftOrReset && hasNoActiveSubmission) {
+          // Pre-fill the form with saved business info
+          if (status.registration.trust_hub_business_name) {
+            setBusinessInfo({
+              businessName: status.registration.trust_hub_business_name || '',
+              ein: status.registration.trust_hub_ein || '',
+              address: status.registration.trust_hub_address || '',
+              city: status.registration.trust_hub_city || '',
+              state: status.registration.trust_hub_state || '',
+              postalCode: status.registration.trust_hub_postal_code || '',
+              country: status.registration.trust_hub_country || 'US',
+              website: status.registration.trust_hub_website || '',
+              vertical: status.registration.trust_hub_vertical || '',
+              email: status.registration.trust_hub_email || '',
+              phoneNumber: status.registration.trust_hub_phone || '',
+            });
+          }
+          setCurrentStep(1);
+          setShowHero(false);
+        } else {
+          setCurrentStep(4);
+        }
+        
         if (status.timeline) {
           setTimeline(status.timeline);
         }
@@ -438,9 +497,8 @@ export function A2PComplianceWizard() {
     setError(null);
     try {
       await textingApi.a2p.resubmit();
-      setExistingRegistration(null);
-      setCurrentStep(1);
-      setShowHero(false);
+      // Reload the registration to get the draft state and show proper UI
+      await checkExistingRegistration();
     } catch (err: any) {
       setError(err.response?.data?.error || 'Failed to reset registration');
     } finally {
