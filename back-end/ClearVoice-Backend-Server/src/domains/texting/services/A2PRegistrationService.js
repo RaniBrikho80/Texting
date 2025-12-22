@@ -950,9 +950,11 @@ class A2PRegistrationService {
                             ? failureReason 
                             : null;
                         
+                        const trustProductSidForMessage = registration.a2p_trust_product_sid || 'N/A';
                         const newFailureReason = finalReason || 
-                            'Registration was rejected by Twilio. Common reasons include: incorrect business information, ' +
-                            'mismatched EIN/business name, or missing required documentation. Please contact support for assistance.';
+                            `Registration was rejected by Twilio. The specific rejection reason is not available via API. ` +
+                            `To get details, contact Twilio Support with Trust Product SID: ${trustProductSidForMessage}. ` +
+                            `Alternatively, delete this registration and re-submit through the Twilio Console's A2P registration wizard.`;
                         
                         if (newFailureReason !== registration.trust_hub_brand_failure_reason) {
                             updates.trust_hub_brand_failure_reason = newFailureReason;
