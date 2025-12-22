@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Shield, Activity, Building2, DollarSign, Settings, 
   Database, Server, Menu, X, Home,
-  Plus, Bell, Search, ChevronDown, BarChart3, PhoneCall,
+  Plus, BarChart3, PhoneCall,
   Users, PhoneForwarded, PhoneIncoming, Phone, MessageSquare, Tag
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
@@ -215,7 +215,6 @@ const MasterAdminPanel: React.FC = () => {
   const [activeSection, setActiveSection] = useState(() => pathToSection(location.pathname));
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
 
   // Combined loading state - must wait for both auth AND admin status to be resolved
   const isLoading = authLoading || adminLoading;
@@ -487,46 +486,17 @@ const MasterAdminPanel: React.FC = () => {
               <Menu className="w-6 h-6 text-slate-400" />
             </button>
 
-            {/* Search Bar */}
-            <div className="flex-1 max-w-xl mx-4">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder="Search organizations, users, settings..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-purple-500 transition-colors"
-                />
-              </div>
-            </div>
+            {/* Spacer */}
+            <div className="flex-1" />
 
-            {/* Right Actions */}
-            <div className="flex items-center gap-3">
-              {/* Notifications */}
-              <button className="relative p-2 rounded-lg hover:bg-slate-800 transition-colors">
-                <Bell className="w-5 h-5 text-slate-400" />
-                <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full" />
-              </button>
-
-              {/* User Menu */}
-              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-800 border border-slate-700">
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center">
-                  <span className="text-white text-sm font-bold">MA</span>
-                </div>
-                <span className="text-sm text-white hidden sm:block">Master Admin</span>
-                <ChevronDown className="w-4 h-4 text-slate-400" />
-              </div>
-
-              {/* Exit Button */}
-              <button
-                onClick={() => navigate('/select-org')}
-                className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl transition-colors"
-              >
-                <Home className="w-5 h-5" />
-                <span className="hidden sm:block">Exit Master Admin</span>
-              </button>
-            </div>
+            {/* Exit Button */}
+            <button
+              onClick={() => navigate('/select-org')}
+              className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl transition-colors"
+            >
+              <Home className="w-5 h-5" />
+              <span className="hidden sm:block">Exit Master Admin</span>
+            </button>
           </div>
         </header>
 
