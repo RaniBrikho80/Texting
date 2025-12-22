@@ -610,7 +610,12 @@ class A2PRegistrationService {
                 return null;
             }
 
-            const twilioClient = await getTwilioClientForOrganization(organizationId);
+            const masterClient = getMasterTwilioClient();
+            if (!masterClient) {
+                logError('A2PRegistration', 'Master Twilio client not available for TrustHub operations', { organizationId });
+                return null;
+            }
+            const twilioClient = masterClient;
             const updates = {};
 
             if (registration.customer_profile_sid) {
