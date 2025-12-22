@@ -610,18 +610,16 @@ class A2PRegistrationService {
                 return null;
             }
 
-            const masterClient = getMasterTwilioClient();
-            if (!masterClient) {
-                logError('A2PRegistration', 'Master Twilio client not available for TrustHub operations', { organizationId });
+            const twilioClient = await getTwilioClientForOrganization(organizationId);
+            if (!twilioClient) {
+                logError('A2PRegistration', 'Twilio client not available for organization', { organizationId });
                 return null;
             }
-            
-            const orgClient = await getTwilioClientForOrganization(organizationId);
             const updates = {};
 
             if (registration.customer_profile_sid) {
                 try {
-                    const customerProfile = await masterClient.trusthub.v1
+                    const customerProfile = await twilioClient.trusthub.v1
                         .customerProfiles(registration.customer_profile_sid)
                         .fetch();
 
@@ -637,7 +635,7 @@ class A2PRegistrationService {
 
             if (registration.a2p_trust_product_sid) {
                 try {
-                    const trustProduct = await masterClient.trusthub.v1
+                    const trustProduct = await twilioClient.trusthub.v1
                         .trustProducts(registration.a2p_trust_product_sid)
                         .fetch();
 
@@ -680,27 +678,33 @@ class A2PRegistrationService {
                         
                         if (isGenericFailureReason) {
                             try {
-                                const evaluations = await masterClient.trusthub.v1
-                                    .trustProducts(registration.a2p_trust_product_sid)
-                                    .evaluations
-                                    .list({ limit: 5 });
+                                const trustProductResource = twilioClient.trusthub.v1
+                                    .trustProducts(registration.a2p_trust_product_sid);
                                 
-                                if (evaluations && evaluations.length > 0) {
-                                    const latestEval = evaluations[0];
-                                    const failedResults = latestEval.results?.filter(r => 
-                                        r.status === 'noncompliant' || r.status === 'failed'
-                                    ) || [];
-                                    
-                                    if (failedResults.length > 0) {
-                                        const reasons = failedResults.map(r => {
-                                            const policyName = r.friendlyName || r.policyName || 'Policy Check';
-                                            const errorMsg = r.errorMessage || r.failureReason || 'Failed verification';
-                                            return `${policyName}: ${errorMsg}`;
-                                        });
-                                        failureReason = reasons.join('; ');
-                                    } else if (latestEval.status === 'noncompliant') {
-                                        failureReason = 'Business verification failed. Please review your submitted information for accuracy.';
+                                if (trustProductResource && trustProductResource.evaluations) {
+                                    const evaluations = await trustProductResource.evaluations.list({ limit: 5 });
+                                
+                                    if (evaluations && evaluations.length > 0) {
+                                        const latestEval = evaluations[0];
+                                        const failedResults = latestEval.results?.filter(r => 
+                                            r.status === 'noncompliant' || r.status === 'failed'
+                                        ) || [];
+                                        
+                                        if (failedResults.length > 0) {
+                                            const reasons = failedResults.map(r => {
+                                                const policyName = r.friendlyName || r.policyName || 'Policy Check';
+                                                const errorMsg = r.errorMessage || r.failureReason || 'Failed verification';
+                                                return `${policyName}: ${errorMsg}`;
+                                            });
+                                            failureReason = reasons.join('; ');
+                                        } else if (latestEval.status === 'noncompliant') {
+                                            failureReason = 'Business verification failed. Please review your submitted information for accuracy.';
+                                        }
                                     }
+                                } else {
+                                    logDebug('A2PRegistration', 'Evaluations API not available on this client', {
+                                        hasEvaluations: !!trustProductResource?.evaluations
+                                    });
                                 }
                             } catch (evalError) {
                                 logWarn('A2PRegistration', 'Failed to fetch trust product evaluations for rejection reason', {
@@ -715,24 +719,28 @@ class A2PRegistrationService {
                         
                         if (stillNeedsReason) {
                             try {
-                                const entityAssignments = await masterClient.trusthub.v1
-                                    .trustProducts(registration.a2p_trust_product_sid)
-                                    .trustProductsEntityAssignments
-                                    .list({ limit: 20 });
+                                const trustProductResource = twilioClient.trusthub.v1
+                                    .trustProducts(registration.a2p_trust_product_sid);
                                 
-                                for (const assignment of entityAssignments) {
-                                    if (assignment.objectSid?.startsWith('BU')) {
-                                        try {
-                                            const endUser = await masterClient.trusthub.v1
-                                                .endUsers(assignment.objectSid)
-                                                .fetch();
-                                            if (endUser.failureReason && 
-                                                endUser.failureReason !== 'Unknown' && 
-                                                endUser.failureReason.toLowerCase() !== 'unknown') {
-                                                failureReason = endUser.failureReason;
-                                                break;
-                                            }
-                                        } catch (e) { /* ignore */ }
+                                if (!trustProductResource || !trustProductResource.trustProductsEntityAssignments) {
+                                    logDebug('A2PRegistration', 'Entity assignments API not available on this client');
+                                } else {
+                                    const entityAssignments = await trustProductResource.trustProductsEntityAssignments.list({ limit: 20 });
+                                
+                                    for (const assignment of entityAssignments) {
+                                        if (assignment.objectSid?.startsWith('BU')) {
+                                            try {
+                                                const endUser = await twilioClient.trusthub.v1
+                                                    .endUsers(assignment.objectSid)
+                                                    .fetch();
+                                                if (endUser.failureReason && 
+                                                    endUser.failureReason !== 'Unknown' && 
+                                                    endUser.failureReason.toLowerCase() !== 'unknown') {
+                                                    failureReason = endUser.failureReason;
+                                                    break;
+                                                }
+                                            } catch (e) { /* ignore */ }
+                                        }
                                     }
                                 }
                             } catch (assignError) {
@@ -779,7 +787,7 @@ class A2PRegistrationService {
 
             if (registration.brand_registration_sid) {
                 try {
-                    const brand = await orgClient.messaging.v1.a2p
+                    const brand = await twilioClient.messaging.v1.a2p
                         .brandRegistrations(registration.brand_registration_sid)
                         .fetch();
 
@@ -807,7 +815,7 @@ class A2PRegistrationService {
 
                 if (!brandRejected && !overallStatusIsFailed) {
                     try {
-                        const campaign = await orgClient.messaging.v1
+                        const campaign = await twilioClient.messaging.v1
                             .services(registration.messaging_service_sid)
                             .compliance
                             .usa2p(registration.campaign_sid)
