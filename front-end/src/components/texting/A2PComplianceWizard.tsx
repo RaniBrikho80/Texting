@@ -225,7 +225,17 @@ export function A2PComplianceWizard() {
       };
     }
     
-    if (existingRegistration) {
+    // Only show "In Review" if there's an actual active submission
+    const hasActiveSubmission = existingRegistration && (
+      existingRegistration.a2p_trust_product_sid ||
+      existingRegistration.brand_registration_sid ||
+      existingRegistration.campaign_sid ||
+      (existingRegistration.overall_status && 
+       existingRegistration.overall_status !== 'not_started' && 
+       existingRegistration.overall_status !== 'failed')
+    );
+    
+    if (hasActiveSubmission) {
       return {
         status: 'pending',
         title: 'Registration In Review',
