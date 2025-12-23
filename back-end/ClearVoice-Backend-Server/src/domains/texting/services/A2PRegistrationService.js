@@ -144,16 +144,21 @@ class A2PRegistrationService {
             const profileNeedsSetup = isNewProfile || customerProfile.status === 'draft';
 
             if (profileNeedsSetup) {
+                // Twilio requires specific attributes for customer_profile_business_information
+                // See: https://www.twilio.com/docs/messaging/compliance/a2p-10dlc/onboarding-isv-api
                 const endUser = await twilioClient.trusthub.v1.endUsers.create({
                     friendlyName: businessName,
                     type: 'customer_profile_business_information',
                     attributes: {
                         business_name: businessName,
-                        business_identity: ein,
-                        business_industry: vertical,
+                        business_identity: 'direct_customer',
+                        business_industry: vertical.toUpperCase(),
+                        business_type: businessInfo.businessType || 'Corporation',
+                        business_registration_identifier: 'EIN',
+                        business_registration_number: ein,
+                        business_regions_of_operation: 'USA_AND_CANADA',
                         website_url: website,
-                        business_regions_of_operation: country,
-                        ...(businessInfo.phoneNumber && { phone_number: businessInfo.phoneNumber })
+                        ...(businessInfo.socialMediaUrl && { social_media_profile_urls: businessInfo.socialMediaUrl })
                     }
                 });
 
