@@ -166,13 +166,15 @@ class A2PRegistrationService {
                     endUserSid: endUser.sid
                 });
 
-                const addressResource = await twilioClient.trusthub.v1.addresses.create({
+                // Addresses are created via the main Twilio API, not under trusthub
+                const addressResource = await twilioClient.addresses.create({
                     friendlyName: `${businessName} Business Address`,
                     street: address,
                     city,
                     region: state,
-                    postalCode,
-                    isoCountry: country
+                    postalCode: postalCode,
+                    isoCountry: country,
+                    customerName: businessName
                 });
 
                 logDebug('A2PRegistration', 'Address created', {
