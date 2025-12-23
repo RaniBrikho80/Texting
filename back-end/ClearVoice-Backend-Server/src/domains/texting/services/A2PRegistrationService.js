@@ -166,23 +166,33 @@ class A2PRegistrationService {
                     endUserSid: endUser.sid
                 });
 
-                // Create a supporting document for the business address
-                // Customer Profiles require supportingDocuments, not regular Twilio Addresses
-                const addressDocument = await twilioClient.trusthub.v1.supportingDocuments.create({
+                // Step 1: Create a Twilio Address via the main API
+                const twilioAddress = await twilioClient.addresses.create({
                     friendlyName: `${businessName} Business Address`,
+                    street: address,
+                    city: city,
+                    region: state,
+                    postalCode: postalCode,
+                    isoCountry: country,
+                    customerName: businessName
+                });
+
+                logDebug('A2PRegistration', 'Twilio Address created', {
+                    addressSid: twilioAddress.sid
+                });
+
+                // Step 2: Create a supporting document that references the Address SID
+                const addressDocument = await twilioClient.trusthub.v1.supportingDocuments.create({
+                    friendlyName: `${businessName} Business Address Document`,
                     type: 'customer_profile_address',
                     attributes: {
-                        address_sids: address,
-                        street: address,
-                        city: city,
-                        region: state,
-                        postal_code: postalCode,
-                        iso_country: country
+                        address_sids: twilioAddress.sid
                     }
                 });
 
                 logDebug('A2PRegistration', 'Address supporting document created', {
-                    documentSid: addressDocument.sid
+                    documentSid: addressDocument.sid,
+                    addressSid: twilioAddress.sid
                 });
 
                 // Assign end user to customer profile
