@@ -484,11 +484,6 @@ class A2PRegistrationService {
                 });
                 brandRegistration = { sid: registration.brand_registration_sid };
             } else {
-                logInfo('A2PRegistration', 'Creating brand registration', {
-                    customerProfileSid: registration.customer_profile_sid,
-                    a2pTrustProductSid: registration.a2p_trust_product_sid
-                });
-
                 // BrandRegistrations API must be called from master account, not sub-account
                 const masterClient = getMasterTwilioClient();
                 if (!masterClient) {
@@ -496,14 +491,25 @@ class A2PRegistrationService {
                 }
 
                 const brandType = (registration.trust_hub_brand_type || 'standard').toUpperCase();
-
-                // Correct Twilio SDK path for A2P Brand Registration (no .a2p in path)
-                brandRegistration = await masterClient.messaging.v1.brandRegistrations.create({
+                
+                // Detailed logging to debug the a2PProfileBundleSid issue
+                const brandRegParams = {
                     customerProfileBundleSid: registration.customer_profile_sid,
                     a2pProfileBundleSid: registration.a2p_trust_product_sid,
                     brandType: brandType === 'STANDARD' || brandType === 'SOLE_PROPRIETOR' ? brandType : 'STANDARD',
                     skipAutomaticSecVet: brandType === 'LOW_VOLUME' || brandType === 'SOLE_PROPRIETOR'
+                };
+                
+                logInfo('A2PRegistration', 'Creating brand registration with params', {
+                    params: brandRegParams,
+                    customerProfileSidType: typeof registration.customer_profile_sid,
+                    a2pTrustProductSidType: typeof registration.a2p_trust_product_sid,
+                    customerProfileSidValue: registration.customer_profile_sid,
+                    a2pTrustProductSidValue: registration.a2p_trust_product_sid
                 });
+
+                // Correct Twilio SDK path for A2P Brand Registration (no .a2p in path)
+                brandRegistration = await masterClient.messaging.v1.brandRegistrations.create(brandRegParams);
 
                 logInfo('A2PRegistration', 'Brand registration created', {
                     brandSid: brandRegistration.sid,
