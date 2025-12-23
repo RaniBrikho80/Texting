@@ -166,30 +166,36 @@ class A2PRegistrationService {
                     endUserSid: endUser.sid
                 });
 
-                // Addresses are created via the main Twilio API, not under trusthub
-                const addressResource = await twilioClient.addresses.create({
+                // Create a supporting document for the business address
+                // Customer Profiles require supportingDocuments, not regular Twilio Addresses
+                const addressDocument = await twilioClient.trusthub.v1.supportingDocuments.create({
                     friendlyName: `${businessName} Business Address`,
-                    street: address,
-                    city,
-                    region: state,
-                    postalCode: postalCode,
-                    isoCountry: country,
-                    customerName: businessName
+                    type: 'customer_profile_address',
+                    attributes: {
+                        address_sids: address,
+                        street: address,
+                        city: city,
+                        region: state,
+                        postal_code: postalCode,
+                        iso_country: country
+                    }
                 });
 
-                logDebug('A2PRegistration', 'Address created', {
-                    addressSid: addressResource.sid
+                logDebug('A2PRegistration', 'Address supporting document created', {
+                    documentSid: addressDocument.sid
                 });
 
+                // Assign end user to customer profile
                 await twilioClient.trusthub.v1
                     .customerProfiles(customerProfile.sid)
                     .customerProfilesEntityAssignments
                     .create({ objectSid: endUser.sid });
 
+                // Assign address document to customer profile
                 await twilioClient.trusthub.v1
                     .customerProfiles(customerProfile.sid)
                     .customerProfilesEntityAssignments
-                    .create({ objectSid: addressResource.sid });
+                    .create({ objectSid: addressDocument.sid });
 
                 const submittedProfile = await twilioClient.trusthub.v1
                     .customerProfiles(customerProfile.sid)
