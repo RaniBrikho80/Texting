@@ -466,7 +466,8 @@ class A2PRegistrationService {
 
                 const brandType = (registration.trust_hub_brand_type || 'standard').toUpperCase();
 
-                brandRegistration = await masterClient.messaging.v1.a2p.brandRegistrations.create({
+                // Correct Twilio SDK path for A2P Brand Registration (no .a2p in path)
+                brandRegistration = await masterClient.messaging.v1.brandRegistrations.create({
                     customerProfileBundleSid: registration.customer_profile_sid,
                     a2pProfileBundleSid: registration.a2p_trust_product_sid,
                     brandType: brandType === 'STANDARD' || brandType === 'SOLE_PROPRIETOR' ? brandType : 'STANDARD',
