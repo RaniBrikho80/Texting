@@ -82,52 +82,24 @@ class A2PRegistrationService {
                 throw new Error('Master Twilio credentials not configured. Please contact support.');
             }
 
-            const policies = await twilioClient.trusthub.v1.policies.list({ limit: 50 });
+            // IMPORTANT: Twilio specifies hardcoded PolicySids for A2P 10DLC ISV registration
+            // These are fixed values from Twilio's official documentation:
+            // https://www.twilio.com/docs/messaging/compliance/a2p-10dlc/onboarding-isv-api
+            // "Do not change the policy_sid in the API request below"
+            const SECONDARY_CUSTOMER_PROFILE_POLICY_SID = 'RNdfbf3fae0e1107f8aded0e7cead80bf5';
+            // A2P Messaging Trust Product Policy SID for Standard/Low-Volume Standard brands (ISV flow)
+            // https://www.twilio.com/docs/messaging/compliance/a2p-10dlc/onboarding-isv-api
+            const A2P_MESSAGING_TRUST_PRODUCT_POLICY_SID = 'RNb0d4771c2c98518d916a3d4cd70a8f8b';
             
-            logDebug('A2PRegistration', 'Available Trust Hub policies', {
-                count: policies.length,
-                policies: policies.map(p => ({ sid: p.sid, friendlyName: p.friendlyName }))
-            });
-            
-            // Look for Secondary Customer Profile policy (Primary is restricted via API)
-            // Must use Secondary Customer Profile as Primary requires Twilio Console
-            const customerProfilePolicy = policies.find(p => 
-                p.friendlyName && p.friendlyName.toLowerCase().includes('secondary customer profile')
-            ) || policies.find(p => 
-                p.friendlyName && (
-                    p.friendlyName.toLowerCase().includes('customer profile') &&
-                    !p.friendlyName.toLowerCase().includes('primary')
-                )
-            );
-            
-            // Look for A2P policy - try multiple variations
-            const a2pPolicy = policies.find(p => 
-                p.friendlyName && (
-                    p.friendlyName.toLowerCase().includes('a2p') ||
-                    p.friendlyName.toLowerCase().includes('messaging') ||
-                    p.friendlyName.toLowerCase().includes('10dlc')
-                )
-            );
-            
-            if (!customerProfilePolicy || !a2pPolicy) {
-                logError('A2PRegistration', 'Missing required Trust Hub policies', {
-                    organizationId,
-                    foundCustomerProfilePolicy: !!customerProfilePolicy,
-                    foundA2pPolicy: !!a2pPolicy,
-                    availablePolicies: policies.map(p => p.friendlyName)
-                });
-                throw new Error('Unable to find required Trust Hub policies. Please contact support.');
-            }
-
-            logDebug('A2PRegistration', 'Found Trust Hub policies', {
-                customerProfilePolicyId: customerProfilePolicy.sid,
-                a2pPolicyId: a2pPolicy.sid
+            logDebug('A2PRegistration', 'Using hardcoded Twilio A2P 10DLC policy SIDs', {
+                customerProfilePolicySid: SECONDARY_CUSTOMER_PROFILE_POLICY_SID,
+                a2pTrustProductPolicySid: A2P_MESSAGING_TRUST_PRODUCT_POLICY_SID
             });
 
             // Check for existing customer profiles before creating a new one
             let customerProfile;
             const existingProfiles = await twilioClient.trusthub.v1.customerProfiles.list({ 
-                policySid: customerProfilePolicy.sid,
+                policySid: SECONDARY_CUSTOMER_PROFILE_POLICY_SID,
                 limit: 20 
             });
             
@@ -157,7 +129,7 @@ class A2PRegistrationService {
                 customerProfile = await twilioClient.trusthub.v1.customerProfiles.create({
                     friendlyName: `${businessName} - Customer Profile`,
                     email,
-                    policySid: customerProfilePolicy.sid,
+                    policySid: SECONDARY_CUSTOMER_PROFILE_POLICY_SID,
                     statusCallback: `${process.env.BASE_URL}/webhooks/twilio/trusthub/status`
                 });
 
@@ -245,11 +217,11 @@ class A2PRegistrationService {
             });
 
             // Filter to only A2P trust products by policy SID
-            const a2pTrustProducts = allTrustProducts.filter(p => p.policySid === a2pPolicy.sid);
+            const a2pTrustProducts = allTrustProducts.filter(p => p.policySid === A2P_MESSAGING_TRUST_PRODUCT_POLICY_SID);
             
             logDebug('A2PRegistration', 'Filtered A2P trust products', {
                 count: a2pTrustProducts.length,
-                expectedPolicySid: a2pPolicy.sid
+                expectedPolicySid: A2P_MESSAGING_TRUST_PRODUCT_POLICY_SID
             });
 
             // Find a usable existing trust product (prefer approved/pending, avoid rejected)
@@ -268,7 +240,7 @@ class A2PRegistrationService {
                 // Create new trust product only if none exists
                 a2pTrustProduct = await twilioClient.trusthub.v1.trustProducts.create({
                     friendlyName: `${businessName} - A2P Messaging Profile`,
-                    policySid: a2pPolicy.sid,
+                    policySid: A2P_MESSAGING_TRUST_PRODUCT_POLICY_SID,
                     email,
                     statusCallback: `${process.env.BASE_URL}/webhooks/twilio/trusthub/status`
                 });
