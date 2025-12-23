@@ -60,10 +60,17 @@ class A2PRegistrationService {
 
             const existingRegistration = await this._getRegistration(organizationId);
             
-            if (existingRegistration?.customer_profile_sid && existingRegistration?.a2p_trust_product_sid) {
-                logWarn('A2PRegistration', 'Business already registered', {
+            // Only skip registration if BOTH sids exist and are valid Twilio SIDs
+            const hasValidCustomerProfile = existingRegistration?.customer_profile_sid && 
+                existingRegistration.customer_profile_sid.startsWith('BU');
+            const hasValidA2pTrustProduct = existingRegistration?.a2p_trust_product_sid && 
+                existingRegistration.a2p_trust_product_sid.startsWith('BU');
+            
+            if (hasValidCustomerProfile && hasValidA2pTrustProduct) {
+                logInfo('A2PRegistration', 'Business already registered', {
                     organizationId,
-                    customerProfileSid: existingRegistration.customer_profile_sid
+                    customerProfileSid: existingRegistration.customer_profile_sid,
+                    a2pTrustProductSid: existingRegistration.a2p_trust_product_sid
                 });
                 
                 return {
@@ -73,6 +80,17 @@ class A2PRegistrationService {
                     status: existingRegistration.trust_hub_brand_status,
                     message: 'Business already registered'
                 };
+            }
+            
+            // Log partial registration state for debugging
+            if (existingRegistration) {
+                logInfo('A2PRegistration', 'Found partial registration, will complete missing components', {
+                    organizationId,
+                    hasCustomerProfile: hasValidCustomerProfile,
+                    hasA2pTrustProduct: hasValidA2pTrustProduct,
+                    customerProfileSid: existingRegistration.customer_profile_sid,
+                    a2pTrustProductSid: existingRegistration.a2p_trust_product_sid
+                });
             }
 
             // Use MASTER Twilio client for Trust Hub operations - sub-accounts don't have access
@@ -408,8 +426,21 @@ class A2PRegistrationService {
                 throw new Error('No A2P registration found. Please register business first.');
             }
 
-            if (!registration.customer_profile_sid || !registration.a2p_trust_product_sid) {
-                throw new Error('Business registration not complete. Please register business first.');
+            // Validate that both SIDs exist and are valid Twilio SIDs
+            const hasValidCustomerProfile = registration.customer_profile_sid && 
+                registration.customer_profile_sid.startsWith('BU');
+            const hasValidA2pTrustProduct = registration.a2p_trust_product_sid && 
+                registration.a2p_trust_product_sid.startsWith('BU');
+                
+            if (!hasValidCustomerProfile || !hasValidA2pTrustProduct) {
+                logError('A2PRegistration', 'Incomplete registration detected', {
+                    organizationId,
+                    customerProfileSid: registration.customer_profile_sid,
+                    a2pTrustProductSid: registration.a2p_trust_product_sid,
+                    hasValidCustomerProfile,
+                    hasValidA2pTrustProduct
+                });
+                throw new Error('Business registration not complete. Please register business first (missing A2P Trust Product).');
             }
 
             if (registration.brand_registration_sid && registration.campaign_sid) {
