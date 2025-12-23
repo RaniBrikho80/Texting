@@ -75,7 +75,12 @@ class A2PRegistrationService {
                 };
             }
 
-            const twilioClient = await getTwilioClientForOrganization(organizationId);
+            // Use MASTER Twilio client for Trust Hub operations - sub-accounts don't have access
+            // to the required US A2P Trust Hub policies (Secondary Customer Profile, A2P/10DLC)
+            const twilioClient = getMasterTwilioClient();
+            if (!twilioClient) {
+                throw new Error('Master Twilio credentials not configured. Please contact support.');
+            }
 
             const policies = await twilioClient.trusthub.v1.policies.list({ limit: 50 });
             
