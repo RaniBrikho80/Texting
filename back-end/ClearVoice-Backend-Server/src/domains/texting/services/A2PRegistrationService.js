@@ -138,10 +138,20 @@ class A2PRegistrationService {
                 });
             }
 
-            // Only create end user, address, and assignments if we created a new profile
-            // Skip if reusing an existing approved/in-review profile
-            const isNewProfile = !usableProfile;
-            const profileNeedsSetup = isNewProfile || customerProfile.status === 'draft';
+            // Check if the profile already has entity assignments
+            const existingAssignments = await twilioClient.trusthub.v1
+                .customerProfiles(customerProfile.sid)
+                .customerProfilesEntityAssignments
+                .list({ limit: 20 });
+            
+            logDebug('A2PRegistration', 'Checking existing entity assignments', {
+                profileSid: customerProfile.sid,
+                assignmentCount: existingAssignments.length,
+                assignments: existingAssignments.map(a => ({ sid: a.sid, objectSid: a.objectSid }))
+            });
+
+            // Only create end user, address, and assignments if profile has no existing assignments
+            const profileNeedsSetup = existingAssignments.length === 0;
 
             if (profileNeedsSetup) {
                 // Twilio requires specific attributes for customer_profile_business_information
