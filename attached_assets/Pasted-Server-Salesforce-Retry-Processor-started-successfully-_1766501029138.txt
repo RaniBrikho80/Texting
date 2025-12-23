@@ -1,0 +1,72 @@
+Server] ✅ Salesforce Retry Processor started successfully (checks every 5 minutes)
+[Server] ⏸️  Drip Campaign Scheduler SKIPPED (development mode)
+[Server] ⏸️  SMS Inactivity Monitor SKIPPED (development mode)
+[Server] Background service initialization complete
+[2025-12-23T14:43:28.016Z] 🟠 IMPORTANT [A2PRegistration] Missing required Trust Hub policies {
+  organizationId: '1a59352d-e509-41c8-b683-144ebe66dff8',
+  foundCustomerProfilePolicy: false,
+  foundA2pPolicy: false,
+  availablePolicies: [
+    'Brazil: Toll-Free - Individual',
+    'Alphanumeric Sender ID - Zimbabwe',
+    'Alphanumeric Sender ID - Zambia',
+    'Alphanumeric Sender ID - Venezuela',
+    'Alphanumeric Sender ID - Uganda',
+    'Alphanumeric Sender ID - Timor-Leste',
+    'Alphanumeric Sender ID - Swaziland',
+    'Alphanumeric Sender ID - Sudan',
+    'Alphanumeric Sender ID - South Sudan',
+    'Alphanumeric Sender ID - Serbia',
+    'Alphanumeric Sender ID - Rwanda',
+    'Alphanumeric Sender ID - Republic of Congo',
+    'Alphanumeric Sender ID - Nepal',
+    'Alphanumeric Sender ID - Liberia',
+    'Alphanumeric Sender ID - Kazakhstan',
+    'Alphanumeric Sender ID - Ivory Coast',
+    'Alphanumeric Sender ID - Guinea-Bissau',
+    'Alphanumeric Sender ID - Guinea',
+    'Alphanumeric Sender ID - Ghana',
+    'Alphanumeric Sender ID - Czech Republic',
+    'Alphanumeric Sender ID - Cameroon',
+    'Alphanumeric Sender ID - Benin',
+    'Alphanumeric Sender ID - Belarus',
+    'Alphanumeric Sender ID - Armenia',
+    'Alphanumeric Sender ID - Afghanistan',
+    'AlphaNumericSenderId Bulgaria Registration',
+    'AlphaNumericSenderId Malaysia Registration',
+    'Toll-free',
+    'RCS GB Registration',
+    'Ireland: Mobile - Individual',
+    'Ireland: Mobile - Business',
+    'AlphaNumericSenderId Belarus Registration',
+    'AlphaNumericSenderId Thailand Registration',
+    'Australia: Toll-Free - Individual',
+    'Australia: Toll-Free - Business',
+    'AlphaNumericSenderId Malaysia Registration',
+    'Brazil: Toll-Free - Business',
+    'Brazil: Mobile - Individual',
+    'Brazil: Toll-Free - Business',
+    'Brazil: National - Business',
+    'Brazil: Mobile - Business',
+    'Brazil: Local - Business',
+    'Ireland: Toll-Free - Business',
+    'AlphaNumericSenderId Jordan Transactional Registration',
+    'AlphaNumericSenderId Jordan Promotional Registration',
+    'AlphaNumericSenderId El Salvador Registration',
+    'AlphaNumericSenderId Nicaragua Registration',
+    'AlphaNumericSenderId Guatemala Registration',
+    'AlphaNumericSenderId Costa Rica Registration',
+    'AlphaNumericSenderId Taiwan Registration'
+  ]
+}
+[2025-12-23T14:43:28.017Z] 🟠 IMPORTANT [A2PRegistration] Business registration failed {
+  error: 'Unable to find required Trust Hub policies. Please contact support.',
+  organizationId: '1a59352d-e509-41c8-b683-144ebe66dff8'
+}
+[2025-12-23T14:43:28.017Z] 🟠 IMPORTANT [A2PRoutes] Business registration failed {
+  error: 'Unable to find required Trust Hub policies. Please contact support.',
+  stack: 'Error: Unable to find required Trust Hub policies. Please contact support.\n' +
+    '    at A2PRegistrationService.registerBusiness (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/texting/services/A2PRegistrationService.js:119:23)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n' +
+    '    at async file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/texting/routes/a2p-routes.js:58:24'
+}
