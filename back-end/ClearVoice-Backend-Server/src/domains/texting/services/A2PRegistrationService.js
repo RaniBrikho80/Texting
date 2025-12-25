@@ -102,12 +102,17 @@ class A2PRegistrationService {
                 });
             }
 
-            // Use MASTER Twilio client for Trust Hub operations - sub-accounts don't have access
-            // to the required US A2P Trust Hub policies (Secondary Customer Profile, A2P/10DLC)
-            const twilioClient = getMasterTwilioClient();
+            // Use the SUB-ACCOUNT Twilio client for Trust Hub operations
+            // Per Twilio ISV docs: "use the Account SID and Auth Token for the Account your customer will use for A2P 10DLC messaging"
+            // https://www.twilio.com/docs/messaging/compliance/a2p-10dlc/onboarding-isv-api#use-the-correct-account-sid
+            const twilioClient = await getTwilioClientForOrganization(organizationId);
             if (!twilioClient) {
-                throw new Error('Master Twilio credentials not configured. Please contact support.');
+                throw new Error('Twilio credentials not configured for this organization. Please contact support.');
             }
+            
+            logInfo('A2PRegistration', 'Using sub-account Twilio client for Trust Hub operations', {
+                organizationId
+            });
 
             // IMPORTANT: Twilio specifies hardcoded PolicySids for A2P 10DLC ISV registration
             // These are fixed values from Twilio's official documentation:
@@ -123,13 +128,12 @@ class A2PRegistrationService {
                 a2pTrustProductPolicySid: A2P_MESSAGING_TRUST_PRODUCT_POLICY_SID
             });
 
-            // IMPORTANT: Only reuse Customer Profiles that are already stored for THIS organization
-            // Each organization must have its own unique Customer Profile to avoid database constraint violations
-            // Never scan Twilio for profiles from other organizations
+            // Check for existing Customer Profile on the sub-account
+            // First try to use the one stored in our database
             let customerProfile;
             
             if (hasValidCustomerProfile) {
-                // This organization already has a Customer Profile - fetch it from Twilio to verify
+                // This organization already has a Customer Profile stored - fetch it from Twilio to verify
                 try {
                     customerProfile = await twilioClient.trusthub.v1.customerProfiles(existingRegistration.customer_profile_sid).fetch();
                     logInfo('A2PRegistration', 'Reusing organization\'s existing customer profile', {
@@ -138,17 +142,58 @@ class A2PRegistrationService {
                         friendlyName: customerProfile.friendlyName
                     });
                 } catch (fetchError) {
-                    logError('A2PRegistration', 'Failed to fetch existing customer profile - will create new one', {
+                    logError('A2PRegistration', 'Failed to fetch stored customer profile', {
                         profileSid: existingRegistration.customer_profile_sid,
                         error: fetchError.message
                     });
-                    // Profile no longer exists in Twilio, create a new one
                     customerProfile = null;
                 }
             }
             
+            // If no stored profile, scan the sub-account for any existing approved/in-review Customer Profiles
             if (!customerProfile) {
-                // Create new Customer Profile for this organization (never reuse from other orgs)
+                try {
+                    const existingProfiles = await twilioClient.trusthub.v1.customerProfiles.list({
+                        policySid: SECONDARY_CUSTOMER_PROFILE_POLICY_SID,
+                        limit: 20
+                    });
+                    
+                    // Prefer approved profiles, then in-review, then pending-review
+                    const approvedProfile = existingProfiles.find(p => p.status === 'twilio-approved');
+                    const inReviewProfile = existingProfiles.find(p => p.status === 'in-review' || p.status === 'pending-review');
+                    
+                    if (approvedProfile) {
+                        customerProfile = approvedProfile;
+                        logInfo('A2PRegistration', 'Found existing APPROVED customer profile on sub-account', {
+                            profileSid: customerProfile.sid,
+                            status: customerProfile.status,
+                            friendlyName: customerProfile.friendlyName
+                        });
+                    } else if (inReviewProfile) {
+                        customerProfile = inReviewProfile;
+                        logInfo('A2PRegistration', 'Found existing IN-REVIEW customer profile on sub-account', {
+                            profileSid: customerProfile.sid,
+                            status: customerProfile.status,
+                            friendlyName: customerProfile.friendlyName
+                        });
+                    }
+                    
+                    if (customerProfile) {
+                        // Update our database with this existing profile
+                        await supabase
+                            .from('texting_a2p_registrations')
+                            .update({ customer_profile_sid: customerProfile.sid })
+                            .eq('organization_id', organizationId);
+                    }
+                } catch (scanError) {
+                    logWarn('A2PRegistration', 'Could not scan for existing customer profiles', {
+                        error: scanError.message
+                    });
+                }
+            }
+            
+            // Only create a new Customer Profile if none exists
+            if (!customerProfile) {
                 customerProfile = await twilioClient.trusthub.v1.customerProfiles.create({
                     friendlyName: `${businessName} - Customer Profile (${organizationId.substring(0, 8)})`,
                     email,
@@ -294,14 +339,13 @@ class A2PRegistrationService {
                 });
             }
 
-            // IMPORTANT: Only reuse A2P Trust Products that are already stored for THIS organization
-            // Each organization must have its own unique Trust Product to avoid database constraint violations
-            // Never scan Twilio for trust products from other organizations
+            // Check for existing A2P Trust Product on the sub-account
+            // First try to use the one stored in our database
             let a2pTrustProduct;
             let isNewTrustProduct = false;
             
             if (hasValidA2pTrustProduct) {
-                // This organization already has an A2P Trust Product - fetch it from Twilio to verify
+                // This organization already has an A2P Trust Product stored - fetch it from Twilio to verify
                 try {
                     a2pTrustProduct = await twilioClient.trusthub.v1.trustProducts(existingRegistration.a2p_trust_product_sid).fetch();
                     logInfo('A2PRegistration', 'Reusing organization\'s existing A2P trust product', {
@@ -310,17 +354,58 @@ class A2PRegistrationService {
                         friendlyName: a2pTrustProduct.friendlyName
                     });
                 } catch (fetchError) {
-                    logError('A2PRegistration', 'Failed to fetch existing A2P trust product - will create new one', {
+                    logError('A2PRegistration', 'Failed to fetch stored A2P trust product', {
                         trustProductSid: existingRegistration.a2p_trust_product_sid,
                         error: fetchError.message
                     });
-                    // Trust product no longer exists in Twilio, create a new one
                     a2pTrustProduct = null;
                 }
             }
             
+            // If no stored trust product, scan the sub-account for any existing A2P Trust Products
             if (!a2pTrustProduct) {
-                // Create new A2P Trust Product for this organization (never reuse from other orgs)
+                try {
+                    const existingTrustProducts = await twilioClient.trusthub.v1.trustProducts.list({
+                        policySid: A2P_MESSAGING_TRUST_PRODUCT_POLICY_SID,
+                        limit: 20
+                    });
+                    
+                    // Prefer approved products, then in-review, then pending-review
+                    const approvedProduct = existingTrustProducts.find(p => p.status === 'twilio-approved');
+                    const inReviewProduct = existingTrustProducts.find(p => p.status === 'in-review' || p.status === 'pending-review');
+                    
+                    if (approvedProduct) {
+                        a2pTrustProduct = approvedProduct;
+                        logInfo('A2PRegistration', 'Found existing APPROVED A2P trust product on sub-account', {
+                            trustProductSid: a2pTrustProduct.sid,
+                            status: a2pTrustProduct.status,
+                            friendlyName: a2pTrustProduct.friendlyName
+                        });
+                    } else if (inReviewProduct) {
+                        a2pTrustProduct = inReviewProduct;
+                        logInfo('A2PRegistration', 'Found existing IN-REVIEW A2P trust product on sub-account', {
+                            trustProductSid: a2pTrustProduct.sid,
+                            status: a2pTrustProduct.status,
+                            friendlyName: a2pTrustProduct.friendlyName
+                        });
+                    }
+                    
+                    if (a2pTrustProduct) {
+                        // Update our database with this existing trust product
+                        await supabase
+                            .from('texting_a2p_registrations')
+                            .update({ a2p_trust_product_sid: a2pTrustProduct.sid })
+                            .eq('organization_id', organizationId);
+                    }
+                } catch (scanError) {
+                    logWarn('A2PRegistration', 'Could not scan for existing A2P trust products', {
+                        error: scanError.message
+                    });
+                }
+            }
+            
+            // Only create a new A2P Trust Product if none exists
+            if (!a2pTrustProduct) {
                 a2pTrustProduct = await twilioClient.trusthub.v1.trustProducts.create({
                     friendlyName: `${businessName} - A2P Messaging Profile (${organizationId.substring(0, 8)})`,
                     policySid: A2P_MESSAGING_TRUST_PRODUCT_POLICY_SID,
@@ -517,15 +602,10 @@ class A2PRegistrationService {
                 });
                 brandRegistration = { sid: registration.brand_registration_sid };
             } else {
-                // BrandRegistrations API must be called from master account, not sub-account
-                const masterClient = getMasterTwilioClient();
-                if (!masterClient) {
-                    throw new Error('Master Twilio client not configured - required for A2P brand registration');
-                }
-
+                // Per Twilio ISV docs: Brand Registrations should use the sub-account client
+                // https://www.twilio.com/docs/messaging/compliance/a2p-10dlc/onboarding-isv-api#use-the-correct-account-sid
                 const brandType = (registration.trust_hub_brand_type || 'standard').toUpperCase();
                 
-                // Detailed logging to debug the a2PProfileBundleSid issue
                 const brandRegParams = {
                     customerProfileBundleSid: registration.customer_profile_sid,
                     a2PProfileBundleSid: registration.a2p_trust_product_sid,
@@ -533,14 +613,14 @@ class A2PRegistrationService {
                     skipAutomaticSecVet: brandType === 'LOW_VOLUME' || brandType === 'SOLE_PROPRIETOR'
                 };
                 
-                logInfo('A2PRegistration', 'Creating brand registration', {
+                logInfo('A2PRegistration', 'Creating brand registration using sub-account client', {
                     customerProfileSid: registration.customer_profile_sid,
                     a2pTrustProductSid: registration.a2p_trust_product_sid,
                     brandType: brandRegParams.brandType
                 });
 
-                // Correct Twilio SDK path for A2P Brand Registration (no .a2p in path)
-                brandRegistration = await masterClient.messaging.v1.brandRegistrations.create(brandRegParams);
+                // Use sub-account client for brand registration
+                brandRegistration = await twilioClient.messaging.v1.brandRegistrations.create(brandRegParams);
 
                 logInfo('A2PRegistration', 'Brand registration created', {
                     brandSid: brandRegistration.sid,
@@ -840,93 +920,71 @@ class A2PRegistrationService {
                             failureReason === 'Unknown' || 
                             failureReason.toLowerCase() === 'unknown';
                         
-                        // Check Brand Registration for failure details (using master client)
+                        // Check Brand Registration for failure details (using sub-account client)
                         if (stillNeedsReason) {
                             try {
-                                const masterClient = getMasterTwilioClient();
-                                if (masterClient) {
-                                    let brandSid = registration.legacy_trust_hub_brand_sid;
+                                let brandSid = registration.brand_registration_sid || registration.legacy_trust_hub_brand_sid;
+                                
+                                // If no brand SID stored, try to find it by listing brand registrations
+                                if (!brandSid) {
+                                    console.log('[A2P_POLL] No brand SID stored, listing brand registrations on sub-account...');
                                     
-                                    // If no brand SID stored, try to find it by listing brand registrations
-                                    if (!brandSid) {
-                                        console.log('[A2P_POLL] No brand SID stored, listing brand registrations...');
+                                    // List brand registrations on the sub-account
+                                    const brandRegs = await subAccountClient.messaging.v1.brandRegistrations.list({ limit: 50 });
+                                    console.log('[A2P_POLL] Found', brandRegs.length, 'brand registrations on sub-account');
+                                    
+                                    // Find one linked to the trust product or matching by customer profile
+                                    for (const brand of brandRegs) {
+                                        const brandData = {
+                                            sid: brand.sid,
+                                            status: brand.status,
+                                            customerProfileBundleSid: brand.customerProfileBundleSid,
+                                            a2pProfileBundleSid: brand.a2pProfileBundleSid,
+                                            failureReason: brand.failureReason
+                                        };
+                                        console.log('[A2P_POLL] Brand:', brandData);
                                         
-                                        // Get org's sub-account SID
-                                        const { data: org } = await supabase
-                                            .from('organizations')
-                                            .select('twilio_account_sid')
-                                            .eq('id', organizationId)
-                                            .single();
-                                        
-                                        if (org?.twilio_account_sid) {
-                                            // List brand registrations using REST API
-                                            const axios = (await import('axios')).default;
-                                            const brandListUrl = 'https://messaging.twilio.com/v1/a2p/BrandRegistrations';
-                                            const brandResponse = await axios.get(brandListUrl, {
-                                                auth: {
-                                                    username: TWILIO_MASTER_ACCOUNT_SID,
-                                                    password: TWILIO_MASTER_AUTH_TOKEN
-                                                }
-                                            });
-                                            const brandRegs = brandResponse.data?.data || [];
+                                        // Match by trust product SID or customer profile SID
+                                        if (brandData.a2pProfileBundleSid === registration.a2p_trust_product_sid ||
+                                            brandData.customerProfileBundleSid === registration.customer_profile_sid) {
+                                            brandSid = brand.sid;
+                                            console.log('[A2P_POLL] Found matching brand registration:', brandSid);
                                             
-                                            console.log('[A2P_POLL] Found', brandRegs.length, 'brand registrations in master account');
-                                            
-                                            // Find one linked to the trust product or matching by customer profile
-                                            for (const brand of brandRegs) {
-                                                // REST API uses snake_case
-                                                const brandData = {
-                                                    sid: brand.sid,
-                                                    status: brand.status,
-                                                    customerProfileBundleSid: brand.customer_profile_bundle_sid,
-                                                    a2pProfileBundleSid: brand.a2p_profile_bundle_sid,
-                                                    failureReason: brand.failure_reason
-                                                };
-                                                console.log('[A2P_POLL] Brand:', brandData);
-                                                
-                                                // Match by trust product SID or customer profile SID
-                                                if (brandData.a2pProfileBundleSid === registration.a2p_trust_product_sid ||
-                                                    brandData.customerProfileBundleSid === registration.customer_profile_sid) {
-                                                    brandSid = brand.sid;
-                                                    console.log('[A2P_POLL] Found matching brand registration:', brandSid);
-                                                    
-                                                    // Check failure reason directly
-                                                    if (brandData.failureReason && 
-                                                        brandData.failureReason !== 'Unknown' &&
-                                                        brandData.failureReason.toLowerCase() !== 'unknown') {
-                                                        failureReason = brandData.failureReason;
-                                                        console.log('[A2P_POLL] Found failure reason from listed brand:', failureReason);
-                                                        stillNeedsReason = false;
-                                                    }
-                                                    break;
-                                                }
+                                            // Check failure reason directly
+                                            if (brandData.failureReason && 
+                                                brandData.failureReason !== 'Unknown' &&
+                                                brandData.failureReason.toLowerCase() !== 'unknown') {
+                                                failureReason = brandData.failureReason;
+                                                console.log('[A2P_POLL] Found failure reason from listed brand:', failureReason);
+                                                stillNeedsReason = false;
                                             }
+                                            break;
                                         }
                                     }
+                                }
+                                
+                                // If we have a brand SID and still need reason, fetch full details
+                                if (stillNeedsReason && brandSid) {
+                                    console.log('[A2P_POLL] Fetching Brand Registration details:', brandSid);
                                     
-                                    // If we have a brand SID and still need reason, fetch full details
-                                    if (stillNeedsReason && brandSid) {
-                                        console.log('[A2P_POLL] Fetching Brand Registration details:', brandSid);
-                                        
-                                        const brandRegistration = await masterClient.messaging.v1
-                                            .a2pBrandRegistrations(brandSid)
-                                            .fetch();
-                                        
-                                        console.log('[A2P_POLL] Brand Registration response:', {
-                                            sid: brandRegistration.sid,
-                                            status: brandRegistration.status,
-                                            failureReason: brandRegistration.failureReason,
-                                            identityStatus: brandRegistration.identityStatus,
-                                            brandScore: brandRegistration.brandScore
-                                        });
-                                        
-                                        if (brandRegistration.failureReason && 
-                                            brandRegistration.failureReason !== 'Unknown' &&
-                                            brandRegistration.failureReason.toLowerCase() !== 'unknown') {
-                                            failureReason = brandRegistration.failureReason;
-                                            console.log('[A2P_POLL] Found failure reason from Brand Registration:', failureReason);
-                                            stillNeedsReason = false;
-                                        }
+                                    const brandRegistration = await subAccountClient.messaging.v1
+                                        .brandRegistrations(brandSid)
+                                        .fetch();
+                                    
+                                    console.log('[A2P_POLL] Brand Registration response:', {
+                                        sid: brandRegistration.sid,
+                                        status: brandRegistration.status,
+                                        failureReason: brandRegistration.failureReason,
+                                        identityStatus: brandRegistration.identityStatus,
+                                        brandScore: brandRegistration.brandScore
+                                    });
+                                    
+                                    if (brandRegistration.failureReason && 
+                                        brandRegistration.failureReason !== 'Unknown' &&
+                                        brandRegistration.failureReason.toLowerCase() !== 'unknown') {
+                                        failureReason = brandRegistration.failureReason;
+                                        console.log('[A2P_POLL] Found failure reason from Brand Registration:', failureReason);
+                                        stillNeedsReason = false;
                                     }
                                 }
                             } catch (brandError) {
@@ -1361,25 +1419,17 @@ class A2PRegistrationService {
             }
         }
 
-        // Delete Brand Registration from Twilio if it exists (requires master account)
+        // Delete Brand Registration from Twilio if it exists (using sub-account client)
         if (registration.brand_registration_sid) {
             try {
-                const masterClient = getMasterTwilioClient();
-                if (masterClient) {
-                    logInfo('A2PRegistration', 'Deleting Brand Registration from Twilio', {
-                        sid: registration.brand_registration_sid
-                    });
-                    await masterClient.messaging.v1
-                        .a2p
-                        .brandRegistrations(registration.brand_registration_sid)
-                        .remove();
-                    logInfo('A2PRegistration', 'Brand Registration deleted successfully');
-                    brandRegistrationDeleted = true;
-                } else {
-                    // No master client - log warning but continue if trust product was deleted
-                    logWarn('A2PRegistration', 'No master client available for Brand Registration deletion');
-                    brandRegistrationDeleted = true; // Allow proceeding
-                }
+                logInfo('A2PRegistration', 'Deleting Brand Registration from Twilio', {
+                    sid: registration.brand_registration_sid
+                });
+                await twilioClient.messaging.v1
+                    .brandRegistrations(registration.brand_registration_sid)
+                    .remove();
+                logInfo('A2PRegistration', 'Brand Registration deleted successfully');
+                brandRegistrationDeleted = true;
             } catch (error) {
                 // 404 means already deleted - that's okay
                 if (error.status === 404 || error.code === 20404) {
