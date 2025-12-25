@@ -142,6 +142,11 @@ export const textingApi = {
       brandType?: string;
       email?: string;
       phoneNumber?: string;
+      representativeFirstName: string;
+      representativeLastName: string;
+      representativeEmail: string;
+      representativePhone: string;
+      representativeJobTitle: string;
     }): Promise<any> => {
       const response = await axios.post(`${TEXTING_BASE_URL}/a2p/register`, data);
       return response.data;

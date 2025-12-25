@@ -47,7 +47,12 @@ class A2PRegistrationService {
                 website,
                 vertical,
                 brandType = 'standard',
-                email
+                email,
+                representativeFirstName,
+                representativeLastName,
+                representativeEmail,
+                representativePhone,
+                representativeJobTitle
             } = businessInfo;
 
             if (!businessName || !ein || !address || !city || !state || !postalCode || !website || !vertical) {
@@ -56,6 +61,10 @@ class A2PRegistrationService {
 
             if (!email) {
                 throw new Error('Email is required for Trust Hub registration');
+            }
+
+            if (!representativeFirstName || !representativeLastName || !representativeEmail || !representativePhone || !representativeJobTitle) {
+                throw new Error('Authorized Representative information is required (first name, last name, email, phone, job title)');
             }
 
             const existingRegistration = await this._getRegistration(organizationId);
@@ -231,6 +240,44 @@ class A2PRegistrationService {
                     .customerProfiles(customerProfile.sid)
                     .customerProfilesEntityAssignments
                     .create({ objectSid: addressDocument.sid });
+
+                // Format phone number to E.164 format for Twilio
+                const formatPhoneE164 = (phone) => {
+                    const digits = phone.replace(/\D/g, '');
+                    if (digits.length === 10) {
+                        return `+1${digits}`;
+                    } else if (digits.length === 11 && digits.startsWith('1')) {
+                        return `+${digits}`;
+                    }
+                    return phone.startsWith('+') ? phone : `+${digits}`;
+                };
+
+                // Create Authorized Representative end user (REQUIRED by Twilio)
+                const authorizedRep = await twilioClient.trusthub.v1.endUsers.create({
+                    friendlyName: `${representativeFirstName} ${representativeLastName}`,
+                    type: 'authorized_representative_1',
+                    attributes: {
+                        first_name: representativeFirstName,
+                        last_name: representativeLastName,
+                        email: representativeEmail,
+                        phone_number: formatPhoneE164(representativePhone),
+                        job_position: representativeJobTitle,
+                        business_title: representativeJobTitle
+                    }
+                });
+
+                logDebug('A2PRegistration', 'Authorized Representative created', {
+                    authorizedRepSid: authorizedRep.sid,
+                    name: `${representativeFirstName} ${representativeLastName}`
+                });
+
+                // Assign authorized representative to customer profile
+                await twilioClient.trusthub.v1
+                    .customerProfiles(customerProfile.sid)
+                    .customerProfilesEntityAssignments
+                    .create({ objectSid: authorizedRep.sid });
+
+                logDebug('A2PRegistration', 'Authorized Representative assigned to customer profile');
 
                 const submittedProfile = await twilioClient.trusthub.v1
                     .customerProfiles(customerProfile.sid)
