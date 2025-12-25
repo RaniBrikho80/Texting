@@ -536,8 +536,7 @@ class A2PRegistrationService {
 
             const campaign = await twilioClient.messaging.v1
                 .services(messagingServiceSid)
-                .compliance
-                .usa2p
+                .usAppToPerson
                 .create({
                     brandRegistrationSid: brandRegistration.sid,
                     description: description,
@@ -545,7 +544,7 @@ class A2PRegistrationService {
                     usAppToPersonUsecase: twilioUseCase,
                     hasEmbeddedLinks: hasLinks,
                     hasEmbeddedPhone: hasPhone,
-                    messageSamples: sampleMessages.join('\n'),
+                    messageSamples: sampleMessages,
                     optInMessage: optInMessage,
                     optOutMessage: optOutMessage,
                     helpMessage: helpMessage
