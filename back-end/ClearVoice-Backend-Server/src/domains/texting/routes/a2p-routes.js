@@ -39,7 +39,12 @@ router.post('/register', async (req, res) => {
             vertical,
             brandType,
             email,
-            phoneNumber
+            phoneNumber,
+            representativeFirstName,
+            representativeLastName,
+            representativeEmail,
+            representativePhone,
+            representativeJobTitle
         } = req.body;
 
         if (!businessName || !ein || !address || !city || !state || !postalCode || !website || !vertical) {
@@ -47,6 +52,14 @@ router.post('/register', async (req, res) => {
                 success: false,
                 error: 'Missing required fields',
                 required: ['businessName', 'ein', 'address', 'city', 'state', 'postalCode', 'website', 'vertical']
+            });
+        }
+
+        if (!representativeFirstName || !representativeLastName || !representativeEmail || !representativePhone || !representativeJobTitle) {
+            return res.status(400).json({
+                success: false,
+                error: 'Missing authorized representative fields',
+                required: ['representativeFirstName', 'representativeLastName', 'representativeEmail', 'representativePhone', 'representativeJobTitle']
             });
         }
 
@@ -67,7 +80,12 @@ router.post('/register', async (req, res) => {
             vertical,
             brandType: brandType || 'standard',
             email,
-            phoneNumber
+            phoneNumber,
+            representativeFirstName,
+            representativeLastName,
+            representativeEmail,
+            representativePhone,
+            representativeJobTitle
         });
 
         return res.status(200).json(result);

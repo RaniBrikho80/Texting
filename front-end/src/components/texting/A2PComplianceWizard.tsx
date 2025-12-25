@@ -35,6 +35,11 @@ interface BusinessInfo {
   vertical: string;
   email: string;
   phoneNumber: string;
+  representativeFirstName: string;
+  representativeLastName: string;
+  representativeEmail: string;
+  representativePhone: string;
+  representativeJobTitle: string;
 }
 
 interface CampaignInfo {
@@ -111,6 +116,11 @@ export function A2PComplianceWizard() {
     vertical: '',
     email: '',
     phoneNumber: '',
+    representativeFirstName: '',
+    representativeLastName: '',
+    representativeEmail: '',
+    representativePhone: '',
+    representativeJobTitle: '',
   });
 
   const [campaignInfo, setCampaignInfo] = useState<CampaignInfo>({
@@ -348,6 +358,11 @@ export function A2PComplianceWizard() {
               vertical: status.registration.trust_hub_vertical || '',
               email: status.registration.trust_hub_email || '',
               phoneNumber: status.registration.trust_hub_phone || '',
+              representativeFirstName: status.registration.representative_first_name || '',
+              representativeLastName: status.registration.representative_last_name || '',
+              representativeEmail: status.registration.representative_email || '',
+              representativePhone: status.registration.representative_phone || '',
+              representativeJobTitle: status.registration.representative_job_title || '',
             });
           }
           setCurrentStep(1);
@@ -384,6 +399,26 @@ export function A2PComplianceWizard() {
     if (businessInfo.website && !urlPattern.test(businessInfo.website)) {
       errors.website = 'Please enter a valid URL (must start with http:// or https://)';
     }
+
+    if (!businessInfo.representativeFirstName.trim()) errors.representativeFirstName = 'First name is required';
+    if (!businessInfo.representativeLastName.trim()) errors.representativeLastName = 'Last name is required';
+    if (!businessInfo.representativeEmail.trim()) {
+      errors.representativeEmail = 'Email is required';
+    } else {
+      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailPattern.test(businessInfo.representativeEmail)) {
+        errors.representativeEmail = 'Please enter a valid email address';
+      }
+    }
+    if (!businessInfo.representativePhone.trim()) {
+      errors.representativePhone = 'Phone number is required';
+    } else {
+      const phoneDigits = businessInfo.representativePhone.replace(/\D/g, '');
+      if (phoneDigits.length < 10) {
+        errors.representativePhone = 'Please enter a valid phone number';
+      }
+    }
+    if (!businessInfo.representativeJobTitle.trim()) errors.representativeJobTitle = 'Job title is required';
 
     setValidationErrors(errors);
     return Object.keys(errors).length === 0;
@@ -450,6 +485,11 @@ export function A2PComplianceWizard() {
         vertical: businessInfo.vertical,
         email: businessInfo.email || undefined,
         phoneNumber: businessInfo.phoneNumber || undefined,
+        representativeFirstName: businessInfo.representativeFirstName,
+        representativeLastName: businessInfo.representativeLastName,
+        representativeEmail: businessInfo.representativeEmail,
+        representativePhone: businessInfo.representativePhone,
+        representativeJobTitle: businessInfo.representativeJobTitle,
       });
 
       await textingApi.a2p.submitCampaign({
@@ -990,31 +1030,104 @@ export function A2PComplianceWizard() {
               )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">
-                  Contact Email
-                </label>
-                <input
-                  type="email"
-                  value={businessInfo.email}
-                  onChange={(e) => handleBusinessChange('email', e.target.value)}
-                  className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600 rounded-lg text-white placeholder-slate-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="contact@yourcompany.com"
-                />
+            <div className="mt-8 pt-6 border-t border-slate-700">
+              <h3 className="text-lg font-semibold text-white mb-4">Authorized Representative</h3>
+              <p className="text-sm text-slate-400 mb-4">
+                This person will be the point of contact for your A2P registration. They must be authorized to represent your business.
+              </p>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                    First Name <span className="text-red-400">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={businessInfo.representativeFirstName}
+                    onChange={(e) => handleBusinessChange('representativeFirstName', e.target.value)}
+                    className={`w-full px-4 py-2 bg-slate-800/50 border rounded-lg text-white placeholder-slate-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                      validationErrors.representativeFirstName ? 'border-red-500' : 'border-slate-600'
+                    }`}
+                    placeholder="John"
+                  />
+                  {validationErrors.representativeFirstName && (
+                    <p className="mt-1 text-sm text-red-400">{validationErrors.representativeFirstName}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                    Last Name <span className="text-red-400">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={businessInfo.representativeLastName}
+                    onChange={(e) => handleBusinessChange('representativeLastName', e.target.value)}
+                    className={`w-full px-4 py-2 bg-slate-800/50 border rounded-lg text-white placeholder-slate-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                      validationErrors.representativeLastName ? 'border-red-500' : 'border-slate-600'
+                    }`}
+                    placeholder="Smith"
+                  />
+                  {validationErrors.representativeLastName && (
+                    <p className="mt-1 text-sm text-red-400">{validationErrors.representativeLastName}</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                    Email <span className="text-red-400">*</span>
+                  </label>
+                  <input
+                    type="email"
+                    value={businessInfo.representativeEmail}
+                    onChange={(e) => handleBusinessChange('representativeEmail', e.target.value)}
+                    className={`w-full px-4 py-2 bg-slate-800/50 border rounded-lg text-white placeholder-slate-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                      validationErrors.representativeEmail ? 'border-red-500' : 'border-slate-600'
+                    }`}
+                    placeholder="john.smith@yourcompany.com"
+                  />
+                  {validationErrors.representativeEmail && (
+                    <p className="mt-1 text-sm text-red-400">{validationErrors.representativeEmail}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                    Phone Number <span className="text-red-400">*</span>
+                  </label>
+                  <input
+                    type="tel"
+                    value={businessInfo.representativePhone}
+                    onChange={(e) => handleBusinessChange('representativePhone', e.target.value)}
+                    className={`w-full px-4 py-2 bg-slate-800/50 border rounded-lg text-white placeholder-slate-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                      validationErrors.representativePhone ? 'border-red-500' : 'border-slate-600'
+                    }`}
+                    placeholder="+1 (555) 123-4567"
+                  />
+                  {validationErrors.representativePhone && (
+                    <p className="mt-1 text-sm text-red-400">{validationErrors.representativePhone}</p>
+                  )}
+                </div>
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-slate-300 mb-2">
-                  Phone Number
+                  Job Title <span className="text-red-400">*</span>
                 </label>
                 <input
-                  type="tel"
-                  value={businessInfo.phoneNumber}
-                  onChange={(e) => handleBusinessChange('phoneNumber', e.target.value)}
-                  className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600 rounded-lg text-white placeholder-slate-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="+1 (555) 123-4567"
+                  type="text"
+                  value={businessInfo.representativeJobTitle}
+                  onChange={(e) => handleBusinessChange('representativeJobTitle', e.target.value)}
+                  className={`w-full px-4 py-2 bg-slate-800/50 border rounded-lg text-white placeholder-slate-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                    validationErrors.representativeJobTitle ? 'border-red-500' : 'border-slate-600'
+                  }`}
+                  placeholder="CEO, Owner, Director, etc."
                 />
+                {validationErrors.representativeJobTitle && (
+                  <p className="mt-1 text-sm text-red-400">{validationErrors.representativeJobTitle}</p>
+                )}
               </div>
             </div>
           </div>
