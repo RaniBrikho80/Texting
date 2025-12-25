@@ -486,12 +486,13 @@ class A2PRegistrationService {
                     skipAutomaticSecVet: brandType === 'LOW_VOLUME' || brandType === 'SOLE_PROPRIETOR'
                 };
                 
-                logInfo('A2PRegistration', 'Creating brand registration with params', {
+                logError('A2PRegistration', 'DEBUG: Creating brand registration with params', {
                     params: brandRegParams,
                     customerProfileSidType: typeof registration.customer_profile_sid,
                     a2pTrustProductSidType: typeof registration.a2p_trust_product_sid,
                     customerProfileSidValue: registration.customer_profile_sid,
-                    a2pTrustProductSidValue: registration.a2p_trust_product_sid
+                    a2pTrustProductSidValue: registration.a2p_trust_product_sid,
+                    fullRegistration: JSON.stringify(registration)
                 });
 
                 // Correct Twilio SDK path for A2P Brand Registration (no .a2p in path)
