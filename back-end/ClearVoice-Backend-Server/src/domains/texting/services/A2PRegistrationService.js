@@ -481,7 +481,7 @@ class A2PRegistrationService {
                 // Detailed logging to debug the a2PProfileBundleSid issue
                 const brandRegParams = {
                     customerProfileBundleSid: registration.customer_profile_sid,
-                    a2pProfileBundleSid: registration.a2p_trust_product_sid,
+                    a2PProfileBundleSid: registration.a2p_trust_product_sid,
                     brandType: brandType === 'STANDARD' || brandType === 'SOLE_PROPRIETOR' ? brandType : 'STANDARD',
                     skipAutomaticSecVet: brandType === 'LOW_VOLUME' || brandType === 'SOLE_PROPRIETOR'
                 };
