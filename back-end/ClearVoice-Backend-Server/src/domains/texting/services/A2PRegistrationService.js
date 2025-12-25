@@ -114,45 +114,42 @@ class A2PRegistrationService {
                 a2pTrustProductPolicySid: A2P_MESSAGING_TRUST_PRODUCT_POLICY_SID
             });
 
-            // Check for existing customer profiles before creating a new one
+            // IMPORTANT: Only reuse Customer Profiles that are already stored for THIS organization
+            // Each organization must have its own unique Customer Profile to avoid database constraint violations
+            // Never scan Twilio for profiles from other organizations
             let customerProfile;
-            const existingProfiles = await twilioClient.trusthub.v1.customerProfiles.list({ 
-                policySid: SECONDARY_CUSTOMER_PROFILE_POLICY_SID,
-                limit: 20 
-            });
             
-            logDebug('A2PRegistration', 'Checking for existing customer profiles', {
-                count: existingProfiles.length,
-                profiles: existingProfiles.map(p => ({ 
-                    sid: p.sid, 
-                    friendlyName: p.friendlyName, 
-                    status: p.status 
-                }))
-            });
-
-            // Find a usable existing profile (prefer approved/pending, avoid rejected)
-            const usableProfile = existingProfiles.find(p => 
-                ['twilio-approved', 'in-review', 'pending-review', 'draft'].includes(p.status)
-            );
-
-            if (usableProfile) {
-                logInfo('A2PRegistration', 'Reusing existing customer profile', {
-                    profileSid: usableProfile.sid,
-                    status: usableProfile.status,
-                    friendlyName: usableProfile.friendlyName
-                });
-                customerProfile = usableProfile;
-            } else {
-                // Create new profile only if none exists
+            if (hasValidCustomerProfile) {
+                // This organization already has a Customer Profile - fetch it from Twilio to verify
+                try {
+                    customerProfile = await twilioClient.trusthub.v1.customerProfiles(existingRegistration.customer_profile_sid).fetch();
+                    logInfo('A2PRegistration', 'Reusing organization\'s existing customer profile', {
+                        profileSid: customerProfile.sid,
+                        status: customerProfile.status,
+                        friendlyName: customerProfile.friendlyName
+                    });
+                } catch (fetchError) {
+                    logError('A2PRegistration', 'Failed to fetch existing customer profile - will create new one', {
+                        profileSid: existingRegistration.customer_profile_sid,
+                        error: fetchError.message
+                    });
+                    // Profile no longer exists in Twilio, create a new one
+                    customerProfile = null;
+                }
+            }
+            
+            if (!customerProfile) {
+                // Create new Customer Profile for this organization (never reuse from other orgs)
                 customerProfile = await twilioClient.trusthub.v1.customerProfiles.create({
-                    friendlyName: `${businessName} - Customer Profile`,
+                    friendlyName: `${businessName} - Customer Profile (${organizationId.substring(0, 8)})`,
                     email,
                     policySid: SECONDARY_CUSTOMER_PROFILE_POLICY_SID,
                     statusCallback: `${process.env.BASE_URL}/webhooks/twilio/trusthub/status`
                 });
 
-                logDebug('A2PRegistration', 'Customer profile created', {
-                    profileSid: customerProfile.sid
+                logInfo('A2PRegistration', 'Created new customer profile for organization', {
+                    profileSid: customerProfile.sid,
+                    organizationId
                 });
             }
 
@@ -250,61 +247,50 @@ class A2PRegistrationService {
                 });
             }
 
-            // Check for existing A2P Trust Products before creating a new one
-            // Note: trustProducts.list() doesn't support policySid filter, so we list all and filter manually
+            // IMPORTANT: Only reuse A2P Trust Products that are already stored for THIS organization
+            // Each organization must have its own unique Trust Product to avoid database constraint violations
+            // Never scan Twilio for trust products from other organizations
             let a2pTrustProduct;
-            const allTrustProducts = await twilioClient.trusthub.v1.trustProducts.list({ 
-                limit: 50 
-            });
+            let isNewTrustProduct = false;
             
-            logDebug('A2PRegistration', 'Checking for existing A2P trust products', {
-                count: allTrustProducts.length,
-                products: allTrustProducts.map(p => ({ 
-                    sid: p.sid, 
-                    friendlyName: p.friendlyName, 
-                    status: p.status,
-                    policySid: p.policySid
-                }))
-            });
-
-            // Filter to only A2P trust products by policy SID
-            const a2pTrustProducts = allTrustProducts.filter(p => p.policySid === A2P_MESSAGING_TRUST_PRODUCT_POLICY_SID);
+            if (hasValidA2pTrustProduct) {
+                // This organization already has an A2P Trust Product - fetch it from Twilio to verify
+                try {
+                    a2pTrustProduct = await twilioClient.trusthub.v1.trustProducts(existingRegistration.a2p_trust_product_sid).fetch();
+                    logInfo('A2PRegistration', 'Reusing organization\'s existing A2P trust product', {
+                        trustProductSid: a2pTrustProduct.sid,
+                        status: a2pTrustProduct.status,
+                        friendlyName: a2pTrustProduct.friendlyName
+                    });
+                } catch (fetchError) {
+                    logError('A2PRegistration', 'Failed to fetch existing A2P trust product - will create new one', {
+                        trustProductSid: existingRegistration.a2p_trust_product_sid,
+                        error: fetchError.message
+                    });
+                    // Trust product no longer exists in Twilio, create a new one
+                    a2pTrustProduct = null;
+                }
+            }
             
-            logDebug('A2PRegistration', 'Filtered A2P trust products', {
-                count: a2pTrustProducts.length,
-                expectedPolicySid: A2P_MESSAGING_TRUST_PRODUCT_POLICY_SID
-            });
-
-            // Find a usable existing trust product (prefer approved/pending, avoid rejected)
-            const usableTrustProduct = a2pTrustProducts.find(p => 
-                ['twilio-approved', 'in-review', 'pending-review', 'draft'].includes(p.status)
-            );
-
-            if (usableTrustProduct) {
-                logInfo('A2PRegistration', 'Reusing existing A2P trust product', {
-                    trustProductSid: usableTrustProduct.sid,
-                    status: usableTrustProduct.status,
-                    friendlyName: usableTrustProduct.friendlyName
-                });
-                a2pTrustProduct = usableTrustProduct;
-            } else {
-                // Create new trust product only if none exists
+            if (!a2pTrustProduct) {
+                // Create new A2P Trust Product for this organization (never reuse from other orgs)
                 a2pTrustProduct = await twilioClient.trusthub.v1.trustProducts.create({
-                    friendlyName: `${businessName} - A2P Messaging Profile`,
+                    friendlyName: `${businessName} - A2P Messaging Profile (${organizationId.substring(0, 8)})`,
                     policySid: A2P_MESSAGING_TRUST_PRODUCT_POLICY_SID,
                     email,
                     statusCallback: `${process.env.BASE_URL}/webhooks/twilio/trusthub/status`
                 });
 
-                logDebug('A2PRegistration', 'A2P Trust Product created', {
-                    trustProductSid: a2pTrustProduct.sid
+                logInfo('A2PRegistration', 'Created new A2P trust product for organization', {
+                    trustProductSid: a2pTrustProduct.sid,
+                    organizationId
                 });
+                isNewTrustProduct = true;
             }
 
             // For A2P 10DLC, we just need to attach the Customer Profile to the A2P Trust Product
             // No separate EndUser is needed - the business info comes from the Customer Profile
             // See: https://www.twilio.com/docs/messaging/compliance/a2p-10dlc/onboarding-isv-api
-            const isNewTrustProduct = !usableTrustProduct;
             const trustProductNeedsSetup = isNewTrustProduct || a2pTrustProduct.status === 'draft';
 
             if (trustProductNeedsSetup) {

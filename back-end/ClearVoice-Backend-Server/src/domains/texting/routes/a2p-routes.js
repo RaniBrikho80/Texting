@@ -301,4 +301,82 @@ router.get('/timeline', async (req, res) => {
     }
 });
 
+router.delete('/reset', async (req, res) => {
+    try {
+        const userOrgId = req.user?.organization_id;
+        const userRole = req.user?.system_role;
+        const targetOrgId = req.query.organization_id;
+        
+        let organizationId;
+        if (userRole === 'master_admin' && targetOrgId) {
+            organizationId = targetOrgId;
+            logInfo('A2PRoutes', 'Master admin resetting registration for organization', {
+                masterAdminEmail: req.user?.email,
+                targetOrganizationId: organizationId
+            });
+        } else if (userOrgId) {
+            organizationId = userOrgId;
+        } else {
+            return res.status(401).json({
+                success: false,
+                error: 'Unauthorized - organization ID required'
+            });
+        }
+
+        logInfo('A2PRoutes', 'Reset registration request', { organizationId });
+
+        const { data: existingReg, error: fetchError } = await supabase
+            .from('texting_a2p_registrations')
+            .select('*')
+            .eq('organization_id', organizationId)
+            .single();
+
+        if (fetchError && fetchError.code !== 'PGRST116') {
+            throw new Error(`Failed to fetch registration: ${fetchError.message}`);
+        }
+
+        if (!existingReg) {
+            return res.status(404).json({
+                success: false,
+                error: 'No registration found for this organization'
+            });
+        }
+
+        const { error: deleteError } = await supabase
+            .from('texting_a2p_registrations')
+            .delete()
+            .eq('organization_id', organizationId);
+
+        if (deleteError) {
+            throw new Error(`Failed to delete registration: ${deleteError.message}`);
+        }
+
+        logInfo('A2PRoutes', 'Registration reset successful', {
+            organizationId,
+            deletedCustomerProfileSid: existingReg.customer_profile_sid,
+            deletedA2pTrustProductSid: existingReg.a2p_trust_product_sid
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: 'Registration reset successfully. You can now start a new registration.',
+            deleted: {
+                customerProfileSid: existingReg.customer_profile_sid,
+                a2pTrustProductSid: existingReg.a2p_trust_product_sid
+            }
+        });
+
+    } catch (error) {
+        logError('A2PRoutes', 'Reset registration failed', {
+            error: error.message,
+            stack: error.stack
+        });
+
+        return res.status(500).json({
+            success: false,
+            error: error.message
+        });
+    }
+});
+
 export default router;
