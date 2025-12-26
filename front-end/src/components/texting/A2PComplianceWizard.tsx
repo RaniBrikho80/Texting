@@ -521,24 +521,30 @@ export function A2PComplianceWizard() {
     setLoading(true);
 
     try {
-      await textingApi.a2p.registerBusiness({
-        businessName: businessInfo.businessName,
-        ein: businessInfo.ein,
-        address: businessInfo.address,
-        city: businessInfo.city,
-        state: businessInfo.state,
-        postalCode: businessInfo.postalCode,
-        country: businessInfo.country,
-        website: businessInfo.website,
-        vertical: businessInfo.vertical,
-        email: businessInfo.email || undefined,
-        phoneNumber: businessInfo.phoneNumber || undefined,
-        representativeFirstName: businessInfo.representativeFirstName,
-        representativeLastName: businessInfo.representativeLastName,
-        representativeEmail: businessInfo.representativeEmail,
-        representativePhone: businessInfo.representativePhone,
-        representativeJobTitle: businessInfo.representativeJobTitle,
-      });
+      // Only call registerBusiness if we DON'T have an existing approved profile
+      // (i.e., if canSkipBusinessInfo is false or undefined)
+      if (!existingProfileDetected?.canSkipBusinessInfo) {
+        await textingApi.a2p.registerBusiness({
+          businessName: businessInfo.businessName,
+          ein: businessInfo.ein,
+          address: businessInfo.address,
+          city: businessInfo.city,
+          state: businessInfo.state,
+          postalCode: businessInfo.postalCode,
+          country: businessInfo.country,
+          website: businessInfo.website,
+          vertical: businessInfo.vertical,
+          email: businessInfo.email || undefined,
+          phoneNumber: businessInfo.phoneNumber || undefined,
+          representativeFirstName: businessInfo.representativeFirstName,
+          representativeLastName: businessInfo.representativeLastName,
+          representativeEmail: businessInfo.representativeEmail,
+          representativePhone: businessInfo.representativePhone,
+          representativeJobTitle: businessInfo.representativeJobTitle,
+        });
+      } else {
+        console.log('[A2P] Skipping registerBusiness - using existing approved profile');
+      }
 
       await textingApi.a2p.submitCampaign({
         useCase: campaignInfo.useCase,
