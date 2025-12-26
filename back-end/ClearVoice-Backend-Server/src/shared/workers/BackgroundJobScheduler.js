@@ -328,8 +328,8 @@ class BackgroundJobScheduler extends EventEmitter {
                 console.log(`[${jobName}] Found ${registrations.length} active A2P registrations to poll`);
 
                 // Dynamically import A2PRegistrationService to avoid circular dependencies
-                const { default: A2PRegistrationService } = await import('../../domains/texting/services/A2PRegistrationService.js');
-                const a2pService = new A2PRegistrationService();
+                // Note: The service exports a singleton instance, not the class
+                const { default: a2pService } = await import('../../domains/texting/services/A2PRegistrationService.js');
 
                 let polledCount = 0;
                 let updatedCount = 0;
