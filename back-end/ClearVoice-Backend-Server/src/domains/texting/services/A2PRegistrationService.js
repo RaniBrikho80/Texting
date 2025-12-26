@@ -263,7 +263,9 @@ class A2PRegistrationService {
 
             // Submit the A2P Trust Product for review
             const evaluation = await twilioClient.trusthub.v1.trustProducts(a2pTrustProduct.sid)
-                .trustProductsEvaluations.create({});
+                .trustProductsEvaluations.create({
+                    policySid: A2P_MESSAGING_TRUST_PRODUCT_POLICY_SID
+                });
 
             logInfo('A2PRegistration', 'A2P Trust Product evaluation submitted', {
                 evaluationSid: evaluation.sid,
