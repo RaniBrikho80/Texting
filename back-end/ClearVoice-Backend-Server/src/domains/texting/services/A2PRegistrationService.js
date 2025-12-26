@@ -1358,7 +1358,7 @@ class A2PRegistrationService {
                         console.log('[A2P_POLL] Detected inconsistency: Trust Product in draft but overall_status is brand_submitted. Attempting repair...');
                         
                         try {
-                            // Get org info and website URL
+                            // Get org info and full registration data for A2P profile
                             const { data: org } = await supabase
                                 .from('organizations')
                                 .select('name')
@@ -1367,45 +1367,38 @@ class A2PRegistrationService {
                             
                             const { data: regData } = await supabase
                                 .from('texting_a2p_registrations')
-                                .select('trust_hub_website')
+                                .select('*')
                                 .eq('organization_id', organizationId)
                                 .single();
 
                             const orgName = org?.name || 'Organization';
-                            const websiteUrl = regData?.trust_hub_website || 'https://lojiq.ai';
 
-                            // Check existing entity assignments to see if A2P EndUser is already attached
+                            // Check existing entity assignments
                             const assignments = await twilioClient.trusthub.v1
                                 .trustProducts(trustProduct.sid)
                                 .trustProductsEntityAssignments.list();
                             
-                            const hasA2pEndUser = assignments.some(a => 
-                                a.objectSid && a.objectSid.startsWith('IT')
+                            console.log('[A2P_POLL] Current trust product assignments:', 
+                                assignments.map(a => ({ sid: a.sid, objectSid: a.objectSid })));
+                            
+                            // Check if Customer Profile is attached
+                            const hasCustomerProfile = assignments.some(a => 
+                                a.objectSid && a.objectSid.startsWith('BU')
                             );
 
-                            // Add A2P Messaging Profile EndUser if missing
-                            if (!hasA2pEndUser) {
-                                console.log('[A2P_POLL] Adding missing A2P Messaging Profile EndUser to draft Trust Product');
-
-                                const a2pEndUser = await twilioClient.trusthub.v1.endUsers.create({
-                                    type: 'us_a2p_messaging_profile_information',
-                                    friendlyName: `${orgName} A2P Profile`,
-                                    attributes: {
-                                        website: websiteUrl
-                                    }
-                                });
-
+                            // Attach Customer Profile if missing
+                            if (!hasCustomerProfile && registration.customer_profile_sid) {
+                                console.log('[A2P_POLL] Attaching Customer Profile to Trust Product');
                                 await twilioClient.trusthub.v1.trustProducts(trustProduct.sid)
                                     .trustProductsEntityAssignments.create({
-                                        objectSid: a2pEndUser.sid
+                                        objectSid: registration.customer_profile_sid
                                     });
-
-                                console.log('[A2P_POLL] Added A2P EndUser to draft Trust Product:', a2pEndUser.sid);
+                                console.log('[A2P_POLL] Attached Customer Profile:', registration.customer_profile_sid);
                             }
 
                             const A2P_MESSAGING_TRUST_PRODUCT_POLICY_SID = 'RNb0d4771c2c98518d916a3d4cd70a8f8b';
 
-                            // Run evaluation
+                            // Run evaluation to see what's missing
                             const evaluation = await twilioClient.trusthub.v1.trustProducts(trustProduct.sid)
                                 .trustProductsEvaluations.create({
                                     policySid: A2P_MESSAGING_TRUST_PRODUCT_POLICY_SID
