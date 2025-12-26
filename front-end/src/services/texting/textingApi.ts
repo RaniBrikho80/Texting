@@ -186,6 +186,19 @@ export const textingApi = {
       const response = await axios.post(`${TEXTING_BASE_URL}/a2p/resubmit`);
       return response.data;
     },
+
+    detectExistingProfile: async (): Promise<{
+      success: boolean;
+      hasExistingCustomerProfile: boolean;
+      hasExistingA2pTrustProduct: boolean;
+      customerProfile: { sid: string; status: string; friendlyName: string } | null;
+      a2pTrustProduct: { sid: string; status: string; friendlyName: string } | null;
+      canSkipBusinessInfo: boolean;
+      error?: string;
+    }> => {
+      const response = await axios.get(`${TEXTING_BASE_URL}/a2p/detect-existing-profile`);
+      return response.data;
+    },
   },
 
   dnc: {

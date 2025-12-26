@@ -29,6 +29,144 @@ const supabase = createClient(
 );
 
 class A2PRegistrationService {
+    /**
+     * Detect existing approved Customer Profile and A2P Trust Product on the sub-account
+     * This allows the frontend to skip business info collection if profiles already exist
+     */
+    async detectExistingProfile(organizationId) {
+        try {
+            logInfo('A2PRegistration', 'Detecting existing profiles on sub-account', {
+                organizationId
+            });
+
+            const twilioClient = await getTwilioClientForOrganization(organizationId);
+            if (!twilioClient) {
+                return {
+                    success: false,
+                    error: 'Twilio credentials not configured for this organization'
+                };
+            }
+
+            const SECONDARY_CUSTOMER_PROFILE_POLICY_SID = 'RNdfbf3fae0e1107f8aded0e7cead80bf5';
+            const A2P_MESSAGING_TRUST_PRODUCT_POLICY_SID = 'RNb0d4771c2c98518d916a3d4cd70a8f8b';
+
+            let existingCustomerProfile = null;
+            let existingA2pTrustProduct = null;
+
+            // Scan for existing Customer Profiles on the sub-account
+            try {
+                const profiles = await twilioClient.trusthub.v1.customerProfiles.list({
+                    policySid: SECONDARY_CUSTOMER_PROFILE_POLICY_SID,
+                    limit: 20
+                });
+
+                // Find approved or in-review profiles
+                const approvedProfile = profiles.find(p => p.status === 'twilio-approved');
+                const inReviewProfile = profiles.find(p => 
+                    p.status === 'in-review' || p.status === 'pending-review'
+                );
+
+                existingCustomerProfile = approvedProfile || inReviewProfile;
+
+                if (existingCustomerProfile) {
+                    logInfo('A2PRegistration', 'Found existing Customer Profile on sub-account', {
+                        sid: existingCustomerProfile.sid,
+                        status: existingCustomerProfile.status,
+                        friendlyName: existingCustomerProfile.friendlyName
+                    });
+                }
+            } catch (error) {
+                logWarn('A2PRegistration', 'Error scanning for customer profiles', {
+                    error: error.message
+                });
+            }
+
+            // Scan for existing A2P Trust Products on the sub-account
+            try {
+                const trustProducts = await twilioClient.trusthub.v1.trustProducts.list({
+                    policySid: A2P_MESSAGING_TRUST_PRODUCT_POLICY_SID,
+                    limit: 20
+                });
+
+                // Find approved or in-review trust products
+                const approvedProduct = trustProducts.find(p => p.status === 'twilio-approved');
+                const inReviewProduct = trustProducts.find(p => 
+                    p.status === 'in-review' || p.status === 'pending-review'
+                );
+
+                existingA2pTrustProduct = approvedProduct || inReviewProduct;
+
+                if (existingA2pTrustProduct) {
+                    logInfo('A2PRegistration', 'Found existing A2P Trust Product on sub-account', {
+                        sid: existingA2pTrustProduct.sid,
+                        status: existingA2pTrustProduct.status,
+                        friendlyName: existingA2pTrustProduct.friendlyName
+                    });
+                }
+            } catch (error) {
+                logWarn('A2PRegistration', 'Error scanning for A2P trust products', {
+                    error: error.message
+                });
+            }
+
+            // If we found existing profiles, update our database with them
+            if (existingCustomerProfile || existingA2pTrustProduct) {
+                const updates = {};
+                if (existingCustomerProfile) {
+                    updates.customer_profile_sid = existingCustomerProfile.sid;
+                }
+                if (existingA2pTrustProduct) {
+                    updates.a2p_trust_product_sid = existingA2pTrustProduct.sid;
+                }
+
+                // Check if a registration record exists first
+                const { data: existingReg } = await supabase
+                    .from('texting_a2p_registrations')
+                    .select('id')
+                    .eq('organization_id', organizationId)
+                    .single();
+
+                if (existingReg) {
+                    await supabase
+                        .from('texting_a2p_registrations')
+                        .update(updates)
+                        .eq('organization_id', organizationId);
+                }
+
+                logInfo('A2PRegistration', 'Updated database with existing profile SIDs', updates);
+            }
+
+            return {
+                success: true,
+                hasExistingCustomerProfile: !!existingCustomerProfile,
+                hasExistingA2pTrustProduct: !!existingA2pTrustProduct,
+                customerProfile: existingCustomerProfile ? {
+                    sid: existingCustomerProfile.sid,
+                    status: existingCustomerProfile.status,
+                    friendlyName: existingCustomerProfile.friendlyName
+                } : null,
+                a2pTrustProduct: existingA2pTrustProduct ? {
+                    sid: existingA2pTrustProduct.sid,
+                    status: existingA2pTrustProduct.status,
+                    friendlyName: existingA2pTrustProduct.friendlyName
+                } : null,
+                canSkipBusinessInfo: !!(existingCustomerProfile && 
+                    (existingCustomerProfile.status === 'twilio-approved' || 
+                     existingCustomerProfile.status === 'in-review' || 
+                     existingCustomerProfile.status === 'pending-review'))
+            };
+
+        } catch (error) {
+            logError('A2PRegistration', 'Failed to detect existing profiles', {
+                error: error.message
+            });
+            return {
+                success: false,
+                error: error.message
+            };
+        }
+    }
+
     async registerBusiness(organizationId, businessInfo) {
         try {
             logInfo('A2PRegistration', 'Starting business registration', {
@@ -404,8 +542,66 @@ class A2PRegistrationService {
                 }
             }
             
-            // Only create a new A2P Trust Product if none exists
+            // IMPORTANT: Per Twilio ISV docs, A2P Trust Product can only be submitted AFTER Customer Profile is approved
+            // Check Customer Profile status before proceeding
+            const customerProfileApproved = customerProfile.status === 'twilio-approved';
+            const customerProfilePending = customerProfile.status === 'pending-review' || customerProfile.status === 'in-review';
+            
+            // If Customer Profile is still pending review, we need to wait before creating A2P Trust Product
+            if (customerProfilePending && !a2pTrustProduct) {
+                logInfo('A2PRegistration', 'Customer Profile pending approval - A2P Trust Product creation deferred', {
+                    customerProfileSid: customerProfile.sid,
+                    customerProfileStatus: customerProfile.status,
+                    organizationId
+                });
+                
+                // Save progress - we have the Customer Profile, waiting for approval
+                const { data: registration, error: dbError } = await supabase
+                    .from('texting_a2p_registrations')
+                    .upsert({
+                        organization_id: organizationId,
+                        trust_hub_business_name: businessName,
+                        customer_profile_sid: customerProfile.sid,
+                        trust_hub_brand_status: 'pending',
+                        trust_hub_ein: ein,
+                        trust_hub_website: website,
+                        trust_hub_vertical: vertical,
+                        trust_hub_brand_type: brandType,
+                        overall_status: 'brand_submitted',
+                        submitted_at: new Date().toISOString()
+                    }, {
+                        onConflict: 'organization_id'
+                    })
+                    .select()
+                    .single();
+                
+                if (dbError) {
+                    logError('A2PRegistration', 'Failed to save registration to database', {
+                        error: dbError.message
+                    });
+                }
+                
+                return {
+                    success: true,
+                    customerProfileSid: customerProfile.sid,
+                    a2pTrustProductSid: null,
+                    status: 'pending',
+                    message: 'Business profile submitted to Twilio for review. Once approved (2-3 business days), the A2P Trust Product will be created automatically.',
+                    waitingForApproval: true,
+                    registration
+                };
+            }
+            
+            // Only create a new A2P Trust Product if Customer Profile is approved and none exists
             if (!a2pTrustProduct) {
+                if (!customerProfileApproved) {
+                    logWarn('A2PRegistration', 'Cannot create A2P Trust Product - Customer Profile not yet approved', {
+                        customerProfileSid: customerProfile.sid,
+                        customerProfileStatus: customerProfile.status
+                    });
+                    throw new Error(`Customer Profile not yet approved (current status: ${customerProfile.status}). Please wait for approval before proceeding.`);
+                }
+                
                 a2pTrustProduct = await twilioClient.trusthub.v1.trustProducts.create({
                     friendlyName: `${businessName} - A2P Messaging Profile (${organizationId.substring(0, 8)})`,
                     policySid: A2P_MESSAGING_TRUST_PRODUCT_POLICY_SID,
@@ -561,6 +757,44 @@ class A2PRegistrationService {
                 throw new Error('Business registration not complete. Please register business first (missing A2P Trust Product).');
             }
 
+            const twilioClient = await getTwilioClientForOrganization(organizationId);
+            
+            // IMPORTANT: Verify the A2P Trust Product is approved before proceeding with campaign
+            // Per Twilio ISV docs, brand registration requires approved A2P Trust Product
+            try {
+                const a2pTrustProduct = await twilioClient.trusthub.v1.trustProducts(registration.a2p_trust_product_sid).fetch();
+                const isApproved = a2pTrustProduct.status === 'twilio-approved';
+                const isPending = a2pTrustProduct.status === 'pending-review' || a2pTrustProduct.status === 'in-review';
+                
+                if (!isApproved && !registration.brand_registration_sid) {
+                    logWarn('A2PRegistration', 'A2P Trust Product not yet approved', {
+                        organizationId,
+                        a2pTrustProductSid: registration.a2p_trust_product_sid,
+                        status: a2pTrustProduct.status
+                    });
+                    
+                    if (isPending) {
+                        throw new Error(`Your business profile is still being reviewed by Twilio (status: ${a2pTrustProduct.status}). Please wait for approval before submitting your campaign. This typically takes 2-3 business days.`);
+                    } else {
+                        throw new Error(`A2P Trust Product status is ${a2pTrustProduct.status}. Cannot proceed with campaign submission until approved.`);
+                    }
+                }
+                
+                logInfo('A2PRegistration', 'A2P Trust Product status verified', {
+                    a2pTrustProductSid: registration.a2p_trust_product_sid,
+                    status: a2pTrustProduct.status,
+                    isApproved
+                });
+            } catch (fetchError) {
+                if (fetchError.message.includes('still being reviewed') || fetchError.message.includes('A2P Trust Product status is')) {
+                    throw fetchError;
+                }
+                logError('A2PRegistration', 'Failed to fetch A2P Trust Product status', {
+                    a2pTrustProductSid: registration.a2p_trust_product_sid,
+                    error: fetchError.message
+                });
+            }
+
             if (registration.brand_registration_sid && registration.campaign_sid) {
                 logWarn('A2PRegistration', 'Campaign already submitted', {
                     organizationId,
@@ -575,7 +809,7 @@ class A2PRegistrationService {
                 };
             }
 
-            const twilioClient = await getTwilioClientForOrganization(organizationId);
+            // twilioClient already declared above for A2P Trust Product status check
 
             const useCaseMap = {
                 'marketing': 'MARKETING',
@@ -929,8 +1163,8 @@ class A2PRegistrationService {
                                 if (!brandSid) {
                                     console.log('[A2P_POLL] No brand SID stored, listing brand registrations on sub-account...');
                                     
-                                    // List brand registrations on the sub-account
-                                    const brandRegs = await subAccountClient.messaging.v1.brandRegistrations.list({ limit: 50 });
+                                    // List brand registrations on the sub-account (twilioClient is sub-account client)
+                                    const brandRegs = await twilioClient.messaging.v1.brandRegistrations.list({ limit: 50 });
                                     console.log('[A2P_POLL] Found', brandRegs.length, 'brand registrations on sub-account');
                                     
                                     // Find one linked to the trust product or matching by customer profile
@@ -967,7 +1201,7 @@ class A2PRegistrationService {
                                 if (stillNeedsReason && brandSid) {
                                     console.log('[A2P_POLL] Fetching Brand Registration details:', brandSid);
                                     
-                                    const brandRegistration = await subAccountClient.messaging.v1
+                                    const brandRegistration = await twilioClient.messaging.v1
                                         .brandRegistrations(brandSid)
                                         .fetch();
                                     
