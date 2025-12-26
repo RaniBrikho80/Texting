@@ -136,6 +136,18 @@ class A2PRegistrationService {
                 logInfo('A2PRegistration', 'Updated database with existing profile SIDs', updates);
             }
 
+            // Determine if we can skip business info
+            // We need BOTH Customer Profile AND A2P Trust Product with approved/in-review status
+            const customerProfileValid = existingCustomerProfile && 
+                (existingCustomerProfile.status === 'twilio-approved' || 
+                 existingCustomerProfile.status === 'in-review' || 
+                 existingCustomerProfile.status === 'pending-review');
+            
+            const a2pTrustProductValid = existingA2pTrustProduct && 
+                (existingA2pTrustProduct.status === 'twilio-approved' || 
+                 existingA2pTrustProduct.status === 'in-review' || 
+                 existingA2pTrustProduct.status === 'pending-review');
+
             return {
                 success: true,
                 hasExistingCustomerProfile: !!existingCustomerProfile,
@@ -150,10 +162,8 @@ class A2PRegistrationService {
                     status: existingA2pTrustProduct.status,
                     friendlyName: existingA2pTrustProduct.friendlyName
                 } : null,
-                canSkipBusinessInfo: !!(existingCustomerProfile && 
-                    (existingCustomerProfile.status === 'twilio-approved' || 
-                     existingCustomerProfile.status === 'in-review' || 
-                     existingCustomerProfile.status === 'pending-review'))
+                // Can only skip business info if BOTH Customer Profile AND A2P Trust Product are valid
+                canSkipBusinessInfo: !!(customerProfileValid && a2pTrustProductValid)
             };
 
         } catch (error) {
