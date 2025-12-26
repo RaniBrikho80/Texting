@@ -199,6 +199,17 @@ export const textingApi = {
       const response = await axios.get(`${TEXTING_BASE_URL}/a2p/detect-existing-profile`);
       return response.data;
     },
+
+    createA2pTrustProduct: async (): Promise<{
+      success: boolean;
+      a2pTrustProductSid?: string;
+      status?: string;
+      message?: string;
+      error?: string;
+    }> => {
+      const response = await axios.post(`${TEXTING_BASE_URL}/a2p/create-trust-product`);
+      return response.data;
+    },
   },
 
   dnc: {

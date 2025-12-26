@@ -334,6 +334,7 @@ export function A2PComplianceWizard() {
   const [existingProfileDetected, setExistingProfileDetected] = useState<{
     customerProfile: { sid: string; status: string; friendlyName: string } | null;
     a2pTrustProduct: { sid: string; status: string; friendlyName: string } | null;
+    hasExistingA2pTrustProduct: boolean;
     canSkipBusinessInfo: boolean;
   } | null>(null);
 
@@ -357,6 +358,7 @@ export function A2PComplianceWizard() {
               setExistingProfileDetected({
                 customerProfile: detectResult.customerProfile,
                 a2pTrustProduct: detectResult.a2pTrustProduct,
+                hasExistingA2pTrustProduct: detectResult.hasExistingA2pTrustProduct,
                 canSkipBusinessInfo: detectResult.canSkipBusinessInfo
               });
               
@@ -410,6 +412,7 @@ export function A2PComplianceWizard() {
             setExistingProfileDetected({
               customerProfile: detectResult.customerProfile,
               a2pTrustProduct: detectResult.a2pTrustProduct,
+              hasExistingA2pTrustProduct: detectResult.hasExistingA2pTrustProduct,
               canSkipBusinessInfo: detectResult.canSkipBusinessInfo
             });
             
@@ -521,9 +524,15 @@ export function A2PComplianceWizard() {
     setLoading(true);
 
     try {
-      // Only call registerBusiness if we DON'T have an existing approved profile
-      // (i.e., if canSkipBusinessInfo is false or undefined)
-      if (!existingProfileDetected?.canSkipBusinessInfo) {
+      // Check if we have an approved profile we can reuse
+      const hasApprovedProfile = existingProfileDetected?.canSkipBusinessInfo;
+      const hasA2pTrustProduct = existingProfileDetected?.hasExistingA2pTrustProduct;
+      
+      // If we have an approved Customer Profile but no A2P Trust Product,
+      // we still need to call registerBusiness to create the A2P Trust Product
+      // The backend will detect the existing profile and reuse it
+      if (!hasApprovedProfile) {
+        // No approved profile - need full business registration
         await textingApi.a2p.registerBusiness({
           businessName: businessInfo.businessName,
           ein: businessInfo.ein,
@@ -542,8 +551,13 @@ export function A2PComplianceWizard() {
           representativePhone: businessInfo.representativePhone,
           representativeJobTitle: businessInfo.representativeJobTitle,
         });
+      } else if (!hasA2pTrustProduct) {
+        // Have approved Customer Profile but no A2P Trust Product
+        // Call backend to create A2P Trust Product using existing profile
+        console.log('[A2P] Creating A2P Trust Product using existing approved Customer Profile');
+        await textingApi.a2p.createA2pTrustProduct();
       } else {
-        console.log('[A2P] Skipping registerBusiness - using existing approved profile');
+        console.log('[A2P] Skipping registerBusiness - using existing approved profile and A2P Trust Product');
       }
 
       await textingApi.a2p.submitCampaign({
