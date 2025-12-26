@@ -256,7 +256,7 @@ class A2PRegistrationService {
                             type: 'us_a2p_messaging_profile_information',
                             friendlyName: `${orgName} A2P Profile`,
                             attributes: {
-                                website_url: websiteUrl
+                                website: websiteUrl
                             }
                         });
 
@@ -372,12 +372,12 @@ class A2PRegistrationService {
             });
 
             // Create A2P Messaging Profile EndUser (REQUIRED for A2P Trust Product evaluation)
-            // This contains A2P-specific information like website_url
+            // This contains A2P-specific information like website
             const a2pEndUser = await twilioClient.trusthub.v1.endUsers.create({
                 type: 'us_a2p_messaging_profile_information',
                 friendlyName: `${orgName} A2P Profile`,
                 attributes: {
-                    website_url: websiteUrl
+                    website: websiteUrl
                 }
             });
 
@@ -1391,7 +1391,7 @@ class A2PRegistrationService {
                                     type: 'us_a2p_messaging_profile_information',
                                     friendlyName: `${orgName} A2P Profile`,
                                     attributes: {
-                                        website_url: websiteUrl
+                                        website: websiteUrl
                                     }
                                 });
 
