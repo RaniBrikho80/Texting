@@ -210,9 +210,9 @@ class A2PRegistrationService {
                     status: detectResult.a2pTrustProduct.status
                 });
 
-                // If it's in draft status, try to submit it for review
+                // If it's in draft status, try to add missing components and submit for review
                 if (detectResult.a2pTrustProduct.status === 'draft') {
-                    logInfo('A2PRegistration', 'Existing A2P Trust Product is in draft, attempting to submit for review', {
+                    logInfo('A2PRegistration', 'Existing A2P Trust Product is in draft, attempting to complete and submit for review', {
                         sid: detectResult.a2pTrustProduct.sid
                     });
 
@@ -223,6 +223,53 @@ class A2PRegistrationService {
 
                     const A2P_MESSAGING_TRUST_PRODUCT_POLICY_SID = 'RNb0d4771c2c98518d916a3d4cd70a8f8b';
 
+                    // Get org info and website URL
+                    const { data: org } = await supabase
+                        .from('organizations')
+                        .select('name')
+                        .eq('id', organizationId)
+                        .single();
+                    
+                    const { data: regData } = await supabase
+                        .from('texting_a2p_registrations')
+                        .select('trust_hub_website')
+                        .eq('organization_id', organizationId)
+                        .single();
+
+                    const orgName = org?.name || 'Organization';
+                    const websiteUrl = regData?.trust_hub_website || 'https://lojiq.ai';
+
+                    // Check existing entity assignments to see if A2P EndUser is already attached
+                    const assignments = await twilioClient.trusthub.v1
+                        .trustProducts(detectResult.a2pTrustProduct.sid)
+                        .trustProductsEntityAssignments.list();
+                    
+                    const hasA2pEndUser = assignments.some(a => 
+                        a.objectSid && a.objectSid.startsWith('IT')
+                    );
+
+                    // Add A2P Messaging Profile EndUser if missing
+                    if (!hasA2pEndUser) {
+                        logInfo('A2PRegistration', 'Adding missing A2P Messaging Profile EndUser to draft Trust Product');
+
+                        const a2pEndUser = await twilioClient.trusthub.v1.endUsers.create({
+                            type: 'us_a2p_messaging_profile_information',
+                            friendlyName: `${orgName} A2P Profile`,
+                            attributes: {
+                                website_url: websiteUrl
+                            }
+                        });
+
+                        await twilioClient.trusthub.v1.trustProducts(detectResult.a2pTrustProduct.sid)
+                            .trustProductsEntityAssignments.create({
+                                objectSid: a2pEndUser.sid
+                            });
+
+                        logInfo('A2PRegistration', 'Added A2P EndUser to draft Trust Product', {
+                            endUserSid: a2pEndUser.sid
+                        });
+                    }
+
                     // Run evaluation
                     const evaluation = await twilioClient.trusthub.v1.trustProducts(detectResult.a2pTrustProduct.sid)
                         .trustProductsEvaluations.create({
@@ -231,7 +278,8 @@ class A2PRegistrationService {
 
                     logInfo('A2PRegistration', 'Draft Trust Product evaluation result', {
                         evaluationSid: evaluation.sid,
-                        status: evaluation.status
+                        status: evaluation.status,
+                        results: evaluation.results
                     });
 
                     if (evaluation.status === 'compliant') {
@@ -260,7 +308,11 @@ class A2PRegistrationService {
                             message: 'Existing A2P Trust Product submitted for review (2-3 business days)'
                         };
                     } else {
-                        throw new Error(`A2P Trust Product evaluation failed (status: ${evaluation.status}). Please ensure Customer Profile is complete.`);
+                        logWarn('A2PRegistration', 'Draft Trust Product evaluation not compliant', {
+                            status: evaluation.status,
+                            results: evaluation.results
+                        });
+                        throw new Error(`A2P Trust Product evaluation failed (status: ${evaluation.status}). Please ensure business information is complete.`);
                     }
                 }
 
@@ -279,7 +331,7 @@ class A2PRegistrationService {
 
             const A2P_MESSAGING_TRUST_PRODUCT_POLICY_SID = 'RNb0d4771c2c98518d916a3d4cd70a8f8b';
 
-            // Get org info for friendly name
+            // Get org info and existing registration data for business details
             const { data: org } = await supabase
                 .from('organizations')
                 .select('name')
@@ -287,6 +339,20 @@ class A2PRegistrationService {
                 .single();
 
             const orgName = org?.name || 'Organization';
+
+            // Get existing registration for website URL (required for A2P)
+            const { data: existingReg } = await supabase
+                .from('texting_a2p_registrations')
+                .select('trust_hub_website, trust_hub_business_name')
+                .eq('organization_id', organizationId)
+                .single();
+
+            const websiteUrl = existingReg?.trust_hub_website || 'https://lojiq.ai';
+            
+            logInfo('A2PRegistration', 'Retrieved business info for A2P profile', {
+                websiteUrl,
+                businessName: existingReg?.trust_hub_business_name || orgName
+            });
 
             // Create A2P Messaging Trust Product
             logInfo('A2PRegistration', 'Creating A2P Messaging Trust Product', {
@@ -305,6 +371,21 @@ class A2PRegistrationService {
                 status: a2pTrustProduct.status
             });
 
+            // Create A2P Messaging Profile EndUser (REQUIRED for A2P Trust Product evaluation)
+            // This contains A2P-specific information like website_url
+            const a2pEndUser = await twilioClient.trusthub.v1.endUsers.create({
+                type: 'us_a2p_messaging_profile_information',
+                friendlyName: `${orgName} A2P Profile`,
+                attributes: {
+                    website_url: websiteUrl
+                }
+            });
+
+            logInfo('A2PRegistration', 'Created A2P Messaging Profile EndUser', {
+                endUserSid: a2pEndUser.sid,
+                websiteUrl
+            });
+
             // Attach Customer Profile to A2P Trust Product via Entity Assignment
             await twilioClient.trusthub.v1.trustProducts(a2pTrustProduct.sid)
                 .trustProductsEntityAssignments.create({
@@ -314,6 +395,17 @@ class A2PRegistrationService {
             logInfo('A2PRegistration', 'Attached Customer Profile to A2P Trust Product', {
                 a2pTrustProductSid: a2pTrustProduct.sid,
                 customerProfileSid: detectResult.customerProfile.sid
+            });
+
+            // Attach the A2P Messaging Profile EndUser to the Trust Product
+            await twilioClient.trusthub.v1.trustProducts(a2pTrustProduct.sid)
+                .trustProductsEntityAssignments.create({
+                    objectSid: a2pEndUser.sid
+                });
+
+            logInfo('A2PRegistration', 'Attached A2P Messaging Profile EndUser to Trust Product', {
+                a2pTrustProductSid: a2pTrustProduct.sid,
+                endUserSid: a2pEndUser.sid
             });
 
             // Run evaluation to check if the Trust Product is ready for submission
@@ -337,19 +429,21 @@ class A2PRegistrationService {
                     status: updatedTrustProduct.status
                 });
             } else {
-                logInfo('A2PRegistration', 'A2P Trust Product evaluation not compliant, cannot auto-submit', {
-                    evaluationStatus: evaluation.status
+                // Log detailed evaluation results for debugging
+                logWarn('A2PRegistration', 'A2P Trust Product evaluation not compliant', {
+                    evaluationStatus: evaluation.status,
+                    results: evaluation.results
                 });
             }
 
             // Update the database with the new A2P Trust Product SID
-            const { data: existingReg } = await supabase
+            const { data: dbRegistration } = await supabase
                 .from('texting_a2p_registrations')
                 .select('id')
                 .eq('organization_id', organizationId)
                 .single();
 
-            if (existingReg) {
+            if (dbRegistration) {
                 await supabase
                     .from('texting_a2p_registrations')
                     .update({
