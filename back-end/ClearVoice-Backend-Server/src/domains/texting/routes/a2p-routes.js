@@ -431,4 +431,38 @@ router.get('/detect-existing-profile', async (req, res) => {
     }
 });
 
+// Create A2P Trust Product using an existing approved Customer Profile
+// This allows organizations with pre-existing profiles to register for A2P 10DLC
+router.post('/create-trust-product', async (req, res) => {
+    try {
+        const organizationId = req.user?.organization_id;
+        
+        if (!organizationId) {
+            return res.status(401).json({
+                success: false,
+                error: 'Unauthorized - organization ID required'
+            });
+        }
+
+        logInfo('A2PRoutes', 'Creating A2P Trust Product from existing Customer Profile', {
+            organizationId
+        });
+
+        const result = await A2PRegistrationService.createA2pTrustProductFromExistingProfile(organizationId);
+
+        return res.status(200).json(result);
+
+    } catch (error) {
+        logError('A2PRoutes', 'Create A2P Trust Product failed', {
+            error: error.message,
+            stack: error.stack
+        });
+
+        return res.status(500).json({
+            success: false,
+            error: error.message
+        });
+    }
+});
+
 export default router;

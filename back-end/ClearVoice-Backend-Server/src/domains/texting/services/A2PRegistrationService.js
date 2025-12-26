@@ -137,11 +137,10 @@ class A2PRegistrationService {
             }
 
             // Determine if we can skip business info
-            // We need BOTH Customer Profile AND A2P Trust Product with approved/in-review status
-            const customerProfileValid = existingCustomerProfile && 
-                (existingCustomerProfile.status === 'twilio-approved' || 
-                 existingCustomerProfile.status === 'in-review' || 
-                 existingCustomerProfile.status === 'pending-review');
+            // If we have an approved Customer Profile, the user can skip business info
+            // The backend will handle creating the A2P Trust Product using the existing Customer Profile
+            const customerProfileApproved = existingCustomerProfile && 
+                existingCustomerProfile.status === 'twilio-approved';
             
             const a2pTrustProductValid = existingA2pTrustProduct && 
                 (existingA2pTrustProduct.status === 'twilio-approved' || 
@@ -162,8 +161,9 @@ class A2PRegistrationService {
                     status: existingA2pTrustProduct.status,
                     friendlyName: existingA2pTrustProduct.friendlyName
                 } : null,
-                // Can only skip business info if BOTH Customer Profile AND A2P Trust Product are valid
-                canSkipBusinessInfo: !!(customerProfileValid && a2pTrustProductValid)
+                // Can skip business info if Customer Profile is APPROVED (we'll create A2P Trust Product on backend)
+                // OR if both are already valid
+                canSkipBusinessInfo: !!(customerProfileApproved || a2pTrustProductValid)
             };
 
         } catch (error) {
@@ -174,6 +174,143 @@ class A2PRegistrationService {
                 success: false,
                 error: error.message
             };
+        }
+    }
+
+    /**
+     * Create an A2P Trust Product using an existing approved Customer Profile
+     * This is for organizations that already have an approved Customer Profile in Trust Hub
+     * and just need to register for A2P 10DLC
+     */
+    async createA2pTrustProductFromExistingProfile(organizationId) {
+        try {
+            logInfo('A2PRegistration', 'Creating A2P Trust Product from existing Customer Profile', {
+                organizationId
+            });
+
+            // First, detect existing profiles
+            const detectResult = await this.detectExistingProfile(organizationId);
+            
+            if (!detectResult.success) {
+                throw new Error('Failed to detect existing profiles: ' + (detectResult.error || 'Unknown error'));
+            }
+
+            if (!detectResult.hasExistingCustomerProfile) {
+                throw new Error('No existing Customer Profile found. Please complete business registration first.');
+            }
+
+            if (detectResult.customerProfile.status !== 'twilio-approved') {
+                throw new Error(`Customer Profile is not approved (status: ${detectResult.customerProfile.status}). Please wait for approval.`);
+            }
+
+            // Check if A2P Trust Product already exists
+            if (detectResult.hasExistingA2pTrustProduct) {
+                logInfo('A2PRegistration', 'A2P Trust Product already exists', {
+                    sid: detectResult.a2pTrustProduct.sid,
+                    status: detectResult.a2pTrustProduct.status
+                });
+                return {
+                    success: true,
+                    a2pTrustProductSid: detectResult.a2pTrustProduct.sid,
+                    status: detectResult.a2pTrustProduct.status,
+                    message: 'A2P Trust Product already exists'
+                };
+            }
+
+            const twilioClient = await getTwilioClientForOrganization(organizationId);
+            if (!twilioClient) {
+                throw new Error('Twilio credentials not configured for this organization. Please contact support.');
+            }
+
+            const A2P_MESSAGING_TRUST_PRODUCT_POLICY_SID = 'RNb0d4771c2c98518d916a3d4cd70a8f8b';
+
+            // Get org info for friendly name
+            const { data: org } = await supabase
+                .from('organizations')
+                .select('name')
+                .eq('id', organizationId)
+                .single();
+
+            const orgName = org?.name || 'Organization';
+
+            // Create A2P Messaging Trust Product
+            logInfo('A2PRegistration', 'Creating A2P Messaging Trust Product', {
+                organizationId,
+                customerProfileSid: detectResult.customerProfile.sid
+            });
+
+            const a2pTrustProduct = await twilioClient.trusthub.v1.trustProducts.create({
+                friendlyName: `${orgName} - A2P Messaging`,
+                policySid: A2P_MESSAGING_TRUST_PRODUCT_POLICY_SID,
+                email: 'support@lojiq.ai'
+            });
+
+            logInfo('A2PRegistration', 'A2P Trust Product created', {
+                sid: a2pTrustProduct.sid,
+                status: a2pTrustProduct.status
+            });
+
+            // Attach Customer Profile to A2P Trust Product via Entity Assignment
+            await twilioClient.trusthub.v1.trustProducts(a2pTrustProduct.sid)
+                .trustProductsEntityAssignments.create({
+                    objectSid: detectResult.customerProfile.sid
+                });
+
+            logInfo('A2PRegistration', 'Attached Customer Profile to A2P Trust Product', {
+                a2pTrustProductSid: a2pTrustProduct.sid,
+                customerProfileSid: detectResult.customerProfile.sid
+            });
+
+            // Submit the A2P Trust Product for review
+            const evaluation = await twilioClient.trusthub.v1.trustProducts(a2pTrustProduct.sid)
+                .trustProductsEvaluations.create({});
+
+            logInfo('A2PRegistration', 'A2P Trust Product evaluation submitted', {
+                evaluationSid: evaluation.sid,
+                status: evaluation.status
+            });
+
+            // Update the database with the new A2P Trust Product SID
+            const { data: existingReg } = await supabase
+                .from('texting_a2p_registrations')
+                .select('id')
+                .eq('organization_id', organizationId)
+                .single();
+
+            if (existingReg) {
+                await supabase
+                    .from('texting_a2p_registrations')
+                    .update({
+                        a2p_trust_product_sid: a2pTrustProduct.sid,
+                        overall_status: 'brand_submitted',
+                        updated_at: new Date().toISOString()
+                    })
+                    .eq('organization_id', organizationId);
+            } else {
+                // Create a new registration record
+                await supabase
+                    .from('texting_a2p_registrations')
+                    .insert({
+                        organization_id: organizationId,
+                        customer_profile_sid: detectResult.customerProfile.sid,
+                        a2p_trust_product_sid: a2pTrustProduct.sid,
+                        overall_status: 'brand_submitted'
+                    });
+            }
+
+            return {
+                success: true,
+                a2pTrustProductSid: a2pTrustProduct.sid,
+                status: a2pTrustProduct.status,
+                message: 'A2P Trust Product created and submitted for review (2-3 business days)'
+            };
+
+        } catch (error) {
+            logError('A2PRegistration', 'Failed to create A2P Trust Product from existing profile', {
+                error: error.message,
+                organizationId
+            });
+            throw error;
         }
     }
 
