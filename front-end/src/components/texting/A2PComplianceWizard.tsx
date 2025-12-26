@@ -331,6 +331,12 @@ export function A2PComplianceWizard() {
     }
   };
 
+  const [existingProfileDetected, setExistingProfileDetected] = useState<{
+    customerProfile: { sid: string; status: string; friendlyName: string } | null;
+    a2pTrustProduct: { sid: string; status: string; friendlyName: string } | null;
+    canSkipBusinessInfo: boolean;
+  } | null>(null);
+
   const checkExistingRegistration = async () => {
     try {
       setCheckingStatus(true);
@@ -338,13 +344,35 @@ export function A2PComplianceWizard() {
       if (status.exists && status.registration) {
         setExistingRegistration(status.registration);
         
-        // For draft/reset registrations, show the wizard at step 1 to re-enter info
+        // For draft/reset registrations, check if there's an existing approved profile on the sub-account
         const isDraftOrReset = status.registration.overall_status === 'draft' || 
                                status.registration.overall_status === 'not_started';
         const hasNoActiveSubmission = !status.registration.a2p_trust_product_sid;
         
         if (isDraftOrReset && hasNoActiveSubmission) {
-          // Pre-fill the form with saved business info
+          // Check for existing approved profiles on the sub-account
+          try {
+            const detectResult = await textingApi.a2p.detectExistingProfile();
+            if (detectResult.success && detectResult.hasExistingCustomerProfile) {
+              setExistingProfileDetected({
+                customerProfile: detectResult.customerProfile,
+                a2pTrustProduct: detectResult.a2pTrustProduct,
+                canSkipBusinessInfo: detectResult.canSkipBusinessInfo
+              });
+              
+              // If we have an approved profile, we can skip to step 2 (campaign info)
+              if (detectResult.canSkipBusinessInfo) {
+                console.log('[A2P] Found existing approved profile on sub-account, skipping to campaign step');
+                setCurrentStep(2);
+                setShowHero(false);
+                return;
+              }
+            }
+          } catch (detectErr) {
+            console.error('Failed to detect existing profiles:', detectErr);
+          }
+          
+          // Pre-fill the form with saved business info if no approved profile found
           if (status.registration.trust_hub_business_name) {
             setBusinessInfo({
               businessName: status.registration.trust_hub_business_name || '',
@@ -373,6 +401,26 @@ export function A2PComplianceWizard() {
         
         if (status.timeline) {
           setTimeline(status.timeline);
+        }
+      } else {
+        // No existing registration - also check for existing profiles on sub-account
+        try {
+          const detectResult = await textingApi.a2p.detectExistingProfile();
+          if (detectResult.success && detectResult.hasExistingCustomerProfile) {
+            setExistingProfileDetected({
+              customerProfile: detectResult.customerProfile,
+              a2pTrustProduct: detectResult.a2pTrustProduct,
+              canSkipBusinessInfo: detectResult.canSkipBusinessInfo
+            });
+            
+            if (detectResult.canSkipBusinessInfo) {
+              console.log('[A2P] Found existing approved profile on sub-account (no registration), skipping to campaign step');
+              setShowHero(false);
+              setCurrentStep(2);
+            }
+          }
+        } catch (detectErr) {
+          console.error('Failed to detect existing profiles:', detectErr);
         }
       }
     } catch (err: any) {
@@ -1135,6 +1183,30 @@ export function A2PComplianceWizard() {
 
         {currentStep === 2 && (
           <div className="space-y-6 max-w-3xl mx-auto">
+            {/* Show info banner when existing profile was detected */}
+            {existingProfileDetected?.canSkipBusinessInfo && existingProfileDetected.customerProfile && (
+              <div className="p-4 bg-green-500/10 border border-green-500/30 rounded-lg">
+                <div className="flex items-start gap-3">
+                  <CheckCircle2 className="w-5 h-5 text-green-400 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <h4 className="font-medium text-green-400">Business Profile Found</h4>
+                    <p className="text-sm text-slate-300 mt-1">
+                      We detected an existing approved business profile on your account: 
+                      <span className="font-medium text-white ml-1">
+                        {existingProfileDetected.customerProfile.friendlyName}
+                      </span>
+                    </p>
+                    <p className="text-sm text-slate-400 mt-1">
+                      Status: <span className="text-green-400 font-medium">{existingProfileDetected.customerProfile.status}</span>
+                    </p>
+                    <p className="text-sm text-slate-400 mt-2">
+                      You don't need to re-enter your business information. Simply complete the campaign details below.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-3">
                 Primary Use Case <span className="text-red-400">*</span>

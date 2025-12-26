@@ -397,4 +397,38 @@ router.delete('/reset', async (req, res) => {
     }
 });
 
+// New endpoint to detect existing approved profiles on the sub-account
+// This allows the frontend to skip business info collection if a profile already exists
+router.get('/detect-existing-profile', async (req, res) => {
+    try {
+        const organizationId = req.user?.organization_id;
+        
+        if (!organizationId) {
+            return res.status(401).json({
+                success: false,
+                error: 'Unauthorized - organization ID required'
+            });
+        }
+
+        logInfo('A2PRoutes', 'Detecting existing profile on sub-account', {
+            organizationId
+        });
+
+        const result = await A2PRegistrationService.detectExistingProfile(organizationId);
+
+        return res.status(200).json(result);
+
+    } catch (error) {
+        logError('A2PRoutes', 'Detect existing profile failed', {
+            error: error.message,
+            stack: error.stack
+        });
+
+        return res.status(500).json({
+            success: false,
+            error: error.message
+        });
+    }
+});
+
 export default router;

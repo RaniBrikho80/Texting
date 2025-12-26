@@ -6,6 +6,7 @@ import { createClient } from '@supabase/supabase-js';
 const TWILIO_SYNC_INTERVAL = 15000;
 const HEALTH_CHECK_INTERVAL = 30000;
 const DEAL_ARCHIVE_INTERVAL = 60 * 60 * 1000; // Run hourly
+const A2P_STATUS_POLL_INTERVAL = 5 * 60 * 1000; // Run every 5 minutes
 
 // Check if we're in development mode
 const isDevelopmentMode = (process.env.APP_ENVIRONMENT || 'development') === 'development';
@@ -73,6 +74,9 @@ class BackgroundJobScheduler extends EventEmitter {
         } else {
             console.log('[BackgroundJobScheduler] Deal auto-archive DISABLED (development mode)');
         }
+
+        // Schedule A2P status polling - runs in both dev and prod to keep registration status updated
+        this.scheduleA2PStatusPolling();
 
         console.log('[BackgroundJobScheduler] Background job scheduler started');
         this.emit('started');
@@ -272,6 +276,120 @@ class BackgroundJobScheduler extends EventEmitter {
         const interval = setInterval(runJob, DEAL_ARCHIVE_INTERVAL);
         this.intervals.push({ name: jobName, interval });
         console.log(`[BackgroundJobScheduler] Scheduled ${jobName} every ${DEAL_ARCHIVE_INTERVAL / 1000 / 60} minutes`);
+    }
+
+    /**
+     * Poll A2P registration statuses for all organizations with active registrations
+     * This updates Trust Hub profiles, brand registrations, and campaign statuses
+     * Runs every 5 minutes to keep status information current
+     */
+    async scheduleA2PStatusPolling() {
+        const jobName = 'a2p-status-poll';
+
+        const runJob = async () => {
+            if (!this.isRunning) return;
+
+            if (!supabase) {
+                console.warn(`[BackgroundJobScheduler] Cannot run ${jobName} - Supabase not initialized`);
+                return;
+            }
+
+            if (this.stats.currentlyRunning.has(jobName)) {
+                console.log(`[BackgroundJobScheduler] Skipping ${jobName} - already running`);
+                this.stats.jobsSkipped++;
+                return;
+            }
+
+            this.stats.currentlyRunning.add(jobName);
+            this.stats.jobsScheduled++;
+
+            try {
+                console.log(`[${jobName}] Starting A2P status polling for all active registrations`);
+
+                // Find all organizations with A2P registrations that need polling
+                // Only poll registrations that are in progress (not yet approved or failed)
+                const { data: registrations, error: fetchError } = await supabase
+                    .from('texting_a2p_registrations')
+                    .select('organization_id, overall_status, last_polled_at')
+                    .in('overall_status', ['brand_submitted', 'brand_approved', 'campaign_submitted'])
+                    .limit(50); // Process in batches
+
+                if (fetchError) {
+                    throw new Error(`Failed to fetch A2P registrations: ${fetchError.message}`);
+                }
+
+                if (!registrations || registrations.length === 0) {
+                    console.log(`[${jobName}] No active A2P registrations to poll`);
+                    this.stats.jobsCompleted++;
+                    this.emit('jobComplete', { job: jobName, result: { polled: 0 } });
+                    return;
+                }
+
+                console.log(`[${jobName}] Found ${registrations.length} active A2P registrations to poll`);
+
+                // Dynamically import A2PRegistrationService to avoid circular dependencies
+                const { default: A2PRegistrationService } = await import('../../domains/texting/services/A2PRegistrationService.js');
+                const a2pService = new A2PRegistrationService();
+
+                let polledCount = 0;
+                let updatedCount = 0;
+                let errorCount = 0;
+
+                // Poll each registration (with rate limiting to avoid hitting Twilio limits)
+                for (const reg of registrations) {
+                    try {
+                        // Skip if polled within the last 4 minutes (avoid excessive polling)
+                        if (reg.last_polled_at) {
+                            const lastPolled = new Date(reg.last_polled_at);
+                            const fourMinutesAgo = new Date(Date.now() - 4 * 60 * 1000);
+                            if (lastPolled > fourMinutesAgo) {
+                                console.log(`[${jobName}] Skipping org ${reg.organization_id} - recently polled`);
+                                continue;
+                            }
+                        }
+
+                        const result = await a2pService.pollTwilioStatus(reg.organization_id);
+                        polledCount++;
+                        
+                        if (result) {
+                            updatedCount++;
+                        }
+
+                        // Small delay between polls to avoid rate limiting
+                        await new Promise(resolve => setTimeout(resolve, 500));
+
+                    } catch (pollError) {
+                        errorCount++;
+                        console.error(`[${jobName}] Error polling org ${reg.organization_id}:`, pollError.message);
+                    }
+                }
+
+                console.log(`[${jobName}] Completed: polled=${polledCount}, updated=${updatedCount}, errors=${errorCount}`);
+
+                this.stats.jobsCompleted++;
+                this.emit('jobComplete', { 
+                    job: jobName, 
+                    result: { polled: polledCount, updated: updatedCount, errors: errorCount } 
+                });
+
+            } catch (error) {
+                this.stats.jobsFailed++;
+                console.error(`[BackgroundJobScheduler] ${jobName} error:`, error.message);
+                this.emit('jobError', { job: jobName, error: error.message });
+            } finally {
+                this.stats.currentlyRunning.delete(jobName);
+            }
+        };
+
+        // Run after a 30 second delay on startup (let other services initialize first)
+        setTimeout(() => {
+            runJob();
+        }, 30000);
+
+        // Then run every 5 minutes
+        const interval = setInterval(runJob, A2P_STATUS_POLL_INTERVAL);
+        this.intervals.push({ name: jobName, interval });
+        console.log(`[BackgroundJobScheduler] Scheduled ${jobName} every ${A2P_STATUS_POLL_INTERVAL / 1000 / 60} minutes`);
     }
 
     getHealth() {
