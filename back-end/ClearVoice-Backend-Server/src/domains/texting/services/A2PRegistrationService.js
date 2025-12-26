@@ -1352,6 +1352,105 @@ class A2PRegistrationService {
                         friendlyName: trustProduct.friendlyName
                     });
 
+                    // AUTO-REPAIR: If Trust Product is stuck in draft but DB says brand_submitted,
+                    // attempt to complete the submission automatically
+                    if (trustProduct.status === 'draft' && registration.overall_status === 'brand_submitted') {
+                        console.log('[A2P_POLL] Detected inconsistency: Trust Product in draft but overall_status is brand_submitted. Attempting repair...');
+                        
+                        try {
+                            // Get org info and website URL
+                            const { data: org } = await supabase
+                                .from('organizations')
+                                .select('name')
+                                .eq('id', organizationId)
+                                .single();
+                            
+                            const { data: regData } = await supabase
+                                .from('texting_a2p_registrations')
+                                .select('trust_hub_website')
+                                .eq('organization_id', organizationId)
+                                .single();
+
+                            const orgName = org?.name || 'Organization';
+                            const websiteUrl = regData?.trust_hub_website || 'https://lojiq.ai';
+
+                            // Check existing entity assignments to see if A2P EndUser is already attached
+                            const assignments = await twilioClient.trusthub.v1
+                                .trustProducts(trustProduct.sid)
+                                .trustProductsEntityAssignments.list();
+                            
+                            const hasA2pEndUser = assignments.some(a => 
+                                a.objectSid && a.objectSid.startsWith('IT')
+                            );
+
+                            // Add A2P Messaging Profile EndUser if missing
+                            if (!hasA2pEndUser) {
+                                console.log('[A2P_POLL] Adding missing A2P Messaging Profile EndUser to draft Trust Product');
+
+                                const a2pEndUser = await twilioClient.trusthub.v1.endUsers.create({
+                                    type: 'us_a2p_messaging_profile_information',
+                                    friendlyName: `${orgName} A2P Profile`,
+                                    attributes: {
+                                        website_url: websiteUrl
+                                    }
+                                });
+
+                                await twilioClient.trusthub.v1.trustProducts(trustProduct.sid)
+                                    .trustProductsEntityAssignments.create({
+                                        objectSid: a2pEndUser.sid
+                                    });
+
+                                console.log('[A2P_POLL] Added A2P EndUser to draft Trust Product:', a2pEndUser.sid);
+                            }
+
+                            const A2P_MESSAGING_TRUST_PRODUCT_POLICY_SID = 'RNb0d4771c2c98518d916a3d4cd70a8f8b';
+
+                            // Run evaluation
+                            const evaluation = await twilioClient.trusthub.v1.trustProducts(trustProduct.sid)
+                                .trustProductsEvaluations.create({
+                                    policySid: A2P_MESSAGING_TRUST_PRODUCT_POLICY_SID
+                                });
+
+                            console.log('[A2P_POLL] Draft Trust Product evaluation result:', {
+                                evaluationSid: evaluation.sid,
+                                status: evaluation.status,
+                                results: evaluation.results
+                            });
+
+                            if (evaluation.status === 'compliant') {
+                                const updatedTrustProduct = await twilioClient.trusthub.v1.trustProducts(trustProduct.sid)
+                                    .update({ status: 'pending-review' });
+
+                                console.log('[A2P_POLL] Successfully repaired: Trust Product now in pending-review');
+                                
+                                // Update our local reference for the rest of this poll
+                                trustProduct.status = updatedTrustProduct.status;
+                                
+                                updates.trust_hub_brand_status = 'in-review';
+                            } else {
+                                console.log('[A2P_POLL] Repair failed: Evaluation not compliant', {
+                                    status: evaluation.status,
+                                    results: evaluation.results
+                                });
+                                
+                                // Store the evaluation failure details
+                                if (evaluation.results && evaluation.results.length > 0) {
+                                    const failedRequirements = evaluation.results
+                                        .filter(r => r.status !== 'passed' && r.status !== 'compliant')
+                                        .map(r => r.requirement_friendly_name || r.friendly_name || r.field_type || 'Unknown requirement')
+                                        .join('; ');
+                                    
+                                    if (failedRequirements) {
+                                        updates.trust_hub_brand_failure_reason = `Missing requirements: ${failedRequirements}`;
+                                    }
+                                }
+                            }
+                        } catch (repairError) {
+                            console.error('[A2P_POLL] Auto-repair failed:', repairError.message);
+                            // Continue with normal polling - don't throw
+                        }
+                    }
+
                     const statusMap = {
                         'draft': 'pending',
                         'pending-review': 'in-review',
