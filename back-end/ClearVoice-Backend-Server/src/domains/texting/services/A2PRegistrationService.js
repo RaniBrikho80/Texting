@@ -209,6 +209,61 @@ class A2PRegistrationService {
                     sid: detectResult.a2pTrustProduct.sid,
                     status: detectResult.a2pTrustProduct.status
                 });
+
+                // If it's in draft status, try to submit it for review
+                if (detectResult.a2pTrustProduct.status === 'draft') {
+                    logInfo('A2PRegistration', 'Existing A2P Trust Product is in draft, attempting to submit for review', {
+                        sid: detectResult.a2pTrustProduct.sid
+                    });
+
+                    const twilioClient = await getTwilioClientForOrganization(organizationId);
+                    if (!twilioClient) {
+                        throw new Error('Twilio credentials not configured for this organization. Please contact support.');
+                    }
+
+                    const A2P_MESSAGING_TRUST_PRODUCT_POLICY_SID = 'RNb0d4771c2c98518d916a3d4cd70a8f8b';
+
+                    // Run evaluation
+                    const evaluation = await twilioClient.trusthub.v1.trustProducts(detectResult.a2pTrustProduct.sid)
+                        .trustProductsEvaluations.create({
+                            policySid: A2P_MESSAGING_TRUST_PRODUCT_POLICY_SID
+                        });
+
+                    logInfo('A2PRegistration', 'Draft Trust Product evaluation result', {
+                        evaluationSid: evaluation.sid,
+                        status: evaluation.status
+                    });
+
+                    if (evaluation.status === 'compliant') {
+                        const updatedTrustProduct = await twilioClient.trusthub.v1.trustProducts(detectResult.a2pTrustProduct.sid)
+                            .update({ status: 'pending-review' });
+
+                        logInfo('A2PRegistration', 'Draft A2P Trust Product submitted for review', {
+                            sid: updatedTrustProduct.sid,
+                            status: updatedTrustProduct.status
+                        });
+
+                        // Update database
+                        await supabase
+                            .from('texting_a2p_registrations')
+                            .update({
+                                a2p_trust_product_sid: detectResult.a2pTrustProduct.sid,
+                                overall_status: 'brand_submitted',
+                                updated_at: new Date().toISOString()
+                            })
+                            .eq('organization_id', organizationId);
+
+                        return {
+                            success: true,
+                            a2pTrustProductSid: detectResult.a2pTrustProduct.sid,
+                            status: updatedTrustProduct.status,
+                            message: 'Existing A2P Trust Product submitted for review (2-3 business days)'
+                        };
+                    } else {
+                        throw new Error(`A2P Trust Product evaluation failed (status: ${evaluation.status}). Please ensure Customer Profile is complete.`);
+                    }
+                }
+
                 return {
                     success: true,
                     a2pTrustProductSid: detectResult.a2pTrustProduct.sid,
@@ -261,16 +316,31 @@ class A2PRegistrationService {
                 customerProfileSid: detectResult.customerProfile.sid
             });
 
-            // Submit the A2P Trust Product for review
+            // Run evaluation to check if the Trust Product is ready for submission
             const evaluation = await twilioClient.trusthub.v1.trustProducts(a2pTrustProduct.sid)
                 .trustProductsEvaluations.create({
                     policySid: A2P_MESSAGING_TRUST_PRODUCT_POLICY_SID
                 });
 
-            logInfo('A2PRegistration', 'A2P Trust Product evaluation submitted', {
+            logInfo('A2PRegistration', 'A2P Trust Product evaluation result', {
                 evaluationSid: evaluation.sid,
                 status: evaluation.status
             });
+
+            // If evaluation passed, submit the Trust Product for review
+            if (evaluation.status === 'compliant') {
+                const updatedTrustProduct = await twilioClient.trusthub.v1.trustProducts(a2pTrustProduct.sid)
+                    .update({ status: 'pending-review' });
+
+                logInfo('A2PRegistration', 'A2P Trust Product submitted for review', {
+                    sid: updatedTrustProduct.sid,
+                    status: updatedTrustProduct.status
+                });
+            } else {
+                logInfo('A2PRegistration', 'A2P Trust Product evaluation not compliant, cannot auto-submit', {
+                    evaluationStatus: evaluation.status
+                });
+            }
 
             // Update the database with the new A2P Trust Product SID
             const { data: existingReg } = await supabase
