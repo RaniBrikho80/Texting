@@ -1396,6 +1396,72 @@ class A2PRegistrationService {
                                 console.log('[A2P_POLL] Attached Customer Profile:', registration.customer_profile_sid);
                             }
 
+                            // Check if A2P Messaging Profile EndUser is attached
+                            const hasA2pEndUser = assignments.some(a => 
+                                a.objectSid && a.objectSid.startsWith('IT')
+                            );
+
+                            // Create and attach A2P Messaging Profile EndUser if missing
+                            if (!hasA2pEndUser && regData) {
+                                console.log('[A2P_POLL] Creating A2P Messaging Profile EndUser with full business data');
+                                
+                                // Map company type to Twilio format
+                                const companyTypeMap = {
+                                    'public': 'public',
+                                    'private': 'private',
+                                    'non-profit': 'non_profit',
+                                    'nonprofit': 'non_profit',
+                                    'government': 'government'
+                                };
+                                const twilioCompanyType = companyTypeMap[(regData.trust_hub_company_type || 'private').toLowerCase()] || 'private';
+
+                                // Parse address if stored as JSON string
+                                let address = regData.trust_hub_business_address || {};
+                                if (typeof address === 'string') {
+                                    try { address = JSON.parse(address); } catch (e) { address = {}; }
+                                }
+
+                                const a2pProfileAttributes = {
+                                    company_type: twilioCompanyType,
+                                    brand_name: regData.trust_hub_business_name || orgName,
+                                    business_registration_number: regData.trust_hub_ein || '',
+                                    website: regData.trust_hub_website || 'https://lojiq.ai',
+                                    business_identity: 'reseller',
+                                    first_name: regData.trust_hub_rep_first_name || 'Admin',
+                                    last_name: regData.trust_hub_rep_last_name || 'User',
+                                    email: regData.trust_hub_rep_email || regData.trust_hub_contact_email || 'admin@example.com',
+                                    phone_number: regData.trust_hub_rep_phone || regData.trust_hub_business_phone || '+15555551234',
+                                    job_title: regData.trust_hub_rep_title || 'Owner',
+                                    business_street: address.street || regData.trust_hub_street || '123 Main St',
+                                    business_city: address.city || regData.trust_hub_city || 'San Francisco',
+                                    business_state: address.state || regData.trust_hub_state || 'CA',
+                                    business_postal_code: address.postal_code || regData.trust_hub_postal_code || '94105',
+                                    business_country: 'US',
+                                    business_regions_of_operation: 'US'
+                                };
+
+                                console.log('[A2P_POLL] A2P Profile attributes:', a2pProfileAttributes);
+
+                                try {
+                                    const a2pEndUser = await twilioClient.trusthub.v1.endUsers.create({
+                                        type: 'us_a2p_messaging_profile_information',
+                                        friendlyName: `${orgName} A2P Messaging Profile`,
+                                        attributes: a2pProfileAttributes
+                                    });
+
+                                    console.log('[A2P_POLL] Created A2P EndUser:', a2pEndUser.sid);
+
+                                    await twilioClient.trusthub.v1.trustProducts(trustProduct.sid)
+                                        .trustProductsEntityAssignments.create({
+                                            objectSid: a2pEndUser.sid
+                                        });
+
+                                    console.log('[A2P_POLL] Attached A2P EndUser to Trust Product');
+                                } catch (endUserError) {
+                                    console.error('[A2P_POLL] Failed to create A2P EndUser:', endUserError.message);
+                                }
+                            }
+
                             const A2P_MESSAGING_TRUST_PRODUCT_POLICY_SID = 'RNb0d4771c2c98518d916a3d4cd70a8f8b';
 
                             // Run evaluation to see what's missing
