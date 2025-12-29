@@ -1272,7 +1272,7 @@ export function CampaignDashboard() {
                             hover:bg-white/10 transition-all duration-300"
               >
                 <img
-                  src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/AI-Powered-Dialing-OutboundPageV2.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvQUktUG93ZXJlZC1EaWFsaW5nLU91dGJvdW5kUGFnZVYyLnBuZyIsImlhdCI6MTc1OTc4MDQ0NiwiZXhwIjozMzY4MTE2NDQ2fQ.06a7mrpk69YfIG7FfkUZAuetS4Dg1-dKeGRnlojroOM"
+                  src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/images/AI-Powered-Dialing-OutboundPageV2.png"
                   alt="AI-Powered Dialing"
                   className="w-full h-auto rounded-xl mb-4 object-cover border border-white/10"
                 />
@@ -1289,7 +1289,7 @@ export function CampaignDashboard() {
                             hover:bg-white/10 transition-all duration-300"
               >
                 <img
-                  src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/Real-Time-Analytics-OutboundPageV2.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvUmVhbC1UaW1lLUFuYWx5dGljcy1PdXRib3VuZFBhZ2VWMi5wbmciLCJpYXQiOjE3NTk3ODA2NDYsImV4cCI6MzM2ODExNjY0Nn0.vMKq5dC0oB8FJHEG3JaslxR57iN4LMNn48TO9Hr2ir0"
+                  src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/images/Real-Time-Analytics-OutboundPageV2.png"
                   alt="Real-time Analytics"
                   className="w-full h-auto rounded-xl mb-4 object-cover border border-white/10"
                 />
@@ -1306,7 +1306,7 @@ export function CampaignDashboard() {
                             hover:bg-white/10 transition-all duration-300"
               >
                 <img
-                  src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/Smart-Targeting-OutboundPageV2.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvU21hcnQtVGFyZ2V0aW5nLU91dGJvdW5kUGFnZVYyLnBuZyIsImlhdCI6MTc1OTc4MDgxNywiZXhwIjozMzY4MTE2ODE3fQ._Yw_3pKNYxv90PdFqZpZRWmV-i6oBshr3bX3pJrM4oA"
+                  src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/images/Smart-Targeting-OutboundPageV2.png"
                   alt="Smart Targeting"
                   className="w-full h-auto rounded-xl mb-4 object-cover border border-white/10"
                 />
@@ -1391,7 +1391,7 @@ export function CampaignDashboard() {
                             hover:bg-white/10 transition-all duration-300"
               >
                 <img
-                  src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/AI-Powered-Dialing-OutboundPageV2.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvQUktUG93ZXJlZC1EaWFsaW5nLU91dGJvdW5kUGFnZVYyLnBuZyIsImlhdCI6MTc1OTc4MDQ0NiwiZXhwIjozMzY4MTE2NDQ2fQ.06a7mrpk69YfIG7FfkUZAuetS4Dg1-dKeGRnlojroOM"
+                  src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/images/AI-Powered-Dialing-OutboundPageV2.png"
                   alt="AI-Powered Dialing"
                   className="w-full h-auto rounded-xl mb-4 object-cover border border-white/10"
                 />
@@ -1408,7 +1408,7 @@ export function CampaignDashboard() {
                             hover:bg-white/10 transition-all duration-300"
               >
                 <img
-                  src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/Real-Time-Analytics-OutboundPageV2.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvUmVhbC1UaW1lLUFuYWx5dGljcy1PdXRib3VuZFBhZ2VWMi5wbmciLCJpYXQiOjE3NTk3ODA2NDYsImV4cCI6MzM2ODExNjY0Nn0.vMKq5dC0oB8FJHEG3JaslxR57iN4LMNn48TO9Hr2ir0"
+                  src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/images/Real-Time-Analytics-OutboundPageV2.png"
                   alt="Real-time Analytics"
                   className="w-full h-auto rounded-xl mb-4 object-cover border border-white/10"
                 />
@@ -1425,7 +1425,7 @@ export function CampaignDashboard() {
                             hover:bg-white/10 transition-all duration-300"
               >
                 <img
-                  src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/Smart-Targeting-OutboundPageV2.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvU21hcnQtVGFyZ2V0aW5nLU91dGJvdW5kUGFnZVYyLnBuZyIsImlhdCI6MTc1OTc4MDgxNywiZXhwIjozMzY4MTE2ODE3fQ._Yw_3pKNYxv90PdFqZpZRWmV-i6oBshr3bX3pJrM4oA"
+                  src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/images/Smart-Targeting-OutboundPageV2.png"
                   alt="Smart Targeting"
                   className="w-full h-auto rounded-xl mb-4 object-cover border border-white/10"
                 />

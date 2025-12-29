@@ -27,8 +27,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   
   // Logo URLs - switch based on theme
   const logoUrl = theme === 'light'
-    ? 'https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/lojiq_logo_black.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvbG9qaXFfbG9nb19ibGFjay5wbmciLCJpYXQiOjE3NjI4ODUxMjksImV4cCI6MzM3MTIyMTEyOX0.yTJ1Z3ar16uEaLqJS3zkJiCJvwoOJI1NqOCc5RFbGDs'
-    : 'https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/lojiq_logo_web.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvbG9qaXFfbG9nb193ZWIucG5nIiwiaWF0IjoxNzU1MDM1OTU0LCJleHAiOjMzNjMzNzE5NTR9.tLTNIrZByeIaT5co2gBc47TLOIPxb5LUAr1wjo_B41o';
+    ? 'https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/images/lojiq_logo_black.png'
+    : 'https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/images/lojiq_logo_web.png';
 
   // Mouse tracking for parallax effects
   useEffect(() => {
@@ -593,7 +593,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       <main className="flex-1 lg:ml-80 lg:pt-0 pt-20 overflow-y-auto relative z-10">
         {/* Hidden video preloader for smooth organization selection transitions */}
         <video
-          src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/videos/shortened_lojiq_loading_screen.mp4?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJ2aWRlb3Mvc2hvcnRlbmVkX2xvamlxX2xvYWRpbmdfc2NyZWVuLm1wNCIsImlhdCI6MTc1Nzk2MjUwNiwiZXhwIjozMzY2Mjk4NTA2fQ.krgLrrIX2QGfcMAJ8NWDnfuMHe_y3gKJqMKSUlEBZfA"
+          src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/videos/shortened_lojiq_loading_screen.mp4"
           preload="auto"
           muted
           style={{ display: 'none' }}

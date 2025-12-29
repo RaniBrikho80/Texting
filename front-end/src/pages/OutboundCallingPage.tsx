@@ -327,7 +327,7 @@ export function OutboundCallingPage() {
                            transition-all duration-300"
                 >
                   <img
-                    src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/megaphone%20(2).png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvbWVnYXBob25lICgyKS5wbmciLCJpYXQiOjE3NTk4NDYyMzEsImV4cCI6MzM2ODE4MjIzMX0.BefHEOY_G9OiCjOvgTW6APG5Bo7697JBwmQNY13ChL0"
+                    src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/images/megaphone%20(2).png"
                     alt="Lightning Bolt Icon"
                     className="w-8 h-8"
                   />
@@ -475,7 +475,7 @@ export function OutboundCallingPage() {
                              shadow-md border border-white/10"
                 >
                   <video
-                    src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/videos/loginpage.mp4?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJ2aWRlb3MvbG9naW5wYWdlLm1wNCIsImlhdCI6MTc1MTkzNjIwNSwiZXhwIjoxOTA5NjE2MjA1fQ.HdT9xgqpg6gLQZkh0LYFZ0FR4akX2T0aHlS26PNr0Kw"
+                    src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/videos/loginpage.mp4"
                     autoPlay
                     loop
                     muted
