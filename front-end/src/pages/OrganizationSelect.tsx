@@ -318,7 +318,7 @@ export function OrganizationSelect() {
             exit={{ opacity: 0, scale: 0.98 }}
             transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
             className="absolute inset-0 w-full h-full object-contain sm:object-cover"
-            src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/videos/shortened_lojiq_loading_screen.mp4?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJ2aWRlb3Mvc2hvcnRlbmVkX2xvamlxX2xvYWRpbmdfc2NyZWVuLm1wNCIsImlhdCI6MTc1Nzk2MjUwNiwiZXhwIjozMzY2Mjk4NTA2fQ.krgLrrIX2QGfcMAJ8NWDnfuMHe_y3gKJqMKSUlEBZfA"
+            src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/videos/shortened_lojiq_loading_screen.mp4"
             autoPlay
             loop
             muted
@@ -414,7 +414,7 @@ export function OrganizationSelect() {
               className="flex items-center gap-2 sm:gap-4"
             >
               <img 
-                src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/lojiq_logo_web.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvbG9qaXFfbG9nb193ZWIucG5nIiwiaWF0IjoxNzU0ODA0NDUyLCJleHAiOjIyMjc4NDQ0NTJ9.OL-WjWNPqNHN4KZBIhq_zp-Rz0d9KWzC0z8J3jB7dZM" 
+                src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/images/lojiq_logo_web.png" 
                 alt="Lojiq AI" 
                className="h-10 sm:h-16 w-auto object-contain"
               />
@@ -715,7 +715,7 @@ export function OrganizationSelect() {
                               style={{ display: org.logo_url ? 'none' : 'block' }}
                             >
                               <img 
-                                src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/lojiq_logo_web.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvbG9qaXFfbG9nb193ZWIucG5nIiwiaWF0IjoxNzU1MDM1OTU0LCJleHAiOjMzNjMzNzE5NTR9.tLTNIrZByeIaT5co2gBc47TLOIPxb5LUAr1wjo_B41o"
+                                src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/images/lojiq_logo_web.png"
                                 alt="Lojiq AI"
                                 className="w-10 h-10 object-contain opacity-90 group-hover:opacity-100 
                                          transition-opacity duration-300"

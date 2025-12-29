@@ -336,7 +336,7 @@ export function DutchieConnect() {
             <div className="flex items-center gap-6">
               <div>
                 <video
-                  src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/videos/Dutchie_Connect_Video.mp4?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJ2aWRlb3MvRHV0Y2hpZV9Db25uZWN0X1ZpZGVvLm1wNCIsImlhdCI6MTc1MTk0NTQ5OCwiZXhwIjoxOTA5NjI1NDk4fQ.XpIq9BlcnnR7tZABpkPY9SgzYaOw7SRKkPumY-K5-So"
+                  src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/videos/Dutchie_Connect_Video.mp4"
                   autoPlay
                   loop
                   muted
@@ -548,7 +548,7 @@ export function DutchieConnect() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <img 
-                    src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/dutchie_logo.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvZHV0Y2hpZV9sb2dvLnBuZyIsImlhdCI6MTc1MTk0MzQwOCwiZXhwIjoxOTA5NjIzNDA4fQ.cGXMR-Se5svEucGnj1191DHDgzqT4kJettcQ69IHJyU" 
+                    src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/images/dutchie_logo.png" 
                     alt="Dutchie Logo" 
                     className="w-12 h-12 object-contain drop-shadow-md"
                   />

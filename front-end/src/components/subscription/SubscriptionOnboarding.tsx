@@ -272,7 +272,7 @@ export function SubscriptionOnboarding({
             className="w-full h-full object-cover"
           >
             <source
-              src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/videos/HeroVideoLojiqLoginVideo.mp4?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJ2aWRlb3MvSGVyb1ZpZGVvTG9qaXFMb2dpblZpZGVvLm1wNCIsImlhdCI6MTc1NzYwMDU4OCwiZXhwIjozMzY1OTM2NTg4fQ.sg6dV48P5IiGLVWCde9MJaT3NfYb3MdYaCLYgDtmToE"
+              src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/videos/HeroVideoLojiqLoginVideo.mp4"
               type="video/mp4"
             />
           </video>
@@ -312,7 +312,7 @@ export function SubscriptionOnboarding({
         {/* Logo */}
         <div className="absolute top-6 left-6 z-20">
           <img 
-            src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/lojiq_logo_web.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvbG9qaXFfbG9nb193ZWIucG5nIiwiaWF0IjoxNzU1MDM1OTU0LCJleHAiOjMzNjMzNzE5NTR9.tLTNIrZByeIaT5co2gBc47TLOIPxb5LUAr1wjo_B41o"
+            src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/images/lojiq_logo_web.png"
             alt="Lojiq AI" 
             className="h-24 w-auto object-contain drop-shadow-lg"
           />

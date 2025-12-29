@@ -343,7 +343,7 @@ export function LoyaltyEnrollments() {
           <div className="flex justify-center">
             <div className="relative w-full max-w-4xl" style={{ aspectRatio: '16/9' }}>
               <video
-                src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/videos/loyaltyenrollmentspt2.mp4?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJ2aWRlb3MvbG95YWx0eWVucm9sbG1lbnRzcHQyLm1wNCIsImlhdCI6MTc1MjA3Njc3NywiZXhwIjoxOTA5NzU2Nzc3fQ.Em93dHs6Ef90om0qp9zgyzlCqO6hdBQtZgQziyFVgO4"
+                src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/videos/loyaltyenrollmentspt2.mp4"
                 autoPlay
                 loop
                 muted
