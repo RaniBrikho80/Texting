@@ -1,0 +1,180 @@
+name: Deploy to Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: 'Type "DEPLOY" to confirm production deployment'
+        required: true
+      skip_staging_check:
+        description: 'Skip staging verification (not recommended)'
+        required: false
+        default: 'false'
+
+env:
+  NODE_VERSION: '20'
+
+jobs:
+  verify:
+    name: Verify Deployment
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Validate confirmation
+        run: |
+          if [ "${{ github.event.inputs.confirm_production }}" != "DEPLOY" ]; then
+            echo "Error: You must type 'DEPLOY' to confirm production deployment"
+            exit 1
+          fi
+
+      - name: Check staging health
+        if: github.event.inputs.skip_staging_check != 'true'
+        run: |
+          response=$(curl -s -o /dev/null -w "%{http_code}" https://api.lojiq.dev/api/v1/health || echo "000")
+          if [ "$response" != "200" ]; then
+            echo "Staging health check failed with status: $response"
+            echo "Please ensure staging is working before deploying to production."
+            exit 1
+          fi
+          echo "Staging health check passed!"
+
+  build:
+    name: Build for Production
+    runs-on: ubuntu-latest
+    needs: [verify]
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: front-end/package-lock.json
+
+      - name: Build frontend for production
+        run: |
+          cd front-end
+          npm ci
+          NODE_ENV=production npm run build
+        env:
+          VITE_API_BASE_URL: https://api.lojiq.ai
+          VITE_SUPABASE_URL: ${{ secrets.PROD_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.PROD_SUPABASE_ANON_KEY }}
+          VITE_STRIPE_PUBLISHABLE_KEY: ${{ secrets.PROD_STRIPE_PUBLIC_KEY }}
+          VITE_ENVIRONMENT: production
+
+      - name: Upload frontend build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist-prod
+          path: front-end/dist
+          retention-days: 30
+
+      - name: Upload backend artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-prod
+          path: |
+            back-end/ClearVoice-Backend-Server
+            !back-end/ClearVoice-Backend-Server/node_modules
+            !back-end/ClearVoice-Backend-Server/.env*
+            !back-end/ClearVoice-Backend-Server/logs
+          retention-days: 30
+
+  deploy:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    needs: [build]
+    environment: production
+    
+    steps:
+      - name: Download frontend artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist-prod
+          path: frontend-dist
+
+      - name: Download backend artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-prod
+          path: backend
+
+      - name: Setup SSH
+        uses: webfactory/ssh-agent@v0.8.0
+        with:
+          ssh-private-key: ${{ secrets.PROD_SSH_KEY }}
+
+      - name: Add production host to known hosts
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H ${{ secrets.PROD_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Create backup
+        run: |
+          TIMESTAMP=$(date +%Y%m%d_%H%M%S)
+          ssh ${{ secrets.PROD_USER }}@${{ secrets.PROD_HOST }} << EOF
+            mkdir -p /var/www/lojiq/backups/${TIMESTAMP}
+            cp -r /var/www/lojiq/frontend/dist /var/www/lojiq/backups/${TIMESTAMP}/frontend_dist 2>/dev/null || true
+            cp -r /var/www/lojiq/backend /var/www/lojiq/backups/${TIMESTAMP}/backend 2>/dev/null || true
+            echo "Backup created: ${TIMESTAMP}"
+          EOF
+
+      - name: Deploy frontend
+        run: |
+          rsync -avz --delete \
+            frontend-dist/ \
+            ${{ secrets.PROD_USER }}@${{ secrets.PROD_HOST }}:/var/www/lojiq/frontend/dist/
+
+      - name: Deploy backend
+        run: |
+          rsync -avz --delete \
+            --exclude 'node_modules' \
+            --exclude '.env' \
+            backend/ClearVoice-Backend-Server/ \
+            ${{ secrets.PROD_USER }}@${{ secrets.PROD_HOST }}:/var/www/lojiq/backend/
+
+      - name: Install dependencies and restart
+        run: |
+          ssh ${{ secrets.PROD_USER }}@${{ secrets.PROD_HOST }} << 'EOF'
+            cd /var/www/lojiq/backend
+            npm ci --production
+            pm2 restart lojiq-production || pm2 start index.js --name lojiq-production
+            pm2 save
+          EOF
+
+      - name: Health check
+        run: |
+          sleep 10
+          response=$(curl -s -o /dev/null -w "%{http_code}" https://api.lojiq.ai/api/v1/health || echo "000")
+          if [ "$response" != "200" ]; then
+            echo "Health check failed with status: $response"
+            echo "ROLLBACK MAY BE REQUIRED!"
+            exit 1
+          fi
+          echo "Production health check passed!"
+
+      - name: Cleanup old backups
+        if: success()
+        run: |
+          ssh ${{ secrets.PROD_USER }}@${{ secrets.PROD_HOST }} << 'EOF'
+            cd /var/www/lojiq/backups
+            ls -dt */ 2>/dev/null | tail -n +6 | xargs rm -rf 2>/dev/null || true
+          EOF
+
+      - name: Deployment summary
+        if: success()
+        run: |
+          echo "========================================"
+          echo "  PRODUCTION DEPLOYMENT SUCCESSFUL!"
+          echo "========================================"
+          echo ""
+          echo "Frontend: https://app.lojiq.ai"
+          echo "Backend:  https://api.lojiq.ai"
+          echo ""
+          echo "Deployed by: ${{ github.actor }}"
+          echo "Commit: ${{ github.sha }}"
+          echo "Time: $(date)"

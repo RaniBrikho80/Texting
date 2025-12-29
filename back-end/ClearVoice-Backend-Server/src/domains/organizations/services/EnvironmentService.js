@@ -1,7 +1,12 @@
 /**
  * Environment Service
  * Manages environment-specific configurations and credentials
- * Ensures proper isolation between development and production environments
+ * Ensures proper isolation between development, staging, and production environments
+ * 
+ * Environment Hierarchy:
+ * - development: Local Replit development environment
+ * - staging: Pre-production testing (lojiq.dev)
+ * - production: Live production (lojiq.ai)
  */
 
 class EnvironmentService {
@@ -15,6 +20,30 @@ class EnvironmentService {
             'qa': process.env.TWILIO_QA_ACCOUNT_SID,
             'staging': process.env.TWILIO_STAGING_ACCOUNT_SID,
             'production': process.env.TWILIO_PROD_ACCOUNT_SID || process.env.TWILIO_ACCOUNT_SID
+        };
+        
+        // Environment-specific base URLs
+        this.environmentUrls = {
+            'development': {
+                app: process.env.DEV_APP_URL || 'http://localhost:5000',
+                api: process.env.DEV_WEBHOOK_BASE_URL || 'http://localhost:6000',
+                webhook: process.env.DEV_WEBHOOK_BASE_URL || 'http://localhost:6000'
+            },
+            'qa': {
+                app: process.env.QA_APP_URL || 'https://qa.lojiq.ai',
+                api: process.env.QA_API_URL || 'https://api-qa.lojiq.ai',
+                webhook: process.env.QA_WEBHOOK_BASE_URL || 'https://api-qa.lojiq.ai'
+            },
+            'staging': {
+                app: process.env.STAGING_APP_URL || 'https://lojiq.dev',
+                api: process.env.STAGING_API_URL || 'https://api.lojiq.dev',
+                webhook: process.env.STAGING_WEBHOOK_BASE_URL || 'https://api.lojiq.dev'
+            },
+            'production': {
+                app: process.env.PROD_APP_URL || 'https://app.lojiq.ai',
+                api: process.env.PROD_API_URL || 'https://api.lojiq.ai',
+                webhook: process.env.PROD_WEBHOOK_BASE_URL || 'https://api.lojiq.ai'
+            }
         };
         
         // Development environment phone number whitelist
@@ -49,11 +78,27 @@ class EnvironmentService {
     }
 
     /**
+     * Check if current environment is staging
+     * @returns {boolean}
+     */
+    isStaging() {
+        return this.appEnvironment === 'staging' || this.environment === 'staging';
+    }
+
+    /**
      * Check if current environment is production
      * @returns {boolean}
      */
     isProduction() {
         return this.appEnvironment === 'production' || this.environment === 'production';
+    }
+
+    /**
+     * Check if current environment is non-production (development or staging)
+     * @returns {boolean}
+     */
+    isNonProduction() {
+        return !this.isProduction();
     }
 
     /**
@@ -71,13 +116,23 @@ class EnvironmentService {
             apiKey = process.env.TWILIO_DEV_API_KEY || process.env.TWILIO_API_KEY_SID;
             apiSecret = process.env.TWILIO_DEV_API_SECRET || process.env.TWILIO_API_KEY_SECRET;
             authToken = process.env.TWILIO_DEV_AUTH_TOKEN || process.env.TWILIO_AUTH_TOKEN;
+        } else if (this.isQA()) {
+            accountSid = process.env.TWILIO_QA_ACCOUNT_SID || process.env.TWILIO_ACCOUNT_SID;
+            apiKey = process.env.TWILIO_QA_API_KEY || process.env.TWILIO_API_KEY_SID;
+            apiSecret = process.env.TWILIO_QA_API_SECRET || process.env.TWILIO_API_KEY_SECRET;
+            authToken = process.env.TWILIO_QA_AUTH_TOKEN || process.env.TWILIO_AUTH_TOKEN;
+        } else if (this.isStaging()) {
+            accountSid = process.env.TWILIO_STAGING_ACCOUNT_SID || process.env.TWILIO_ACCOUNT_SID;
+            apiKey = process.env.TWILIO_STAGING_API_KEY || process.env.TWILIO_API_KEY_SID;
+            apiSecret = process.env.TWILIO_STAGING_API_SECRET || process.env.TWILIO_API_KEY_SECRET;
+            authToken = process.env.TWILIO_STAGING_AUTH_TOKEN || process.env.TWILIO_AUTH_TOKEN;
         } else if (this.isProduction()) {
             accountSid = process.env.TWILIO_PROD_ACCOUNT_SID || process.env.TWILIO_ACCOUNT_SID;
             apiKey = process.env.TWILIO_PROD_API_KEY || process.env.TWILIO_API_KEY_SID;
             apiSecret = process.env.TWILIO_PROD_API_SECRET || process.env.TWILIO_API_KEY_SECRET;
             authToken = process.env.TWILIO_PROD_AUTH_TOKEN || process.env.TWILIO_AUTH_TOKEN;
         } else {
-            // Default to main credentials for other environments
+            // Default to main credentials for unknown environments
             accountSid = process.env.TWILIO_ACCOUNT_SID;
             apiKey = process.env.TWILIO_API_KEY_SID;
             apiSecret = process.env.TWILIO_API_KEY_SECRET;
@@ -219,6 +274,31 @@ class EnvironmentService {
     }
 
     /**
+     * Check if current environment is QA
+     * @returns {boolean}
+     */
+    isQA() {
+        return this.appEnvironment === 'qa' || this.environment === 'qa';
+    }
+
+    /**
+     * Get the URLs for the current environment
+     * @returns {Object} Object with app, api, and webhook URLs
+     */
+    getEnvironmentUrls() {
+        const env = this.getCurrentEnvironment();
+        
+        // Check if we have explicit configuration for this environment
+        if (this.environmentUrls[env]) {
+            return this.environmentUrls[env];
+        }
+        
+        // For unknown environments, return development URLs with a warning
+        console.warn(`[EnvironmentService] Unknown environment '${env}', using development URLs`);
+        return this.environmentUrls['development'];
+    }
+
+    /**
      * Get webhook URL for current environment
      * @param {string} path - Webhook path (optional)
      * @param {Object} organization - Optional organization object with webhook_config
@@ -243,17 +323,9 @@ class EnvironmentService {
             }
         }
         
-        // In local development, use localhost
-        if (this.isDevelopment() && !process.env.DEV_WEBHOOK_BASE_URL) {
-            return `http://localhost:6000${path}`;
-        }
-        
-        // Use configured URLs for staging/production
-        const baseUrl = this.isDevelopment() ? 
-            (process.env.DEV_WEBHOOK_BASE_URL || 'https://dev.lojiq.ai') :
-            (process.env.PROD_WEBHOOK_BASE_URL || 'https://lojiq.ai');
-        
-        return `${baseUrl}${path}`;
+        // Get webhook base URL from environment-specific configuration
+        const urls = this.getEnvironmentUrls();
+        return `${urls.webhook}${path}`;
     }
     
     /**
@@ -365,15 +437,17 @@ class EnvironmentService {
      * @returns {string} Frontend app URL
      */
     getAppUrl() {
-        // In local development, use localhost
-        if (this.isDevelopment() && !process.env.DEV_APP_URL) {
-            return 'http://localhost:5000';
-        }
-        
-        // Use configured URLs for staging/production
-        return this.isDevelopment() ? 
-            (process.env.DEV_APP_URL || 'https://dev.lojiq.ai') :
-            (process.env.PROD_APP_URL || 'https://app.lojiq.ai');
+        const urls = this.getEnvironmentUrls();
+        return urls.app;
+    }
+    
+    /**
+     * Get API URL for current environment (backend)
+     * @returns {string} Backend API URL
+     */
+    getApiUrl() {
+        const urls = this.getEnvironmentUrls();
+        return urls.api;
     }
     
     /**
@@ -385,15 +459,24 @@ class EnvironmentService {
         // Check if organization has environment-specific configs
         if (this.isDevelopment() && organization?.twilio_dev_config) {
             return organization.twilio_dev_config;
+        } else if (this.isStaging() && organization?.twilio_staging_config) {
+            return organization.twilio_staging_config;
         } else if (this.isProduction() && organization?.twilio_prod_config) {
             return organization.twilio_prod_config;
         }
         
-        // Fallback to environment variables
+        // Fallback to environment variables based on current environment
+        let twimlAppSid;
+        if (this.isDevelopment()) {
+            twimlAppSid = process.env.TWILIO_DEV_TWIML_APP_SID || process.env.TWILIO_TWIML_APP_SID;
+        } else if (this.isStaging()) {
+            twimlAppSid = process.env.TWILIO_STAGING_TWIML_APP_SID || process.env.TWILIO_TWIML_APP_SID;
+        } else {
+            twimlAppSid = process.env.TWILIO_TWIML_APP_SID;
+        }
+        
         return {
-            twiml_app_sid: this.isDevelopment() ? 
-                process.env.TWILIO_DEV_TWIML_APP_SID : 
-                process.env.TWILIO_TWIML_APP_SID,
+            twiml_app_sid: twimlAppSid,
             voice_webhook_url: this.getWebhookUrl('/api/v1/twilio/voice'),
             status_callback_url: this.getWebhookUrl('/api/v1/twilio/status'),
             sms_webhook_url: this.getWebhookUrl('/api/v1/twilio/sms')
@@ -439,7 +522,13 @@ class EnvironmentService {
         console.log('[EnvironmentService] Configuration Summary:');
         console.log(`  - Environment: ${this.getCurrentEnvironment()}`);
         console.log(`  - Is Development: ${this.isDevelopment()}`);
+        console.log(`  - Is Staging: ${this.isStaging()}`);
         console.log(`  - Is Production: ${this.isProduction()}`);
+        
+        const urls = this.getEnvironmentUrls();
+        console.log(`  - App URL: ${urls.app}`);
+        console.log(`  - API URL: ${urls.api}`);
+        console.log(`  - Webhook URL: ${urls.webhook}`);
         
         const credentials = this.getTwilioCredentials();
         console.log(`  - Twilio Account: ${credentials.accountSid ? credentials.accountSid.substring(0, 10) + '...' : 'Not configured'}`);
@@ -449,6 +538,80 @@ class EnvironmentService {
         if (restrictions) {
             console.log(`  - Dev Restrictions:`, restrictions);
         }
+    }
+    
+    /**
+     * Get Stripe configuration for current environment
+     * @returns {Object} Stripe keys configuration
+     */
+    getStripeConfig() {
+        // In production, use live keys
+        if (this.isProduction()) {
+            return {
+                secretKey: process.env.STRIPE_SECRET_KEY,
+                publishableKey: process.env.VITE_STRIPE_PUBLIC_KEY,
+                webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
+                isTestMode: false
+            };
+        }
+        
+        // In development and staging, use test keys
+        return {
+            secretKey: process.env.STRIPE_SECRET_KEY, // Should be sk_test_* for non-prod
+            publishableKey: process.env.VITE_STRIPE_PUBLIC_KEY, // Should be pk_test_* for non-prod
+            webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
+            isTestMode: true
+        };
+    }
+    
+    /**
+     * Get Supabase configuration for current environment
+     * @returns {Object} Supabase configuration
+     */
+    getSupabaseConfig() {
+        return {
+            url: process.env.SUPABASE_URL,
+            anonKey: process.env.SUPABASE_ANON_KEY,
+            serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY,
+            environment: this.getCurrentEnvironment()
+        };
+    }
+    
+    /**
+     * Get all environment info for health check or debugging
+     * @returns {Object} Environment information (sanitized)
+     */
+    getEnvironmentInfo() {
+        const credentials = this.getTwilioCredentials();
+        const urls = this.getEnvironmentUrls();
+        const stripe = this.getStripeConfig();
+        
+        return {
+            environment: this.getCurrentEnvironment(),
+            nodeEnv: this.environment,
+            appEnvironment: this.appEnvironment,
+            isDevelopment: this.isDevelopment(),
+            isStaging: this.isStaging(),
+            isProduction: this.isProduction(),
+            urls: {
+                app: urls.app,
+                api: urls.api,
+                webhook: urls.webhook
+            },
+            services: {
+                twilio: {
+                    configured: !!credentials.accountSid,
+                    accountSidPrefix: credentials.accountSid ? credentials.accountSid.substring(0, 10) + '...' : null
+                },
+                stripe: {
+                    configured: !!stripe.secretKey,
+                    isTestMode: stripe.isTestMode
+                },
+                supabase: {
+                    configured: !!process.env.SUPABASE_URL
+                }
+            }
+        };
     }
 }
 
