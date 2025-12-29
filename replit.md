@@ -76,3 +76,38 @@ I prefer simple language and clear, concise explanations. I want iterative devel
 - **Salesforce:** CRM integration.
 - **Vicidial:** Lead data transfer.
 - **GoHighLevel:** Lead delivery.
+
+## Environment Architecture
+
+### Three-Environment Setup
+
+| Environment | Domain | Purpose | Database |
+|-------------|--------|---------|----------|
+| Development | Replit preview URL | Active development | Supabase Dev |
+| Staging | lojiq.dev | Pre-production testing | Supabase Staging Branch |
+| Production | lojiq.ai / app.lojiq.ai | Live users | Supabase Production |
+
+### Key Files
+
+- **Environment Service:** `back-end/ClearVoice-Backend-Server/src/domains/organizations/services/EnvironmentService.js` - Manages environment-specific configurations
+- **Env Templates:** `docs/env-templates/` - Templates for `.env` files per environment
+- **Staging Setup Guide:** `docs/STAGING_ENVIRONMENT_SETUP.md` - Complete staging environment documentation
+- **Deployment Runbook:** `docs/DEPLOYMENT_RUNBOOK.md` - Step-by-step deployment procedures
+- **Deployment Scripts:** `scripts/deploy-to-staging.sh`, `scripts/deploy-to-production.sh`
+- **CI/CD Workflows:** `.github/workflows/deploy-staging.yml`, `.github/workflows/deploy-production.yml`
+
+### Environment Variables
+
+Environment is determined by `APP_ENVIRONMENT` variable:
+- `development` - Replit development
+- `staging` - Staging server (lojiq.dev)
+- `production` - Production server (lojiq.ai)
+
+The `EnvironmentService` class provides methods like `isStaging()`, `isProduction()`, `getEnvironmentUrls()` for environment-aware configuration.
+
+### Deployment Workflow
+
+1. Develop in Replit (development)
+2. Deploy to staging: `./scripts/deploy-to-staging.sh` or push to `staging` branch
+3. Test on staging (lojiq.dev)
+4. Deploy to production: `./scripts/deploy-to-production.sh` or manual GitHub Action trigger
