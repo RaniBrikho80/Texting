@@ -680,22 +680,34 @@ class UnifiedConcurrencyManager {
     }
 
     /**
-     * Get active call counts
+     * Get active call counts with timeout protection
      * @private
      */
     async _getActiveCounts() {
         const queryStartTime = Date.now();
+        const QUERY_TIMEOUT_MS = 5000; // 5 second timeout to prevent blocking
         
-        // Check cache
+        // Check cache first - return cached data if still valid
         if (this.cache.activeCalls && Date.now() - this.cache.lastUpdate < this.cache.TTL) {
             return this.cache.activeCalls;
         }
         
         try {
-            const { data: activeCalls, error } = await this.supabase
+            // Use AbortController for timeout
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), QUERY_TIMEOUT_MS);
+            
+            // Optimized query: only select required fields
+            // Note: No LIMIT here as GLOBAL_MAX_CALLS could exceed 1000
+            // The idx_calls_status_active index should make this query fast
+            const queryPromise = this.supabase
                 .from('calls')
                 .select('id, organization_id, campaign_id, ultravox_call_id, status')
-                .in('status', ['initiated', 'ringing', 'in-progress']);
+                .in('status', ['initiated', 'ringing', 'in-progress'])
+                .abortSignal(controller.signal);
+            
+            const { data: activeCalls, error } = await queryPromise;
+            clearTimeout(timeoutId);
             
             const queryDuration = Date.now() - queryStartTime;
             
@@ -750,7 +762,19 @@ class UnifiedConcurrencyManager {
             
             return counts;
         } catch (error) {
-            logError('UnifiedConcurrencyManager', `Error getting active counts: ${error.message}`);
+            const isTimeout = error.name === 'AbortError' || error.message?.includes('aborted');
+            
+            if (isTimeout) {
+                logWarn('UnifiedConcurrencyManager', `[TIMEOUT] _getActiveCounts query timed out after 5s, using cached or fallback data`);
+                
+                // Return cached data if available (even if expired)
+                if (this.cache.activeCalls) {
+                    return this.cache.activeCalls;
+                }
+            } else {
+                logError('UnifiedConcurrencyManager', `Error getting active counts: ${error.message}`);
+            }
+            
             // Return empty counts on error
             return {
                 global: 0,

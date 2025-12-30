@@ -283,24 +283,54 @@ class TwilioSyncWorker {
             }
 
             if (toDelete.length > 0 && !abortController.aborted) {
+                let deletedCount = 0;
+                let skippedCount = 0;
+                
                 for (let i = 0; i < toDelete.length; i += DB_BATCH_SIZE) {
                     const batch = toDelete.slice(i, i + DB_BATCH_SIZE);
-                    const { error: deleteError } = await withTimeout(
+                    
+                    // First, check which phone numbers are referenced by receptionist_configs
+                    const { data: referencedNumbers } = await withTimeout(
                         this.supabase
-                            .from('phone_numbers')
-                            .delete()
-                            .in('id', batch),
+                            .from('receptionist_configs')
+                            .select('phone_number_id')
+                            .in('phone_number_id', batch),
                         SUPABASE_QUERY_TIMEOUT,
-                        `Delete batch for ${org.name}`
-                    );
+                        `Check receptionist refs for ${org.name}`
+                    ).catch(() => ({ data: null }));
+                    
+                    // Filter out phone numbers that are still referenced
+                    const referencedIds = new Set(referencedNumbers?.map(r => r.phone_number_id) || []);
+                    const safeToDelete = batch.filter(id => !referencedIds.has(id));
+                    skippedCount += batch.length - safeToDelete.length;
+                    
+                    if (safeToDelete.length > 0) {
+                        const { error: deleteError } = await withTimeout(
+                            this.supabase
+                                .from('phone_numbers')
+                                .delete()
+                                .in('id', safeToDelete),
+                            SUPABASE_QUERY_TIMEOUT,
+                            `Delete batch for ${org.name}`
+                        );
 
-                    if (deleteError) {
-                        console.error(`[TwilioSyncWorker] Delete error for ${org.name}:`, deleteError.message);
+                        if (deleteError) {
+                            // Handle remaining foreign key errors gracefully
+                            if (deleteError.message?.includes('foreign key constraint')) {
+                                if (!DISABLE_TWILIO_SYNC_LOGS) {
+                                    console.log(`[TwilioSyncWorker] Some numbers in ${org.name} are still in use, skipping deletion`);
+                                }
+                            } else {
+                                console.error(`[TwilioSyncWorker] Delete error for ${org.name}:`, deleteError.message);
+                            }
+                        } else {
+                            deletedCount += safeToDelete.length;
+                        }
                     }
                 }
 
-                if (!DISABLE_TWILIO_SYNC_LOGS) {
-                    console.log(`[TwilioSyncWorker] Deleted ${toDelete.length} stale numbers for ${org.name}`);
+                if (!DISABLE_TWILIO_SYNC_LOGS && (deletedCount > 0 || skippedCount > 0)) {
+                    console.log(`[TwilioSyncWorker] ${org.name}: Deleted ${deletedCount} stale numbers, skipped ${skippedCount} (still in use)`);
                 }
             }
 
