@@ -1,0 +1,363 @@
+Welcome to Ubuntu 24.04.1 LTS (GNU/Linux 6.8.0-52-generic x86_64)
+
+ * Documentation:  https://help.ubuntu.com
+ * Management:     https://landscape.canonical.com
+ * Support:        https://ubuntu.com/pro
+
+ System information as of Tue Dec 30 17:16:30 UTC 2025
+
+  System load:  0.22               Processes:             160
+  Usage of /:   53.0% of 47.39GB   Users logged in:       0
+  Memory usage: 40%                IPv4 address for eth0: 24.199.91.37
+  Swap usage:   0%                 IPv4 address for eth0: 10.10.0.6
+
+Expanded Security Maintenance for Applications is not enabled.
+
+147 updates can be applied immediately.
+To see these additional updates run: apt list --upgradable
+
+1 additional security update can be applied with ESM Apps.
+Learn more about enabling ESM Apps service at https://ubuntu.com/esm
+
+
+*** System restart required ***
+Last login: Mon Dec 22 20:56:51 2025 from 162.243.190.66
+root@Main:~# cd ClearVoice-Backend-Server
+root@Main:~/ClearVoice-Backend-Server# docker logs -f --tail 200 ClearVoice-Backend
+  'accept-encoding': 'gzip, deflate, br, zstd',
+  'accept-language': 'en-US,en;q=0.9',
+  authorization: 'Bearer eyJhbGciOiJIUzI1NiIsImtpZCI6ImVxNEo0RHhGVFZYTXdNZHciLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL3Rsa251YWt1cXJxa3RyanJmb2d2LnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiIxZmQ0MDk5Mi01NTUwLTQ0YmEtOWE0NC0zMmRjNWZjNzcxNGYiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzY3MTE2NTE0LCJpYXQiOjE3NjcxMTI5MTQsImVtYWlsIjoiem9vbXZvaWNlQGNsZWFydm9pY2UuYWkiLCJwaG9uZSI6IiIsImFwcF9tZXRhZGF0YSI6eyJwcm92aWRlciI6ImVtYWlsIiwicHJvdmlkZXJzIjpbImVtYWlsIl19LCJ1c2VyX21ldGFkYXRhIjp7ImVtYWlsX3ZlcmlmaWVkIjp0cnVlfSwicm9sZSI6ImF1dGhlbnRpY2F0ZWQiLCJhYWwiOiJhYWwxIiwiYW1yIjpbeyJtZXRob2QiOiJwYXNzd29yZCIsInRpbWVzdGFtcCI6MTc2NzEwOTMwNX1dLCJzZXNzaW9uX2lkIjoiNjM5N2IyZDYtNzhmOS00ZGY1LTg1MGYtM2JkYzAxM2I1ZTE2IiwiaXNfYW5vbnltb3VzIjpmYWxzZX0.1HW0KWhhZF7yHTPQeXHgPna4b_PLHnViQS_Jnb_tIUc',
+  'content-type': 'application/json',
+  cookie: '__stripe_mid=608f8970-ac93-4857-be42-1a9ec9886c86dd7f57; _ga=GA1.1.1791883562.1758042701; _ga_XS8X8C2WQC=GS2.1.s1767110653$o71$g0$t1767110653$j60$l0$h0; __stripe_sid=7c89e767-81bd-4dd5-95ee-aff098b6f56cbafca8',
+  priority: 'u=1, i',
+  referer: 'https://app.lojiq.ai/dashboard',
+  'sec-ch-ua': '"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"',
+  'sec-ch-ua-mobile': '?0',
+  'sec-ch-ua-platform': '"Windows"',
+  'sec-fetch-dest': 'empty',
+  'sec-fetch-mode': 'cors',
+  'sec-fetch-site': 'same-origin',
+  'x-forwarded-for': '149.22.84.146',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-organization-id': '7e4567b3-ab05-46f6-ac60-67a4c282b44c',
+  origin: undefined
+}
+Found extension data: {
+  clientName: 'client:extension20',
+  extension: '20',
+  email: 'zoomvoice@clearvoice.ai'
+}
+Credential format check: {
+  accountSidLength: 34,
+  accountSidPrefix: 'AC',
+  apiKeyLength: 34,
+  apiKeyPrefix: 'SK',
+  apiSecretLength: 122,
+  twimlAppSidLength: 34,
+  twimlAppSidPrefix: 'AP'
+}
+Token details: {
+  length: 542,
+  identity: 'client:extension20',
+  grants: [
+    {
+      key: 'voice',
+      incomingAllow: true,
+      outgoingApplicationSid: 'AP8113d16f63a19f42cb07befc41283bd3'
+    }
+  ],
+  ttl: 3600,
+  timestamp: '2025-12-30T17:15:26.794Z'
+}
+Error checking organization call limit: Failed to count organization calls: 
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+Error checking organization call limit: Failed to count organization calls: 
+Error checking organization call limit: Failed to count organization calls: 
+Error checking organization call limit: Failed to count organization calls: 
+[TwilioSyncWorker] Sync sync-1767114869066 exceeded 60000ms, aborting
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[2025-12-30T17:15:29.801Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 228ms
+Error checking organization call limit: Failed to count organization calls: 
+[TwilioSyncWorker] Sync completed in 63866ms - 34 orgs synced, 1 blacklisted
+[2025-12-30T17:15:33.059Z] 🔴 CRITICAL [REPORTING] Error counting calls for talk time metrics (org: 7e4567b3-ab05-46f6-ac60-67a4c282b44c) {
+  error: {
+    code: '57014',
+    details: null,
+    hint: null,
+    message: 'canceling statement due to statement timeout'
+  }
+}
+[2025-12-30T17:15:33.071Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 355ms
+Error fetching leads metrics: {
+  code: '57014',
+  details: null,
+  hint: null,
+  message: 'canceling statement due to statement timeout'
+}
+Error checking organization call limit: Failed to count organization calls: 
+Error checking organization call limit: Failed to count organization calls: 
+[2025-12-30T17:15:34.171Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 455ms
+Error checking organization call limit: Failed to count organization calls: 
+[2025-12-30T17:15:34.503Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 910ms
+Error checking organization call limit: Failed to count organization calls: 
+Error checking organization call limit: Failed to count organization calls: 
+[2025-12-30T17:15:36.629Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 885ms
+Error checking organization call limit: Failed to count organization calls: 
+[2025-12-30T17:15:36.633Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 916ms
+Error checking organization call limit: Failed to count organization calls: 
+Error checking organization call limit: Failed to count organization calls: 
+Error checking organization call limit: Failed to count organization calls: 
+[2025-12-30T17:15:38.191Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 474ms
+Error checking organization call limit: Failed to count organization calls: 
+[2025-12-30T17:15:40.034Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 317ms
+[2025-12-30T17:15:41.398Z] 🔴 CRITICAL [REPORTING] Error fetching call history for talk time metrics (org: 7e4567b3-ab05-46f6-ac60-67a4c282b44c) {
+  error: {
+    code: '57014',
+    details: null,
+    hint: null,
+    message: 'canceling statement due to statement timeout'
+  }
+}
+Error checking organization call limit: Failed to count organization calls: 
+[2025-12-30T17:15:42.706Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 989ms
+Error checking organization call limit: Failed to count organization calls: 
+[2025-12-30T17:15:44.095Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 376ms
+[2025-12-30T17:15:54.045Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 6325ms
+[2025-12-30T17:15:54.049Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 5329ms
+[2025-12-30T17:15:55.240Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 3520ms
+[2025-12-30T17:15:55.990Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 5270ms
+[2025-12-30T17:15:56.037Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 6317ms
+[2025-12-30T17:15:56.038Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 9318ms
+Error checking organization call limit: Failed to count organization calls: 
+[2025-12-30T17:15:56.218Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 3498ms
+[2025-12-30T17:15:56.251Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 3333ms
+[2025-12-30T17:15:58.737Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 202ms
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[2025-12-30T17:16:00.343Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 6622ms
+[2025-12-30T17:16:00.992Z] 🟠 IMPORTANT [STALE_CALL_CLEANUP] Error fetching potentially stale calls from Supabase. {
+  code: '57014',
+  details: null,
+  hint: null,
+  message: 'canceling statement due to statement timeout'
+}
+[2025-12-30T17:16:01.008Z] 🔴 CRITICAL [MONITOR_CALLS] Error fetching active calls from Supabase: canceling statement due to statement timeout
+[2025-12-30T17:16:04.774Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 256ms
+[2025-12-30T17:16:04.805Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 172ms
+Error checking organization call limit: Failed to count organization calls: 
+[TwilioSyncWorker] Error syncing MSC Floors: Upsert batch for MSC Floors timed out after 10000ms
+Error checking organization call limit: Failed to count organization calls: 
+[2025-12-30T17:16:08.434Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 710ms
+Failed to get notifications: Error: Failed to get notifications: canceling statement due to statement timeout
+    at NotificationService.getNotifications (file:///app/src/domains/notifications/services/NotificationService.js:160:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///app/src/domains/notifications/routes/notification-routes.js:44:31
+Error getting notifications: Error: Failed to get notifications: canceling statement due to statement timeout
+    at NotificationService.getNotifications (file:///app/src/domains/notifications/services/NotificationService.js:160:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///app/src/domains/notifications/routes/notification-routes.js:44:31
+[2025-12-30T17:16:09.945Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 219ms
+Error checking organization call limit: Failed to count organization calls: 
+[2025-12-30T17:16:13.131Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 403ms
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[2025-12-30T17:16:14.923Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 195ms
+Error fetching leads metrics: {
+  code: '57014',
+  details: null,
+  hint: null,
+  message: 'canceling statement due to statement timeout'
+}
+[2025-12-30T17:16:16.893Z] 🔴 CRITICAL [REPORTING] Error counting calls for talk time metrics (org: 7e4567b3-ab05-46f6-ac60-67a4c282b44c) {
+  error: {
+    code: '57014',
+    details: null,
+    hint: null,
+    message: 'canceling statement due to statement timeout'
+  }
+}
+[2025-12-30T17:16:17.346Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 617ms
+Error checking organization call limit: Failed to count organization calls: 
+[2025-12-30T17:16:20.433Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 703ms
+Error checking organization call limit: Failed to count organization calls: 
+[2025-12-30T17:16:23.179Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 447ms
+[2025-12-30T17:16:23.500Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 329ms
+[TwilioSyncWorker] Error syncing Salon Professional Education Company: Upsert batch for Salon Professional Education Company timed out after 10000ms
+[2025-12-30T17:16:24.292Z] 🟠 IMPORTANT [STALE_CALL_CLEANUP] Error fetching potentially stale calls from Supabase. {
+  code: '57014',
+  details: null,
+  hint: null,
+  message: 'canceling statement due to statement timeout'
+}
+[2025-12-30T17:16:24.808Z] 🔴 CRITICAL [MONITOR_CALLS] Error fetching active calls from Supabase: canceling statement due to statement timeout
+Error updating DID tracking for +18045383174, but returning DID anyway: Failed to increment DID call count: canceling statement due to statement timeout
+[2025-12-30T17:16:26.491Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 760ms
+[2025-12-30T17:16:26.615Z] 🔴 CRITICAL [REPORTING] Error fetching call history for talk time metrics (org: 7e4567b3-ab05-46f6-ac60-67a4c282b44c) {
+  error: {
+    code: '57014',
+    details: null,
+    hint: null,
+    message: 'canceling statement due to statement timeout'
+  }
+}
+Error updating DID tracking for +18509898369, but returning DID anyway: Failed to increment DID call count: canceling statement due to statement timeout
+[2025-12-30T17:16:27.001Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 269ms
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[2025-12-30T17:16:31.250Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 517ms
+[2025-12-30T17:16:33.691Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 425ms
+Error checking organization call limit: Failed to count organization calls: 
+Error checking organization call limit: Failed to count organization calls: 
+Error checking organization call limit: Failed to count organization calls: 
+Error checking organization call limit: Failed to count organization calls: 
+Error checking organization call limit: Failed to count organization calls: 
+[2025-12-30T17:16:37.846Z] 🔴 CRITICAL [REPORTING] Error counting calls for talk time metrics (org: 7e4567b3-ab05-46f6-ac60-67a4c282b44c) {
+  error: {
+    code: '57014',
+    details: null,
+    hint: null,
+    message: 'canceling statement due to statement timeout'
+  }
+}
+Error checking organization call limit: Failed to count organization calls: 
+Error checking organization call limit: Failed to count organization calls: 
+Error checking organization call limit: Failed to count organization calls: 
+Error checking organization call limit: Failed to count organization calls: 
+Error checking organization call limit: Failed to count organization calls: 
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+Error checking organization call limit: Failed to count organization calls: 
+[TwilioSyncWorker] Sync sync-1767114944069 exceeded 60000ms, aborting
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 60296ms - 30 orgs synced, 0 blacklisted
+Error checking organization call limit: Failed to count organization calls: 
+[2025-12-30T17:16:48.068Z] 🔴 CRITICAL [REPORTING] Error fetching call history for talk time metrics (org: 7e4567b3-ab05-46f6-ac60-67a4c282b44c) {
+  error: {
+    code: '57014',
+    details: null,
+    hint: null,
+    message: 'canceling statement due to statement timeout'
+  }
+}
+Error checking organization call limit: Failed to count organization calls: 
+[2025-12-30T17:16:48.076Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 2319ms
+Error checking organization call limit: Failed to count organization calls: 
+[2025-12-30T17:16:48.897Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 161ms
+Error checking organization call limit: Failed to count organization calls: 
+Error checking organization call limit: Failed to count organization calls: 
+Error checking organization call limit: Failed to count organization calls: 
+Error checking organization call limit: Failed to count organization calls: 
+Error checking organization call limit: Failed to count organization calls: 
+Error checking organization call limit: Failed to count organization calls: 
+[2025-12-30T17:16:54.094Z] 🔴 CRITICAL [MONITOR_CALLS] Error fetching active calls from Supabase: canceling statement due to statement timeout
+[2025-12-30T17:16:54.110Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 820ms
+[2025-12-30T17:16:55.714Z] 🟠 IMPORTANT [STALE_CALL_CLEANUP] Error fetching potentially stale calls from Supabase. {
+  code: '57014',
+  details: null,
+  hint: null,
+  message: 'canceling statement due to statement timeout'
+}
+Error checking organization call limit: Failed to count organization calls: 
+Error checking organization call limit: Failed to count organization calls: 
+Error fetching document collection metrics: {
+  code: '57014',
+  details: null,
+  hint: null,
+  message: 'canceling statement due to statement timeout'
+}
+[2025-12-30T17:17:01.839Z] 🔴 CRITICAL [REPORTING] Error counting calls for talk time metrics (org: 7e4567b3-ab05-46f6-ac60-67a4c282b44c) {
+  error: {
+    code: '57014',
+    details: null,
+    hint: null,
+    message: 'canceling statement due to statement timeout'
+  }
+}
+[2025-12-30T17:17:02.248Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 271ms
+Error fetching leads metrics: {
+  code: '57014',
+  details: null,
+  hint: null,
+  message: 'canceling statement due to statement timeout'
+}
+Error checking organization call limit: Failed to count organization calls: 
+[2025-12-30T17:17:12.089Z] 🔴 CRITICAL [REPORTING] Error fetching call history for talk time metrics (org: 7e4567b3-ab05-46f6-ac60-67a4c282b44c) {
+  error: {
+    code: '57014',
+    details: null,
+    hint: null,
+    message: 'canceling statement due to statement timeout'
+  }
+}
+Error checking organization call limit: Failed to count organization calls: 
+Error checking organization call limit: Failed to count organization calls: 
+Error checking organization call limit: Failed to count organization calls: 
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+Error checking organization call limit: Failed to count organization calls: 
+[2025-12-30T17:17:15.765Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 204ms
+[2025-12-30T17:17:20.675Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 2328ms
+[2025-12-30T17:17:23.793Z] 🟠 IMPORTANT [STALE_CALL_CLEANUP] Error fetching potentially stale calls from Supabase. {
+  code: '57014',
+  details: null,
+  hint: null,
+  message: 'canceling statement due to statement timeout'
+}
+[2025-12-30T17:17:24.190Z] 🔴 CRITICAL [MONITOR_CALLS] Error fetching active calls from Supabase: canceling statement due to statement timeout
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[2025-12-30T17:17:24.476Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 239ms
+[2025-12-30T17:17:27.951Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 187ms
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[2025-12-30T17:17:30.570Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 487ms
+Error fetching leads metrics: {
+  code: '57014',
+  details: null,
+  hint: null,
+  message: 'canceling statement due to statement timeout'
+}
+[2025-12-30T17:17:32.604Z] 🔴 CRITICAL [REPORTING] Error counting calls for talk time metrics (org: 7e4567b3-ab05-46f6-ac60-67a4c282b44c) {
+  error: {
+    code: '57014',
+    details: null,
+    hint: null,
+    message: 'canceling statement due to statement timeout'
+  }
+}
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[2025-12-30T17:17:40.682Z] 🔴 CRITICAL [REPORTING] Error fetching call history for talk time metrics (org: 7e4567b3-ab05-46f6-ac60-67a4c282b44c) {
+  error: {
+    code: '57014',
+    details: null,
+    hint: null,
+    message: 'canceling statement due to statement timeout'
+  }
+}
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[2025-12-30T17:17:44.712Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 129ms
+[2025-12-30T17:17:52.098Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 346ms
+[2025-12-30T17:17:53.686Z] 🟠 IMPORTANT [STALE_CALL_CLEANUP] Error fetching potentially stale calls from Supabase. {
+  code: '57014',
+  details: null,
+  hint: null,
+  message: 'canceling statement due to statement timeout'
+}
+[2025-12-30T17:17:53.795Z] 🔴 CRITICAL [MONITOR_CALLS] Error fetching active calls from Supabase: canceling statement due to statement timeout
+[2025-12-30T17:17:54.450Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 274ms
+[TwilioSyncWorker] Sync completed in 57371ms - 45 orgs synced, 0 blacklisted
+[2025-12-30T17:17:56.907Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 121ms
+Error fetching leads metrics: {
+  code: '57014',
+  details: null,
+  hint: null,
+  message: 'canceling statement due to statement timeout'
+}
+[2025-12-30T17:18:02.098Z] 🔴 CRITICAL [REPORTING] Error counting calls for talk time metrics (org: 7e4567b3-ab05-46f6-ac60-67a4c282b44c) {
+  error: {
+    code: '57014',
+    details: null,
+    hint: null,
+    message: 'canceling statement due to statement timeout'
+  }
+}
+[TwilioSyncWorker] Blacklisting "First Class Cannabis" - Twilio credentials invalid or expired (after 3 failures)
+[TwilioSyncWorker] Delete error for Joyology: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
+[2025-12-30T17:18:08.116Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 174ms
+[2025-12-30T17:18:08.142Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 136ms
+[TwilioSyncWorker] Delete error for United Health Care: update or delete on table "phone_numbers" violates foreign key constraint "receptionist_configs_phone_number_id_fkey" on table "receptionist_configs"
