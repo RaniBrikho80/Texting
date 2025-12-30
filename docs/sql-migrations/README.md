@@ -1,18 +1,10 @@
 # SQL Migrations for Lojiq AI
 
-This folder contains SQL migration scripts that must be run manually in the Supabase SQL Editor.
-
-## How to Run Migrations
-
-1. Go to your Supabase Dashboard
-2. Navigate to **SQL Editor** (in the left sidebar)
-3. Create a new query
-4. Copy and paste the contents of the migration file
-5. Click **Run** to execute
+This folder contains SQL migration scripts that must be run manually.
 
 ## Available Migrations
 
-### 001_performance_indexes.sql
+### 001_performance_indexes
 
 **Purpose:** Fix database performance issues causing statement timeouts
 
@@ -22,27 +14,60 @@ This folder contains SQL migration scripts that must be run manually in the Supa
 - `canceling statement due to statement timeout` errors
 - `Failed to get notifications: canceling statement due to statement timeout`
 
-**Tables affected:**
-- `calls` - Adds indexes for status, organization, campaign, and duration queries
-- `notifications` - Adds indexes for organization-scoped notification queries
-- `phone_numbers` - Adds indexes for organization and phone number lookups
-- `receptionist_configs` - Adds indexes for foreign key lookups
-- `user_sessions` - Adds indexes for active session queries
-- `softphone_extensions` - Adds indexes for agent status queries
+**Two versions available:**
 
-**Estimated run time:** 2-5 minutes (depending on table sizes)
+| File | Use Case | How to Run |
+|------|----------|------------|
+| `001_performance_indexes_supabase.sql` | Staging/Dev databases | Supabase SQL Editor |
+| `001_performance_indexes_production.sql` | Production (no locking) | Direct psql connection |
 
-**Rollback:** Included at the bottom of the file (commented out)
+## How to Run
 
-## Important Notes
+### Option 1: Supabase SQL Editor (Staging/Dev)
 
-1. **Always run migrations in staging first** before running in production
-2. **Indexes are created with CONCURRENTLY** - This means they won't lock the table during creation, but may take longer to build
-3. **ANALYZE is run at the end** - This updates PostgreSQL statistics for the query planner
-4. **Verification queries are included** - Uncomment and run these to verify the indexes were created successfully
+Use `001_performance_indexes_supabase.sql`:
+
+1. Go to Supabase Dashboard → SQL Editor
+2. Copy and paste the entire file contents
+3. Click **Run**
+
+This uses regular `CREATE INDEX` which briefly locks tables during creation. Fine for staging/dev, but may cause brief interruptions on production.
+
+### Option 2: Direct psql Connection (Production)
+
+Use `001_performance_indexes_production.sql`:
+
+1. Get your database connection string from Supabase Dashboard → Settings → Database
+2. Connect via terminal:
+   ```bash
+   psql "postgresql://postgres:[PASSWORD]@db.[PROJECT].supabase.co:5432/postgres"
+   ```
+3. Run each `CREATE INDEX CONCURRENTLY` statement **one at a time**
+
+This uses `CONCURRENTLY` which doesn't lock the table, but cannot run inside a transaction block (which is why Supabase SQL Editor doesn't work).
+
+## Tables Affected
+
+- `calls` - Indexes for status, organization, campaign queries
+- `notifications` - Indexes for organization-scoped queries  
+- `phone_numbers` - Indexes for organization and phone lookups
+- `receptionist_configs` - Indexes for foreign key lookups
+- `user_sessions` - Indexes for active session queries
+- `softphone_extensions` - Indexes for agent status queries
+
+## Verification
+
+After running, verify indexes were created:
+
+```sql
+SELECT indexname, tablename FROM pg_indexes 
+WHERE schemaname = 'public' 
+AND indexname LIKE 'idx_%'
+ORDER BY tablename, indexname;
+```
 
 ## Migration History
 
 | Migration | Date | Description | Status |
 |-----------|------|-------------|--------|
-| 001_performance_indexes.sql | 2025-12-30 | Performance indexes for calls, notifications, and related tables | Pending |
+| 001_performance_indexes | 2025-12-30 | Performance indexes for calls, notifications, and related tables | Pending |
