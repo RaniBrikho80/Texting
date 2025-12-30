@@ -1,0 +1,316 @@
+[
+  {
+    "query": "WITH pgrst_source AS ( SELECT \"public\".\"calls\".\"call_sid\", \"public\".\"calls\".\"status\", \"public\".\"calls\".\"organization_id\", \"public\".\"calls\".\"created_at\" FROM \"public\".\"calls\" WHERE NOT \"public\".\"calls\".\"status\" = ANY ($1)   ORDER BY \"public\".\"calls\".\"created_at\" ASC  LIMIT $2 OFFSET $3 )  SELECT $4::bigint AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, coalesce(json_agg(_postgrest_t), $5) AS body, nullif(current_setting($6, $7), $8) AS response_headers, nullif(current_setting($9, $10), $11) AS response_status, $12 AS response_inserted FROM ( SELECT * FROM pgrst_source ) _postgrest_t",
+    "rolname": "service_role",
+    "calls": 3835,
+    "mean_time": 1585.73406716324,
+    "min_time": 99.600698,
+    "max_time": 6870.361033,
+    "total_time": 6081290.14757101,
+    "rows_read": 3835,
+    "cache_hit_rate": "76.0228269782061623",
+    "prop_total_time": 29.732656768783112,
+    "index_advisor_result": {
+      "has_suggestion": true,
+      "startup_cost_before": 90216.69,
+      "startup_cost_after": 20230.23,
+      "total_cost_before": 90216.71,
+      "total_cost_after": 20230.25,
+      "index_statements": [
+        "CREATE INDEX ON public.calls USING btree (created_at)"
+      ]
+    }
+  },
+  {
+    "query": "WITH pgrst_source AS ( SELECT \"public\".\"calls\".\"id\", \"public\".\"calls\".\"call_sid\", \"public\".\"calls\".\"organization_id\", \"public\".\"calls\".\"status\", \"public\".\"calls\".\"created_at\", \"public\".\"calls\".\"updated_at\" FROM \"public\".\"calls\" WHERE  \"public\".\"calls\".\"created_at\" < $1 AND NOT \"public\".\"calls\".\"status\" = ANY ($2)    LIMIT $3 OFFSET $4 )  SELECT $5::bigint AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, coalesce(json_agg(_postgrest_t), $6) AS body, nullif(current_setting($7, $8), $9) AS response_headers, nullif(current_setting($10, $11), $12) AS response_status, $13 AS response_inserted FROM ( SELECT * FROM pgrst_source ) _postgrest_t",
+    "rolname": "service_role",
+    "calls": 3833,
+    "mean_time": 1578.55801653509,
+    "min_time": 101.393591,
+    "max_time": 6713.06539,
+    "total_time": 6050612.877379,
+    "rows_read": 3833,
+    "cache_hit_rate": "80.2892510025038321",
+    "prop_total_time": 29.582669393885936,
+    "index_advisor_result": {
+      "has_suggestion": true,
+      "startup_cost_before": 18612.81,
+      "startup_cost_after": 7021.18,
+      "total_cost_before": 18612.83,
+      "total_cost_after": 7021.2,
+      "index_statements": [
+        "CREATE INDEX ON public.calls USING btree (created_at)"
+      ]
+    }
+  },
+  {
+    "query": "WITH pgrst_source AS ( SELECT \"public\".\"calls\".* FROM \"public\".\"calls\" WHERE  \"public\".\"calls\".\"organization_id\" = $1 AND  \"public\".\"calls\".\"created_at\" >= $2 AND  \"public\".\"calls\".\"created_at\" <= $3   LIMIT $4 OFFSET $5 ) , pgrst_source_count AS (SELECT $9  FROM \"public\".\"calls\" WHERE  \"public\".\"calls\".\"organization_id\" = $6 AND  \"public\".\"calls\".\"created_at\" >= $7 AND  \"public\".\"calls\".\"created_at\" <= $8) SELECT (SELECT pg_catalog.count(*) FROM pgrst_source_count) AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, $10::text AS body, nullif(current_setting($11, $12), $13) AS response_headers, nullif(current_setting($14, $15), $16) AS response_status, $17 AS response_inserted FROM ( SELECT * FROM pgrst_source ) _postgrest_t",
+    "rolname": "service_role",
+    "calls": 7243,
+    "mean_time": 146.211517086842,
+    "min_time": 10.190338,
+    "max_time": 7981.924439,
+    "total_time": 1059010.01826,
+    "rows_read": 7243,
+    "cache_hit_rate": "99.9477402411836318",
+    "prop_total_time": 5.177714041518629,
+    "index_advisor_result": {
+      "has_suggestion": true,
+      "startup_cost_before": 31553.23,
+      "startup_cost_after": 644.22,
+      "total_cost_before": 31553.25,
+      "total_cost_after": 644.24,
+      "index_statements": [
+        "CREATE INDEX ON public.calls USING btree (created_at)"
+      ]
+    }
+  },
+  {
+    "query": "WITH pgrst_source AS ( SELECT \"public\".\"calls\".\"status\", \"public\".\"calls\".\"campaign_disposition_id\" FROM \"public\".\"calls\" WHERE  \"public\".\"calls\".\"organization_id\" = $1 AND  \"public\".\"calls\".\"campaign_id\" = $2   LIMIT $3 OFFSET $4 )  SELECT $5::bigint AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, coalesce(json_agg(_postgrest_t), $6) AS body, nullif(current_setting($7, $8), $9) AS response_headers, nullif(current_setting($10, $11), $12) AS response_status, $13 AS response_inserted FROM ( SELECT * FROM pgrst_source ) _postgrest_t",
+    "rolname": "service_role",
+    "calls": 26674,
+    "mean_time": 35.5209774813675,
+    "min_time": 0.02802,
+    "max_time": 7948.89822,
+    "total_time": 947486.553338003,
+    "rows_read": 26674,
+    "cache_hit_rate": "99.9005091961771434",
+    "prop_total_time": 4.632453278797812,
+    "index_advisor_result": null
+  },
+  {
+    "query": "WITH pgrst_source AS ( SELECT \"public\".\"leads\".\"campaign_attempts\", \"public\".\"leads\".\"is_suppressed\", \"public\".\"leads\".\"campaign_disposition_id\" FROM \"public\".\"leads\" WHERE  \"public\".\"leads\".\"organization_id\" = $1 AND  \"public\".\"leads\".\"campaign_id\" = $2   LIMIT $3 OFFSET $4 )  SELECT $5::bigint AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, coalesce(json_agg(_postgrest_t), $6) AS body, nullif(current_setting($7, $8), $9) AS response_headers, nullif(current_setting($10, $11), $12) AS response_status, $13 AS response_inserted FROM ( SELECT * FROM pgrst_source ) _postgrest_t",
+    "rolname": "service_role",
+    "calls": 33250,
+    "mean_time": 28.4382473677294,
+    "min_time": 0.842776,
+    "max_time": 7946.680834,
+    "total_time": 945571.724976999,
+    "rows_read": 33250,
+    "cache_hit_rate": "99.7489366495091368",
+    "prop_total_time": 4.623091295888379,
+    "index_advisor_result": null
+  },
+  {
+    "query": "WITH pgrst_source AS (INSERT INTO \"public\".\"calls\"(\"campaign_attempt_number\", \"campaign_id\", \"created_at\", \"lead_id\", \"organization_id\", \"status\", \"to_number\") SELECT \"pgrst_body\".\"campaign_attempt_number\", \"pgrst_body\".\"campaign_id\", \"pgrst_body\".\"created_at\", \"pgrst_body\".\"lead_id\", \"pgrst_body\".\"organization_id\", \"pgrst_body\".\"status\", \"pgrst_body\".\"to_number\" FROM (SELECT $1 AS json_data) pgrst_payload, LATERAL (SELECT \"campaign_attempt_number\", \"campaign_id\", \"created_at\", \"lead_id\", \"organization_id\", \"status\", \"to_number\" FROM json_to_record(pgrst_payload.json_data) AS _(\"campaign_attempt_number\" integer, \"campaign_id\" uuid, \"created_at\" timestamp with time zone, \"lead_id\" uuid, \"organization_id\" uuid, \"status\" text, \"to_number\" text) ) pgrst_body  RETURNING \"public\".\"calls\".*) SELECT $2 AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, array[]::text[] AS header, coalesce(json_agg(_postgrest_t)->$3, $4) AS body, nullif(current_setting($5, $6), $7) AS response_headers, nullif(current_setting($8, $9), $10) AS response_status, $11 AS response_inserted FROM (SELECT \"calls\".* FROM \"pgrst_source\" AS \"calls\"   ) _postgrest_t",
+    "rolname": "service_role",
+    "calls": 2025,
+    "mean_time": 373.049425945185,
+    "min_time": 0.545555,
+    "max_time": 7305.741876,
+    "total_time": 755425.087538999,
+    "rows_read": 2025,
+    "cache_hit_rate": "93.8392787358567770",
+    "prop_total_time": 3.6934259502971236,
+    "index_advisor_result": null
+  },
+  {
+    "query": "WITH pgrst_source AS (INSERT INTO \"public\".\"phone_numbers\"(\"capabilities\", \"friendly_name\", \"id\", \"organization_id\", \"phone_number\", \"sms_url\", \"status\", \"twilio_sid\", \"updated_at\", \"voice_url\") SELECT \"pgrst_body\".\"capabilities\", \"pgrst_body\".\"friendly_name\", \"pgrst_body\".\"id\", \"pgrst_body\".\"organization_id\", \"pgrst_body\".\"phone_number\", \"pgrst_body\".\"sms_url\", \"pgrst_body\".\"status\", \"pgrst_body\".\"twilio_sid\", \"pgrst_body\".\"updated_at\", \"pgrst_body\".\"voice_url\" FROM (SELECT $1 AS json_data) pgrst_payload, LATERAL (SELECT \"capabilities\", \"friendly_name\", \"id\", \"organization_id\", \"phone_number\", \"sms_url\", \"status\", \"twilio_sid\", \"updated_at\", \"voice_url\" FROM json_to_recordset(pgrst_payload.json_data) AS _(\"capabilities\" jsonb, \"friendly_name\" character varying(255), \"id\" uuid, \"organization_id\" uuid, \"phone_number\" character varying(15), \"sms_url\" character varying(500), \"status\" character varying(50), \"twilio_sid\" character varying(255), \"updated_at\" timestamp with time zone, \"voice_url\" character varying(500)) ) pgrst_body WHERE set_config($2, (coalesce(nullif(current_setting($3, $4), $5)::int, $6) + $7)::text, $8) <> $9 ON CONFLICT(\"id\") DO UPDATE SET \"capabilities\" = EXCLUDED.\"capabilities\", \"friendly_name\" = EXCLUDED.\"friendly_name\", \"id\" = EXCLUDED.\"id\", \"organization_id\" = EXCLUDED.\"organization_id\", \"phone_number\" = EXCLUDED.\"phone_number\", \"sms_url\" = EXCLUDED.\"sms_url\", \"status\" = EXCLUDED.\"status\", \"twilio_sid\" = EXCLUDED.\"twilio_sid\", \"updated_at\" = EXCLUDED.\"updated_at\", \"voice_url\" = EXCLUDED.\"voice_url\"WHERE set_config($10, (coalesce(nullif(current_setting($11, $12), $13)::int, $14) - $15)::text, $16) <> $17 RETURNING $18) SELECT $19 AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, array[]::text[] AS header, $20::text AS body, nullif(current_setting($21, $22), $23) AS response_headers, nullif(current_setting($24, $25), $26) AS response_status, nullif(current_setting($27, $28),$29)::int AS response_inserted FROM (SELECT * FROM pgrst_source) _postgrest_t",
+    "rolname": "service_role",
+    "calls": 283463,
+    "mean_time": 2.06319361045006,
+    "min_time": 0.188693,
+    "max_time": 7108.772294,
+    "total_time": 584839.050398994,
+    "rows_read": 283463,
+    "cache_hit_rate": "99.9705190059798635",
+    "prop_total_time": 2.8593963334309547,
+    "index_advisor_result": null
+  },
+  {
+    "query": "WITH pgrst_source AS ( SELECT \"public\".\"usage_records\".\"id\", \"public\".\"usage_records\".\"organization_id\", \"public\".\"usage_records\".\"call_id\", \"public\".\"usage_records\".\"campaign_id\", \"public\".\"usage_records\".\"usage_type\", \"public\".\"usage_records\".\"description\", \"public\".\"usage_records\".\"created_at\", \"public\".\"usage_records\".\"started_at\", \"public\".\"usage_records\".\"ended_at\", \"public\".\"usage_records\".\"duration_seconds\", \"public\".\"usage_records\".\"billable_duration_seconds\", \"public\".\"usage_records\".\"unit_price_cents\", \"public\".\"usage_records\".\"quantity\", \"public\".\"usage_records\".\"total_cost_cents\" FROM \"public\".\"usage_records\" WHERE  \"public\".\"usage_records\".\"organization_id\" = $1 AND  \"public\".\"usage_records\".\"created_at\" >= $2 AND  \"public\".\"usage_records\".\"created_at\" <= $3  ORDER BY \"public\".\"usage_records\".\"created_at\" DESC  LIMIT $4 OFFSET $5 )  SELECT $6::bigint AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, coalesce(json_agg(_postgrest_t), $7) AS body, nullif(current_setting($8, $9), $10) AS response_headers, nullif(current_setting($11, $12), $13) AS response_status, $14 AS response_inserted FROM ( SELECT * FROM pgrst_source ) _postgrest_t",
+    "rolname": "service_role",
+    "calls": 2551,
+    "mean_time": 204.684230747942,
+    "min_time": 23.556893,
+    "max_time": 6746.137069,
+    "total_time": 522149.472637999,
+    "rows_read": 2551,
+    "cache_hit_rate": "99.8924080128111006",
+    "prop_total_time": 2.5528943160437243,
+    "index_advisor_result": {
+      "has_suggestion": true,
+      "startup_cost_before": 28244.64,
+      "startup_cost_after": 101.64,
+      "total_cost_before": 28244.66,
+      "total_cost_after": 101.66,
+      "index_statements": [
+        "CREATE INDEX ON public.usage_records USING btree (created_at)"
+      ]
+    }
+  },
+  {
+    "query": "WITH pgrst_source AS (INSERT INTO \"public\".\"temp_call_details\"(\"call_details\", \"caller_id_mode\", \"campaign_id\", \"expires_at\", \"from_did\", \"organization_id\", \"to_number\", \"transfer_mode\", \"transfer_number\") SELECT \"pgrst_body\".\"call_details\", \"pgrst_body\".\"caller_id_mode\", \"pgrst_body\".\"campaign_id\", \"pgrst_body\".\"expires_at\", \"pgrst_body\".\"from_did\", \"pgrst_body\".\"organization_id\", \"pgrst_body\".\"to_number\", \"pgrst_body\".\"transfer_mode\", \"pgrst_body\".\"transfer_number\" FROM (SELECT $1 AS json_data) pgrst_payload, LATERAL (SELECT \"call_details\", \"caller_id_mode\", \"campaign_id\", \"expires_at\", \"from_did\", \"organization_id\", \"to_number\", \"transfer_mode\", \"transfer_number\" FROM json_to_record(pgrst_payload.json_data) AS _(\"call_details\" jsonb, \"caller_id_mode\" character varying(50), \"campaign_id\" uuid, \"expires_at\" timestamp with time zone, \"from_did\" text, \"organization_id\" uuid, \"to_number\" text, \"transfer_mode\" text, \"transfer_number\" text) ) pgrst_body  RETURNING \"public\".\"temp_call_details\".\"id\") SELECT $2 AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, array[]::text[] AS header, coalesce(json_agg(_postgrest_t)->$3, $4) AS body, nullif(current_setting($5, $6), $7) AS response_headers, nullif(current_setting($8, $9), $10) AS response_status, $11 AS response_inserted FROM (SELECT \"temp_call_details\".\"id\" FROM \"pgrst_source\" AS \"temp_call_details\"   ) _postgrest_t",
+    "rolname": "service_role",
+    "calls": 9220,
+    "mean_time": 53.5591255617136,
+    "min_time": 0.531918,
+    "max_time": 8284.993744,
+    "total_time": 493815.137679,
+    "rows_read": 9220,
+    "cache_hit_rate": "96.9103571979092221",
+    "prop_total_time": 2.414362025088302,
+    "index_advisor_result": null
+  },
+  {
+    "query": "WITH pgrst_source AS (UPDATE \"public\".\"leads\" SET \"campaign_attempts\" = \"pgrst_body\".\"campaign_attempts\", \"last_campaign_attempt_at\" = \"pgrst_body\".\"last_campaign_attempt_at\" FROM (SELECT $1 AS json_data) pgrst_payload, LATERAL (SELECT \"campaign_attempts\", \"last_campaign_attempt_at\" FROM json_to_record(pgrst_payload.json_data) AS _(\"campaign_attempts\" integer, \"last_campaign_attempt_at\" timestamp with time zone) ) pgrst_body  WHERE  \"public\".\"leads\".\"id\" = $2 AND  \"public\".\"leads\".\"organization_id\" = $3 RETURNING \"public\".\"leads\".*) SELECT $4 AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, array[]::text[] AS header, coalesce(json_agg(_postgrest_t)->$5, $6) AS body, nullif(current_setting($7, $8), $9) AS response_headers, nullif(current_setting($10, $11), $12) AS response_status, $13 AS response_inserted FROM (SELECT \"leads\".* FROM \"pgrst_source\" AS \"leads\"   ) _postgrest_t",
+    "rolname": "service_role",
+    "calls": 9213,
+    "mean_time": 44.9849915183978,
+    "min_time": 0.240461,
+    "max_time": 6447.786547,
+    "total_time": 414446.726858999,
+    "rows_read": 9213,
+    "cache_hit_rate": "97.5897025356876220",
+    "prop_total_time": 2.026313821511397,
+    "index_advisor_result": null
+  },
+  {
+    "query": "WITH pgrst_source AS (SELECT pgrst_call.pgrst_scalar FROM (SELECT $1 AS json_data) pgrst_payload, LATERAL (SELECT \"p_organization_id\", \"p_phone_number_id\", \"p_did_number\", \"p_call_date\" FROM json_to_record(pgrst_payload.json_data) AS _(\"p_organization_id\" uuid, \"p_phone_number_id\" uuid, \"p_did_number\" character varying, \"p_call_date\" date) LIMIT $4) pgrst_body , LATERAL (SELECT \"public\".\"increment_did_daily_calls\"(\"p_organization_id\" := pgrst_body.\"p_organization_id\", \"p_phone_number_id\" := pgrst_body.\"p_phone_number_id\", \"p_did_number\" := pgrst_body.\"p_did_number\", \"p_call_date\" := pgrst_body.\"p_call_date\") pgrst_scalar) pgrst_call) SELECT $5::bigint AS total_result_set, $6 AS page_total, coalesce(json_agg(_postgrest_t.pgrst_scalar)->$7, $8) AS body, nullif(current_setting($9, $10), $11) AS response_headers, nullif(current_setting($12, $13), $14) AS response_status, $15 AS response_inserted FROM (SELECT \"increment_did_daily_calls\".* FROM \"pgrst_source\" AS \"increment_did_daily_calls\"   LIMIT $2 OFFSET $3) _postgrest_t",
+    "rolname": "service_role",
+    "calls": 18458,
+    "mean_time": 22.1013409588796,
+    "min_time": 0.145465,
+    "max_time": 7336.397786,
+    "total_time": 407946.551419,
+    "rows_read": 18458,
+    "cache_hit_rate": "99.7427972155216717",
+    "prop_total_time": 1.99453314987685,
+    "index_advisor_result": null
+  },
+  {
+    "query": "WITH pgrst_source AS ( SELECT \"public\".\"calls\".\"duration\" FROM \"public\".\"calls\" WHERE  \"public\".\"calls\".\"organization_id\" = $1 AND  \"public\".\"calls\".\"campaign_id\" = $2   LIMIT $3 OFFSET $4 )  SELECT $5::bigint AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, coalesce(json_agg(_postgrest_t), $6) AS body, nullif(current_setting($7, $8), $9) AS response_headers, nullif(current_setting($10, $11), $12) AS response_status, $13 AS response_inserted FROM ( SELECT * FROM pgrst_source ) _postgrest_t",
+    "rolname": "service_role",
+    "calls": 19425,
+    "mean_time": 19.3757052544145,
+    "min_time": 0.024885,
+    "max_time": 7847.04979,
+    "total_time": 376373.074566999,
+    "rows_read": 19425,
+    "cache_hit_rate": "99.9193479013833823",
+    "prop_total_time": 1.8401640394648713,
+    "index_advisor_result": null
+  },
+  {
+    "query": "WITH pgrst_source AS ( SELECT \"public\".\"calls\".\"id\" FROM \"public\".\"calls\" WHERE  \"public\".\"calls\".\"organization_id\" = $1 AND  \"public\".\"calls\".\"duration\" > $2 AND  \"public\".\"calls\".\"created_at\" >= $3 AND  \"public\".\"calls\".\"created_at\" <= $4   LIMIT $5 OFFSET $6 ) , pgrst_source_count AS (SELECT $11  FROM \"public\".\"calls\" WHERE  \"public\".\"calls\".\"organization_id\" = $7 AND  \"public\".\"calls\".\"duration\" > $8 AND  \"public\".\"calls\".\"created_at\" >= $9 AND  \"public\".\"calls\".\"created_at\" <= $10) SELECT (SELECT pg_catalog.count(*) FROM pgrst_source_count) AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, coalesce(json_agg(_postgrest_t), $12) AS body, nullif(current_setting($13, $14), $15) AS response_headers, nullif(current_setting($16, $17), $18) AS response_status, $19 AS response_inserted FROM ( SELECT * FROM pgrst_source ) _postgrest_t",
+    "rolname": "service_role",
+    "calls": 1915,
+    "mean_time": 171.12951708564,
+    "min_time": 0.374071,
+    "max_time": 7953.376468,
+    "total_time": 327713.025218999,
+    "rows_read": 1915,
+    "cache_hit_rate": "97.7590906233984741",
+    "prop_total_time": 1.6022552223376358,
+    "index_advisor_result": {
+      "has_suggestion": true,
+      "startup_cost_before": 19371.06,
+      "startup_cost_after": 653.87,
+      "total_cost_before": 19371.08,
+      "total_cost_after": 653.89,
+      "index_statements": [
+        "CREATE INDEX ON public.calls USING btree (created_at)"
+      ]
+    }
+  },
+  {
+    "query": "WITH pgrst_source AS ( SELECT \"public\".\"leads\".\"status\" FROM \"public\".\"leads\" WHERE  \"public\".\"leads\".\"organization_id\" = $1   LIMIT $2 OFFSET $3 ) , pgrst_source_count AS (SELECT $5  FROM \"public\".\"leads\" WHERE  \"public\".\"leads\".\"organization_id\" = $4) SELECT (SELECT pg_catalog.count(*) FROM pgrst_source_count) AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, coalesce(json_agg(_postgrest_t), $6) AS body, nullif(current_setting($7, $8), $9) AS response_headers, nullif(current_setting($10, $11), $12) AS response_status, $13 AS response_inserted FROM ( SELECT * FROM pgrst_source ) _postgrest_t",
+    "rolname": "service_role",
+    "calls": 1942,
+    "mean_time": 160.156591273944,
+    "min_time": 0.051741,
+    "max_time": 7735.599471,
+    "total_time": 311024.100254,
+    "rows_read": 1942,
+    "cache_hit_rate": "70.1639036077455758",
+    "prop_total_time": 1.520659694779641,
+    "index_advisor_result": null
+  },
+  {
+    "query": "select set_config('search_path', $1, true), set_config('role', $2, true), set_config('request.jwt.claims', $3, true), set_config('request.method', $4, true), set_config('request.path', $5, true), set_config('request.headers', $6, true), set_config('request.cookies', $7, true)",
+    "rolname": "service_role",
+    "calls": 3188491,
+    "mean_time": 0.0696373874732591,
+    "min_time": 0.010035,
+    "max_time": 2847.071271,
+    "total_time": 222038.18322193,
+    "rows_read": 3188491,
+    "cache_hit_rate": "95.0762281197063806",
+    "prop_total_time": 1.0855895593040743,
+    "index_advisor_result": null
+  },
+  {
+    "query": "WITH pgrst_source AS ( SELECT \"public\".\"leads\".\"campaign_attempts\" FROM \"public\".\"leads\" WHERE  \"public\".\"leads\".\"id\" = $1 AND  \"public\".\"leads\".\"organization_id\" = $2   LIMIT $3 OFFSET $4 )  SELECT $5::bigint AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, coalesce(json_agg(_postgrest_t)->$6, $7) AS body, nullif(current_setting($8, $9), $10) AS response_headers, nullif(current_setting($11, $12), $13) AS response_status, $14 AS response_inserted FROM ( SELECT * FROM pgrst_source ) _postgrest_t",
+    "rolname": "service_role",
+    "calls": 9217,
+    "mean_time": 22.8190801725072,
+    "min_time": 0.025305,
+    "max_time": 7707.399392,
+    "total_time": 210323.461949999,
+    "rows_read": 9217,
+    "cache_hit_rate": "92.1196020493914175",
+    "prop_total_time": 1.0283139190586554,
+    "index_advisor_result": null
+  },
+  {
+    "query": "WITH pgrst_source AS ( SELECT \"public\".\"calls\".\"updated_at\", \"public\".\"calls\".\"duration\", \"public\".\"calls\".\"status\", \"public\".\"calls\".\"created_at\" FROM \"public\".\"calls\" WHERE  \"public\".\"calls\".\"organization_id\" = $1 AND  \"public\".\"calls\".\"duration\" > $2 AND  \"public\".\"calls\".\"created_at\" >= $3 AND  \"public\".\"calls\".\"created_at\" <= $4  ORDER BY \"public\".\"calls\".\"created_at\" DESC  LIMIT $5 OFFSET $6 )  SELECT $7::bigint AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, coalesce(json_agg(_postgrest_t), $8) AS body, nullif(current_setting($9, $10), $11) AS response_headers, nullif(current_setting($12, $13), $14) AS response_status, $15 AS response_inserted FROM ( SELECT * FROM pgrst_source ) _postgrest_t",
+    "rolname": "service_role",
+    "calls": 1923,
+    "mean_time": 99.1662413972958,
+    "min_time": 0.269504,
+    "max_time": 7778.312035,
+    "total_time": 190696.682207,
+    "rows_read": 1923,
+    "cache_hit_rate": "99.9137867446093264",
+    "prop_total_time": 0.9323546256498091,
+    "index_advisor_result": {
+      "has_suggestion": true,
+      "startup_cost_before": 14039.39,
+      "startup_cost_after": 119.21,
+      "total_cost_before": 14039.41,
+      "total_cost_after": 119.23,
+      "index_statements": [
+        "CREATE INDEX ON public.calls USING btree (created_at)"
+      ]
+    }
+  },
+  {
+    "query": "WITH pgrst_source AS ( SELECT \"public\".\"leads\".* FROM \"public\".\"leads\" WHERE  \"public\".\"leads\".\"organization_id\" = $1 AND  \"public\".\"leads\".\"campaign_id\" = $2   LIMIT $3 OFFSET $4 ) , pgrst_source_count AS (SELECT $7  FROM \"public\".\"leads\" WHERE  \"public\".\"leads\".\"organization_id\" = $5 AND  \"public\".\"leads\".\"campaign_id\" = $6) SELECT (SELECT pg_catalog.count(*) FROM pgrst_source_count) AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, coalesce(json_agg(_postgrest_t), $8) AS body, nullif(current_setting($9, $10), $11) AS response_headers, nullif(current_setting($12, $13), $14) AS response_status, $15 AS response_inserted FROM ( SELECT * FROM pgrst_source ) _postgrest_t",
+    "rolname": "service_role",
+    "calls": 3048,
+    "mean_time": 62.3050818904199,
+    "min_time": 0.290512,
+    "max_time": 7009.838253,
+    "total_time": 189905.889602,
+    "rows_read": 3048,
+    "cache_hit_rate": "97.3597705757192636",
+    "prop_total_time": 0.9284882807576568,
+    "index_advisor_result": null
+  },
+  {
+    "query": "WITH pgrst_source AS ( SELECT \"public\".\"phone_numbers\".\"id\", \"public\".\"phone_numbers\".\"phone_number\", \"public\".\"phone_numbers\".\"area_code\" FROM \"public\".\"phone_numbers\" WHERE  \"public\".\"phone_numbers\".\"organization_id\" = $1 AND  \"public\".\"phone_numbers\".\"is_active\" = $2   LIMIT $3 OFFSET $4 )  SELECT $5::bigint AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, coalesce(json_agg(_postgrest_t), $6) AS body, nullif(current_setting($7, $8), $9) AS response_headers, nullif(current_setting($10, $11), $12) AS response_status, $13 AS response_inserted FROM ( SELECT * FROM pgrst_source ) _postgrest_t",
+    "rolname": "service_role",
+    "calls": 28249,
+    "mean_time": 6.53886720814897,
+    "min_time": 0.358482,
+    "max_time": 7472.656001,
+    "total_time": 184716.459763,
+    "rows_read": 28249,
+    "cache_hit_rate": "99.9811855592929364",
+    "prop_total_time": 0.9031161093130337,
+    "index_advisor_result": null
+  },
+  {
+    "query": "WITH pgrst_source AS (UPDATE \"public\".\"phone_numbers\" SET \"last_used_at\" = \"pgrst_body\".\"last_used_at\" FROM (SELECT $1 AS json_data) pgrst_payload, LATERAL (SELECT \"last_used_at\" FROM json_to_record(pgrst_payload.json_data) AS _(\"last_used_at\" timestamp with time zone) ) pgrst_body  WHERE  \"public\".\"phone_numbers\".\"phone_number\" = $2 AND  \"public\".\"phone_numbers\".\"organization_id\" = $3 RETURNING $4) SELECT $5 AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, array[]::text[] AS header, $6::text AS body, nullif(current_setting($7, $8), $9) AS response_headers, nullif(current_setting($10, $11), $12) AS response_status, $13 AS response_inserted FROM (SELECT * FROM pgrst_source) _postgrest_t",
+    "rolname": "service_role",
+    "calls": 18459,
+    "mean_time": 9.6349060689637,
+    "min_time": 0.148582,
+    "max_time": 7507.82598,
+    "total_time": 177850.731127,
+    "rows_read": 18459,
+    "cache_hit_rate": "99.3237567500794127",
+    "prop_total_time": 0.869548174212399,
+    "index_advisor_result": null
+  }
+]
