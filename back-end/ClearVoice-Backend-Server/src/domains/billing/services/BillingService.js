@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { billingLog } from '../../../shared/logging-config.js';
 import notificationService from '../../organizations/services/NotificationService.js';
+import orgAdminEmailService from '../../notifications/services/OrgAdminEmailService.js';
 import UniversalCallValidationService from './UniversalCallValidationService.js';
 import OrganizationQuotaManagerService from './OrganizationQuotaManagerService.js';
 import StripeService from './StripeService.js';
@@ -1278,23 +1279,34 @@ class BillingService {
                     
                     console.log(`[BillingService] 🚨 Sending balance exhausted notification for org ${organizationId}`);
                     
-                    // Send exhausted notification
+                    // Send exhausted notification to billing email
                     if (org.billing_email) {
                         try {
                             await notificationService.sendBalanceExhaustedAlert({
                                 organizationId,
                                 to: org.billing_email
                             });
-                            
-                            // Update notification state
-                            this.notificationState.set(organizationId, {
-                                ...lastNotification,
-                                exhaustedSentAt: now
-                            });
                         } catch (notifError) {
                             console.error(`Failed to send balance exhausted notification:`, notifError);
                         }
                     }
+                    
+                    // Send email notification to all org admins
+                    try {
+                        await orgAdminEmailService.sendLowBalanceNotification(organizationId, {
+                            currentBalance,
+                            threshold: 0,
+                            severity: 'exhausted'
+                        });
+                    } catch (emailError) {
+                        console.error(`Failed to send balance exhausted email to admins:`, emailError);
+                    }
+                    
+                    // Update notification state
+                    this.notificationState.set(organizationId, {
+                        ...lastNotification,
+                        exhaustedSentAt: now
+                    });
                 }
             }
             // Check if balance is critically low
@@ -1304,7 +1316,7 @@ class BillingService {
                     
                     console.log(`[BillingService] ⚠️ Sending critical balance notification for org ${organizationId}`);
                     
-                    // Send critical low balance notification
+                    // Send critical low balance notification to billing email
                     if (org.billing_email) {
                         try {
                             await notificationService.sendLowBalanceAlert({
@@ -1313,19 +1325,30 @@ class BillingService {
                                 balanceInfo: {
                                     currentBalance,
                                     minimumBalance: this.CRITICAL_BALANCE_THRESHOLD,
-                                    estimatedCallsRemaining: Math.floor(currentBalance / 0.17) // $0.17 per minute avg
+                                    estimatedCallsRemaining: Math.floor(currentBalance / 0.17)
                                 }
-                            });
-                            
-                            // Update notification state
-                            this.notificationState.set(organizationId, {
-                                ...lastNotification,
-                                criticalSentAt: now
                             });
                         } catch (notifError) {
                             console.error(`Failed to send critical balance notification:`, notifError);
                         }
                     }
+                    
+                    // Send email notification to all org admins
+                    try {
+                        await orgAdminEmailService.sendLowBalanceNotification(organizationId, {
+                            currentBalance,
+                            threshold: this.CRITICAL_BALANCE_THRESHOLD,
+                            severity: 'critical'
+                        });
+                    } catch (emailError) {
+                        console.error(`Failed to send critical balance email to admins:`, emailError);
+                    }
+                    
+                    // Update notification state
+                    this.notificationState.set(organizationId, {
+                        ...lastNotification,
+                        criticalSentAt: now
+                    });
                 }
             }
             // Check if balance is low
@@ -1335,7 +1358,7 @@ class BillingService {
                     
                     console.log(`[BillingService] 💡 Sending low balance notification for org ${organizationId}`);
                     
-                    // Send low balance notification
+                    // Send low balance notification to billing email
                     if (org.billing_email) {
                         try {
                             await notificationService.sendLowBalanceAlert({
@@ -1344,19 +1367,30 @@ class BillingService {
                                 balanceInfo: {
                                     currentBalance,
                                     minimumBalance: this.LOW_BALANCE_THRESHOLD,
-                                    estimatedCallsRemaining: Math.floor(currentBalance / 0.17) // $0.17 per minute avg
+                                    estimatedCallsRemaining: Math.floor(currentBalance / 0.17)
                                 }
-                            });
-                            
-                            // Update notification state
-                            this.notificationState.set(organizationId, {
-                                ...lastNotification,
-                                lowSentAt: now
                             });
                         } catch (notifError) {
                             console.error(`Failed to send low balance notification:`, notifError);
                         }
                     }
+                    
+                    // Send email notification to all org admins
+                    try {
+                        await orgAdminEmailService.sendLowBalanceNotification(organizationId, {
+                            currentBalance,
+                            threshold: this.LOW_BALANCE_THRESHOLD,
+                            severity: 'low'
+                        });
+                    } catch (emailError) {
+                        console.error(`Failed to send low balance email to admins:`, emailError);
+                    }
+                    
+                    // Update notification state
+                    this.notificationState.set(organizationId, {
+                        ...lastNotification,
+                        lowSentAt: now
+                    });
                 }
             }
         } catch (error) {
