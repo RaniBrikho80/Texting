@@ -14,6 +14,7 @@ import CallTranscriptService from '../../analytics/services/CallTranscriptServic
 import PhoneBookService from './PhoneBookService.js';
 import { emitCallStarted, emitCallUpdated, emitCallEnded } from './campaign-monitor-socket.js';
 import activeCallsSocketEmitter from './ActiveCallsSocketEmitter.js';
+import orgAdminEmailService from '../../notifications/services/OrgAdminEmailService.js';
 
 // Load environment variables
 dotenv.config();
@@ -2925,6 +2926,22 @@ class CallTracker {
                             .eq('call_sid', twilioCallSid)
                             .eq('organization_id', organization_id);
 
+                        // Send email notification to org admins
+                        try {
+                            await orgAdminEmailService.sendTransferNotification(organization_id, {
+                                callerNumber: originalCallerNumber,
+                                callerName: call.leadData?.first_name || 'Unknown Caller',
+                                transferredTo: transferNumber,
+                                transferType: 'warm',
+                                callDuration: call?.duration || 0,
+                                timestamp: new Date().toISOString(),
+                                callSid: twilioCallSid,
+                                summary: call?.call_summary || null
+                            });
+                        } catch (emailError) {
+                            logWarn('TRANSFER', `Failed to send screened transfer email notification: ${emailError.message}`);
+                        }
+
                         // Return early as SmartTransferService handled the transfer
                         return {
                             success: true,
@@ -3424,6 +3441,23 @@ class CallTracker {
                     .eq('organization_id', organization_id);
 
                 logImportant('TRANSFER', 'Phone transfer request processing complete');
+
+                // Send email notification to org admins
+                try {
+                    await orgAdminEmailService.sendTransferNotification(organization_id, {
+                        callerNumber: request.originalCallerNumber,
+                        callerName: call?.lead_data?.full_name || 'Unknown Caller',
+                        transferredTo: transferPhoneNumber,
+                        transferType: 'cold',
+                        callDuration: call?.duration || 0,
+                        timestamp: new Date().toISOString(),
+                        callSid: request.callSid,
+                        summary: call?.call_summary || null
+                    });
+                } catch (emailError) {
+                    logWarn('TRANSFER', `Failed to send transfer email notification: ${emailError.message}`);
+                }
+
                 return {
                     success: true,
                     status: 'completed',
