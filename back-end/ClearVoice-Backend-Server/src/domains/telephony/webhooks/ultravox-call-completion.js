@@ -476,6 +476,7 @@ export async function handleUltravoxCallCompletion(req, res) {
                         
                         // === FETCH FULL LEAD INFORMATION ===
                         // Get lead details from leads table using the lead_id from the call record
+                        // If lead_id is not available, fallback to matching by phone number
                         let leadData = null;
                         if (existingCall.lead_id) {
                             const { data: lead, error: leadError } = await supabase
@@ -494,6 +495,34 @@ export async function handleUltravoxCallCompletion(req, res) {
                                 });
                             } else {
                                 logWarn('UltravoxWebhook', `[Deal] Could not fetch lead data for lead_id ${existingCall.lead_id}: ${leadError?.message}`);
+                            }
+                        }
+                        
+                        // === FALLBACK: Match lead by phone number if lead_id lookup failed ===
+                        // This handles cases where call record wasn't properly linked to lead
+                        if (!leadData && leadPhoneNumber && campaignId) {
+                            logInfo('UltravoxWebhook', `[Deal] No lead_id available, attempting phone number match for ${leadPhoneNumber} in campaign ${campaignId}`);
+                            
+                            // Normalize phone number for matching (remove non-digits, handle +1 prefix)
+                            const normalizedPhone = leadPhoneNumber.replace(/\D/g, '').replace(/^1/, '');
+                            
+                            const { data: matchedLead, error: phoneMatchError } = await supabase
+                                .from('leads')
+                                .select('id, full_name, first_name, last_name, email, phone_number, property_address, city, state, postal_code, credit_score, annual_income')
+                                .eq('campaign_id', campaignId)
+                                .or(`phone_number.ilike.%${normalizedPhone},phone_number.ilike.%${leadPhoneNumber}`)
+                                .limit(1)
+                                .single();
+                            
+                            if (!phoneMatchError && matchedLead) {
+                                leadData = matchedLead;
+                                logInfo('UltravoxWebhook', `[Deal] ✅ Found lead by phone number match:`, {
+                                    lead_id: matchedLead.id,
+                                    has_name: !!(matchedLead.first_name || matchedLead.full_name),
+                                    has_email: !!matchedLead.email
+                                });
+                            } else {
+                                logWarn('UltravoxWebhook', `[Deal] Could not find lead by phone number ${leadPhoneNumber}: ${phoneMatchError?.message || 'No match found'}`);
                             }
                         }
                         

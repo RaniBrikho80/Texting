@@ -1180,12 +1180,15 @@ export function PotentialDeals() {
                           </div>
                           <div className="flex flex-col">
                             <span className="text-sm text-slate-400">
-                              {new Date(deal.timestamp).toLocaleDateString([], { 
+                              {new Date(deal.timestamp).toLocaleDateString('en-US', { 
                                 month: 'short', 
-                                day: 'numeric' 
-                              })}, {new Date(deal.timestamp).toLocaleTimeString([], { 
+                                day: 'numeric',
+                                timeZone: 'America/New_York'
+                              })}, {new Date(deal.timestamp).toLocaleTimeString('en-US', { 
                                 hour: 'numeric', 
-                                minute: '2-digit' 
+                                minute: '2-digit',
+                                timeZone: 'America/New_York',
+                                timeZoneName: 'short'
                               })}
                             </span>
                             <h3 className="font-medium text-white">{deal.leadName}</h3>
