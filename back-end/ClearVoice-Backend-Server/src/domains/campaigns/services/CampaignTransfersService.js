@@ -315,6 +315,11 @@ class CampaignTransfersService {
                 
                 return {
                     ...transfer,
+                    // Map database field names to frontend expected names
+                    from_phone: transfer.from_number || null,
+                    to_phone: transfer.to_number || null,
+                    transfer_mode: transfer.transfer_type || null,
+                    transfer_number: transfer.to_number || null,
                     // Add call ID for CallDetailsDrawer
                     call_id: call?.id || null,
                     // Add call details
@@ -380,9 +385,14 @@ class CampaignTransfersService {
                 logWarn('CampaignTransfersService', 'Error fetching call details:', callError);
             }
 
-            // Combine transfer and call data
+            // Combine transfer and call data with field mapping for frontend
             return {
                 ...transfer,
+                // Map database field names to frontend expected names
+                from_phone: transfer.from_number || null,
+                to_phone: transfer.to_number || null,
+                transfer_mode: transfer.transfer_type || null,
+                transfer_number: transfer.to_number || null,
                 call_details: call || null
             };
 
