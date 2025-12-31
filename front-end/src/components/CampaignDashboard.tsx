@@ -636,6 +636,13 @@ export function CampaignDashboard() {
       // Extract the actual error message from the API response
       const errorMessage = error?.response?.data?.message || `Failed to ${action} campaign`;
       
+      // Clear pending states on any failure to reset button animations
+      if (action === 'resume') {
+        setPendingResumeId(null);
+      } else if (action === 'pause') {
+        setPendingPauseId(null);
+      }
+      
       // Check if this is a balance-related error for resume/launch actions
       const isBalanceError = errorMessage.toLowerCase().includes('balance') || 
                              errorMessage.toLowerCase().includes('insufficient') ||
@@ -645,8 +652,6 @@ export function CampaignDashboard() {
         // Show the balance error modal instead of the generic error toast
         setBalanceErrorMessage(errorMessage);
         setShowBalanceErrorModal(true);
-        // Clear pending resume to reset button state
-        setPendingResumeId(null);
       } else {
         setError(errorMessage);
       }
