@@ -23,6 +23,7 @@ import {
   Filter,
   ArrowUpDown,
   Wrench,
+  DollarSign,
 } from "lucide-react";
 import { useOrganization } from "../lib/context";
 import { useAuth } from "../lib/auth";
@@ -110,6 +111,8 @@ export function CampaignDashboard() {
   const [pendingResumeId, setPendingResumeId] = useState<string | null>(null);
   const [pendingPauseId, setPendingPauseId] = useState<string | null>(null);
   const [showRequirementsModal, setShowRequirementsModal] = useState(false);
+  const [showBalanceErrorModal, setShowBalanceErrorModal] = useState(false);
+  const [balanceErrorMessage, setBalanceErrorMessage] = useState<string>('');
   
   // Balance Requirements Check
   const [requirementsCheck, setRequirementsCheck] = useState<{
@@ -632,7 +635,21 @@ export function CampaignDashboard() {
       console.error(`Error ${action}ing campaign:`, error);
       // Extract the actual error message from the API response
       const errorMessage = error?.response?.data?.message || `Failed to ${action} campaign`;
-      setError(errorMessage);
+      
+      // Check if this is a balance-related error for resume/launch actions
+      const isBalanceError = errorMessage.toLowerCase().includes('balance') || 
+                             errorMessage.toLowerCase().includes('insufficient') ||
+                             errorMessage.toLowerCase().includes('funds');
+      
+      if ((action === 'resume' || action === 'launch') && isBalanceError) {
+        // Show the balance error modal instead of the generic error toast
+        setBalanceErrorMessage(errorMessage);
+        setShowBalanceErrorModal(true);
+        // Clear pending resume to reset button state
+        setPendingResumeId(null);
+      } else {
+        setError(errorMessage);
+      }
     } finally {
       setActionLoading(null);
     }
@@ -1846,6 +1863,119 @@ export function CampaignDashboard() {
                   Go to Billing
                 </button>
               </div>
+            </div>
+          </motion.div>
+        </div>
+      )}
+
+      {/* Insufficient Balance Error Modal */}
+      {showBalanceErrorModal && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.9, y: 20 }}
+            transition={{ type: "spring", duration: 0.5, bounce: 0.3 }}
+            className={`${theme === 'dark' ? 'bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900' : 'bg-white'} 
+                       rounded-3xl shadow-2xl max-w-md w-full border-2 border-red-500/40 overflow-hidden`}
+          >
+            {/* Header with animated gradient */}
+            <div className="relative overflow-hidden">
+              <div className="absolute inset-0 bg-gradient-to-r from-red-600/20 via-orange-500/20 to-red-600/20 animate-pulse" />
+              <div className="relative p-8 pb-6">
+                <div className="flex flex-col items-center text-center">
+                  {/* Animated Icon */}
+                  <motion.div 
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    transition={{ type: "spring", delay: 0.1, bounce: 0.5 }}
+                    className="relative mb-5"
+                  >
+                    <div className="absolute inset-0 bg-red-500/30 rounded-full blur-xl animate-pulse" />
+                    <div className="relative w-20 h-20 bg-gradient-to-br from-red-500 to-red-700 rounded-full 
+                                  flex items-center justify-center shadow-lg shadow-red-500/30 border-2 border-red-400/50">
+                      <AlertCircle className="w-10 h-10 text-white" />
+                    </div>
+                  </motion.div>
+                  
+                  <motion.h3 
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.15 }}
+                    className={`text-2xl font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'} mb-2`}
+                  >
+                    Insufficient Balance
+                  </motion.h3>
+                  <motion.p 
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.2 }}
+                    className={`${theme === 'dark' ? 'text-slate-400' : 'text-gray-600'} text-sm`}
+                  >
+                    Unable to resume campaign
+                  </motion.p>
+                </div>
+              </div>
+            </div>
+
+            {/* Content */}
+            <div className="px-8 pb-8">
+              <motion.div 
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.25 }}
+                className={`${theme === 'dark' ? 'bg-red-950/50 border-red-500/30' : 'bg-red-50 border-red-200'} 
+                           border rounded-2xl p-5 mb-6`}
+              >
+                <div className="flex items-start gap-4">
+                  <div className="flex-shrink-0">
+                    <div className={`w-10 h-10 ${theme === 'dark' ? 'bg-red-500/20' : 'bg-red-100'} rounded-xl 
+                                   flex items-center justify-center`}>
+                      <DollarSign className={`w-5 h-5 ${theme === 'dark' ? 'text-red-400' : 'text-red-600'}`} />
+                    </div>
+                  </div>
+                  <div className="flex-1">
+                    <p className={`${theme === 'dark' ? 'text-red-200' : 'text-red-800'} font-medium mb-1`}>
+                      Balance Too Low
+                    </p>
+                    <p className={`${theme === 'dark' ? 'text-red-300/80' : 'text-red-700'} text-sm leading-relaxed`}>
+                      {balanceErrorMessage}
+                    </p>
+                  </div>
+                </div>
+              </motion.div>
+
+              {/* Action Buttons */}
+              <motion.div 
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.3 }}
+                className="flex gap-3"
+              >
+                <button
+                  onClick={() => setShowBalanceErrorModal(false)}
+                  className={`flex-1 px-5 py-3.5 ${theme === 'dark' 
+                    ? 'text-slate-300 bg-slate-700/60 hover:bg-slate-700 border-slate-600/50' 
+                    : 'text-gray-700 bg-gray-100 hover:bg-gray-200 border-gray-300'} 
+                           rounded-xl transition-all duration-200 font-medium border`}
+                >
+                  Close
+                </button>
+                <button
+                  onClick={() => {
+                    setShowBalanceErrorModal(false);
+                    window.location.href = '/billing';
+                  }}
+                  className="flex-1 px-5 py-3.5 bg-gradient-to-r from-emerald-600 to-emerald-500 text-white 
+                           rounded-xl hover:from-emerald-700 hover:to-emerald-600 
+                           transition-all duration-200 font-semibold shadow-lg shadow-emerald-500/25
+                           hover:shadow-emerald-500/40 transform hover:-translate-y-0.5
+                           border border-emerald-400/30 flex items-center justify-center gap-2"
+                >
+                  <DollarSign className="w-4 h-4" />
+                  Add Funds
+                </button>
+              </motion.div>
             </div>
           </motion.div>
         </div>
