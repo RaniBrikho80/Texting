@@ -71,7 +71,9 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
   const [isScrolled, setIsScrolled] = useState(false);
   
   // Check if a specific tab was requested via navigation state
-  const requestedTab = (location.state as { tab?: string })?.tab;
+  const locationState = location.state as { tab?: string; openAddFundsModal?: boolean } | null;
+  const requestedTab = locationState?.tab;
+  const openAddFundsModal = locationState?.openAddFundsModal || false;
   const [activeSection, setActiveSection] = useState(requestedTab || 'Call History');
   
   // Track tab visit counts to force remounting (fresh data + loading skeleton on every visit)
@@ -396,7 +398,8 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
               >
                 <AdminSurface>
                   <BillingManagement 
-                    organization={organization} 
+                    organization={organization}
+                    openAddFundsModal={openAddFundsModal}
                   />
                 </AdminSurface>
               </motion.div>

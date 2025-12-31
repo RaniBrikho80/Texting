@@ -79,9 +79,10 @@ interface SubscriptionUpgradeOptions {
 interface BillingManagementProps {
   organization?: any;
   onShowPlanChangeModal?: () => void;
+  openAddFundsModal?: boolean;
 }
 
-export function BillingManagement({ organization, onShowPlanChangeModal }: BillingManagementProps) {
+export function BillingManagement({ organization, onShowPlanChangeModal, openAddFundsModal = false }: BillingManagementProps) {
   const { organization: currentOrg } = useOrganization();
   const billingOrg = organization || currentOrg;
   const { theme } = useTheme();
@@ -123,6 +124,13 @@ export function BillingManagement({ organization, onShowPlanChangeModal }: Billi
       fetchBillingData();
     }
   }, [billingOrg?.id]);
+
+  // Open Add Funds modal if requested via navigation state
+  useEffect(() => {
+    if (openAddFundsModal) {
+      setShowAddFundsModal(true);
+    }
+  }, [openAddFundsModal]);
 
   // Smart API detection - try overview API first, fallback to individual APIs
   const fetchBillingData = async () => {
