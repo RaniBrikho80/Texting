@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Play,
   Pause,
@@ -84,6 +85,7 @@ interface CampaignStats {
 }
 
 export function CampaignDashboard() {
+  const navigate = useNavigate();
   const { organization } = useOrganization();
   const { systemRole } = useAuth();
   const { theme } = useTheme();
@@ -1859,7 +1861,7 @@ export function CampaignDashboard() {
                 <button
                   onClick={() => {
                     setShowRequirementsModal(false);
-                    window.location.href = '/billing';
+                    navigate('/admin', { state: { tab: 'Billing', openAddFundsModal: true } });
                   }}
                   className="flex-1 px-4 py-3 bg-gradient-to-r from-emerald-600 to-blue-600 text-white 
                            rounded-xl hover:from-emerald-700 hover:to-blue-700 
@@ -1969,7 +1971,7 @@ export function CampaignDashboard() {
                 <button
                   onClick={() => {
                     setShowBalanceErrorModal(false);
-                    window.location.href = '/billing';
+                    navigate('/admin', { state: { tab: 'Billing', openAddFundsModal: true } });
                   }}
                   className="flex-1 px-5 py-3.5 bg-gradient-to-r from-emerald-600 to-emerald-500 text-white 
                            rounded-xl hover:from-emerald-700 hover:to-emerald-600 
