@@ -8,6 +8,28 @@ import { useAuth } from '../lib/auth';
 import { motion, AnimatePresence } from 'framer-motion';
 import { PotentialDealsSkeleton } from '../components/PotentialDealsSkeleton';
 
+const parseUTCTimestamp = (timestamp: string): Date => {
+  if (!timestamp) return new Date();
+  const hasTimezone = timestamp.includes('Z') || /[+-]\d{2}:\d{2}$/.test(timestamp) || timestamp.endsWith('+00:00');
+  return new Date(hasTimezone ? timestamp : timestamp + 'Z');
+};
+
+const formatEasternTime = (timestamp: string): string => {
+  const date = parseUTCTimestamp(timestamp);
+  const dateStr = date.toLocaleDateString('en-US', { 
+    month: 'short', 
+    day: 'numeric',
+    timeZone: 'America/New_York'
+  });
+  const timeStr = date.toLocaleTimeString('en-US', { 
+    hour: 'numeric', 
+    minute: '2-digit',
+    timeZone: 'America/New_York',
+    timeZoneName: 'short'
+  });
+  return `${dateStr}, ${timeStr}`;
+};
+
 interface PotentialDeal {
   id: string;
   timestamp: string;
@@ -1180,16 +1202,7 @@ export function PotentialDeals() {
                           </div>
                           <div className="flex flex-col">
                             <span className="text-sm text-slate-400">
-                              {new Date(deal.timestamp).toLocaleDateString('en-US', { 
-                                month: 'short', 
-                                day: 'numeric',
-                                timeZone: 'America/New_York'
-                              })}, {new Date(deal.timestamp).toLocaleTimeString('en-US', { 
-                                hour: 'numeric', 
-                                minute: '2-digit',
-                                timeZone: 'America/New_York',
-                                timeZoneName: 'short'
-                              })}
+                              {formatEasternTime(deal.timestamp)}
                             </span>
                             <h3 className="font-medium text-white">{deal.leadName}</h3>
                             <p className="text-sm text-slate-400 font-mono">
