@@ -390,29 +390,62 @@ Add funds at: https://app.lojiq.ai/billing
 You're receiving this because you're an administrator of ${orgName} on Lojiq AI.`;
     }
 
-    async getPromptEngineerEmails(organizationId = null) {
+    async getOnShiftPromptEngineerEmails() {
         try {
-            let query = supabaseServiceRole
-                .from('user_roles')
-                .select('user_id, users!inner(email)')
-                .eq('role', 'prompt_engineer');
+            const { data: shifts, error: shiftError } = await supabaseServiceRole
+                .from('prompt_engineer_shifts')
+                .select('user_id')
+                .eq('is_on_shift', true);
             
-            if (organizationId) {
-                query = query.eq('organization_id', organizationId);
+            if (shiftError) {
+                if (shiftError.message.includes('does not exist')) {
+                    console.log('[OrgAdminEmailService] Shifts table not yet created, using fallback');
+                    return await this.getAllPromptEngineerEmails();
+                }
+                console.error(`[OrgAdminEmailService] Error fetching on-shift engineers:`, shiftError.message);
+                return [];
             }
             
-            const { data: promptEngineers, error } = await query;
+            if (!shifts || shifts.length === 0) {
+                console.log('[OrgAdminEmailService] No engineers on shift, using default (zoomvoice@clearvoice.ai)');
+                return ['zoomvoice@clearvoice.ai'];
+            }
+            
+            const userIds = shifts.map(s => s.user_id);
+            const { data: users, error: userError } = await supabaseServiceRole
+                .from('users')
+                .select('email')
+                .in('id', userIds);
+            
+            if (userError || !users) {
+                console.error(`[OrgAdminEmailService] Error fetching user emails:`, userError?.message);
+                return [];
+            }
+            
+            return users.filter(u => u.email).map(u => u.email);
+        } catch (error) {
+            console.error(`[OrgAdminEmailService] Error in getOnShiftPromptEngineerEmails:`, error.message);
+            return [];
+        }
+    }
+
+    async getAllPromptEngineerEmails() {
+        try {
+            const { data: promptEngineers, error } = await supabaseServiceRole
+                .from('users')
+                .select('email')
+                .in('system_role', ['prompt_engineer', 'master_admin']);
             
             if (error) {
-                console.error(`[OrgAdminEmailService] Error fetching prompt engineers:`, error.message);
+                console.error(`[OrgAdminEmailService] Error fetching all prompt engineers:`, error.message);
                 return [];
             }
             
             return promptEngineers
-                .filter(pe => pe.users?.email)
-                .map(pe => pe.users.email);
+                .filter(pe => pe.email)
+                .map(pe => pe.email);
         } catch (error) {
-            console.error(`[OrgAdminEmailService] Error in getPromptEngineerEmails:`, error.message);
+            console.error(`[OrgAdminEmailService] Error in getAllPromptEngineerEmails:`, error.message);
             return [];
         }
     }
@@ -439,11 +472,12 @@ You're receiving this because you're an administrator of ${orgName} on Lojiq AI.
             }
             
             if (recipientEmails.length === 0) {
-                recipientEmails = await this.getPromptEngineerEmails(organizationId);
+                recipientEmails = await this.getOnShiftPromptEngineerEmails();
             }
             
             if (recipientEmails.length === 0) {
-                recipientEmails = await this.getPromptEngineerEmails(null);
+                recipientEmails = ['zoomvoice@clearvoice.ai'];
+                console.log('[OrgAdminEmailService] Using fallback email: zoomvoice@clearvoice.ai');
             }
             
             if (recipientEmails.length === 0) {
