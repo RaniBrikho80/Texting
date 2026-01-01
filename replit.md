@@ -24,7 +24,7 @@ I prefer simple language and clear, concise explanations. I want iterative devel
 - **Organization Subscriptions Architecture:** Organizations are the subscription holders (not users). The `organization_subscriptions` table is the primary subscription table with fields for `subscription_plan_id`, `status`, `stripe_subscription_id`, period dates, and `calls_used_this_period`. Subscription plans include Receptionist/Outbound/Custom Agents with starter/basic/pro tiers. Enterprise billing is usage-based (not subscription-based). Stripe webhooks sync to `organization_subscriptions`. Master admin org creation automatically provisions subscription records.
 - **Campaign Management:** Simplified 2-step workflow, reusable agent library, KPI tracking, and flexible weekly scheduling with presets.
 - **Prompt Engineering:** Unified messaging system for AI prompts.
-- **Receptionist Workflow:** Four-stage lifecycle for managing AI receptionist configurations.
+- **Receptionist Workflow:** Four-stage lifecycle for managing AI receptionist configurations. Includes prompt engineer email notifications on review submission, self-service configuration (VIP transfers, phone book, voicemail, business hours) during creation, and organization admin configuration access.
 - **Isolated Dev Environment:** Organization-aware webhook routing and development mode to disable outbound services.
 - **Potential Deals Meta-AI:** Campaign-specific deal detection with AI confidence scores and automated email notifications.
 - **CRM Pipeline Integration:** Seamless flow from AI-detected deals to an active CRM pipeline with real-time updates.
