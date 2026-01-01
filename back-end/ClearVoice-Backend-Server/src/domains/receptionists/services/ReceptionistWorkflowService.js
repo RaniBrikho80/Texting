@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { logInfo, logError, logDebug } from '../../../shared/logger.js';
+import orgAdminEmailService from '../../notifications/services/OrgAdminEmailService.js';
 
 /**
  * Receptionist Workflow Service
@@ -76,6 +77,43 @@ class ReceptionistWorkflowService {
                 performed_by: userId,
                 notes: assignedEngineerId ? `Assigned to prompt engineer ${assignedEngineerId}` : 'No prompt engineer available'
             });
+
+            // Send email notification to prompt engineer(s)
+            try {
+                // Get user details for the createdBy field
+                let createdByName = 'Unknown User';
+                if (userId) {
+                    const { data: userDetails } = await this.supabase
+                        .from('users')
+                        .select('email, full_name')
+                        .eq('id', userId)
+                        .single();
+                    
+                    if (userDetails) {
+                        createdByName = userDetails.full_name || userDetails.email || 'Unknown User';
+                    }
+                }
+
+                const emailResult = await orgAdminEmailService.sendReceptionistReviewNotification(
+                    organizationId,
+                    {
+                        receptionistName: data.agent_name || data.name || 'New Receptionist',
+                        receptionistId: agentId,
+                        createdBy: createdByName,
+                        timestamp: new Date().toISOString()
+                    },
+                    assignedEngineerId
+                );
+                
+                if (emailResult.success) {
+                    logInfo('ReceptionistWorkflowService', `Email notification sent to ${emailResult.recipients} prompt engineer(s)`);
+                } else {
+                    logInfo('ReceptionistWorkflowService', `Email notification not sent: ${emailResult.reason || emailResult.error}`);
+                }
+            } catch (emailError) {
+                // Don't fail the submission if email fails - just log it
+                logError('ReceptionistWorkflowService', `Failed to send email notification: ${emailError.message}`);
+            }
 
             return data;
         } catch (error) {

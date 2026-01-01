@@ -215,7 +215,10 @@ class ReceptionistService {
                 smallTalkMode = 'balanced',
                 phoneBookData = null,
                 library_agent_id = null,
-                userId = null
+                userId = null,
+                voicemailEnabled = true,
+                contextMemoryEnabled = true,
+                vipTransfersEnabled = false
             } = data;
             
             // Check if creating from library agent

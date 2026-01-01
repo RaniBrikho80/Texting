@@ -389,6 +389,212 @@ Add funds at: https://app.lojiq.ai/billing
 ---
 You're receiving this because you're an administrator of ${orgName} on Lojiq AI.`;
     }
+
+    async getPromptEngineerEmails(organizationId = null) {
+        try {
+            let query = supabaseServiceRole
+                .from('user_roles')
+                .select('user_id, users!inner(email)')
+                .eq('role', 'prompt_engineer');
+            
+            if (organizationId) {
+                query = query.eq('organization_id', organizationId);
+            }
+            
+            const { data: promptEngineers, error } = await query;
+            
+            if (error) {
+                console.error(`[OrgAdminEmailService] Error fetching prompt engineers:`, error.message);
+                return [];
+            }
+            
+            return promptEngineers
+                .filter(pe => pe.users?.email)
+                .map(pe => pe.users.email);
+        } catch (error) {
+            console.error(`[OrgAdminEmailService] Error in getPromptEngineerEmails:`, error.message);
+            return [];
+        }
+    }
+
+    async sendReceptionistReviewNotification(organizationId, receptionistDetails, assignedEngineerId = null) {
+        try {
+            if (!process.env.SENDGRID_API_KEY) {
+                console.log('[OrgAdminEmailService] SendGrid not configured, skipping review notification email');
+                return { success: false, reason: 'SendGrid not configured' };
+            }
+
+            let recipientEmails = [];
+            
+            if (assignedEngineerId) {
+                const { data: assignedUser } = await supabaseServiceRole
+                    .from('users')
+                    .select('email')
+                    .eq('id', assignedEngineerId)
+                    .single();
+                
+                if (assignedUser?.email) {
+                    recipientEmails = [assignedUser.email];
+                }
+            }
+            
+            if (recipientEmails.length === 0) {
+                recipientEmails = await this.getPromptEngineerEmails(organizationId);
+            }
+            
+            if (recipientEmails.length === 0) {
+                recipientEmails = await this.getPromptEngineerEmails(null);
+            }
+            
+            if (recipientEmails.length === 0) {
+                console.log(`[OrgAdminEmailService] No prompt engineer emails found`);
+                return { success: false, reason: 'No prompt engineer emails found' };
+            }
+
+            const org = await this.getOrganizationDetails(organizationId);
+            const orgName = org?.name || 'Unknown Organization';
+
+            const {
+                receptionistName = 'New Receptionist',
+                receptionistId = null,
+                createdBy = 'Unknown User',
+                timestamp = new Date().toISOString()
+            } = receptionistDetails;
+
+            const formattedTime = new Date(timestamp).toLocaleString('en-US', {
+                timeZone: 'America/New_York',
+                dateStyle: 'medium',
+                timeStyle: 'short'
+            });
+
+            const reviewUrl = `https://app.lojiq.ai/admin/prompt-engineer?receptionist=${receptionistId}`;
+
+            const emailContent = {
+                to: recipientEmails,
+                from: {
+                    email: this.fromEmail,
+                    name: this.fromName
+                },
+                subject: `🤖 New Receptionist Awaiting Review - ${receptionistName}`,
+                html: this.generateReceptionistReviewEmailHtml({
+                    orgName,
+                    receptionistName,
+                    createdBy,
+                    formattedTime,
+                    reviewUrl
+                }),
+                text: this.generateReceptionistReviewEmailText({
+                    orgName,
+                    receptionistName,
+                    createdBy,
+                    formattedTime,
+                    reviewUrl
+                })
+            };
+
+            await sgMail.sendMultiple(emailContent);
+            
+            console.log(`[OrgAdminEmailService] Receptionist review notification sent to ${recipientEmails.length} prompt engineers`);
+
+            await this.logEmail(organizationId, 'receptionist_review_notification', recipientEmails, emailContent.subject, {
+                receptionistId,
+                receptionistName,
+                assignedEngineerId
+            });
+
+            return { success: true, recipients: recipientEmails.length };
+
+        } catch (error) {
+            console.error(`[OrgAdminEmailService] Error sending receptionist review notification:`, error.message);
+            return { success: false, error: error.message };
+        }
+    }
+
+    generateReceptionistReviewEmailHtml({ orgName, receptionistName, createdBy, formattedTime, reviewUrl }) {
+        return `
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); color: white; padding: 30px; border-radius: 10px 10px 0 0; text-align: center; }
+        .header h2 { margin: 0; font-size: 24px; }
+        .header p { margin: 10px 0 0; opacity: 0.9; }
+        .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
+        .info-card { background: white; padding: 20px; border-radius: 8px; margin: 20px 0; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .info-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #e5e7eb; }
+        .info-row:last-child { border-bottom: none; }
+        .info-label { font-weight: 600; color: #6b7280; }
+        .info-value { color: #111827; }
+        .action-box { background: #ede9fe; border-left: 4px solid #8b5cf6; padding: 15px; margin: 20px 0; border-radius: 4px; }
+        .footer { text-align: center; margin-top: 20px; color: #6b7280; font-size: 12px; }
+        .button { display: inline-block; padding: 14px 28px; background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); color: white; text-decoration: none; border-radius: 6px; margin-top: 20px; font-weight: 600; font-size: 16px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>🤖 Receptionist Awaiting Review</h2>
+            <p>A new AI receptionist needs your attention</p>
+        </div>
+        <div class="content">
+            <p>A new AI receptionist has been submitted for prompt review and configuration.</p>
+            
+            <div class="info-card">
+                <div class="info-row">
+                    <span class="info-label">Receptionist Name</span>
+                    <span class="info-value">${receptionistName}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Organization</span>
+                    <span class="info-value">${orgName}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Created By</span>
+                    <span class="info-value">${createdBy}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Submitted At</span>
+                    <span class="info-value">${formattedTime} ET</span>
+                </div>
+            </div>
+
+            <div class="action-box">
+                <strong>Action Required:</strong><br>
+                Please review and configure the prompt for this receptionist. Once approved, it will be activated for the organization.
+            </div>
+
+            <center>
+                <a href="${reviewUrl}" class="button">Review Receptionist</a>
+            </center>
+        </div>
+        <div class="footer">
+            <p>You're receiving this because you're a Prompt Engineer on Lojiq AI.</p>
+        </div>
+    </div>
+</body>
+</html>`;
+    }
+
+    generateReceptionistReviewEmailText({ orgName, receptionistName, createdBy, formattedTime, reviewUrl }) {
+        return `Receptionist Awaiting Review
+
+A new AI receptionist has been submitted for prompt review and configuration.
+
+Receptionist Name: ${receptionistName}
+Organization: ${orgName}
+Created By: ${createdBy}
+Submitted At: ${formattedTime} ET
+
+Action Required:
+Please review and configure the prompt for this receptionist. Once approved, it will be activated for the organization.
+
+Review at: ${reviewUrl}
+
+---
+You're receiving this because you're a Prompt Engineer on Lojiq AI.`;
+    }
 }
 
 const orgAdminEmailService = new OrgAdminEmailService();

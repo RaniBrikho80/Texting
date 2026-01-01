@@ -143,7 +143,10 @@ router.post('/', authenticateToken, checkReceptionistRequirements, async (req, r
             formalityLevel,
             smallTalkMode,
             phoneBookData, // New: Optional phone book configuration
-            library_agent_id // New: Create from library agent
+            library_agent_id, // New: Create from library agent
+            voicemailEnabled,
+            contextMemoryEnabled,
+            vipTransfersEnabled
         } = req.body;
         
         // Handle both camelCase and snake_case for voiceId
@@ -261,7 +264,10 @@ router.post('/', authenticateToken, checkReceptionistRequirements, async (req, r
             smallTalkMode,
             phoneBookData,
             library_agent_id, // Pass library agent ID for workflow
-            userId: req.user.id // Pass user ID for audit trail
+            userId: req.user.id, // Pass user ID for audit trail
+            voicemailEnabled,
+            contextMemoryEnabled,
+            vipTransfersEnabled
         });
         
         const duration = Date.now() - startTime;
