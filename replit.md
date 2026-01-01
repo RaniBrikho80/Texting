@@ -49,6 +49,7 @@ I prefer simple language and clear, concise explanations. I want iterative devel
 - **Campaign Progress Calculation:** Accurate progress bar showing truly completed leads based on specific completion criteria.
 - **Legal Documents & Compliance System:** Database-driven, versioned legal documents (T&C, disclaimers) with user acceptance tracking and admin interface.
 - **Email Intake Configuration System:** Customizable AI Receptionist email intake questions with prompt engineer approval workflow and dynamic schema generation.
+- **Prompt Engineer Shift Management:** Master admins can toggle which prompt engineers are on shift. Only on-shift engineers receive new job assignments and email notifications. Default fallback to zoomvoice@clearvoice.ai. All prompt engineers can still view pending jobs regardless of assignment.
 
 ### Feature Specifications
 - **Voice Campaigns:** AI-powered outbound, transcription, intent detection, warm transfers.

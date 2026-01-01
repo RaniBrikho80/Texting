@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { logInfo, logError, logDebug } from '../../../shared/logger.js';
 import orgAdminEmailService from '../../notifications/services/OrgAdminEmailService.js';
+import promptEngineerShiftService from '../../admin/services/PromptEngineerShiftService.js';
 
 /**
  * Receptionist Workflow Service
@@ -38,19 +39,18 @@ class ReceptionistWorkflowService {
         try {
             logInfo('ReceptionistWorkflowService', `Submitting receptionist ${agentId} for review`);
 
-            // Find an available prompt engineer for this organization
-            const { data: promptEngineers, error: peError } = await this.supabase
-                .from('user_roles')
-                .select('user_id')
-                .eq('organization_id', organizationId)
-                .eq('role', 'prompt_engineer')
-                .limit(1);
-
-            if (peError) {
-                throw new Error(`Failed to find prompt engineer: ${peError.message}`);
+            // Find an available prompt engineer from on-shift staff (system-level, not organization-based)
+            let assignedEngineer = null;
+            try {
+                assignedEngineer = await promptEngineerShiftService.getNextAvailableEngineer();
+                if (assignedEngineer) {
+                    logInfo('ReceptionistWorkflowService', `Assigning to on-shift engineer: ${assignedEngineer.email}`);
+                }
+            } catch (shiftError) {
+                logError('ReceptionistWorkflowService', `Error getting on-shift engineer: ${shiftError.message}`);
             }
 
-            const assignedEngineerId = promptEngineers?.[0]?.user_id || null;
+            const assignedEngineerId = assignedEngineer?.id || null;
 
             // Update agent status
             const { data, error } = await this.supabase
