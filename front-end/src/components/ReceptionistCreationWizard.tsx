@@ -8,6 +8,7 @@ import { useVoicePlayer } from '../hooks/useVoicePlayer';
 import { getVoiceAsset } from '../config/voiceAssets';
 import { PersonalityStep } from './PersonalityStep';
 import { PhoneNumberStep } from './PhoneNumberStep';
+import { ConfigurationStep } from './ConfigurationStep';
 import { EscalationSummary } from '../types/escalation-chat.types';
 
 interface Voice {
@@ -51,6 +52,8 @@ interface CreateReceptionistData {
   selectedPhoneId?: string;
   escalationRules?: EscalationSummary | null;
   phoneBookData?: any;
+  contextMemoryEnabled?: boolean;
+  vipTransfersEnabled?: boolean;
 }
 
 interface WizardStep {
@@ -73,13 +76,12 @@ const WIZARD_STEPS: WizardStep[] = [
     subtitle: 'Give your AI assistant a friendly name',
     icon: Sparkles
   },
-  // TEMPORARILY SKIPPING CONFIGURATION STEP
-  // {
-  //   id: 'configuration',
-  //   title: 'Configure Settings',
-  //   subtitle: 'Fine-tune advanced behaviors',
-  //   icon: Settings
-  // },
+  {
+    id: 'configuration',
+    title: 'Configure Settings',
+    subtitle: 'Fine-tune advanced behaviors',
+    icon: Settings
+  },
   {
     id: 'phone',
     title: 'Phone & Summary',
@@ -174,7 +176,7 @@ export function ReceptionistCreationWizard({
     greetingVariations: editingReceptionist?.greeting_variations || [],
     transferSettings: {
       transferTimeout: 30,
-      voicemailEnabled: true
+      voicemailEnabled: editingReceptionist?.voicemail_enabled ?? true
     },
     businessHours: {
       monday: { open: '09:00', close: '17:00', closed: false },
@@ -185,7 +187,9 @@ export function ReceptionistCreationWizard({
       saturday: { closed: true },
       sunday: { closed: true }
     },
-    useIndustryDefaults: true
+    useIndustryDefaults: true,
+    contextMemoryEnabled: editingReceptionist?.context_memory_enabled ?? true,
+    vipTransfersEnabled: editingReceptionist?.vip_transfers_enabled ?? false
   });
 
   // Check balance requirements when wizard opens (skip check when editing)
@@ -437,7 +441,11 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
           transfer_settings: formData.transferSettings,
           phoneNumber: formData.selectedPhoneId,
           escalation_rules: formData.escalationRules,
-          phoneBookData: formData.phoneBookData
+          phoneBookData: formData.phoneBookData,
+          businessHours: formData.businessHours,
+          voicemailEnabled: formData.transferSettings.voicemailEnabled,
+          contextMemoryEnabled: formData.contextMemoryEnabled,
+          vipTransfersEnabled: formData.vipTransfersEnabled
         })
       });
 
@@ -467,7 +475,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
     switch (currentStep) {
       case 0: // Voice Selection
         return formData.voiceId;
-      case 1: // Personality
+      case 1: // Personality/Name
         return formData.name.trim();
       case 2: // Configuration
         return true; // Configuration step is always valid
@@ -784,17 +792,16 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                   />
                 )}
                 
-                {/* TEMPORARILY SKIPPING CONFIGURATION STEP - RENDERING PHONE STEP AT INDEX 2 */}
-                {/* {currentStep === 2 && (
+                {currentStep === 2 && (
                   <ConfigurationStep
                     formData={formData}
                     onChange={updateFormData}
                     userId={user?.id || 'demo-user'}
                     organizationId={organization?.id || 'demo-org'}
                   />
-                )} */}
+                )}
 
-                {currentStep === 2 && (
+                {currentStep === 3 && (
                   <PhoneNumberStep
                     formData={formData}
                     voices={voices}

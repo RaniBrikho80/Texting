@@ -26,6 +26,8 @@ interface CreateReceptionistData {
   escalationRules?: EscalationSummary | null;
   phoneBookSummary?: { totalEntries: number; categories: number } | null;
   phoneBookData?: any;
+  contextMemoryEnabled?: boolean;
+  vipTransfersEnabled?: boolean;
 }
 
 interface ConfigurationStepProps {
@@ -41,12 +43,22 @@ export function ConfigurationStep({
   userId, 
   organizationId 
 }: ConfigurationStepProps) {
-  const [contextMemoryEnabled, setContextMemoryEnabled] = useState(true);
-  const [vipTransfersEnabled, setVipTransfersEnabled] = useState(false);
+  const [contextMemoryEnabled, setContextMemoryEnabled] = useState(formData.contextMemoryEnabled ?? true);
+  const [vipTransfersEnabled, setVipTransfersEnabled] = useState(formData.vipTransfersEnabled ?? false);
   const [voicemailEnabled, setVoicemailEnabled] = useState(formData.transferSettings.voicemailEnabled);
   const [showPhoneBookModal, setShowPhoneBookModal] = useState(false);
   const [phoneBookData, setPhoneBookData] = useState(formData.phoneBookData || null);
   const [showVIPModal, setShowVIPModal] = useState(false);
+
+  const handleContextMemoryToggle = (enabled: boolean) => {
+    setContextMemoryEnabled(enabled);
+    onChange({ contextMemoryEnabled: enabled });
+  };
+
+  const handleVipTransfersToggle = (enabled: boolean) => {
+    setVipTransfersEnabled(enabled);
+    onChange({ vipTransfersEnabled: enabled });
+  };
 
   const handleEscalationComplete = (summary: EscalationSummary) => {
     onChange({ escalationRules: summary });
@@ -155,7 +167,7 @@ export function ConfigurationStep({
                 type="checkbox"
                 id="vipTransfers"
                 checked={vipTransfersEnabled}
-                onChange={(e) => setVipTransfersEnabled(e.target.checked)}
+                onChange={(e) => handleVipTransfersToggle(e.target.checked)}
                 className="w-4 h-4 text-yellow-600 bg-slate-600 border-slate-500 rounded focus:ring-yellow-500 cursor-pointer"
               />
               <div>
@@ -328,7 +340,7 @@ export function ConfigurationStep({
               type="checkbox"
               id="contextMemory"
               checked={contextMemoryEnabled}
-              onChange={(e) => setContextMemoryEnabled(e.target.checked)}
+              onChange={(e) => handleContextMemoryToggle(e.target.checked)}
               className="w-4 h-4 text-blue-600 bg-slate-600 border-slate-500 rounded focus:ring-blue-500"
             />
             <div className="flex items-center gap-2">
