@@ -476,7 +476,10 @@ class ReceptionistService {
                 compliance_settings: {
                     record_calls: true,
                     announce_recording: true
-                }
+                },
+                voicemail_enabled: voicemailEnabled,
+                context_memory_enabled: contextMemoryEnabled,
+                vip_transfers_enabled: vipTransfersEnabled
             };
             
             // Add phone_number_id if phoneNumberId is available
