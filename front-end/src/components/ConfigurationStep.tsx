@@ -6,6 +6,12 @@ import { EscalationSummary } from '../types/escalation-chat.types';
 import { PhoneBookModal } from './PhoneBookModal';
 import VIPNumbersManager from './VIPNumbersManager';
 
+interface AfterHoursSettings {
+  action: 'voicemail' | 'custom_message' | 'transfer' | 'ai_available';
+  customMessage?: string;
+  transferNumber?: string;
+}
+
 interface CreateReceptionistData {
   name: string;
   voiceId: string;
@@ -22,6 +28,7 @@ interface CreateReceptionistData {
       closed: boolean;
     };
   };
+  afterHoursSettings?: AfterHoursSettings;
   useIndustryDefaults: boolean;
   escalationRules?: EscalationSummary | null;
   phoneBookSummary?: { totalEntries: number; categories: number } | null;
@@ -49,6 +56,9 @@ export function ConfigurationStep({
   const [showPhoneBookModal, setShowPhoneBookModal] = useState(false);
   const [phoneBookData, setPhoneBookData] = useState(formData.phoneBookData || null);
   const [showVIPModal, setShowVIPModal] = useState(false);
+  const [afterHoursSettings, setAfterHoursSettings] = useState<AfterHoursSettings>(
+    formData.afterHoursSettings || { action: 'voicemail' }
+  );
 
   const handleContextMemoryToggle = (enabled: boolean) => {
     setContextMemoryEnabled(enabled);
@@ -99,6 +109,12 @@ export function ConfigurationStep({
         voicemailEnabled: enabled
       }
     });
+  };
+
+  const handleAfterHoursChange = (updates: Partial<AfterHoursSettings>) => {
+    const newSettings = { ...afterHoursSettings, ...updates };
+    setAfterHoursSettings(newSettings);
+    onChange({ afterHoursSettings: newSettings });
   };
 
   const containerVariants = {
@@ -422,6 +438,103 @@ export function ConfigurationStep({
               )}
             </motion.div>
           ))}
+        </div>
+
+        {/* After-Hours Settings */}
+        <div className="mt-6 pt-6 border-t border-slate-600/50">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="w-8 h-8 bg-gradient-to-br from-orange-500/20 to-red-500/20 
+                         rounded-lg flex items-center justify-center border border-orange-400/30">
+              <Phone className="w-4 h-4 text-orange-400" />
+            </div>
+            <h4 className="text-md font-semibold text-white">After-Hours Behavior</h4>
+          </div>
+          <p className="text-sm text-slate-400 mb-4">
+            Configure how your receptionist handles calls outside business hours
+          </p>
+
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-300 mb-2">
+                When someone calls after hours:
+              </label>
+              <select
+                value={afterHoursSettings.action}
+                onChange={(e) => handleAfterHoursChange({ 
+                  action: e.target.value as AfterHoursSettings['action']
+                })}
+                className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-slate-200 focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500/50"
+              >
+                <option value="voicemail">Send to Voicemail</option>
+                <option value="custom_message">Play Custom Message</option>
+                <option value="transfer">Transfer to Another Number</option>
+                <option value="ai_available">AI Available 24/7 (No Restrictions)</option>
+              </select>
+            </div>
+
+            {afterHoursSettings.action === 'custom_message' && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="space-y-2"
+              >
+                <label className="block text-sm font-medium text-slate-300">
+                  Custom Message
+                </label>
+                <textarea
+                  value={afterHoursSettings.customMessage || ''}
+                  onChange={(e) => handleAfterHoursChange({ customMessage: e.target.value })}
+                  placeholder="Thank you for calling. Our office is currently closed. Please leave a message and we will return your call during business hours."
+                  className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-slate-200 placeholder-slate-500 focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500/50 resize-none"
+                  rows={3}
+                />
+                <p className="text-xs text-slate-500">
+                  This message will be read to callers when they call outside business hours
+                </p>
+              </motion.div>
+            )}
+
+            {afterHoursSettings.action === 'transfer' && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="space-y-2"
+              >
+                <label className="block text-sm font-medium text-slate-300">
+                  Transfer Number
+                </label>
+                <input
+                  type="tel"
+                  value={afterHoursSettings.transferNumber || ''}
+                  onChange={(e) => handleAfterHoursChange({ transferNumber: e.target.value })}
+                  placeholder="+1 (555) 123-4567"
+                  className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-slate-200 placeholder-slate-500 focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500/50"
+                />
+                <p className="text-xs text-slate-500">
+                  After-hours calls will be transferred to this number (e.g., answering service or on-call staff)
+                </p>
+              </motion.div>
+            )}
+
+            {afterHoursSettings.action === 'ai_available' && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="p-4 bg-emerald-500/10 border border-emerald-400/30 rounded-xl"
+              >
+                <div className="flex items-center gap-2 text-emerald-400">
+                  <Zap className="w-4 h-4" />
+                  <span className="text-sm font-medium">24/7 AI Availability</span>
+                </div>
+                <p className="text-xs text-slate-400 mt-2">
+                  Your AI receptionist will answer calls at any time, day or night, with full capabilities.
+                </p>
+              </motion.div>
+            )}
+          </div>
         </div>
       </motion.div>
 

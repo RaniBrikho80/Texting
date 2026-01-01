@@ -140,6 +140,8 @@ router.post('/', authenticateToken, checkReceptionistRequirements, async (req, r
             customPrompt,
             voicePersona,
             afterHoursAction,
+            afterHoursMessage,
+            afterHoursTransferNumber,
             formalityLevel,
             smallTalkMode,
             phoneBookData, // New: Optional phone book configuration
@@ -260,6 +262,8 @@ router.post('/', authenticateToken, checkReceptionistRequirements, async (req, r
             customPrompt,
             voicePersona,
             afterHoursAction,
+            afterHoursMessage,
+            afterHoursTransferNumber,
             formalityLevel,
             smallTalkMode,
             phoneBookData,

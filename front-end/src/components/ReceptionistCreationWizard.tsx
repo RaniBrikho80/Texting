@@ -31,6 +31,12 @@ interface IndustryDefaults {
   greetingVariations: string[];
 }
 
+interface AfterHoursSettings {
+  action: 'voicemail' | 'custom_message' | 'transfer' | 'ai_available';
+  customMessage?: string;
+  transferNumber?: string;
+}
+
 interface CreateReceptionistData {
   name: string;
   voiceId: string;
@@ -47,6 +53,7 @@ interface CreateReceptionistData {
       closed: boolean;
     };
   };
+  afterHoursSettings?: AfterHoursSettings;
   useIndustryDefaults: boolean;
   selectedPhoneNumber?: string;
   selectedPhoneId?: string;
@@ -186,6 +193,11 @@ export function ReceptionistCreationWizard({
       friday: { open: '09:00', close: '17:00', closed: false },
       saturday: { closed: true },
       sunday: { closed: true }
+    },
+    afterHoursSettings: {
+      action: editingReceptionist?.after_hours_action || 'voicemail',
+      customMessage: editingReceptionist?.after_hours_message || '',
+      transferNumber: editingReceptionist?.after_hours_transfer_number || ''
     },
     useIndustryDefaults: true,
     contextMemoryEnabled: editingReceptionist?.context_memory_enabled ?? true,
@@ -443,6 +455,9 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
           escalation_rules: formData.escalationRules,
           phoneBookData: formData.phoneBookData,
           businessHours: formData.businessHours,
+          afterHoursAction: formData.afterHoursSettings?.action || 'voicemail',
+          afterHoursMessage: formData.afterHoursSettings?.customMessage,
+          afterHoursTransferNumber: formData.afterHoursSettings?.transferNumber,
           voicemailEnabled: formData.transferSettings.voicemailEnabled,
           contextMemoryEnabled: formData.contextMemoryEnabled,
           vipTransfersEnabled: formData.vipTransfersEnabled

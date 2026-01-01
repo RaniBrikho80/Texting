@@ -211,6 +211,8 @@ class ReceptionistService {
                 customPrompt = null,
                 voicePersona = 'professional',
                 afterHoursAction = 'voicemail',
+                afterHoursMessage = null,
+                afterHoursTransferNumber = null,
                 formalityLevel = 5,
                 smallTalkMode = 'balanced',
                 phoneBookData = null,
@@ -463,6 +465,8 @@ class ReceptionistService {
                 timezone: timezone,
                 primary_greeting: `Thank you for calling ${businessName || 'our office'}. This is ${agentName}. How may I help you today?`,
                 after_hours_action: afterHoursAction,
+                after_hours_message: afterHoursMessage,
+                after_hours_transfer_number: afterHoursTransferNumber,
                 formality_level: formalityLevel,
                 small_talk_mode: smallTalkMode,
                 emergency_keywords: emergencyKeywords,
@@ -660,6 +664,8 @@ class ReceptionistService {
                 emergencyTransferNumber,
                 voicePersona,
                 afterHoursAction,
+                afterHoursMessage,
+                afterHoursTransferNumber,
                 formalityLevel,
                 smallTalkMode
             } = updates;
@@ -676,6 +682,8 @@ class ReceptionistService {
             if (emergencyTransferNumber !== undefined) configUpdates.emergency_transfer_number = emergencyTransferNumber;
             if (voicePersona !== undefined) configUpdates.voice_persona = voicePersona;
             if (afterHoursAction !== undefined) configUpdates.after_hours_action = afterHoursAction;
+            if (afterHoursMessage !== undefined) configUpdates.after_hours_message = afterHoursMessage;
+            if (afterHoursTransferNumber !== undefined) configUpdates.after_hours_transfer_number = afterHoursTransferNumber;
             if (formalityLevel !== undefined) configUpdates.formality_level = formalityLevel;
             if (smallTalkMode !== undefined) configUpdates.small_talk_mode = smallTalkMode;
 
