@@ -21,7 +21,6 @@ INSERT INTO usage_records (
     unit_price_cents,
     quantity,
     total_cost_cents,
-    payment_status,
     created_at,
     metadata
 )
@@ -36,13 +35,13 @@ SELECT
     ROUND(ABS(bt.amount) * 100)::integer as unit_price_cents,
     1 as quantity,
     ROUND(ABS(bt.amount) * 100)::integer as total_cost_cents,
-    'paid' as payment_status,
     bt.created_at,
     jsonb_build_object(
         'billing_type', bt.reference_type,
         'backfilled', true,
         'backfill_date', NOW(),
-        'balance_transaction_id', bt.id
+        'balance_transaction_id', bt.id,
+        'payment_status', 'paid'
     ) as metadata
 FROM balance_transactions bt
 WHERE bt.reference_type IN ('did_renewal', 'did_purchase', 'fee')
