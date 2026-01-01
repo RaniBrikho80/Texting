@@ -76,7 +76,7 @@ interface ReceptionistConfig {
 
 export function ReceptionistManager() {
   const { organization } = useOrganization();
-  const { systemRole } = useAuth();
+  const { systemRole, isOrganizationAdmin } = useAuth();
   const navigate = useNavigate();
   const [receptionists, setReceptionists] = useState<ReceptionistConfig[]>([]);
   const [loading, setLoading] = useState(true);
@@ -119,8 +119,8 @@ export function ReceptionistManager() {
     message: ''
   });
   
-  // Check if user can configure agents (master_admin or prompt_engineer)
-  const canConfigureAgent = systemRole === 'master_admin' || systemRole === 'prompt_engineer';
+  // Check if user can configure agents (master_admin, prompt_engineer, or organization_admin for their org)
+  const canConfigureAgent = systemRole === 'master_admin' || systemRole === 'prompt_engineer' || isOrganizationAdmin;
 
   const formatPhoneNumber = (phone: string) => {
     if (!phone) return "N/A";
