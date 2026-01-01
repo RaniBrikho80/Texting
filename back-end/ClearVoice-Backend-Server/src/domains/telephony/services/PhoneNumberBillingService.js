@@ -165,10 +165,20 @@ class PhoneNumberBillingService {
             const wasInGracePeriod = phoneNumber.billing_status === 'grace_period';
             
             // Deduct from organization balance
+            // NOTE: Use 'fee' which is allowed by database check constraint
+            // Pass allowNegativeBalance=true to ensure phone numbers aren't released due to temporary balance issues
             const deductResult = await this.billingService.debitBalance(
                 phoneNumber.organization_id,
                 costDollars,
-                `Monthly fee for ${phoneNumber.phone_number}`
+                `Monthly fee for ${phoneNumber.phone_number}`,
+                'fee',
+                phoneNumber.id,
+                {
+                    phone_number: phoneNumber.phone_number,
+                    phone_number_id: phoneNumber.id,
+                    was_in_grace_period: wasInGracePeriod
+                },
+                { allowNegativeBalance: true }
             );
             
             if (!deductResult.success) {
@@ -182,13 +192,16 @@ class PhoneNumberBillingService {
             await this.supabase
                 .from('phone_numbers')
                 .update({
-                    billing_status: 'active', // Restore to active status
+                    billing_status: 'active',
                     last_billing_date: new Date().toISOString(),
                     next_billing_date: nextBillingDate.toISOString(),
                     billing_failure_count: 0,
-                    grace_period_ends_at: null // Clear grace period
+                    grace_period_ends_at: null
                 })
                 .eq('id', phoneNumber.id);
+            
+            // Create usage_record so DID charges appear in billing summaries
+            await this.createDIDUsageRecord(phoneNumber, deductResult.transactionId, wasInGracePeriod);
             
             // Log billing event
             await this.logBillingEvent({
@@ -223,6 +236,53 @@ class PhoneNumberBillingService {
         } catch (error) {
             console.error(`[PhoneNumberBilling] Error charging ${phoneNumber.phone_number}:`, error);
             throw error;
+        }
+    }
+    
+    /**
+     * Create a usage_record for DID billing so it appears in billing summaries
+     */
+    async createDIDUsageRecord(phoneNumber, transactionId, wasInGracePeriod) {
+        try {
+            const costDollars = this.MONTHLY_COST_CENTS / 100;
+            const now = new Date();
+            const periodStart = new Date(now);
+            const periodEnd = new Date(now);
+            periodEnd.setDate(periodEnd.getDate() + 30);
+            
+            const usageRecordData = {
+                organization_id: phoneNumber.organization_id,
+                usage_type: 'did_monthly_fee',
+                cost_cents: this.MONTHLY_COST_CENTS,
+                cost_dollars: costDollars,
+                description: `Monthly fee for ${phoneNumber.phone_number}`,
+                payment_status: 'paid',
+                metadata: {
+                    phone_number: phoneNumber.phone_number,
+                    phone_number_id: phoneNumber.id,
+                    period_start: periodStart.toISOString(),
+                    period_end: periodEnd.toISOString(),
+                    was_in_grace_period: wasInGracePeriod,
+                    billing_type: 'did_renewal',
+                    balance_transaction_id: transactionId
+                }
+            };
+            
+            const { data, error } = await this.supabase
+                .from('usage_records')
+                .insert(usageRecordData)
+                .select()
+                .single();
+            
+            if (error) {
+                console.error(`[PhoneNumberBilling] Error creating usage_record for ${phoneNumber.phone_number}:`, error);
+            } else {
+                console.log(`[PhoneNumberBilling] Created usage_record ${data.id} for DID ${phoneNumber.phone_number}`);
+            }
+            
+            return data;
+        } catch (error) {
+            console.error(`[PhoneNumberBilling] Error in createDIDUsageRecord:`, error);
         }
     }
 

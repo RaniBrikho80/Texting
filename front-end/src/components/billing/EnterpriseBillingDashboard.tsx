@@ -13,6 +13,7 @@ import TopUpAmountModal from './TopUpAmountModal';
 import AddPaymentMethodModal from './AddPaymentMethodModal';
 import UsageByCategorySection from './UsageByCategorySection';
 import CardChargeHistorySection from './CardChargeHistorySection';
+import TransactionHistorySection from './TransactionHistorySection';
 
 interface OrganizationBalance {
   balance: number;
@@ -828,6 +829,9 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
 
       {/* Card Charge History Section */}
       <CardChargeHistorySection organizationId={billingData?.organization?.id || organization?.id || ''} />
+
+      {/* Transaction History Section - Complete ledger view */}
+      <TransactionHistorySection organizationId={billingData?.organization?.id || organization?.id || ''} />
 
       {/* Service Tabs Navigation */}
       <div className="admin-card backdrop-blur-xl border admin-border rounded-xl p-2">

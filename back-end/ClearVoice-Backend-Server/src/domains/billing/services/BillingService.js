@@ -510,6 +510,12 @@ class BillingService {
                     query = query.eq('usage_type', filters.usageType);
                     billingLog(`Added usage_type filter: ${filters.usageType}`);
                 }
+                
+                // Filter by payment status if specified, otherwise only count paid records for totals
+                if (filters.paymentStatus) {
+                    query = query.eq('payment_status', filters.paymentStatus);
+                    billingLog(`Added payment_status filter: ${filters.paymentStatus}`);
+                }
 
                 billingLog(`Fetching records ${offset} to ${offset + limit - 1}...`);
                 const { data: batchRecords, error } = await query.order('created_at', { ascending: false });
@@ -545,6 +551,12 @@ class BillingService {
                 totalRecords: allUsageRecords.length,
                 totalMinutes: 0,
                 byUsageType: {},
+                byPaymentStatus: {
+                    paid: { count: 0, totalCostCents: 0, totalCostDollars: 0 },
+                    failed: { count: 0, totalCostCents: 0, totalCostDollars: 0 },
+                    pending: { count: 0, totalCostCents: 0, totalCostDollars: 0 },
+                    waived: { count: 0, totalCostCents: 0, totalCostDollars: 0 }
+                },
                 records: allUsageRecords
             };
 
@@ -555,11 +567,22 @@ class BillingService {
             });
 
             allUsageRecords.forEach(record => {
-                const costCents = parseInt(record.total_cost_cents) || 0;
+                const costCents = parseInt(record.total_cost_cents) || parseInt(record.cost_cents) || 0;
                 const minutes = parseFloat(record.quantity) || 0;
+                const paymentStatus = record.payment_status || 'pending';
                 
-                summary.totalCostCents += costCents;
-                summary.totalMinutes += minutes;
+                // Only count 'paid' records in the main totals for accurate billing display
+                if (paymentStatus === 'paid') {
+                    summary.totalCostCents += costCents;
+                    summary.totalMinutes += minutes;
+                }
+                
+                // Track by payment status for transparency
+                if (summary.byPaymentStatus[paymentStatus]) {
+                    summary.byPaymentStatus[paymentStatus].count++;
+                    summary.byPaymentStatus[paymentStatus].totalCostCents += costCents;
+                    summary.byPaymentStatus[paymentStatus].totalCostDollars = summary.byPaymentStatus[paymentStatus].totalCostCents / 100;
+                }
 
                 if (!summary.byUsageType[record.usage_type]) {
                     summary.byUsageType[record.usage_type] = {
@@ -567,14 +590,21 @@ class BillingService {
                         totalMinutes: 0,
                         totalCostCents: 0,
                         totalCostDollars: 0,
+                        paidCount: 0,
+                        failedCount: 0,
                         records: []
                     };
                 }
 
                 summary.byUsageType[record.usage_type].count++;
-                summary.byUsageType[record.usage_type].totalMinutes += minutes;
-                summary.byUsageType[record.usage_type].totalCostCents += costCents;
-                summary.byUsageType[record.usage_type].totalCostDollars = summary.byUsageType[record.usage_type].totalCostCents / 100;
+                if (paymentStatus === 'paid') {
+                    summary.byUsageType[record.usage_type].paidCount++;
+                    summary.byUsageType[record.usage_type].totalMinutes += minutes;
+                    summary.byUsageType[record.usage_type].totalCostCents += costCents;
+                    summary.byUsageType[record.usage_type].totalCostDollars = summary.byUsageType[record.usage_type].totalCostCents / 100;
+                } else if (paymentStatus === 'failed') {
+                    summary.byUsageType[record.usage_type].failedCount++;
+                }
                 summary.byUsageType[record.usage_type].records.push(record);
             });
 
@@ -1188,22 +1218,23 @@ class BillingService {
      * @param {string} referenceType - Reference type (e.g., 'did_purchase')
      * @param {string} referenceId - Reference ID
      * @param {Object} metadata - Additional metadata
+     * @param {Object} options - Additional options
+     * @param {boolean} options.allowNegativeBalance - Allow this charge to create a negative balance (use for essential charges like DID billing)
      * @returns {Promise<Object>} Transaction result
      */
-    async debitBalance(organizationId, amount, description, referenceType = 'did_purchase', referenceId = null, metadata = {}) {
+    async debitBalance(organizationId, amount, description, referenceType = 'did_purchase', referenceId = null, metadata = {}, options = {}) {
         try {
             if (amount <= 0) {
                 throw new Error('Debit amount must be positive');
             }
 
-            // Essential charges (DID fees, phone number billing) are allowed to create negative balances
+            // Essential charges (like DID purchases/renewals) can be explicitly marked to allow negative balances
             // This ensures phone numbers aren't released due to temporary balance issues
-            // NOTE: Only explicit DID-related charge types are allowed - 'fee' is NOT included to prevent arbitrary overdrafts
-            const essentialChargeTypes = ['did_purchase', 'did_renewal', 'phone_number_billing'];
-            const isEssentialCharge = essentialChargeTypes.includes(referenceType);
+            // Callers must explicitly opt-in via options.allowNegativeBalance
+            const allowNegativeBalance = options.allowNegativeBalance === true;
             
-            // Check if organization has sufficient balance (skip for essential charges)
-            if (!isEssentialCharge) {
+            // Check if organization has sufficient balance (skip if allowNegativeBalance is set)
+            if (!allowNegativeBalance) {
                 const balance = await this.getOrganizationBalance(organizationId);
                 if (balance.balance < amount) {
                     throw new Error('Insufficient balance');
@@ -1814,10 +1845,11 @@ class BillingService {
      * @param {string} referenceType - Reference type
      * @param {string} referenceId - Reference ID
      * @param {Object} metadata - Additional metadata
+     * @param {Object} options - Additional options (e.g., allowNegativeBalance)
      * @returns {Promise<Object>} Transaction result
      */
-    async deductFunds(organizationId, amount, description, referenceType = 'did_purchase', referenceId = null, metadata = {}) {
-        return this.debitBalance(organizationId, amount, description, referenceType, referenceId, metadata);
+    async deductFunds(organizationId, amount, description, referenceType = 'did_purchase', referenceId = null, metadata = {}, options = {}) {
+        return this.debitBalance(organizationId, amount, description, referenceType, referenceId, metadata, options);
     }
 
 

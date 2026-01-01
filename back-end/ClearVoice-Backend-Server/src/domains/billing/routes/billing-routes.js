@@ -22,35 +22,6 @@ const billingService = new BillingService();
 // ============================================================================
 
 /**
- * GET /api/v1/billing/organizations/:org_id/usage-summary
- * Get usage summary for organization
- */
-router.get('/organizations/:org_id/usage-summary', authenticateToken, requireApprovedOrganization, requireAnyPermission(['billing:read', 'billing:read_own']), async (req, res) => {
-    try {
-        const organizationId = req.params.org_id;
-        const filters = {};
-        
-        // Optional filters
-        if (req.query.billing_period_id) {
-            filters.billingPeriodId = req.query.billing_period_id;
-        }
-        if (req.query.usage_type) {
-            filters.usageType = req.query.usage_type;
-        }
-
-        const summary = await billingService.getUsageSummary(organizationId, filters);
-        res.json({ success: true, summary });
-    } catch (error) {
-        console.error('Error getting usage summary:', error);
-        res.status(500).json({ 
-            success: false, 
-            error: 'Failed to get usage summary',
-            details: error.message 
-        });
-    }
-});
-
-/**
  * GET /api/v1/billing/organizations/:org_id/current-costs
  * Get current costs for organization (real-time)
  */
