@@ -1,6 +1,5 @@
 import Stripe from 'stripe';
 import { createClient } from '@supabase/supabase-js';
-import { BillingService } from './BillingService.js';
 
 export class StripeService {
     constructor() {
@@ -27,7 +26,23 @@ export class StripeService {
         }
 
         this.webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
-        this.billingService = new BillingService();
+        // Lazy-load BillingService to avoid circular dependency
+        this._billingService = null;
+    }
+    
+    /**
+     * Get BillingService instance (lazy initialization to avoid circular dependency)
+     * Uses async dynamic import since we're in ESM environment
+     */
+    async _getBillingService() {
+        if (!this._billingService) {
+            // Dynamic import to break circular dependency at construction time
+            // BillingService is exported as a named export, so destructure it correctly
+            const module = await import('./BillingService.js');
+            const BillingService = module.BillingService;
+            this._billingService = new BillingService();
+        }
+        return this._billingService;
     }
 
     /**
@@ -332,6 +347,186 @@ export class StripeService {
         } catch (error) {
             console.error('Error charging for auto-recharge:', error);
             throw error;
+        }
+    }
+
+    /**
+     * Check if organization needs auto-recharge and execute if conditions are met
+     * Called when balance drops below threshold during active campaigns
+     * @param {string} organizationId - Organization ID
+     * @param {number} minimumNeeded - Optional minimum balance needed in dollars
+     * @returns {Promise<Object|null>} Recharge result or null if not needed/possible
+     */
+    async checkAutoRecharge(organizationId, minimumNeeded = 0) {
+        try {
+            console.log(`[StripeService] Checking auto-recharge for org ${organizationId}, minimum needed: $${minimumNeeded}`);
+            
+            // Get auto-recharge settings from organization_balances table (primary location)
+            const { data: balanceData, error: balanceError } = await this.supabase
+                .from('organization_balances')
+                .select('balance, auto_recharge_enabled, auto_recharge_threshold, auto_recharge_amount, stripe_customer_id')
+                .eq('organization_id', organizationId)
+                .single();
+            
+            if (balanceError) {
+                console.error(`[StripeService] Failed to get balance data for auto-recharge:`, balanceError);
+                return null;
+            }
+            
+            const {
+                balance: currentBalance,
+                auto_recharge_enabled: enabled,
+                auto_recharge_threshold: threshold,
+                auto_recharge_amount: rechargeAmount,
+                stripe_customer_id: stripeCustomerId
+            } = balanceData;
+            
+            // Check if auto-recharge is enabled
+            if (!enabled) {
+                console.log(`[StripeService] Auto-recharge not enabled for org ${organizationId}`);
+                return null;
+            }
+            
+            // Check if balance is below threshold
+            const effectiveThreshold = Math.max(threshold || 10, minimumNeeded);
+            if (currentBalance > effectiveThreshold) {
+                console.log(`[StripeService] Balance $${currentBalance} is above threshold $${effectiveThreshold}, no recharge needed`);
+                return null;
+            }
+            
+            // Determine charge amount
+            const chargeAmountDollars = rechargeAmount || 100; // Default $100
+            
+            console.log(`[StripeService] 💳 Auto-recharge triggered: balance $${currentBalance} <= threshold $${effectiveThreshold}, charging $${chargeAmountDollars}`);
+            
+            // Execute the charge
+            const result = await this.executeAutoRecharge(organizationId, chargeAmountDollars, stripeCustomerId);
+            
+            return result;
+        } catch (error) {
+            console.error(`[StripeService] Error in checkAutoRecharge:`, error);
+            return null;
+        }
+    }
+    
+    /**
+     * Execute auto-recharge payment and credit the account
+     * @param {string} organizationId - Organization ID
+     * @param {number} amountDollars - Amount to charge in dollars
+     * @param {string} stripeCustomerId - Stripe customer ID (optional, will fetch if not provided)
+     * @returns {Promise<Object>} Result of the recharge attempt
+     */
+    async executeAutoRecharge(organizationId, amountDollars, stripeCustomerId = null) {
+        try {
+            this._ensureStripeConfigured();
+            this._ensureSupabaseConfigured();
+            
+            // Get Stripe customer ID if not provided
+            if (!stripeCustomerId) {
+                const customerIdField = this._getCustomerIdField();
+                const { data: org } = await this.supabase
+                    .from('organization_balances')
+                    .select('stripe_customer_id')
+                    .eq('organization_id', organizationId)
+                    .single();
+                    
+                stripeCustomerId = org?.stripe_customer_id;
+            }
+            
+            if (!stripeCustomerId) {
+                console.error(`[StripeService] No Stripe customer ID for org ${organizationId}`);
+                return { success: false, error: 'No Stripe customer ID found' };
+            }
+            
+            // Get default payment method
+            const customer = await this.stripe.customers.retrieve(stripeCustomerId);
+            const defaultPaymentMethod = customer.invoice_settings?.default_payment_method;
+            
+            if (!defaultPaymentMethod) {
+                console.error(`[StripeService] No default payment method for org ${organizationId}`);
+                return { success: false, error: 'No default payment method set' };
+            }
+            
+            const amountCents = Math.round(amountDollars * 100);
+            
+            // Create and confirm payment intent
+            const paymentIntent = await this.stripe.paymentIntents.create({
+                amount: amountCents,
+                currency: 'usd',
+                customer: stripeCustomerId,
+                payment_method: defaultPaymentMethod,
+                off_session: true,
+                confirm: true,
+                metadata: {
+                    type: 'auto_recharge',
+                    organization_id: organizationId,
+                    triggered_by: 'low_balance_during_campaign'
+                }
+            });
+            
+            if (paymentIntent.status === 'succeeded') {
+                // Credit the balance using BillingService
+                const billingService = await this._getBillingService();
+                await billingService.addCredit(
+                    organizationId,
+                    amountDollars,
+                    `Auto-recharge: $${amountDollars.toFixed(2)}`,
+                    'auto_recharge',
+                    paymentIntent.id,
+                    null, // processedBy - system
+                    { 
+                        payment_intent_id: paymentIntent.id,
+                        triggered_by: 'low_balance',
+                        automatic: true
+                    }
+                );
+                
+                // Store payment record
+                await this.supabase
+                    .from('stripe_payments')
+                    .insert({
+                        organization_id: organizationId,
+                        payment_intent_id: paymentIntent.id,
+                        amount: amountCents,
+                        currency: 'usd',
+                        status: 'succeeded',
+                        description: 'Auto-recharge (low balance during campaign)'
+                    });
+                
+                console.log(`[StripeService] ✅ Auto-recharge successful for org ${organizationId}: $${amountDollars}`);
+                
+                return {
+                    success: true,
+                    chargedAmount: amountDollars,
+                    paymentIntentId: paymentIntent.id,
+                    newBalance: null // Caller should fetch updated balance if needed
+                };
+            } else {
+                console.error(`[StripeService] Payment intent status: ${paymentIntent.status}`);
+                return {
+                    success: false,
+                    error: `Payment not successful: ${paymentIntent.status}`,
+                    paymentIntentId: paymentIntent.id
+                };
+            }
+            
+        } catch (error) {
+            console.error(`[StripeService] Auto-recharge failed for org ${organizationId}:`, error);
+            
+            // Handle specific Stripe errors
+            if (error.type === 'StripeCardError') {
+                return {
+                    success: false,
+                    error: error.message,
+                    errorCode: error.code,
+                    declineCode: error.decline_code
+                };
+            }
+            
+            return {
+                success: false,
+                error: error.message || 'Payment processing failed'
+            };
         }
     }
 
