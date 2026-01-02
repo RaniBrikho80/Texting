@@ -5,8 +5,7 @@
 
 -- Add delivery_method column to specify how notifications are sent
 ALTER TABLE notification_preferences 
-ADD COLUMN IF NOT EXISTS delivery_method VARCHAR(20) DEFAULT 'both' 
-CHECK (delivery_method IN ('email', 'sms', 'both'));
+ADD COLUMN IF NOT EXISTS delivery_method VARCHAR(20) DEFAULT 'both';
 
 -- Add sms_phone_number column for SMS delivery (user's phone for receiving notifications)
 ALTER TABLE notification_preferences 
@@ -14,8 +13,7 @@ ADD COLUMN IF NOT EXISTS sms_phone_number VARCHAR(20);
 
 -- Add frequency column for notification batching
 ALTER TABLE notification_preferences 
-ADD COLUMN IF NOT EXISTS frequency VARCHAR(20) DEFAULT 'realtime'
-CHECK (frequency IN ('realtime', 'hourly', 'daily'));
+ADD COLUMN IF NOT EXISTS frequency VARCHAR(20) DEFAULT 'realtime';
 
 -- Add organization_id for role-based notifications (optional - for org admins)
 ALTER TABLE notification_preferences 
@@ -50,7 +48,7 @@ CREATE TABLE IF NOT EXISTS sms_notification_log (
     message_content TEXT NOT NULL,
     notification_type VARCHAR(100),
     twilio_message_sid VARCHAR(100),
-    status VARCHAR(20) DEFAULT 'pending' CHECK (status IN ('pending', 'sent', 'delivered', 'failed', 'undelivered')),
+    status VARCHAR(20) DEFAULT 'pending',
     error_message TEXT,
     sent_at TIMESTAMP WITH TIME ZONE,
     delivered_at TIMESTAMP WITH TIME ZONE,
@@ -72,10 +70,10 @@ CREATE TABLE IF NOT EXISTS broadcast_messages (
     created_by UUID,
     subject VARCHAR(500) NOT NULL,
     message TEXT NOT NULL,
-    target_type VARCHAR(50) NOT NULL CHECK (target_type IN ('all_users', 'org_admins', 'prompt_engineers', 'specific_org')),
+    target_type VARCHAR(50) NOT NULL,
     target_organization_id UUID REFERENCES organizations(id) ON DELETE CASCADE,
-    delivery_method VARCHAR(20) DEFAULT 'both' CHECK (delivery_method IN ('email', 'sms', 'both')),
-    status VARCHAR(20) DEFAULT 'draft' CHECK (status IN ('draft', 'scheduled', 'sending', 'sent', 'failed')),
+    delivery_method VARCHAR(20) DEFAULT 'both',
+    status VARCHAR(20) DEFAULT 'draft',
     scheduled_at TIMESTAMP WITH TIME ZONE,
     sent_at TIMESTAMP WITH TIME ZONE,
     recipients_count INTEGER DEFAULT 0,
@@ -94,8 +92,13 @@ CREATE INDEX IF NOT EXISTS idx_broadcast_messages_created ON broadcast_messages(
 ALTER TABLE sms_notification_log ENABLE ROW LEVEL SECURITY;
 ALTER TABLE broadcast_messages ENABLE ROW LEVEL SECURITY;
 
+-- Drop existing policies if they exist (safe to run multiple times)
+DROP POLICY IF EXISTS "Master admins can view all SMS logs" ON sms_notification_log;
+DROP POLICY IF EXISTS "Users can view own SMS logs" ON sms_notification_log;
+DROP POLICY IF EXISTS "Master admins can manage broadcasts" ON broadcast_messages;
+
 -- Allow master admins to view all SMS logs
-CREATE POLICY IF NOT EXISTS "Master admins can view all SMS logs"
+CREATE POLICY "Master admins can view all SMS logs"
 ON sms_notification_log FOR SELECT
 TO authenticated
 USING (
@@ -107,13 +110,13 @@ USING (
 );
 
 -- Allow users to view their own SMS logs
-CREATE POLICY IF NOT EXISTS "Users can view own SMS logs"
+CREATE POLICY "Users can view own SMS logs"
 ON sms_notification_log FOR SELECT
 TO authenticated
 USING (user_id = auth.uid());
 
 -- Allow master admins full access to broadcasts
-CREATE POLICY IF NOT EXISTS "Master admins can manage broadcasts"
+CREATE POLICY "Master admins can manage broadcasts"
 ON broadcast_messages FOR ALL
 TO authenticated
 USING (
