@@ -51,6 +51,7 @@ I prefer simple language and clear, concise explanations. I want iterative devel
 - **Legal Documents & Compliance System:** Database-driven, versioned legal documents (T&C, disclaimers) with user acceptance tracking and admin interface.
 - **Email Intake Configuration System:** Customizable AI Receptionist email intake questions with prompt engineer approval workflow and dynamic schema generation.
 - **Prompt Engineer Shift Management:** Master admins can toggle which prompt engineers are on shift. Only on-shift engineers receive new job assignments and email notifications. Default fallback to zoomvoice@clearvoice.ai. All prompt engineers can still view pending jobs regardless of assignment.
+- **SMS Notification System:** Real-time SMS notifications for critical events. Uses SMSDeliveryService integrated with Twilio. Triggers: potential deal detection (org admins), auto-recharge success/failure (org admins), low balance alerts, payment failures. User preferences stored in `notification_preferences` table with fields: `delivery_method` (email/sms/both), `sms_phone_number`, `frequency`, `enabled`. Master Admin SMS Broadcast Panel (`SMSBroadcastPanel.tsx`) enables sending notifications to all users, org admins, or prompt engineers with history tracking.
 
 ### Feature Specifications
 - **Voice Campaigns:** AI-powered outbound, transcription, intent detection, warm transfers.
