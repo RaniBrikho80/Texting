@@ -92,6 +92,7 @@ const allNavItems = [
     description: 'AI-powered SMS campaigns',
     featureKey: null,
     isParent: true,
+    comingSoon: true,
     children: [
       {
         path: '/texting/campaigns',
@@ -348,7 +349,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                 }}
                 onMouseEnter={(e) => {
                   e.stopPropagation();
-                  if (!isMobile && item.status !== 'locked' && !item.disabled) {
+                  if (!isMobile && item.status !== 'locked' && !item.disabled && !item.comingSoon) {
                     // Clear any existing timeout
                     if (hoverTimeoutRef.current) {
                       clearTimeout(hoverTimeoutRef.current);
@@ -378,8 +379,8 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                 <div>
                   <button
                     onClick={() => {
-                      // Prevent interaction if locked or disabled
-                      if (item.status === 'locked' || item.disabled) {
+                      // Prevent interaction if locked, disabled, or coming soon
+                      if (item.status === 'locked' || item.disabled || item.comingSoon) {
                         return;
                       }
                       
@@ -407,7 +408,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                         isMobile,
                         willSetHovered: !isMobile
                       });
-                      if (!isMobile && item.status !== 'locked' && !item.disabled) {
+                      if (!isMobile && item.status !== 'locked' && !item.disabled && !item.comingSoon) {
                         // Clear any existing timeout
                         if (hoverTimeoutRef.current) {
                           clearTimeout(hoverTimeoutRef.current);
@@ -502,14 +503,14 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                     {/* Expand/Collapse Icon or Lock Icon */}
                     <motion.div
                       className={`relative z-10 ${
-                        item.status === 'locked' || item.disabled
+                        item.status === 'locked' || item.disabled || item.comingSoon
                           ? 'text-slate-500' 
                           : parentActive ? 'text-white' : 'text-slate-400 group-hover:text-white'
                       } transition-colors duration-300`}
-                      animate={{ rotate: (item.status !== 'locked' && !item.disabled && shouldShowExpanded) ? 90 : 0 }}
+                      animate={{ rotate: (item.status !== 'locked' && !item.disabled && !item.comingSoon && shouldShowExpanded) ? 90 : 0 }}
                       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                     >
-                      {item.status === 'locked' || item.disabled ? (
+                      {item.status === 'locked' || item.disabled || item.comingSoon ? (
                         <Lock className="w-4 h-4" />
                       ) : (
                         <ChevronRight className="w-4 h-4" />
