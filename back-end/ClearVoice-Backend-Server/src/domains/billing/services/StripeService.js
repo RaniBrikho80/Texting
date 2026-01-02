@@ -395,7 +395,7 @@ export class StripeService {
             }
             
             // Determine charge amount
-            const chargeAmountDollars = rechargeAmount || 100; // Default $100
+            const chargeAmountDollars = rechargeAmount || 500; // Default $500
             
             console.log(`[StripeService] 💳 Auto-recharge triggered: balance $${currentBalance} <= threshold $${effectiveThreshold}, charging $${chargeAmountDollars}`);
             
