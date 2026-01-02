@@ -317,6 +317,25 @@ CRITICAL RULES FOR PAIN POINTS AND NEXT STEPS:
 - painPoints: ONLY include pain points the customer EXPLICITLY STATED in the conversation. Do NOT infer or assume pain points based on campaign type. If the customer did not explicitly mention a problem, pain, or need, return an EMPTY ARRAY [].
 - nextSteps: ONLY include next steps that were discussed or agreed upon IN THE CONVERSATION. Do NOT invent generic follow-up actions. If no specific next steps were discussed, return an EMPTY ARRAY [].
 
+=== ACTION REQUEST DETECTION ===
+Carefully detect if the customer made any of these specific requests during the call:
+
+1. TEXT MESSAGE REQUEST (requestedText: true):
+   - Customer asked to receive a text message
+   - Customer said "text me", "send me a text", "can you text me the info", "I prefer text"
+   - Customer provided phone number specifically for texting
+   
+2. EMAIL REQUEST (requestedEmail: true):
+   - Customer asked to receive information by email
+   - Customer said "email me", "send me an email", "can you email that to me"
+   - Customer provided their email address for follow-up
+   
+3. CALLBACK REQUEST (requestedCallback: true):
+   - Customer asked to be called back later
+   - Customer said "call me back", "can you call me tomorrow", "call me at a better time"
+   - Customer said they were busy but wanted a follow-up call
+   - Customer asked to schedule a call or appointment
+
 Return your analysis as JSON with:
 - potentialDeal: boolean (TRUE only if customer showed interest signals as defined above)
 - confidence: integer (0-100) - use the scoring guide above
@@ -325,6 +344,9 @@ Return your analysis as JSON with:
 - urgency: timeframe urgency ("immediate", "short_term", "long_term", "none")
 - painPoints: array of pain points EXPLICITLY STATED by the customer (empty array [] if none stated)
 - nextSteps: array of next steps ACTUALLY DISCUSSED in the call (empty array [] if none discussed)
+- requestedText: true/false - did the customer ask to receive a text message?
+- requestedEmail: true/false - did the customer ask to receive an email?
+- requestedCallback: true/false - did the customer ask to be called back?
 ${extractionFields.length > 0 ? `- customFields: object with extracted values for: ${extractionFields.join(', ')}` : ''}
 `;
 
@@ -378,7 +400,10 @@ ${extractionFields.length > 0 ? `- customFields: object with extracted values fo
               urgency: json.urgency || "none",
               painPoints: json.painPoints || [],
               nextSteps: json.nextSteps || [],
-              customFields: json.customFields || {}
+              customFields: json.customFields || {},
+              requestedText: json.requestedText || false,
+              requestedEmail: json.requestedEmail || false,
+              requestedCallback: json.requestedCallback || false
             });
           } catch (err) {
             reject(new Error("Failed to parse analysis response: " + err.message));

@@ -568,7 +568,11 @@ export async function handleUltravoxCallCompletion(req, res) {
                             lead_first_name: leadData?.first_name || null,
                             lead_last_name: leadData?.last_name || null,
                             lead_credit_score: leadData?.credit_score || null,
-                            lead_annual_income: leadData?.annual_income || null
+                            lead_annual_income: leadData?.annual_income || null,
+                            // === ACTION REQUEST FLAGS ===
+                            requested_text: dealAnalysis.requestedText || false,
+                            requested_email: dealAnalysis.requestedEmail || false,
+                            requested_callback: dealAnalysis.requestedCallback || false
                         };
                         
                         const { data: insertedDeal, error: dealInsertError } = await supabase
