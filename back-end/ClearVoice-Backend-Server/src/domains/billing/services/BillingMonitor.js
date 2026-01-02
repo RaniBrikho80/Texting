@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { BillingService } from './BillingService.js';
 import PhoneNumberBillingService from '../../telephony/services/PhoneNumberBillingService.js';
 import { billingLog } from '../../../shared/logging-config.js';
+import { smsDeliveryService } from '../../notifications/services/SMSDeliveryService.js';
 
 /**
  * BillingMonitor - Background service for automatic billing
@@ -257,12 +258,36 @@ class BillingMonitor {
                     new_balance: chargeResult.newBalance
                 });
 
+                // Send SMS notification for successful auto-recharge
+                try {
+                    await smsDeliveryService.notifyBalanceAlert({
+                        alertType: 'auto_recharge',
+                        organizationId: org.id,
+                        amount: chargeResult.chargeAmount,
+                        balance: chargeResult.newBalance
+                    });
+                } catch (smsError) {
+                    console.warn('[BillingMonitor] Failed to send SMS notification:', smsError.message);
+                }
+
             } else {
                 billingLog('❌ Failed to charge organization', {
                     organizationId: org.id,
                     error: chargeResult.error,
                     retryCount: org.payment_retry_count || 0
                 });
+
+                // Send SMS notification for payment failure
+                try {
+                    await smsDeliveryService.notifyBalanceAlert({
+                        alertType: 'payment_failed',
+                        organizationId: org.id,
+                        amount: 0,
+                        balance: balanceDollars
+                    });
+                } catch (smsError) {
+                    console.warn('[BillingMonitor] Failed to send SMS notification:', smsError.message);
+                }
 
                 // Handle retry logic
                 await this.handlePaymentFailure(org, chargeResult);

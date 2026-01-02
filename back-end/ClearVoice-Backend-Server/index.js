@@ -80,6 +80,8 @@ import paymentRoutes from './src/domains/billing/routes/payment-routes.js';
 import subscriptionRoutes from './src/domains/billing/routes/subscription-routes.js';
 import promotionalCodeRoutes from './src/domains/billing/routes/promotional-code-routes.js';
 import notificationRoutes from './src/domains/notifications/routes/notification-routes.js';
+import notificationPreferencesRoutes from './src/domains/notifications/routes/notification-preferences-routes.js';
+import broadcastRoutes from './src/domains/notifications/routes/broadcast-routes.js';
 import roleRoutes from './src/domains/organizations/routes/role-routes.js';
 import permissionRoutes from './src/domains/organizations/routes/permission-routes.js';
 import roleTemplateRoutes from './src/domains/organizations/routes/role-template-routes.js';
@@ -1297,6 +1299,12 @@ app.use('/api/v1/metering', meteringRoutes);
 
 // Add notification management routes
 app.use('/api/v1/notifications', authenticateToken, notificationRoutes);
+
+// Add notification preferences routes (user settings for SMS/email delivery)
+app.use('/api/v1/notifications/preferences', authenticateToken, notificationPreferencesRoutes);
+
+// Add broadcast message routes (Master Admin only)
+app.use('/api/v1/admin/broadcast', authenticateToken, broadcastRoutes);
 
 // Add texting conversation management routes
 app.use('/api/v1/texting', authenticateToken, requireTermsAcceptance, conversationRoutes); // Texting with T&C enforcement
@@ -10485,6 +10493,25 @@ if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
                             } else {
                                 console.warn('[PotentialDeal] Email notification failed:', result.error || result.reason);
                             }
+                        }
+                        
+                        // Send SMS notification for potential deal detection
+                        try {
+                            const { smsDeliveryService } = await import('./src/domains/notifications/services/SMSDeliveryService.js');
+                            await smsDeliveryService.notifyPotentialDeal({
+                                dealData: {
+                                    leadName: insertData.lead_name,
+                                    leadPhone: insertData.phone_number,
+                                    confidence: insertData.ai_confidence,
+                                    requestedCallback: analysis.requestedCallback || false,
+                                    requestedText: analysis.requestedText || false,
+                                    requestedEmail: analysis.requestedEmail || false
+                                },
+                                organizationId: current_organization_id
+                            });
+                            console.log('[PotentialDeal] SMS notification sent for deal');
+                        } catch (smsError) {
+                            console.warn('[PotentialDeal] SMS notification failed:', smsError.message);
                         }
                     } catch (emailError) {
                         console.error('[PotentialDeal] Error sending email notification:', emailError.message);

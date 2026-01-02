@@ -140,7 +140,7 @@ export default function UserProfile() {
       }
 
       // Fetch notification preferences
-      const notifResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/user/notification-preferences`, {
+      const notifResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/notifications/preferences/preferences`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
@@ -149,9 +149,25 @@ export default function UserProfile() {
 
       if (notifResponse.ok) {
         const data = await notifResponse.json();
+        // Map API response to our local state format
+        const prefsFromApi: Partial<NotificationPreferences> = {
+          delivery_method: data.global_delivery_method || 'both',
+          frequency: data.global_frequency || 'realtime'
+        };
+        // Map notification types to our boolean flags
+        if (data.notification_types) {
+          data.notification_types.forEach((nt: { type: string; enabled: boolean }) => {
+            if (nt.type === 'campaign_notifications') prefsFromApi.campaign_notifications = nt.enabled;
+            if (nt.type === 'lead_alerts') prefsFromApi.lead_alerts = nt.enabled;
+            if (nt.type === 'call_transfer_notifications') prefsFromApi.call_transfer_notifications = nt.enabled;
+            if (nt.type === 'voicemail_alerts') prefsFromApi.voicemail_alerts = nt.enabled;
+            if (nt.type === 'sms_reply_notifications') prefsFromApi.sms_reply_notifications = nt.enabled;
+            if (nt.type === 'system_alerts') prefsFromApi.system_alerts = nt.enabled;
+          });
+        }
         setNotificationPrefs(prev => ({
           ...prev,
-          ...data
+          ...prefsFromApi
         }));
       }
 
@@ -314,13 +330,31 @@ export default function UserProfile() {
     try {
       setSaving(true);
       const token = localStorage.getItem('jwt_token');
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/user/notification-preferences`, {
+      
+      // Convert our local state to API format
+      const apiPayload = {
+        global_delivery_method: notificationPrefs.delivery_method,
+        global_frequency: notificationPrefs.frequency,
+        sms_phone_number: profileData.phone_number,
+        notification_types: [
+          { type: 'campaign_notifications', enabled: notificationPrefs.campaign_notifications },
+          { type: 'lead_alerts', enabled: notificationPrefs.lead_alerts },
+          { type: 'call_transfer_notifications', enabled: notificationPrefs.call_transfer_notifications },
+          { type: 'voicemail_alerts', enabled: notificationPrefs.voicemail_alerts },
+          { type: 'sms_reply_notifications', enabled: notificationPrefs.sms_reply_notifications },
+          { type: 'system_alerts', enabled: notificationPrefs.system_alerts },
+          { type: 'balance_alerts', enabled: true },
+          { type: 'potential_deal_alerts', enabled: notificationPrefs.lead_alerts }
+        ]
+      };
+      
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/notifications/preferences/preferences`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify(notificationPrefs)
+        body: JSON.stringify(apiPayload)
       });
 
       if (response.ok) {
