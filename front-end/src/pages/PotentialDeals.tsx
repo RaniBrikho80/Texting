@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useOrganization } from '../lib/context';
-import { Clock, Timer, CheckCircle2, XCircle, Play, Pause, Volume2, MessageSquare, ChevronDown, ChevronUp, Loader2, Bot, Sparkles, Zap, User, Star, AlertCircle, Archive, X, Mail, Save } from 'lucide-react';
+import { Clock, Timer, CheckCircle2, XCircle, Play, Pause, Volume2, MessageSquare, ChevronDown, ChevronUp, Loader2, Bot, Sparkles, Zap, User, Star, AlertCircle, Archive, X, Mail, Save, Phone, PhoneCall } from 'lucide-react';
 import { io, Socket } from 'socket.io-client';
 import { formatPhoneNumber, formatDuration } from '../utils/format';
 import { DashboardLayout } from '../components/DashboardLayout';
@@ -69,6 +69,10 @@ interface PotentialDeal {
     transfer_status: string;
     transfer_timestamp: string;
   } | null;
+  // Action request flags - indicates special follow-up needed
+  requested_text?: boolean;
+  requested_email?: boolean;
+  requested_callback?: boolean;
 }
 
 export function PotentialDeals() {
@@ -403,7 +407,11 @@ export function PotentialDeals() {
           meta_ai_used: deal.meta_ai_used,
           // Transfer tracking
           has_transfer: deal.has_transfer || false,
-          transfer_info: deal.transfer_info || null
+          transfer_info: deal.transfer_info || null,
+          // Action request flags
+          requested_text: deal.requested_text || false,
+          requested_email: deal.requested_email || false,
+          requested_callback: deal.requested_callback || false
         }));
         
         // Verify response is still relevant before updating state (prevent stale fetch overwrites)
@@ -1288,6 +1296,57 @@ export function PotentialDeals() {
                                 </motion.div>
                               )}
                             </div>
+                            
+                            {/* Action Request Badges - High-Value KPI Indicators */}
+                            {(deal.requested_text || deal.requested_email || deal.requested_callback) && (
+                              <div className="flex items-center gap-2 justify-end flex-wrap">
+                                {deal.requested_text && (
+                                  <motion.div
+                                    initial={{ scale: 0, opacity: 0, y: 10 }}
+                                    animate={{ scale: 1, opacity: 1, y: 0 }}
+                                    transition={{ delay: 0.35, type: "spring", stiffness: 300 }}
+                                    className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold
+                                             bg-gradient-to-r from-cyan-500/20 to-blue-500/20 text-cyan-300 
+                                             border border-cyan-400/40 shadow-[0_0_12px_rgba(34,211,238,0.3)]
+                                             hover:shadow-[0_0_20px_rgba(34,211,238,0.5)] transition-shadow duration-300"
+                                    title="Lead requested to receive a text message"
+                                  >
+                                    <Phone className="w-3.5 h-3.5 mr-1.5" />
+                                    TEXT ME
+                                  </motion.div>
+                                )}
+                                {deal.requested_email && (
+                                  <motion.div
+                                    initial={{ scale: 0, opacity: 0, y: 10 }}
+                                    animate={{ scale: 1, opacity: 1, y: 0 }}
+                                    transition={{ delay: 0.4, type: "spring", stiffness: 300 }}
+                                    className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold
+                                             bg-gradient-to-r from-violet-500/20 to-purple-500/20 text-violet-300 
+                                             border border-violet-400/40 shadow-[0_0_12px_rgba(139,92,246,0.3)]
+                                             hover:shadow-[0_0_20px_rgba(139,92,246,0.5)] transition-shadow duration-300"
+                                    title="Lead requested to receive an email"
+                                  >
+                                    <Mail className="w-3.5 h-3.5 mr-1.5" />
+                                    EMAIL ME
+                                  </motion.div>
+                                )}
+                                {deal.requested_callback && (
+                                  <motion.div
+                                    initial={{ scale: 0, opacity: 0, y: 10 }}
+                                    animate={{ scale: 1, opacity: 1, y: 0 }}
+                                    transition={{ delay: 0.45, type: "spring", stiffness: 300 }}
+                                    className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold
+                                             bg-gradient-to-r from-amber-500/20 to-orange-500/20 text-amber-300 
+                                             border border-amber-400/40 shadow-[0_0_12px_rgba(251,191,36,0.3)]
+                                             hover:shadow-[0_0_20px_rgba(251,191,36,0.5)] transition-shadow duration-300"
+                                    title="Lead requested a callback"
+                                  >
+                                    <PhoneCall className="w-3.5 h-3.5 mr-1.5" />
+                                    CALL BACK
+                                  </motion.div>
+                                )}
+                              </div>
+                            )}
                             <p className="text-sm text-gray-500">
                               {formatDuration(deal.duration)}
                             </p>
