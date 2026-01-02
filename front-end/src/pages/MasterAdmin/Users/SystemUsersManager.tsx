@@ -11,7 +11,8 @@ import {
   Shield,
   X,
   Building2,
-  Pencil
+  Pencil,
+  Phone
 } from 'lucide-react';
 import { fetchWithAuth } from '../../../lib/fetchWithAuth';
 import { useNotifications } from '../../../components/NotificationSystem';
@@ -39,6 +40,7 @@ interface User {
   id: string;
   email: string;
   full_name: string;
+  phone_number?: string | null;
   created_at: string;
   system_role: string | null; // Legacy role
   system_roles?: SystemRole[]; // New multi-role system
@@ -524,6 +526,9 @@ const SystemUsersManager: React.FC = () => {
   const [resettingUser, setResettingUser] = useState<User | null>(null);
   const [showPasswordResetModal, setShowPasswordResetModal] = useState(false);
   const [editingEmailUser, setEditingEmailUser] = useState<User | null>(null);
+  const [editingPhoneUser, setEditingPhoneUser] = useState<User | null>(null);
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [savingPhone, setSavingPhone] = useState(false);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -664,6 +669,56 @@ const SystemUsersManager: React.FC = () => {
         duration: 5000
       });
       throw error;
+    }
+  };
+
+  const handleSavePhone = async () => {
+    if (!editingPhoneUser) return;
+
+    try {
+      setSavingPhone(true);
+
+      const response = await fetchWithAuth(
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/users/${editingPhoneUser.id}/phone`,
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ phone_number: phoneNumber || null })
+        }
+      );
+
+      if (response.ok) {
+        addNotification({
+          type: 'success',
+          title: 'Success',
+          message: `Phone number updated for ${editingPhoneUser.full_name}`,
+          duration: 5000
+        });
+
+        setUsers(users.map(u => 
+          u.id === editingPhoneUser.id 
+            ? { ...u, phone_number: phoneNumber || null }
+            : u
+        ));
+
+        setEditingPhoneUser(null);
+        setPhoneNumber('');
+      } else {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to update phone number');
+      }
+    } catch (error) {
+      console.error('Error updating phone:', error);
+      addNotification({
+        type: 'error',
+        title: 'Error',
+        message: error instanceof Error ? error.message : 'Failed to update phone number',
+        duration: 5000
+      });
+    } finally {
+      setSavingPhone(false);
     }
   };
 
@@ -873,6 +928,19 @@ const SystemUsersManager: React.FC = () => {
                           <Key className="w-4 h-4" />
                           Reset Password
                         </motion.button>
+                        <motion.button
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={() => {
+                            setEditingPhoneUser(user);
+                            setPhoneNumber(user.phone_number || '');
+                          }}
+                          className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-medium transition-colors"
+                          title="Set Phone Number"
+                        >
+                          <Phone className="w-4 h-4" />
+                          {user.phone_number ? 'Edit Phone' : 'Set Phone'}
+                        </motion.button>
                       </div>
                       <p className="text-xs text-slate-500">
                         Created {new Date(user.created_at).toLocaleDateString()}
@@ -1044,6 +1112,89 @@ const SystemUsersManager: React.FC = () => {
             onClose={() => setEditingEmailUser(null)}
             onSave={loadUsers}
           />
+        )}
+      </AnimatePresence>
+
+      {/* Phone Number Edit Modal */}
+      <AnimatePresence>
+        {editingPhoneUser && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+            onClick={() => !savingPhone && setEditingPhoneUser(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md bg-slate-900 rounded-2xl border border-slate-700 overflow-hidden"
+            >
+              <div className="p-6 border-b border-slate-700">
+                <h3 className="text-2xl font-bold text-white flex items-center gap-3">
+                  <div className="w-10 h-10 bg-emerald-500/20 rounded-lg flex items-center justify-center">
+                    <Phone className="w-6 h-6 text-emerald-400" />
+                  </div>
+                  Set Phone Number
+                </h3>
+                <p className="text-slate-400 mt-2">Update phone for {editingPhoneUser.full_name}</p>
+              </div>
+
+              <div className="p-6 space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-2 flex items-center gap-2">
+                    <Phone className="w-4 h-4" />
+                    Phone Number
+                  </label>
+                  <input
+                    type="tel"
+                    value={phoneNumber}
+                    onChange={(e) => setPhoneNumber(e.target.value)}
+                    placeholder="+1 (555) 123-4567"
+                    disabled={savingPhone}
+                    className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  />
+                  <p className="text-xs text-slate-500 mt-2">
+                    Used for SMS notifications. Leave empty to remove.
+                  </p>
+                </div>
+
+                <div className="flex gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingPhoneUser(null);
+                      setPhoneNumber('');
+                    }}
+                    disabled={savingPhone}
+                    className="flex-1 px-4 py-3 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-medium transition-colors disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSavePhone}
+                    disabled={savingPhone}
+                    className="flex-1 px-4 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl font-medium transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                  >
+                    {savingPhone ? (
+                      <>
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                        Saving...
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 className="w-5 h-5" />
+                        Save Phone
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
         )}
       </AnimatePresence>
     </div>

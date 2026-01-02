@@ -927,6 +927,56 @@ router.post('/:userId/admin-reset-password', isMasterAdmin, async (req, res) => 
     }
 });
 
+// --- Admin set phone number (Master Admin only) ---
+router.put('/:userId/phone', isMasterAdmin, async (req, res) => {
+    const { userId } = req.params;
+    const { phone_number } = req.body;
+
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    if (!uuidRegex.test(userId)) {
+        return res.status(400).json({ message: 'Invalid User ID format.' });
+    }
+
+    try {
+        // Update the phone_number in the profiles table
+        const { data: updatedProfile, error: updateError } = await supabase
+            .from('profiles')
+            .update({ 
+                phone_number: phone_number || null,
+                updated_at: new Date().toISOString()
+            })
+            .eq('id', userId)
+            .select()
+            .single();
+
+        if (updateError) {
+            if (updateError.code === 'PGRST116') {
+                return res.status(404).json({ message: 'User profile not found.' });
+            }
+            logError('UserRoutes', 'Error updating user phone:', updateError);
+            return res.status(500).json({ message: 'Failed to update phone number.' });
+        }
+
+        logInfo('UserRoutes', 'Phone number updated by master admin', {
+            targetUserId: userId,
+            adminUserId: req.user.id,
+            hasPhone: !!phone_number
+        });
+
+        res.status(200).json({
+            success: true,
+            message: 'Phone number updated successfully',
+            phone_number: updatedProfile.phone_number
+        });
+
+    } catch (error) {
+        logError('UserRoutes', 'Error in phone update endpoint:', error);
+        return res.status(500).json({
+            message: 'Failed to update phone number. Please try again.'
+        });
+    }
+});
+
 // --- Soft delete a user ---
 router.delete('/:userId', requirePermission('users:delete'), async (req, res) => {
     const { userId } = req.params;
