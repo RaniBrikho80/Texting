@@ -1132,28 +1132,92 @@ class BillingService {
 
     /**
      * Check if organization has sufficient balance for an operation
+     * If insufficient, attempts auto-recharge before returning failure
      * @param {string} organizationId - Organization ID
      * @param {number} estimatedCostDollars - Estimated cost in dollars
      * @param {number} buffer - Buffer percentage (default 10%)
+     * @param {Object} options - Additional options
+     * @param {boolean} options.attemptAutoRecharge - Whether to attempt auto-recharge if balance is low (default true)
      * @returns {Promise<Object>} Balance check result
      */
-    async checkSufficientBalance(organizationId, estimatedCostDollars, buffer = 0.10) {
+    async checkSufficientBalance(organizationId, estimatedCostDollars, buffer = 0.10, options = {}) {
+        const { attemptAutoRecharge = true } = options;
+        
         try {
-            const balance = await this.getOrganizationBalance(organizationId);
+            let balance = await this.getOrganizationBalance(organizationId);
             const requiredBalance = estimatedCostDollars * (1 + buffer); // Add buffer
             
+            let hasSufficientBalance = balance.balance >= requiredBalance;
+            let autoRechargeAttempted = false;
+            let autoRechargeResult = null;
+            
+            // If insufficient balance and auto-recharge is enabled, attempt to charge
+            if (!hasSufficientBalance && attemptAutoRecharge) {
+                console.log(`[BillingService] ⚠️ Insufficient balance for org ${organizationId}: $${balance.balance.toFixed(2)} < $${requiredBalance.toFixed(2)}, attempting auto-recharge...`);
+                
+                try {
+                    // Check if we've recently attempted auto-recharge (debounce - 60 seconds)
+                    const recentAttemptKey = `auto_recharge_${organizationId}`;
+                    const now = Date.now();
+                    
+                    if (!this._autoRechargeAttempts) {
+                        this._autoRechargeAttempts = new Map();
+                    }
+                    
+                    const lastAttempt = this._autoRechargeAttempts.get(recentAttemptKey);
+                    const DEBOUNCE_MS = 60000; // 60 seconds between attempts
+                    
+                    if (lastAttempt && (now - lastAttempt) < DEBOUNCE_MS) {
+                        console.log(`[BillingService] ⏳ Skipping auto-recharge for org ${organizationId} - attempted ${Math.round((now - lastAttempt) / 1000)}s ago (debounce: ${DEBOUNCE_MS / 1000}s)`);
+                        autoRechargeAttempted = true;
+                        autoRechargeResult = { success: false, reason: 'debounced' };
+                    } else {
+                        // Record this attempt
+                        this._autoRechargeAttempts.set(recentAttemptKey, now);
+                        
+                        // Use the already-imported StripeService to avoid circular dependency
+                        // Create instance without passing BillingService to avoid infinite loop
+                        const stripeService = new StripeService();
+                        
+                        // Call checkAutoRecharge directly on StripeService
+                        // Note: checkAutoRecharge doesn't call back to BillingService.checkSufficientBalance,
+                        // it only calls addCredit which doesn't create a loop
+                        autoRechargeResult = await stripeService.checkAutoRecharge(organizationId, requiredBalance);
+                        autoRechargeAttempted = true;
+                        
+                        if (autoRechargeResult?.success) {
+                            console.log(`[BillingService] ✅ Auto-recharge successful for org ${organizationId}: $${autoRechargeResult.chargedAmount}`);
+                            
+                            // Re-fetch balance after successful recharge
+                            balance = await this.getOrganizationBalance(organizationId);
+                            hasSufficientBalance = balance.balance >= requiredBalance;
+                            
+                            console.log(`[BillingService] 💰 Updated balance for org ${organizationId}: $${balance.balance.toFixed(2)}, sufficient: ${hasSufficientBalance}`);
+                        } else if (autoRechargeResult) {
+                            console.log(`[BillingService] ❌ Auto-recharge failed for org ${organizationId}: ${autoRechargeResult.error || 'Unknown error'}`);
+                        } else {
+                            console.log(`[BillingService] ℹ️ Auto-recharge not available for org ${organizationId} (not enabled or no payment method)`);
+                        }
+                    }
+                } catch (rechargeError) {
+                    console.error(`[BillingService] ❌ Error during auto-recharge attempt for org ${organizationId}:`, rechargeError);
+                    autoRechargeAttempted = true;
+                    autoRechargeResult = { success: false, error: rechargeError.message };
+                }
+            } else if (!hasSufficientBalance) {
+                console.log(`[BillingService] ⚠️ Insufficient balance for org ${organizationId}: $${balance.balance.toFixed(2)} < $${requiredBalance.toFixed(2)} (auto-recharge disabled in options)`);
+            }
+            
             const result = {
-                hasSufficientBalance: balance.balance >= requiredBalance,
+                hasSufficientBalance,
                 currentBalance: balance.balance,
                 requiredAmount: requiredBalance,
                 estimatedCost: estimatedCostDollars,
                 bufferAmount: estimatedCostDollars * buffer,
-                shortfall: Math.max(0, requiredBalance - balance.balance)
+                shortfall: Math.max(0, requiredBalance - balance.balance),
+                autoRechargeAttempted,
+                autoRechargeResult
             };
-            
-            if (!result.hasSufficientBalance) {
-                console.log(`[BillingService] ⚠️ Insufficient balance for org ${organizationId}: $${balance.balance} < $${requiredBalance} (includes ${buffer * 100}% buffer)`);
-            }
             
             return result;
         } catch (error) {

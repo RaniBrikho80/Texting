@@ -1158,20 +1158,37 @@ class Autodialer {
                     }
                 }
 
-                // Balance check
+                // Balance check with auto-recharge support
                 const ESTIMATED_CALL_COST_DOLLARS = 0.16;
                 try {
                     const balanceCheck = await this.billingService.checkSufficientBalance(
                         organization_id,
                         ESTIMATED_CALL_COST_DOLLARS,
-                        0.10
+                        0.10,
+                        { attemptAutoRecharge: true }
                     );
+                    
+                    // Log if auto-recharge was attempted
+                    if (balanceCheck.autoRechargeAttempted) {
+                        if (balanceCheck.autoRechargeResult?.success) {
+                            logInfo('Autodialer', `💳 Auto-recharge successful for org ${organization_id}: $${balanceCheck.autoRechargeResult.chargedAmount} - campaign continuing`);
+                        } else if (balanceCheck.autoRechargeResult?.reason !== 'debounced') {
+                            logWarn('Autodialer', `⚠️ Auto-recharge failed for org ${organization_id}: ${balanceCheck.autoRechargeResult?.error || 'not enabled'}`);
+                        }
+                    }
                     
                     if (!balanceCheck.hasSufficientBalance) {
                         blocksThisLoop['insufficient_balance'] = (blocksThisLoop['insufficient_balance'] || 0) + 1;
                         this.dialerMetrics.blockedReasons['insufficient_balance'] = (this.dialerMetrics.blockedReasons['insufficient_balance'] || 0) + 1;
                         config.callQueue.unshift(lead);
                         config.metrics.leadsInQueue = config.callQueue.length;
+                        
+                        // Log with more detail about the shortfall
+                        if (!config._lastBalanceWarning || (Date.now() - config._lastBalanceWarning) > 60000) {
+                            logWarn('Autodialer', `💰 Org ${organization_id} has insufficient balance: $${balanceCheck.currentBalance.toFixed(2)} (need $${balanceCheck.requiredAmount.toFixed(2)}). Lead returned to queue.`);
+                            config._lastBalanceWarning = Date.now();
+                        }
+                        
                         return { callInitiated: false };
                     }
                 } catch (balanceError) {
