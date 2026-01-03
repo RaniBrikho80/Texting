@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { 
-  Building2, Users, Phone, TrendingUp, Activity, DollarSign, 
+  Building2, Users, Phone, Activity, DollarSign, 
   CheckCircle, AlertCircle, Clock, Globe
 } from 'lucide-react';
 
@@ -87,7 +87,6 @@ const SystemOverview: React.FC = () => {
     value, 
     subValue, 
     icon: Icon, 
-    trend, 
     color = 'purple' 
   }: any) => (
     <motion.div
@@ -100,16 +99,10 @@ const SystemOverview: React.FC = () => {
       </div>
       
       <div className="relative z-10">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center mb-4">
           <div className={`p-3 rounded-xl bg-gradient-to-br from-${color}-500/20 to-${color}-600/20`}>
             <Icon className={`w-6 h-6 text-${color}-400`} />
           </div>
-          {trend && (
-            <div className={`flex items-center gap-1 text-sm ${trend > 0 ? 'text-green-400' : 'text-red-400'}`}>
-              <TrendingUp className="w-4 h-4" />
-              <span>{Math.abs(trend)}%</span>
-            </div>
-          )}
         </div>
         
         <div className="space-y-1">
@@ -188,7 +181,6 @@ const SystemOverview: React.FC = () => {
           value={metrics?.totalOrganizations || 0}
           subValue={`${metrics?.activeOrganizations || 0} active`}
           icon={Building2}
-          trend={metrics?.trends?.organizations}
           color="purple"
         />
         <MetricCard
@@ -196,7 +188,6 @@ const SystemOverview: React.FC = () => {
           value={metrics?.totalUsers || 0}
           subValue={`${metrics?.activeUsers || 0} active today`}
           icon={Users}
-          trend={metrics?.trends?.users}
           color="blue"
         />
         <MetricCard
@@ -204,7 +195,6 @@ const SystemOverview: React.FC = () => {
           value={(metrics?.totalCalls || 0).toLocaleString()}
           subValue={`${(metrics?.callsToday || 0).toLocaleString()} today`}
           icon={Phone}
-          trend={metrics?.trends?.calls}
           color="green"
         />
         <MetricCard
@@ -212,7 +202,6 @@ const SystemOverview: React.FC = () => {
           value={`$${(metrics?.monthlyRevenue || 0).toLocaleString()}`}
           subValue={`$${(metrics?.monthlyTopUpRevenue || 0).toLocaleString()} top-ups + $${(metrics?.monthlyRecurringRevenue || 0).toLocaleString()} subscriptions`}
           icon={DollarSign}
-          trend={metrics?.trends?.revenue}
           color="yellow"
         />
       </div>
