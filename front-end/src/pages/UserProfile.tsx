@@ -43,7 +43,6 @@ interface NotificationPreferences {
   sms_reply_notifications: boolean;
   system_alerts: boolean;
   delivery_method: 'email' | 'sms' | 'both';
-  frequency: 'realtime' | 'hourly' | 'daily';
 }
 
 interface CommunicationPreferences {
@@ -96,8 +95,7 @@ export default function UserProfile() {
     voicemail_alerts: true,
     sms_reply_notifications: true,
     system_alerts: true,
-    delivery_method: 'both',
-    frequency: 'realtime'
+    delivery_method: 'both'
   });
 
   // Communication Preferences State
@@ -151,8 +149,7 @@ export default function UserProfile() {
         const data = await notifResponse.json();
         // Map API response to our local state format
         const prefsFromApi: Partial<NotificationPreferences> = {
-          delivery_method: data.global_delivery_method || 'both',
-          frequency: data.global_frequency || 'realtime'
+          delivery_method: data.global_delivery_method || 'both'
         };
         // Map notification types to our boolean flags
         if (data.notification_types) {
@@ -334,7 +331,6 @@ export default function UserProfile() {
       // Convert our local state to API format
       const apiPayload = {
         global_delivery_method: notificationPrefs.delivery_method,
-        global_frequency: notificationPrefs.frequency,
         sms_phone_number: profileData.phone_number,
         notification_types: [
           { type: 'campaign_notifications', enabled: notificationPrefs.campaign_notifications },
@@ -844,33 +840,6 @@ export default function UserProfile() {
                           }`}
                         >
                           <p className="font-medium capitalize">{method}</p>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Frequency */}
-                  <div className="border-t border-slate-700/40 pt-6 mt-6">
-                    <h3 className="text-lg font-semibold text-white mb-4">Notification Frequency</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      {[
-                        { value: 'realtime', label: 'Real-time', desc: 'Instant notifications' },
-                        { value: 'hourly', label: 'Hourly Digest', desc: 'Bundled every hour' },
-                        { value: 'daily', label: 'Daily Summary', desc: 'Once per day' }
-                      ].map((freq) => (
-                        <button
-                          key={freq.value}
-                          onClick={() => setNotificationPrefs({ ...notificationPrefs, frequency: freq.value as any })}
-                          className={`p-4 rounded-xl border-2 transition-all text-left ${
-                            notificationPrefs.frequency === freq.value
-                              ? 'border-blue-500 bg-blue-500/20'
-                              : 'border-slate-600 bg-slate-800/30 hover:border-slate-500'
-                          }`}
-                        >
-                          <p className={`font-medium ${notificationPrefs.frequency === freq.value ? 'text-blue-400' : 'text-white'}`}>
-                            {freq.label}
-                          </p>
-                          <p className="text-sm text-slate-400 mt-1">{freq.desc}</p>
                         </button>
                       ))}
                     </div>

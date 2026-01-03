@@ -268,11 +268,9 @@ export function ConfigurationStep({
                     <label className="block text-sm font-medium text-slate-300 mb-2">
                       Email Notifications
                     </label>
-                    <select className="w-full px-3 py-2 bg-slate-600/50 border border-slate-500/50 rounded-lg text-slate-300">
-                      <option value="immediate">Immediate</option>
-                      <option value="hourly">Hourly Digest</option>
-                      <option value="daily">Daily Summary</option>
-                    </select>
+                    <div className="px-3 py-2 bg-slate-600/50 border border-slate-500/50 rounded-lg text-slate-300">
+                      Immediate (sent when voicemail is received)
+                    </div>
                   </div>
                 </div>
               </motion.div>
