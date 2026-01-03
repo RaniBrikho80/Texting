@@ -2064,6 +2064,229 @@ The lojiq Team
     }
 
     /**
+     * Send payment failed alert email for phone number billing
+     * @param {Object} params - Email parameters
+     * @param {string} params.organizationId - Organization ID
+     * @param {string|Array} params.to - Recipient email(s)
+     * @param {Object} params.billingInfo - Billing failure information
+     * @returns {Promise<Object>} Send result
+     */
+    async sendPaymentFailedAlert({ organizationId, to, billingInfo }) {
+        try {
+            const toEmails = Array.isArray(to) ? to : [to];
+            
+            const { data: org } = await this.supabase
+                .from('organizations')
+                .select('name')
+                .eq('id', organizationId)
+                .single();
+            
+            const organizationName = org?.name || 'Your Organization';
+            const phoneCount = billingInfo.phoneCount || 1;
+            const graceDays = billingInfo.gracePeriodDays || 7;
+            const graceExpiresAt = billingInfo.graceExpiresAt ? new Date(billingInfo.graceExpiresAt).toLocaleDateString() : 'in 7 days';
+            const phoneNumbers = billingInfo.phoneNumbers || [];
+            const failureReason = billingInfo.failureReason || 'Insufficient balance';
+            const totalAmountDue = billingInfo.totalAmountDue ? `$${billingInfo.totalAmountDue.toFixed(2)}` : `$${(phoneCount * 1.50).toFixed(2)}`;
+            
+            const phoneListHtml = phoneNumbers.length > 0 
+                ? `<p><strong>Affected Numbers:</strong> ${phoneNumbers.slice(0, 5).join(', ')}${phoneNumbers.length > 5 ? ` and ${phoneNumbers.length - 5} more` : ''}</p>`
+                : '';
+            
+            const html = `
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f4; margin: 0; padding: 0; }
+        .container { max-width: 600px; margin: 0 auto; background-color: #ffffff; padding: 20px; }
+        .header { background-color: #dc3545; color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0; }
+        .content { padding: 30px 20px; }
+        .warning-box { background-color: #fff3cd; border: 1px solid #ffc107; padding: 20px; border-radius: 6px; margin: 20px 0; }
+        .action-button { background-color: #28a745; color: white; padding: 12px 30px; text-decoration: none; border-radius: 6px; display: inline-block; margin-top: 20px; }
+        .footer { text-align: center; color: #666; font-size: 14px; margin-top: 40px; padding-top: 20px; border-top: 1px solid #e0e0e0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Payment Failed - Grace Period Started</h1>
+        </div>
+        
+        <div class="content">
+            <div class="warning-box">
+                <h2 style="margin-top: 0;">⚠️ Phone Number Billing Failed</h2>
+                <p>We were unable to charge your account for ${phoneCount} phone number(s).</p>
+                <p><strong>Reason:</strong> ${failureReason}</p>
+                <p><strong>Amount Due:</strong> ${totalAmountDue}</p>
+            </div>
+            
+            <p><strong>Organization:</strong> ${organizationName}</p>
+            <p><strong>Grace Period Expires:</strong> ${graceExpiresAt}</p>
+            ${phoneListHtml}
+            
+            <p>Please add funds to your account within ${graceDays} days to avoid service interruption and potential number release.</p>
+            
+            <center>
+                <a href="${process.env.FRONTEND_URL || 'https://lojiq.ai'}/billing" class="action-button">Add Funds Now</a>
+            </center>
+        </div>
+        
+        <div class="footer">
+            <p>This is an automated message from lojiq AI.<br>
+            Please do not reply to this email.</p>
+        </div>
+    </div>
+</body>
+</html>`;
+
+            const phoneListText = phoneNumbers.length > 0 
+                ? `Affected Numbers: ${phoneNumbers.slice(0, 5).join(', ')}${phoneNumbers.length > 5 ? ` and ${phoneNumbers.length - 5} more` : ''}\n`
+                : '';
+            
+            const text = `
+Payment Failed - Grace Period Started - lojiq AI
+
+Phone Number Billing Failed!
+
+Organization: ${organizationName}
+Phone Numbers Affected: ${phoneCount}
+Amount Due: ${totalAmountDue}
+Reason: ${failureReason}
+Grace Period Expires: ${graceExpiresAt}
+${phoneListText}
+Please add funds to your account within ${graceDays} days to avoid service interruption.
+
+Visit ${process.env.FRONTEND_URL || 'https://lojiq.ai'}/billing to add funds.
+
+This is an automated message from lojiq AI.
+            `.trim();
+
+            const emailData = {
+                to: toEmails,
+                subject: '⚠️ Payment Failed - Grace Period Started - lojiq AI',
+                html,
+                text
+            };
+
+            if (this.sendGridEnabled) {
+                await this._sendEmail(emailData);
+                logInfo('NotificationService', 'Payment failed alert email sent', { organizationId, to: toEmails });
+            } else {
+                this.queueNotification({ type: 'email', organizationId, data: emailData });
+            }
+
+            return { success: true, queued: !this.sendGridEnabled };
+        } catch (error) {
+            logError('NotificationService', 'Failed to send payment failed alert', { error: error.message, organizationId });
+            throw error;
+        }
+    }
+
+    /**
+     * Send phone number deprovisioned alert email
+     * @param {Object} params - Email parameters
+     * @param {string} params.organizationId - Organization ID
+     * @param {string|Array} params.to - Recipient email(s)
+     * @param {Object} params.phoneInfo - Phone number information
+     * @returns {Promise<Object>} Send result
+     */
+    async sendPhoneDeprovisionedAlert({ organizationId, to, phoneInfo }) {
+        try {
+            const toEmails = Array.isArray(to) ? to : [to];
+            
+            const { data: org } = await this.supabase
+                .from('organizations')
+                .select('name')
+                .eq('id', organizationId)
+                .single();
+            
+            const organizationName = org?.name || 'Your Organization';
+            const phoneNumber = phoneInfo.phoneNumber || 'Unknown';
+            
+            const html = `
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f4; margin: 0; padding: 0; }
+        .container { max-width: 600px; margin: 0 auto; background-color: #ffffff; padding: 20px; }
+        .header { background-color: #dc3545; color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0; }
+        .content { padding: 30px 20px; }
+        .alert-box { background-color: #f8d7da; border: 1px solid #f5c6cb; padding: 20px; border-radius: 6px; margin: 20px 0; }
+        .action-button { background-color: #28a745; color: white; padding: 12px 30px; text-decoration: none; border-radius: 6px; display: inline-block; margin-top: 20px; }
+        .footer { text-align: center; color: #666; font-size: 14px; margin-top: 40px; padding-top: 20px; border-top: 1px solid #e0e0e0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Phone Number Released</h1>
+        </div>
+        
+        <div class="content">
+            <div class="alert-box">
+                <h2 style="margin-top: 0;">❌ Phone Number Deprovisioned</h2>
+                <p>Phone number <strong>${phoneNumber}</strong> has been released due to non-payment.</p>
+            </div>
+            
+            <p><strong>Organization:</strong> ${organizationName}</p>
+            
+            <p>This number is no longer available for your account. To prevent future number releases, please ensure your account balance is maintained.</p>
+            
+            <center>
+                <a href="${process.env.FRONTEND_URL || 'https://lojiq.ai'}/billing" class="action-button">Manage Billing</a>
+            </center>
+        </div>
+        
+        <div class="footer">
+            <p>This is an automated message from lojiq AI.<br>
+            Please do not reply to this email.</p>
+        </div>
+    </div>
+</body>
+</html>`;
+
+            const text = `
+Phone Number Released - lojiq AI
+
+Phone Number Deprovisioned!
+
+Organization: ${organizationName}
+Phone Number: ${phoneNumber}
+
+This phone number has been released due to non-payment.
+This number is no longer available for your account.
+
+To prevent future number releases, please ensure your account balance is maintained.
+
+Visit ${process.env.FRONTEND_URL || 'https://lojiq.ai'}/billing to manage your billing.
+
+This is an automated message from lojiq AI.
+            `.trim();
+
+            const emailData = {
+                to: toEmails,
+                subject: '❌ Phone Number Released Due to Non-Payment - lojiq AI',
+                html,
+                text
+            };
+
+            if (this.sendGridEnabled) {
+                await this._sendEmail(emailData);
+                logInfo('NotificationService', 'Phone deprovisioned alert email sent', { organizationId, phoneNumber, to: toEmails });
+            } else {
+                this.queueNotification({ type: 'email', organizationId, data: emailData });
+            }
+
+            return { success: true, queued: !this.sendGridEnabled };
+        } catch (error) {
+            logError('NotificationService', 'Failed to send phone deprovisioned alert', { error: error.message, organizationId });
+            throw error;
+        }
+    }
+
+    /**
      * Send test notification (for testing purposes)
      * @param {string} type - 'email' or 'sms'
      * @param {Object} config - Test configuration

@@ -376,6 +376,30 @@ class PhoneNumberBillingService {
             console.log(`[PhoneNumberBilling] 🕐 Grace period started for ${phoneNumbers.length} numbers (expires: ${graceExpiresAt.toISOString()})`);
             console.warn(`[PhoneNumberBilling] ⚠️ Payment failed for org ${organizationId}: Unable to charge for ${phoneNumbers.length} phone number(s).`);
             
+            // Send notification to org admins
+            try {
+                const adminEmails = await this.getOrgAdminEmails(organizationId);
+                if (adminEmails.length > 0) {
+                    await this.notificationService.sendPaymentFailedAlert({
+                        organizationId,
+                        to: adminEmails,
+                        billingInfo: {
+                            phoneCount: phoneNumbers.length,
+                            gracePeriodDays: this.GRACE_PERIOD_DAYS,
+                            graceExpiresAt: graceExpiresAt.toISOString(),
+                            phoneNumbers: phoneNumbers.map(pn => pn.phone_number),
+                            failureReason: errorMessage,
+                            totalAmountDue: (phoneNumbers.length * this.MONTHLY_COST_CENTS) / 100
+                        }
+                    });
+                    console.log(`[PhoneNumberBilling] 📧 Payment failed notification sent to ${adminEmails.length} admin(s)`);
+                } else {
+                    console.warn(`[PhoneNumberBilling] ⚠️ No admin emails found for org ${organizationId} - unable to send payment failure notification`);
+                }
+            } catch (notifyError) {
+                console.error('[PhoneNumberBilling] Failed to send payment failure notification:', notifyError.message);
+            }
+            
         } catch (error) {
             console.error('[PhoneNumberBilling] Error starting grace period:', error);
         }
@@ -455,6 +479,23 @@ class PhoneNumberBillingService {
             });
             
             console.error(`[PhoneNumberBilling] 🚨 CRITICAL: Phone number ${phoneNumber.phone_number} deprovisioned due to non-payment for org ${phoneNumber.organization_id}`);
+            
+            // Send notification to org admins
+            try {
+                const adminEmails = await this.getOrgAdminEmails(phoneNumber.organization_id);
+                if (adminEmails.length > 0) {
+                    await this.notificationService.sendPhoneDeprovisionedAlert({
+                        organizationId: phoneNumber.organization_id,
+                        to: adminEmails,
+                        phoneInfo: {
+                            phoneNumber: phoneNumber.phone_number
+                        }
+                    });
+                    console.log(`[PhoneNumberBilling] 📧 Deprovision notification sent to ${adminEmails.length} admin(s)`);
+                }
+            } catch (notifyError) {
+                console.error('[PhoneNumberBilling] Failed to send deprovision notification:', notifyError.message);
+            }
             
             // Log audit event
             await this.auditService.logAction({
@@ -539,6 +580,68 @@ class PhoneNumberBillingService {
         } catch (error) {
             console.error('[PhoneNumberBilling] Error fetching upcoming charges:', error);
             throw error;
+        }
+    }
+
+    /**
+     * Get admin email addresses for an organization with fallback to owner
+     */
+    async getOrgAdminEmails(organizationId) {
+        try {
+            // First try to get admins from organization_members
+            const { data: members, error } = await this.supabase
+                .from('organization_members')
+                .select('users!inner(email, is_active)')
+                .eq('organization_id', organizationId)
+                .eq('role', 'admin');
+            
+            let emails = [];
+            
+            if (!error && members) {
+                emails = members
+                    .filter(m => m.users?.is_active !== false)
+                    .map(m => m.users?.email)
+                    .filter(email => email);
+            }
+            
+            // If no admins found, fallback to organization owner
+            if (emails.length === 0) {
+                console.log(`[PhoneNumberBilling] No admin emails found, trying owner fallback for org ${organizationId}`);
+                
+                // Get the organization to find owner_user_id
+                const { data: org, error: orgError } = await this.supabase
+                    .from('organizations')
+                    .select('owner_user_id')
+                    .eq('id', organizationId)
+                    .single();
+                
+                if (orgError) {
+                    console.error(`[PhoneNumberBilling] Error fetching org for owner fallback:`, orgError.message);
+                } else if (org?.owner_user_id) {
+                    // Look up the owner's email from users table
+                    const { data: owner, error: userError } = await this.supabase
+                        .from('users')
+                        .select('email')
+                        .eq('id', org.owner_user_id)
+                        .single();
+                    
+                    if (userError) {
+                        console.error(`[PhoneNumberBilling] Error fetching owner email:`, userError.message);
+                    } else if (owner?.email) {
+                        emails.push(owner.email);
+                        console.log(`[PhoneNumberBilling] Using owner email as fallback for org ${organizationId}`);
+                    }
+                }
+            }
+            
+            if (emails.length === 0) {
+                console.warn(`[PhoneNumberBilling] ⚠️ No email recipients found for org ${organizationId} - billing notifications will not be sent`);
+            }
+            
+            return emails;
+        } catch (error) {
+            console.error('[PhoneNumberBilling] Error fetching org admin emails:', error);
+            return [];
         }
     }
 }
