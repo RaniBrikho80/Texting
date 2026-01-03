@@ -11141,6 +11141,14 @@ async function startServer() {
             } else {
                 console.log('[Server] ⏸️  SMS Inactivity Monitor SKIPPED (development mode)');
             }
+
+            // Warm Transfer Stuck Monitor - Enabled in all environments (safety cleanup only)
+            try {
+                warmTransferOrchestrator.startStuckTransferMonitor(60000); // Check every 60 seconds
+                console.log('[Server] ✅ Warm Transfer Stuck Monitor started successfully (checks every 60 seconds for 5min stuck transfers)');
+            } catch (warmTransferMonitorError) {
+                console.error('[Server] Warning: Warm Transfer Stuck Monitor failed to start:', warmTransferMonitorError.message);
+            }
             
             console.log('[Server] Background service initialization complete');
         });

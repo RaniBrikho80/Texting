@@ -1271,6 +1271,115 @@ class WarmTransferOrchestrator {
     isWarmTransferEnabled(campaign) {
         return campaign?.warm_transfer_enabled === true;
     }
+
+    // Safety timeout: Check for stuck transfers every minute
+    startStuckTransferMonitor(intervalMs = 60000) {
+        if (this.stuckTransferMonitorInterval) {
+            logWarn('WARM_TRANSFER', 'Stuck transfer monitor already running');
+            return;
+        }
+
+        logInfo('WARM_TRANSFER', `Starting stuck transfer monitor (checking every ${intervalMs / 1000}s)`);
+        
+        this.stuckTransferMonitorInterval = setInterval(async () => {
+            try {
+                await this.checkAndFailStuckTransfers();
+            } catch (error) {
+                logError('WARM_TRANSFER', `Error in stuck transfer monitor: ${error.message}`, {
+                    error: error.stack
+                });
+            }
+        }, intervalMs);
+
+        // Run immediately on start
+        this.checkAndFailStuckTransfers().catch(err => {
+            logError('WARM_TRANSFER', `Error in initial stuck transfer check: ${err.message}`);
+        });
+    }
+
+    stopStuckTransferMonitor() {
+        if (this.stuckTransferMonitorInterval) {
+            clearInterval(this.stuckTransferMonitorInterval);
+            this.stuckTransferMonitorInterval = null;
+            logInfo('WARM_TRANSFER', 'Stuck transfer monitor stopped');
+        }
+    }
+
+    async checkAndFailStuckTransfers(maxAgeMinutes = 5) {
+        const incompletePhases = [
+            TRANSFER_PHASES.INITIATED,
+            TRANSFER_PHASES.LEAD_ON_HOLD,
+            TRANSFER_PHASES.DIALING_REP,
+            TRANSFER_PHASES.REP_ANSWERED,
+            TRANSFER_PHASES.WHISPER_BRIEFING,
+            TRANSFER_PHASES.BRIEFING_COMPLETE,
+            TRANSFER_PHASES.AWAITING_HANDOFF,
+            TRANSFER_PHASES.HANDOFF_IN_PROGRESS
+        ];
+
+        const cutoffTime = new Date(Date.now() - maxAgeMinutes * 60 * 1000).toISOString();
+
+        // Fetch all recent transfers and filter in-memory
+        // Phase is stored inside disposition JSON, so we can't query it directly
+        // Use transfer_timestamp as the timestamp column
+        const { data: rawTransfers, error } = await supabase
+            .from('call_transfers')
+            .select('*')
+            .lt('transfer_timestamp', cutoffTime)
+            .neq('transfer_status', 'completed')
+            .neq('transfer_status', 'failed')
+            .neq('transfer_status', 'declined')
+            .limit(100);
+
+        if (error) {
+            logError('WARM_TRANSFER', `Error fetching transfers for stuck check: ${error.message}`);
+            return;
+        }
+
+        if (!rawTransfers || rawTransfers.length === 0) {
+            return; // No potential stuck transfers
+        }
+
+        // Enrich and filter for incomplete phases
+        const stuckTransfers = rawTransfers
+            .map(raw => enrichTransferRecord(raw))
+            .filter(transfer => transfer.phase && incompletePhases.includes(transfer.phase));
+
+        if (stuckTransfers.length === 0) {
+            return; // No stuck transfers
+        }
+
+        logWarn('WARM_TRANSFER', `Found ${stuckTransfers.length} stuck transfers older than ${maxAgeMinutes} minutes`, {
+            transferIds: stuckTransfers.map(t => t.id),
+            phases: stuckTransfers.map(t => t.phase)
+        });
+
+        // Process each stuck transfer
+        for (const transfer of stuckTransfers) {
+            try {
+                const ageMinutes = Math.round((Date.now() - new Date(transfer.transfer_timestamp).getTime()) / 60000);
+                
+                logWarn('WARM_TRANSFER', `Failing stuck transfer`, {
+                    transferId: transfer.id,
+                    phase: transfer.phase,
+                    ageMinutes,
+                    organizationId: transfer.organization_id
+                });
+
+                await this.handleTransferFailure(
+                    transfer.id,
+                    `Transfer stuck in ${transfer.phase} phase for ${ageMinutes} minutes (safety timeout)`,
+                    transfer.phase,
+                    transfer.organization_id
+                );
+            } catch (err) {
+                logError('WARM_TRANSFER', `Error failing stuck transfer ${transfer.id}: ${err.message}`, {
+                    transferId: transfer.id,
+                    error: err.stack
+                });
+            }
+        }
+    }
 }
 
 export default new WarmTransferOrchestrator();

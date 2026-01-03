@@ -195,6 +195,45 @@ router.post('/rep-status', validateTwilioWebhookSignature, async (req, res) => {
 
             case 'completed':
                 logInfo('WARM_TRANSFER_WEBHOOK', 'Rep call completed', { transferId, callSid: CallSid });
+                
+                // Check if the transfer was actually completed - if not, the rep hung up before confirming
+                // Use full record fetch and enrichTransferRecord to properly deserialize phase from disposition
+                const { data: rawTransferRecord } = await supabase
+                    .from('call_transfers')
+                    .select('*')
+                    .eq('id', transferId)
+                    .single();
+                
+                if (rawTransferRecord) {
+                    const transferRecord = enrichTransferRecord(rawTransferRecord);
+                    const currentPhase = transferRecord.phase;
+                    const isIncomplete = [
+                        TRANSFER_PHASES.DIALING_REP,
+                        TRANSFER_PHASES.REP_ANSWERED,
+                        TRANSFER_PHASES.WHISPER_BRIEFING,
+                        TRANSFER_PHASES.BRIEFING_COMPLETE,
+                        TRANSFER_PHASES.AWAITING_HANDOFF
+                    ].includes(currentPhase);
+                    
+                    if (isIncomplete) {
+                        logWarn('WARM_TRANSFER_WEBHOOK', `Rep hung up before handoff completed - triggering cleanup`, {
+                            transferId,
+                            callSid: CallSid,
+                            phase: currentPhase
+                        });
+                        await warmTransferOrchestrator.handleTransferFailure(
+                            transferId,
+                            `Representative hung up during ${currentPhase} phase`,
+                            currentPhase,
+                            organizationId
+                        );
+                    } else {
+                        logInfo('WARM_TRANSFER_WEBHOOK', `Rep call completed after successful handoff`, {
+                            transferId,
+                            phase: currentPhase
+                        });
+                    }
+                }
                 break;
 
             case 'busy':
