@@ -71,7 +71,6 @@ router.put('/preferences', async (req, res) => {
         const { 
             notification_types, 
             global_delivery_method, 
-            global_frequency,
             sms_phone_number 
         } = req.body;
 
@@ -79,10 +78,6 @@ router.put('/preferences', async (req, res) => {
 
         if (global_delivery_method && !['email', 'sms', 'both'].includes(global_delivery_method)) {
             return res.status(400).json({ error: 'Invalid delivery method' });
-        }
-
-        if (global_frequency && !['realtime', 'hourly', 'daily'].includes(global_frequency)) {
-            return res.status(400).json({ error: 'Invalid frequency' });
         }
 
         const upsertData = [];
@@ -94,7 +89,7 @@ router.put('/preferences', async (req, res) => {
                     notification_type: nt.type,
                     enabled: nt.enabled ?? true,
                     delivery_method: nt.delivery_method || global_delivery_method || 'both',
-                    frequency: nt.frequency || global_frequency || 'realtime',
+                    frequency: 'realtime',
                     sms_phone_number: sms_phone_number || null,
                     updated_at: new Date().toISOString()
                 });
@@ -106,7 +101,7 @@ router.put('/preferences', async (req, res) => {
                     notification_type: nt.type,
                     enabled: true,
                     delivery_method: global_delivery_method || 'both',
-                    frequency: global_frequency || 'realtime',
+                    frequency: 'realtime',
                     sms_phone_number: sms_phone_number || null,
                     updated_at: new Date().toISOString()
                 });
@@ -138,7 +133,7 @@ router.put('/preferences/:notificationType', async (req, res) => {
     try {
         const userId = req.user.id;
         const { notificationType } = req.params;
-        const { enabled, delivery_method, frequency } = req.body;
+        const { enabled, delivery_method } = req.body;
 
         logDebug('NotificationPrefs', 'Updating single preference', { userId, notificationType });
 
@@ -155,7 +150,6 @@ router.put('/preferences/:notificationType', async (req, res) => {
 
         if (typeof enabled === 'boolean') updateData.enabled = enabled;
         if (delivery_method) updateData.delivery_method = delivery_method;
-        if (frequency) updateData.frequency = frequency;
 
         const { error } = await supabaseServiceRole
             .from('notification_preferences')
