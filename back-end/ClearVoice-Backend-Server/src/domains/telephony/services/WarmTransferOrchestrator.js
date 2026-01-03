@@ -693,31 +693,6 @@ class WarmTransferOrchestrator {
                                 httpMethod: 'POST'
                             }
                         }
-                    },
-                    {
-                        temporaryTool: {
-                            modelToolName: 'declineTransfer',
-                            description: 'Decline the transfer when the representative cannot take the call, is busy, or refuses. Call this when the rep says no, declines, or is unavailable.',
-                            automaticParameters: [
-                                { name: "callId", location: "PARAMETER_LOCATION_BODY", knownValue: "KNOWN_PARAM_CALL_ID" },
-                                { name: "transferId", location: "PARAMETER_LOCATION_BODY", staticValue: transferId }
-                            ],
-                            dynamicParameters: [
-                                {
-                                    name: 'reason',
-                                    location: 'PARAMETER_LOCATION_BODY',
-                                    schema: {
-                                        type: 'string',
-                                        description: 'The reason the representative declined the transfer'
-                                    },
-                                    required: false
-                                }
-                            ],
-                            http: {
-                                baseUrlPattern: `${APP_BASE_URL}/api/v1/webhooks/warm-transfer/declineTransfer`,
-                                httpMethod: 'POST'
-                            }
-                        }
                     }
                 ]
             };
@@ -824,23 +799,69 @@ class WarmTransferOrchestrator {
             message += `Notes: ${transferNotes}. `;
         }
 
-        message += `Press 1 when you're ready to speak with the lead, or press 2 to decline the transfer.`;
+        message += `Please confirm when you're ready to speak with the lead.`;
 
         return message;
     }
 
     async handleWhisperComplete(transferId, organizationId) {
         whisperPhaseLog('WHISPER_COMPLETE', transferId, { organizationId });
-        whisperLog(`Whisper briefing complete, proceeding to handoff`, { transferId, organizationId });
-        logInfo('WARM_TRANSFER', `Whisper briefing complete, proceeding to handoff`, { transferId });
+        whisperLog(`Whisper call ended, checking transfer status`, { transferId, organizationId });
+        logInfo('WARM_TRANSFER', `Whisper call ended, checking transfer status`, { transferId });
 
-        await this.updateTransferRecord(transferId, {
-            phase: TRANSFER_PHASES.BRIEFING_COMPLETE,
-            whisper_status: WHISPER_STATUS.COMPLETED,
-            briefing_completed_at: new Date().toISOString()
-        }, organizationId);
+        // Check current transfer phase - if handoff was already confirmed via confirmHandoff tool,
+        // the phase will already be briefing_complete or handoff_in_progress
+        const { data: rawTransferRecord } = await supabase
+            .from('call_transfers')
+            .select('*')
+            .eq('id', transferId)
+            .eq('organization_id', organizationId)
+            .single();
 
-        await this.executeHandoff(transferId, organizationId);
+        const transferRecord = enrichTransferRecord(rawTransferRecord);
+        if (!transferRecord) {
+            logWarn('WARM_TRANSFER', `Transfer not found during whisper complete`, { transferId });
+            return;
+        }
+
+        const currentPhase = transferRecord.phase;
+        
+        // If handoff was already triggered by confirmHandoff, don't double-execute
+        if (currentPhase === TRANSFER_PHASES.BRIEFING_COMPLETE || 
+            currentPhase === TRANSFER_PHASES.HANDOFF_IN_PROGRESS ||
+            currentPhase === TRANSFER_PHASES.COMPLETED) {
+            logInfo('WARM_TRANSFER', `Handoff already in progress or completed, skipping duplicate execution`, { 
+                transferId, 
+                currentPhase 
+            });
+            return;
+        }
+
+        // Check if rep is still on the call
+        if (transferRecord.rep_participant_sid) {
+            try {
+                const twilioClient = await getTwilioClientForOrganization(organizationId);
+                const repCall = await twilioClient.calls(transferRecord.rep_participant_sid).fetch();
+                
+                if (repCall.status !== 'in-progress') {
+                    // Rep hung up without confirming - send goodbye message to lead
+                    logWarn('WARM_TRANSFER', `Rep call ended without confirmation (status: ${repCall.status}), failing transfer gracefully`, { transferId });
+                    await this.handleTransferFailure(
+                        transferId,
+                        `Representative hung up before confirming (status: ${repCall.status})`,
+                        TRANSFER_PHASES.WHISPER_BRIEFING,
+                        organizationId
+                    );
+                    return;
+                }
+            } catch (err) {
+                logWarn('WARM_TRANSFER', `Could not verify rep call status: ${err.message}`, { transferId });
+            }
+        }
+
+        // If we get here, the whisper completed but rep hasn't confirmed yet
+        // This shouldn't normally happen with Ultravox, but handle it gracefully
+        logWarn('WARM_TRANSFER', `Whisper ended without confirmHandoff being called, waiting for confirmation`, { transferId });
     }
 
     async skipToHandoff(transferId, organizationId) {
@@ -1114,7 +1135,7 @@ class WarmTransferOrchestrator {
                 try {
                     const goodbyeTwiml = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
-    <Say voice="Polly.Joanna">We're sorry, but the representative is not available at this time. Goodbye.</Say>
+    <Say voice="Polly.Joanna">We weren't able to connect you with a representative, but someone will reach out to you soon. Thank you for your patience.</Say>
     <Hangup/>
 </Response>`;
                     await twilioClient.calls(transferRecord.lead_call_sid).update({
@@ -1199,7 +1220,7 @@ class WarmTransferOrchestrator {
                 try {
                     const apologyTwiml = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
-    <Say voice="Polly.Joanna">We apologize, but we were unable to connect you at this time. Please try again later. Goodbye.</Say>
+    <Say voice="Polly.Joanna">We weren't able to connect you with a representative, but someone will reach out to you soon. Thank you for your patience.</Say>
     <Hangup/>
 </Response>`;
                     await twilioClient.calls(transferRecord.lead_call_sid).update({
