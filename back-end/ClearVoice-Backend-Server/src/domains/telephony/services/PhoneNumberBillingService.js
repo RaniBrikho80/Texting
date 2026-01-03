@@ -108,6 +108,8 @@ class PhoneNumberBillingService {
 
     /**
      * Process billing for all phone numbers in an organization
+     * IMPORTANT: Always charges even when auto-refill fails - this creates negative balances
+     * to ensure billing isn't silently waived. Grace period only affects warnings/release, not charges.
      */
     async processOrganizationBilling(organizationId, phoneNumbers) {
         try {
@@ -119,37 +121,50 @@ class PhoneNumberBillingService {
             const balanceResult = await this.billingService.getOrganizationBalance(organizationId);
             const currentBalance = balanceResult?.balance || 0;
             
+            let autoRefillAttempted = false;
+            let autoRefillFailed = false;
+            let autoRefillError = null;
+            
             // If insufficient balance, attempt auto-refill
             if (currentBalance < totalCost) {
                 console.log(`[PhoneNumberBilling] Insufficient balance ($${currentBalance.toFixed(2)} < $${totalCost.toFixed(2)}), attempting auto-refill`);
+                autoRefillAttempted = true;
                 
                 const refillResult = await this.billingService.attemptAutoRefill(organizationId, totalCost);
                 
                 if (!refillResult.success) {
-                    console.log(`[PhoneNumberBilling] ❌ Auto-refill failed, processing grace period logic for ${phoneNumbers.length} numbers`);
-                    
-                    // Handle grace period - either start or increment retry count
-                    for (const phoneNumber of phoneNumbers) {
-                        if (phoneNumber.billing_status === 'grace_period') {
-                            // Already in grace period, increment retry count
-                            await this.incrementGracePeriodRetry(phoneNumber, refillResult.error);
-                        } else {
-                            // First failure, start grace period
-                            await this.startGracePeriod(organizationId, [phoneNumber], refillResult.error);
-                        }
-                    }
-                    return;
+                    console.log(`[PhoneNumberBilling] ⚠️ Auto-refill failed, will charge anyway (creating negative balance)`);
+                    autoRefillFailed = true;
+                    autoRefillError = refillResult.error;
+                } else {
+                    console.log(`[PhoneNumberBilling] ✅ Auto-refill successful, new balance: $${refillResult.newBalance}`);
                 }
-                
-                console.log(`[PhoneNumberBilling] ✅ Auto-refill successful, new balance: $${refillResult.newBalance}`);
             }
             
-            // Charge for each phone number
+            // ALWAYS charge for each phone number - this ensures billing is never silently waived
+            // chargePhoneNumber uses allowNegativeBalance: true, so it will create negative balances if needed
             for (const phoneNumber of phoneNumbers) {
-                await this.chargePhoneNumber(phoneNumber);
+                try {
+                    await this.chargePhoneNumber(phoneNumber);
+                    
+                    // If auto-refill failed but charge succeeded, track it but don't enter grace period
+                    // The charge was recorded as a negative balance
+                    if (autoRefillFailed) {
+                        console.log(`[PhoneNumberBilling] 💳 Charged ${phoneNumber.phone_number} with negative balance (debt recorded)`);
+                    }
+                } catch (chargeError) {
+                    console.error(`[PhoneNumberBilling] ❌ Failed to charge ${phoneNumber.phone_number}:`, chargeError);
+                    
+                    // Only enter grace period if the charge itself failed (not just insufficient balance)
+                    if (phoneNumber.billing_status === 'grace_period') {
+                        await this.incrementGracePeriodRetry(phoneNumber, chargeError.message);
+                    } else {
+                        await this.startGracePeriod(organizationId, [phoneNumber], chargeError.message);
+                    }
+                }
             }
             
-            console.log(`[PhoneNumberBilling] ✅ Successfully billed ${phoneNumbers.length} numbers for org ${organizationId}`);
+            console.log(`[PhoneNumberBilling] ✅ Billing complete for ${phoneNumbers.length} numbers for org ${organizationId}`);
             
         } catch (error) {
             console.error(`[PhoneNumberBilling] Error processing organization ${organizationId}:`, error);
@@ -221,14 +236,6 @@ class PhoneNumberBillingService {
             
             if (wasInGracePeriod) {
                 console.log(`[PhoneNumberBilling] ✅ Recovered from grace period and charged $${costDollars} for ${phoneNumber.phone_number}`);
-                
-                // Send recovery notification
-                await this.notificationService.sendNotification(phoneNumber.organization_id, {
-                    type: 'payment_recovered',
-                    title: 'Phone Number Billing Recovered',
-                    message: `Payment successful for ${phoneNumber.phone_number}. Service fully restored.`,
-                    priority: 'medium'
-                });
             } else {
                 console.log(`[PhoneNumberBilling] ✅ Charged $${costDollars} for ${phoneNumber.phone_number}`);
             }
@@ -250,13 +257,14 @@ class PhoneNumberBillingService {
             const periodEnd = new Date(now);
             periodEnd.setDate(periodEnd.getDate() + 30);
             
+            // Use correct column names matching usage_records table schema
             const usageRecordData = {
                 organization_id: phoneNumber.organization_id,
                 usage_type: 'did_monthly_fee',
-                cost_cents: this.MONTHLY_COST_CENTS,
-                cost_dollars: costDollars,
+                total_cost_cents: this.MONTHLY_COST_CENTS,  // Correct column name
                 description: `Monthly fee for ${phoneNumber.phone_number}`,
                 payment_status: 'paid',
+                balance_transaction_id: transactionId,
                 metadata: {
                     phone_number: phoneNumber.phone_number,
                     phone_number_id: phoneNumber.id,
@@ -264,7 +272,7 @@ class PhoneNumberBillingService {
                     period_end: periodEnd.toISOString(),
                     was_in_grace_period: wasInGracePeriod,
                     billing_type: 'did_renewal',
-                    balance_transaction_id: transactionId
+                    cost_dollars: costDollars
                 }
             };
             
@@ -318,15 +326,10 @@ class PhoneNumberBillingService {
                 }
             });
             
-            // Send notification on specific retry milestones
+            // Log warning on specific retry milestones
             if (newRetryCount === 3 || newRetryCount === 6) {
                 const daysRemaining = this.MAX_RETRY_ATTEMPTS - newRetryCount;
-                await this.notificationService.sendNotification(phoneNumber.organization_id, {
-                    type: 'payment_retry_warning',
-                    title: 'Phone Number Payment Retry',
-                    message: `Payment retry ${newRetryCount}/${this.MAX_RETRY_ATTEMPTS} failed for ${phoneNumber.phone_number}. ${daysRemaining} day${daysRemaining !== 1 ? 's' : ''} remaining before service interruption.`,
-                    priority: newRetryCount >= 6 ? 'high' : 'medium'
-                });
+                console.warn(`[PhoneNumberBilling] ⚠️ Payment retry ${newRetryCount}/${this.MAX_RETRY_ATTEMPTS} failed for ${phoneNumber.phone_number}. ${daysRemaining} day(s) remaining before service interruption.`);
             }
             
         } catch (error) {
@@ -370,15 +373,8 @@ class PhoneNumberBillingService {
                 });
             }
             
-            // Send notification
-            await this.notificationService.sendNotification(organizationId, {
-                type: 'payment_failed',
-                title: 'Phone Number Billing Failed',
-                message: `Unable to charge for ${phoneNumbers.length} phone number(s). Grace period of ${this.GRACE_PERIOD_DAYS} days started. Please add funds to avoid service interruption.`,
-                priority: 'high'
-            });
-            
             console.log(`[PhoneNumberBilling] 🕐 Grace period started for ${phoneNumbers.length} numbers (expires: ${graceExpiresAt.toISOString()})`);
+            console.warn(`[PhoneNumberBilling] ⚠️ Payment failed for org ${organizationId}: Unable to charge for ${phoneNumbers.length} phone number(s).`);
             
         } catch (error) {
             console.error('[PhoneNumberBilling] Error starting grace period:', error);
@@ -458,13 +454,7 @@ class PhoneNumberBillingService {
                 }
             });
             
-            // Send notification
-            await this.notificationService.sendNotification(phoneNumber.organization_id, {
-                type: 'phone_deprovisioned',
-                title: 'Phone Number Deprovisioned',
-                message: `Phone number ${phoneNumber.phone_number} has been released due to non-payment. Please add funds to maintain your phone numbers.`,
-                priority: 'critical'
-            });
+            console.error(`[PhoneNumberBilling] 🚨 CRITICAL: Phone number ${phoneNumber.phone_number} deprovisioned due to non-payment for org ${phoneNumber.organization_id}`);
             
             // Log audit event
             await this.auditService.logAction({

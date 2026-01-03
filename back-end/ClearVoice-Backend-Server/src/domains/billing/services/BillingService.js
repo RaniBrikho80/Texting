@@ -155,11 +155,13 @@ class BillingService {
                 }
                 
                 // Process balance deduction for non-internal orgs
+                // CRITICAL: Always allow negative balances for usage charges to ensure billing is never waived
                 if (!isInternalOrg && metadata.autoDeduct !== false) {  // Allow opt-out for special cases
                     try {
                         const totalCostDollars = totalCostCents / 100;
                         
-                        // Deduct from balance
+                        // Deduct from balance - ALWAYS allow negative balance to ensure charges are recorded
+                        // This prevents billing from being silently waived when balance is insufficient
                         const deductionResult = await this.debitBalance(
                             organizationId,
                             totalCostDollars,
@@ -171,7 +173,8 @@ class BillingService {
                                 usage_record_id: data.id,
                                 duration_seconds: durationSeconds,
                                 billable_duration_seconds: billableDuration
-                            }
+                            },
+                            { allowNegativeBalance: true }  // CRITICAL: Always record the charge, even if it creates debt
                         );
                         
                         transactionId = deductionResult.transactionId;
@@ -190,7 +193,7 @@ class BillingService {
                     } catch (deductError) {
                         console.error(`[BillingService] ⚠️ Failed to auto-deduct balance for org ${organizationId}:`, deductError.message);
                         // Don't throw - usage is recorded, just balance deduction failed
-                        // This could happen if balance is insufficient
+                        // This should only happen for actual errors, not insufficient balance (which now creates negative balance)
                         
                         // Update usage record to show payment pending
                         await this.supabase
@@ -1324,15 +1327,18 @@ class BillingService {
             }
 
             billingLog(`Debited $${amount} from organization ${organizationId}`);
+            
+            // Check balance after deduction and send notifications if needed (don't await to avoid slowing down)
+            this.checkBalanceAndNotify(organizationId).catch(e => 
+                console.warn(`[BillingService] Non-critical: Failed to check balance notifications:`, e.message)
+            );
+            
             return {
                 success: true,
                 transactionId: data,
                 amount,
                 organizationId
             };
-            // Check balance after deduction and send notifications if needed
-            await this.checkBalanceAndNotify(organizationId);
-            
         } catch (error) {
             console.error(`Failed to debit balance for organization ${organizationId}:`, error);
             throw error;
@@ -2807,6 +2813,7 @@ class BillingService {
                 
                 try {
                     // Deduct from balance for Enterprise plans
+                    // CRITICAL: Always allow negative balance to ensure charges are never silently waived
                     await this.debitBalance(
                         callData.organization_id,
                         validationResult.billingResult.cost,
@@ -2818,7 +2825,8 @@ class BillingService {
                             call_validation_id: validationResult.callEvent.id,
                             ai_validation_method: validationResult.validationResult.method,
                             legitimacy_confidence: validationResult.validationResult.confidence
-                        }
+                        },
+                        { allowNegativeBalance: true }  // CRITICAL: Record the charge even if it creates debt
                     );
 
                     billingLog('💰 Balance deducted for Enterprise call', {
