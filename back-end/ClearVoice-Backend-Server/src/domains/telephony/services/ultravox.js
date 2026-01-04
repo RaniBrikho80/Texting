@@ -447,6 +447,45 @@ export async function getUltravoxCallDetails(callId, organization_id) { // organ
 }
 
 /**
+ * End an Ultravox call by calling the DELETE endpoint.
+ * This properly terminates the AI voice agent and disconnects the stream.
+ * @param {string} callId - The Ultravox call ID to end.
+ * @returns {Promise<{success: boolean, callId: string}>} - Resolves when the call is ended.
+ */
+export async function endUltravoxCall(callId) {
+    debugLog(`[INFO] endUltravoxCall called for callId: ${callId}`);
+    return new Promise((resolve, reject) => {
+        const url = `${ULTRAVOX_API_URL}/${callId}`;
+        const request = https.request(url, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-API-Key': ULTRAVOX_API_KEY
+            }
+        }, (response) => {
+            let data = '';
+            response.on('data', (chunk) => { data += chunk; });
+            response.on('end', () => {
+                if (response.statusCode >= 200 && response.statusCode < 300) {
+                    logInfo('UltravoxCall', `Successfully ended Ultravox call ${callId}`);
+                    resolve({ success: true, callId });
+                } else if (response.statusCode === 404) {
+                    logWarn('UltravoxCall', `Ultravox call ${callId} not found (may already be ended)`);
+                    resolve({ success: true, callId, alreadyEnded: true });
+                } else {
+                    logWarn('UltravoxCall', `Unexpected status ${response.statusCode} ending Ultravox call ${callId}: ${data.substring(0, 500)}`);
+                    resolve({ success: false, callId, status: response.statusCode });
+                }
+            });
+        });
+        request.on('error', (error) => {
+            reject(new Error(`Ultravox end call request failed: ${error.message}`));
+        });
+        request.end();
+    });
+}
+
+/**
  * Fetch call messages from Ultravox and assemble them into a formatted transcript
  * Handles pagination to fetch all messages across multiple pages
  * @param {string} callId - The Ultravox call ID
