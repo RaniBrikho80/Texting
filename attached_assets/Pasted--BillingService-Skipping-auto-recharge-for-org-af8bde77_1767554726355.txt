@@ -1,0 +1,907 @@
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 43s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 44s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 45s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 46s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 47s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 48s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 49s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 50s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 51s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 52s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 53s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 54s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 55s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 56s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 57s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 58s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 59s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+🔑 Stripe initialized in LIVE mode
+[StripeService] Checking auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768, minimum needed: $0.17600000000000002
+[StripeService] Auto-recharge not enabled for org af8bde77-0d75-4507-978a-102d9082f768
+[BillingService] ℹ️ Auto-recharge not available for org af8bde77-0d75-4507-978a-102d9082f768 (not enabled or no payment method)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 1s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 2s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 3s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 4s ago (debounce: 60s)
+[TwilioSyncWorker] Sync completed in 19556ms - 45 orgs synced, 1 blacklisted
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 5s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 6s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 7s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 8s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 9s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 10s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 11s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 12s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 13s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 14s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 15s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 16s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 17s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 18s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 19s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 20s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 21s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 22s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 23s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 24s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 25s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 26s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 27s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 28s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 29s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 30s ago (debounce: 60s)
+[a2p-status-poll] Starting A2P status polling for all active registrations
+[a2p-status-poll] Found 2 active A2P registrations to poll
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[A2P_POLL] Trust Product fetched: {
+  sid: 'BUee8f4223aeaca71bf8f0b31858984929',
+  status: 'draft',
+  failureReason: undefined,
+  friendlyName: 'lojiq - Internal - A2P Messaging'
+}
+[A2P_POLL] Detected inconsistency: Trust Product in draft but overall_status is brand_submitted. Attempting repair...
+[A2P_POLL] Current trust product assignments: [
+  {
+    sid: 'BV1f84e66bd9f4fc1e1254e5aafd4ca838',
+    objectSid: 'BU1584b885234f07050861cca840ffc621'
+  }
+]
+[A2P_POLL] Creating A2P Messaging Profile EndUser with full business data
+[A2P_POLL] A2P Profile attributes: {
+  company_type: 'private',
+  brand_name: 'Lojiq AI LLC',
+  business_registration_number: '39-4630426',
+  website: 'https://lojiq.ai',
+  business_identity: 'reseller',
+  first_name: 'Admin',
+  last_name: 'User',
+  email: 'admin@example.com',
+  phone_number: '+15555551234',
+  job_title: 'Owner',
+  business_street: '123 Main St',
+  business_city: 'San Francisco',
+  business_state: 'CA',
+  business_postal_code: '94105',
+  business_country: 'US',
+  business_regions_of_operation: 'US'
+}
+[A2P_POLL] Failed to create A2P EndUser: Attribute(s) (website, business_regions_of_operation, last_name, brand_name, business_city, business_registration_number, business_postal_code, business_country, business_identity, phone_number, first_name, job_title, email, business_street, business_state) not mapped to object (us_a2p_messaging_profile_information).
+[A2P_POLL] Draft Trust Product evaluation result: {
+  evaluationSid: 'ELcbde6026fa335a8e3ade8fbdae759b3d',
+  status: 'noncompliant',
+  results: [
+    {
+      error_code: null,
+      failure_reason: null,
+      fields: [Array],
+      friendly_name: 'Secondary Customer Profile Bundle Proof',
+      object_type: 'secondary_customer_profile_type_business',
+      passed: true,
+      requirement_friendly_name: 'Customer Profile',
+      requirement_name: 'customer_profile'
+    },
+    {
+      error_code: 22214,
+      failure_reason: 'US A2P Messaging Profile Business Information is missing',
+      fields: [Array],
+      friendly_name: 'US A2P Messaging Profile General Business Information',
+      object_type: 'us_a2p_messaging_profile_information',
+      passed: false,
+      requirement_friendly_name: 'US A2P Messaging Profile Information',
+      requirement_name: 'us_a2p_messaging_profile_information'
+    }
+  ]
+}
+[A2P_POLL] Repair failed: Evaluation not compliant {
+  status: 'noncompliant',
+  results: [
+    {
+      error_code: null,
+      failure_reason: null,
+      fields: [Array],
+      friendly_name: 'Secondary Customer Profile Bundle Proof',
+      object_type: 'secondary_customer_profile_type_business',
+      passed: true,
+      requirement_friendly_name: 'Customer Profile',
+      requirement_name: 'customer_profile'
+    },
+    {
+      error_code: 22214,
+      failure_reason: 'US A2P Messaging Profile Business Information is missing',
+      fields: [Array],
+      friendly_name: 'US A2P Messaging Profile General Business Information',
+      object_type: 'us_a2p_messaging_profile_information',
+      passed: false,
+      requirement_friendly_name: 'US A2P Messaging Profile Information',
+      requirement_name: 'us_a2p_messaging_profile_information'
+    }
+  ]
+}
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 31s ago (debounce: 60s)
+[2026-01-04T19:20:47.968Z] 🟠 IMPORTANT [A2PRegistration] Failed to fetch customer profile {
+  error: 'The requested resource /v1/CustomerProfiles/BU4b635afc0a9fdaa0e878a69b55b9dba2 was not found'
+}
+[2026-01-04T19:20:48.020Z] 🟠 IMPORTANT [A2PRegistration] Failed to fetch trust product {
+  error: 'The requested resource /v1/TrustProducts/BUafe483696e8746edc131b01235e63de5 was not found'
+}
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 32s ago (debounce: 60s)
+[a2p-status-poll] Completed: polled=2, updated=2, errors=0
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 33s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 34s ago (debounce: 60s)
+[TwilioSyncWorker] Sync completed in 19627ms - 45 orgs synced, 1 blacklisted
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 35s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 36s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 37s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 38s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 39s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 40s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 41s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 42s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 43s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 44s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 45s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 46s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 47s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 48s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 49s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 50s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 51s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 52s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 53s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 54s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 55s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 56s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 57s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 58s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 59s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+🔑 Stripe initialized in LIVE mode
+[StripeService] Checking auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768, minimum needed: $0.17600000000000002
+[StripeService] Auto-recharge not enabled for org af8bde77-0d75-4507-978a-102d9082f768
+[BillingService] ℹ️ Auto-recharge not available for org af8bde77-0d75-4507-978a-102d9082f768 (not enabled or no payment method)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 1s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 2s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 3s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 4s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 5s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 6s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 7s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 8s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 9s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 10s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 11s ago (debounce: 60s)
+[TwilioSyncWorker] Sync completed in 25834ms - 45 orgs synced, 1 blacklisted
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 12s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 13s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 14s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 15s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 16s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 17s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 18s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 19s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 20s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 21s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 22s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 23s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 24s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 25s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 26s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 27s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 28s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 29s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 30s ago (debounce: 60s)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 31s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 32s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 33s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 34s ago (debounce: 60s)
+[TwilioSyncWorker] Sync completed in 19656ms - 45 orgs synced, 0 blacklisted
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 35s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 36s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 37s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 38s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 39s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 40s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 41s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 42s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 43s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 44s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 45s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 46s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 47s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 48s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 49s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 50s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 51s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 52s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 53s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 54s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 55s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 56s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 57s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 58s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 59s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+🔑 Stripe initialized in LIVE mode
+[StripeService] Checking auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768, minimum needed: $0.17600000000000002
+[StripeService] Auto-recharge not enabled for org af8bde77-0d75-4507-978a-102d9082f768
+[BillingService] ℹ️ Auto-recharge not available for org af8bde77-0d75-4507-978a-102d9082f768 (not enabled or no payment method)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 1s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 2s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 3s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 4s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 5s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 6s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 7s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 8s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 9s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 10s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 11s ago (debounce: 60s)
+[TwilioSyncWorker] Sync completed in 25936ms - 45 orgs synced, 0 blacklisted
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 12s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 13s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 14s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 15s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 16s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 17s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 18s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 19s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 20s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 21s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 22s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 23s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 24s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 25s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 26s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 27s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 28s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 29s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 30s ago (debounce: 60s)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 31s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 32s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 33s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 34s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 35s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 36s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 37s ago (debounce: 60s)
+[TwilioSyncWorker] Blacklisting "First Class Cannabis" - Twilio credentials invalid or expired (after 3 failures)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 38s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 39s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 40s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 41s ago (debounce: 60s)
+[TwilioSyncWorker] Sync completed in 25986ms - 45 orgs synced, 1 blacklisted
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 42s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 43s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 44s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 45s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 46s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 47s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 48s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 49s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 50s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 51s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 52s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 53s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 54s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 55s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 56s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 57s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 58s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 59s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+🔑 Stripe initialized in LIVE mode
+[StripeService] Checking auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768, minimum needed: $0.17600000000000002
+[StripeService] Auto-recharge not enabled for org af8bde77-0d75-4507-978a-102d9082f768
+[BillingService] ℹ️ Auto-recharge not available for org af8bde77-0d75-4507-978a-102d9082f768 (not enabled or no payment method)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 1s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 2s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 3s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 4s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 5s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 6s ago (debounce: 60s)
+[TwilioSyncWorker] Sync completed in 21768ms - 45 orgs synced, 1 blacklisted
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 7s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 8s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 9s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 10s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 11s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 12s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 13s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 14s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 15s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 16s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 17s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 18s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 19s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 20s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 21s ago (debounce: 60s)
+[LegalDocumentService] Recorded campaign acknowledgement for campaign d3d8d3d4-c00d-45a5-98d8-bded7df10b48 by user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[LegalRoutes] User 1fd40992-5550-44ba-9a44-32dc5fc7714f acknowledged campaign d3d8d3d4-c00d-45a5-98d8-bded7df10b48 from IP 206.170.196.122
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 22s ago (debounce: 60s)
+[LegalDocumentService] Recorded campaign acknowledgement for campaign d3d8d3d4-c00d-45a5-98d8-bded7df10b48 by user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[LegalRoutes] User 1fd40992-5550-44ba-9a44-32dc5fc7714f acknowledged campaign d3d8d3d4-c00d-45a5-98d8-bded7df10b48 from IP 206.170.196.122
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 23s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 24s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 25s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 26s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 27s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 28s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 29s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 30s ago (debounce: 60s)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 31s ago (debounce: 60s)
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 10d3b2f3-b5c6-4c2b-8bf9-e0cc7b5d95f6
+🔍 AMD Webhook: Query result for temp_id 10d3b2f3-b5c6-4c2b-8bf9-e0cc7b5d95f6: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  created_at: '2026-01-04T19:23:41.690661+00:00',
+  expires_at: '2026-01-04T19:53:41.666+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '+16162290617',
+  caller_id_mode: 'customer_number'
+}
+🔒 AMD RACE FIX: Using transfer settings from calls table (primary source): {
+  callSid: 'CA9ba19a4664ea2e1ea3ab54bae803b781',
+  transfer_mode: 'phone',
+  transfer_number: '+16162290617',
+  caller_id_mode: 'customer_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '10d3b2f3-b5c6-4c2b-8bf9-e0cc7b5d95f6',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '+16162290617',
+  caller_id_mode: 'customer_number',
+  age_seconds: 6
+}
+✅ AMD Webhook: Campaign "Testing Whisper Mode" is active - proceeding with AMD result
+✅ AMD Webhook: Keeping temp_call_details record 10d3b2f3-b5c6-4c2b-8bf9-e0cc7b5d95f6 for billing webhook
+Human detected for call CA9ba19a4664ea2e1ea3ab54bae803b781 - creating Ultravox call and connecting
+
+=== Creating Ultravox Call (Human Detected) ===
+[Retry] Attempt 1/2 for createUltravoxCall {
+  operation: 'createUltravoxCall',
+  callSid: 'CA9ba19a4664ea2e1ea3ab54bae803b781',
+  tempId: '10d3b2f3-b5c6-4c2b-8bf9-e0cc7b5d95f6',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  callType: 'campaign',
+  attempt: 1,
+  timestamp: '2026-01-04T19:23:48.360Z'
+}
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 32s ago (debounce: 60s)
+✅ Ultravox call created for human: 7f7c0dd0-fa5a-4342-8ce4-cf8011e43b64
+Using Ultravox joinUrl: wss://voice.ultravox.ai/calls/7f7c0dd0-fa5a-4342-8ce4-cf8011e43b64/telephony
+✅ AMD Webhook: Updated temp_call_details 10d3b2f3-b5c6-4c2b-8bf9-e0cc7b5d95f6 with ultravox_call_id 7f7c0dd0-fa5a-4342-8ce4-cf8011e43b64
+[AMD] Human detected - updating existing call record for campaign call CA9ba19a4664ea2e1ea3ab54bae803b781
+[AMD] 🔍 Campaign call - checking for record by temp_id first: 10d3b2f3-b5c6-4c2b-8bf9-e0cc7b5d95f6
+[AMD] ✅ Found call record by temp_id: {
+  id: 1719894,
+  temp_id: '10d3b2f3-b5c6-4c2b-8bf9-e0cc7b5d95f6',
+  call_sid: 'CA9ba19a4664ea2e1ea3ab54bae803b781',
+  amd_pending: false
+}
+[AMD] Updating existing call record id=1719894 for CA9ba19a4664ea2e1ea3ab54bae803b781 (amd_pending: false)
+[AMD] ✅ Copying transfer_mode from temp_call_details: phone
+[AMD] ✅ Copying transfer_number from temp_call_details: +16162290617
+[AMD] ✅ Copying caller_id_mode from temp_call_details: customer_number
+[AMD] 🔍 DIAGNOSTIC: About to update database with ultravox_call_id: {
+  recordId: 1719894,
+  callSid: 'CA9ba19a4664ea2e1ea3ab54bae803b781',
+  ultravoxCallId: '7f7c0dd0-fa5a-4342-8ce4-cf8011e43b64',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  updateData: {
+    answered_by: 'human',
+    machine_detection_duration: '2677',
+    ultravox_call_id: '7f7c0dd0-fa5a-4342-8ce4-cf8011e43b64',
+    status: 'in-progress',
+    amd_pending: false,
+    call_connected: true,
+    call_outcome: 'human_answered',
+    human_answer_timestamp: '2026-01-04T19:23:48.850Z',
+    transfer_mode: 'phone',
+    transfer_number: '+16162290617',
+    caller_id_mode: 'customer_number'
+  },
+  timestamp: '2026-01-04T19:23:48.850Z'
+}
+[AMD] ✅ Database update successful for record id=1719894: {
+  updatedRows: 1,
+  ultravox_call_id: '7f7c0dd0-fa5a-4342-8ce4-cf8011e43b64',
+  call_sid: 'CA9ba19a4664ea2e1ea3ab54bae803b781'
+}
+[AMD] Checking mapping conditions: {
+  ultravoxCallId: '7f7c0dd0-fa5a-4342-8ce4-cf8011e43b64',
+  hasCallTracker: true,
+  hasUltravoxToTwilioMap: true,
+  timestamp: '2026-01-04T19:23:48.897Z'
+}
+[AMD] Adding Ultravox-to-Twilio mapping for campaign call: {
+  ultravoxCallId: '7f7c0dd0-fa5a-4342-8ce4-cf8011e43b64',
+  twilioCallSid: 'CA9ba19a4664ea2e1ea3ab54bae803b781',
+  timestamp: '2026-01-04T19:23:48.897Z'
+}
+[AMD] ✅ Mapping added successfully. Total mappings: 2
+[AMD] 🔥 CRITICAL FIX: Adding call to callTracker.activeCalls for ultravox_call_id: 7f7c0dd0-fa5a-4342-8ce4-cf8011e43b64
+[AMD] ✅ Call added to activeCalls. Total active calls: 1
+[AMD] 🔍 Call object structure: {
+  ultravoxCallId: '7f7c0dd0-fa5a-4342-8ce4-cf8011e43b64',
+  callSid: 'CA9ba19a4664ea2e1ea3ab54bae803b781',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  campaign_id: 'd3d8d3d4-c00d-45a5-98d8-bded7df10b48',
+  has_leadData: true,
+  transfer_mode: 'phone',
+  transfer_number: '+16162290617'
+}
+[AMD] Call record processing completed successfully for CA9ba19a4664ea2e1ea3ab54bae803b781
+[Campaign AMD] Campaign attempt already recorded during call initiation for lead befe1f20-78b9-4524-b352-46e88b637e27
+Stream status updated successfully in Supabase: {
+  callSid: 'CA9ba19a4664ea2e1ea3ab54bae803b781',
+  streamSid: 'MZae7a6043e3d4fa189db82075265eb26a',
+  status: 'stream-started',
+  timestamp: '2026-01-04T19:23:49.092Z'
+}
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 33s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 34s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 35s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 36s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 37s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 38s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 39s ago (debounce: 60s)
+[TwilioSyncWorker] Sync completed in 24113ms - 45 orgs synced, 1 blacklisted
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 40s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 41s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 42s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 43s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 44s ago (debounce: 60s)
+
+=== 📞 TRANSFER INITIATION REQUEST ===
+🔍 Transfer request details: {
+  requestedCallId: '7f7c0dd0-fa5a-4342-8ce4-cf8011e43b64',
+  reason: 'Caller requested immediate transfer to a human representative',
+  notes: undefined,
+  target: 'licensed loan officer',
+  transfer_notes: 'Caller requested immediate transfer upon answering - no interest in preliminary conversation, wants to speak directly with human representative.',
+  organization_id: undefined,
+  transfer_mode: 'NOT PROVIDED',
+  transfer_number: 'NOT PROVIDED',
+  timestamp: '2026-01-04T19:24:01.095Z',
+  requestBody: {
+    reason: 'Caller requested immediate transfer to a human representative',
+    target: 'licensed loan officer',
+    conversationSummary: 'Caller immediately requested to be transferred to a human representative without engaging in conversation about mortgage services. They want to speak with a licensed loan officer directly.',
+    transfer_notes: 'Caller requested immediate transfer upon answering - no interest in preliminary conversation, wants to speak directly with human representative.',
+    callId: '7f7c0dd0-fa5a-4342-8ce4-cf8011e43b64'
+  }
+}
+Currently active calls: {
+  trackerCallsCount: 1,
+  trackerCalls: [ '7f7c0dd0-fa5a-4342-8ce4-cf8011e43b64' ],
+  autodialerCallsCount: 0,
+  autodialerCalls: [],
+  timestamp: '2026-01-04T19:24:01.095Z'
+}
+Non-Twilio call ID format detected: {
+  callId: '7f7c0dd0-fa5a-4342-8ce4-cf8011e43b64',
+  isUuid: true,
+  timestamp: '2026-01-04T19:24:01.095Z'
+}
+Fetching Ultravox call details to extract organization_id...
+Extracted organization_id 7187482b-cf6e-4a5c-af77-d627e94e050c from Ultravox call metadata
+Attempting transfer with potential Ultravox call ID: 7f7c0dd0-fa5a-4342-8ce4-cf8011e43b64
+🔍 TRANSFER SETTINGS LOOKUP: Querying call record: {
+  callId: '7f7c0dd0-fa5a-4342-8ce4-cf8011e43b64',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  lookingFor: 'transfer_mode, transfer_number, caller_id_mode, campaign_id, lead_id'
+}
+✅ TRANSFER SETTINGS LOOKUP: Found settings in call record: {
+  transferMode: 'phone',
+  transferNumber: '+16162290617',
+  callerIdMode: 'customer_number',
+  campaignId: 'd3d8d3d4-c00d-45a5-98d8-bded7df10b48',
+  source: 'calls_table_direct'
+}
+🔍 TRANSFER VALIDATION: Checking transfer mode and required data: {
+  transferMode: 'phone',
+  transferNumber: '+16162290617',
+  hasZoomMetadata: false,
+  hasUserId: false,
+  callId: '7f7c0dd0-fa5a-4342-8ce4-cf8011e43b64'
+}
+[WHISPER] Warm transfer check result: {
+  campaignId: 'd3d8d3d4-c00d-45a5-98d8-bded7df10b48',
+  campaignName: 'Testing Whisper Mode',
+  warm_transfer_enabled: true,
+  columnExists: true,
+  queryError: null
+}
+🔥 WARM TRANSFER: Campaign has warm transfer enabled {
+  campaignId: 'd3d8d3d4-c00d-45a5-98d8-bded7df10b48',
+  callId: '7f7c0dd0-fa5a-4342-8ce4-cf8011e43b64',
+  transferNumber: '+16162290617',
+  hasLeadData: false
+}
+🔥 WARM TRANSFER: Initiating warm transfer flow
+[2026-01-04T19:24:01.481Z] [WHISPER][PHASE:INITIATED] transferId=96e59d41-c047-4af3-ad18-aeb4729fb555 {
+  callSid: 'CA9ba19a4664ea2e1ea3ab54bae803b781',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  campaignId: 'd3d8d3d4-c00d-45a5-98d8-bded7df10b48',
+  transferNumber: '+16162290617'
+}
+[2026-01-04T19:24:01.481Z] [WHISPER] Initiating whisper transfer for call CA9ba19a4664ea2e1ea3ab54bae803b781 {
+  transferId: '96e59d41-c047-4af3-ad18-aeb4729fb555',
+  transferNumber: '+16162290617',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 45s ago (debounce: 60s)
+Stream status updated successfully in Supabase: {
+  callSid: 'CA9ba19a4664ea2e1ea3ab54bae803b781',
+  streamSid: 'MZae7a6043e3d4fa189db82075265eb26a',
+  status: 'stream-stopped',
+  timestamp: '2026-01-04T19:24:01.892Z'
+}
+[2026-01-04T19:24:02.019Z] 🟠 IMPORTANT [WARM_TRANSFER_WEBHOOK] Invalid Twilio webhook signature {
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  url: 'http://clearaivoice.com/api/v1/webhooks/warm-transfer/conference-status?transferId=ad66b55d-2b70-48d3-9cc7-f48a05e9848f',
+  transferId: 'ad66b55d-2b70-48d3-9cc7-f48a05e9848f'
+}
+Transfer request received: {
+  originalCallId: '7f7c0dd0-fa5a-4342-8ce4-cf8011e43b64',
+  twilioCallId: 'ad66b55d-2b70-48d3-9cc7-f48a05e9848f',
+  status: 'warm_transfer_initiated',
+  queuePosition: undefined,
+  phoneNumber: undefined,
+  warmTransfer: true,
+  timestamp: '2026-01-04T19:24:02.338Z'
+}
+[2026-01-04T19:24:02.507Z] 🟠 IMPORTANT [WARM_TRANSFER_WEBHOOK] Invalid Twilio webhook signature {
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  url: 'http://clearaivoice.com/api/v1/webhooks/warm-transfer/rep-status?transferId=ad66b55d-2b70-48d3-9cc7-f48a05e9848f&conferenceName=warm-transfer-96e59d41',
+  transferId: 'ad66b55d-2b70-48d3-9cc7-f48a05e9848f'
+}
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 46s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 47s ago (debounce: 60s)
+[2026-01-04T19:24:03.850Z] 🟠 IMPORTANT [WARM_TRANSFER_WEBHOOK] Invalid Twilio webhook signature {
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  url: 'http://clearaivoice.com/api/v1/webhooks/warm-transfer/rep-status?transferId=ad66b55d-2b70-48d3-9cc7-f48a05e9848f&conferenceName=warm-transfer-96e59d41',
+  transferId: 'ad66b55d-2b70-48d3-9cc7-f48a05e9848f'
+}
+[2026-01-04T19:24:04.106Z] 🟠 IMPORTANT [WARM_TRANSFER_WEBHOOK] Invalid Twilio webhook signature {
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  url: 'http://clearaivoice.com/api/v1/webhooks/warm-transfer/rep-status?transferId=ad66b55d-2b70-48d3-9cc7-f48a05e9848f&conferenceName=warm-transfer-96e59d41',
+  transferId: 'ad66b55d-2b70-48d3-9cc7-f48a05e9848f'
+}
+[2026-01-04T19:24:04.109Z] 🟠 IMPORTANT [WARM_TRANSFER_WEBHOOK] Invalid Twilio webhook signature {
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  url: 'http://clearaivoice.com/api/v1/webhooks/warm-transfer/rep-answer-twiml?transferId=ad66b55d-2b70-48d3-9cc7-f48a05e9848f&conferenceName=warm-transfer-96e59d41',
+  transferId: 'ad66b55d-2b70-48d3-9cc7-f48a05e9848f'
+}
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 48s ago (debounce: 60s)
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 49s ago (debounce: 60s)
+[2026-01-04T19:24:05.871Z] 🟠 IMPORTANT [SuperChargeSMS] Failed to fetch campaign {
+  error: 'column campaigns.sms_on_voicemail_enabled does not exist',
+  campaignId: 'd3d8d3d4-c00d-45a5-98d8-bded7df10b48'
+}
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 50s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 51s ago (debounce: 60s)
+[2026-01-04T19:24:08.425Z] 🟠 IMPORTANT [WARM_TRANSFER_WEBHOOK] Invalid Twilio webhook signature {
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  url: 'http://clearaivoice.com/api/v1/webhooks/warm-transfer/rep-status?transferId=ad66b55d-2b70-48d3-9cc7-f48a05e9848f&conferenceName=warm-transfer-96e59d41',
+  transferId: 'ad66b55d-2b70-48d3-9cc7-f48a05e9848f'
+}
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 52s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 53s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 54s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 55s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 56s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 57s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 58s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 59s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+🔑 Stripe initialized in LIVE mode
+[StripeService] Checking auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768, minimum needed: $0.17600000000000002
+[StripeService] Auto-recharge not enabled for org af8bde77-0d75-4507-978a-102d9082f768
+[BillingService] ℹ️ Auto-recharge not available for org af8bde77-0d75-4507-978a-102d9082f768 (not enabled or no payment method)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 1s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 2s ago (debounce: 60s)
