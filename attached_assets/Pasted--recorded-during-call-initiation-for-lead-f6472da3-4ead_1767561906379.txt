@@ -1,0 +1,149 @@
+ recorded during call initiation for lead f6472da3-4ead-47ce-9b2f-440fe58d5e58
+Stream status updated successfully in Supabase: {
+  callSid: 'CAd1fc3dacc71b7b7ba80f4ab3f47fda56',
+  streamSid: 'MZ263b2af708f8903facba2b5cb19b1ce0',
+  status: 'stream-started',
+  timestamp: '2026-01-04T21:18:22.225Z'
+}
+
+
+=== 📞 TRANSFER INITIATION REQUEST ===
+🔍 Transfer request details: {
+  requestedCallId: '5a26a5f9-c729-4d9c-8644-91141b40e5b2',
+  reason: 'Caller requested immediate transfer to a human representative',
+  notes: undefined,
+  target: 'licensed loan officer',
+  transfer_notes: 'Caller requested immediate human transfer without additional conversation - needs to speak with licensed loan officer directly',
+  organization_id: undefined,
+  transfer_mode: 'NOT PROVIDED',
+  transfer_number: 'NOT PROVIDED',
+  timestamp: '2026-01-04T21:18:33.659Z',
+  requestBody: {
+    reason: 'Caller requested immediate transfer to a human representative',
+    target: 'licensed loan officer',
+    transfer_notes: 'Caller requested immediate human transfer without additional conversation - needs to speak with licensed loan officer directly',
+    conversationSummary: 'Caller answered the phone and immediately requested to be transferred to a human representative. No additional information was gathered as they wanted to speak with a licensed loan officer directly.',
+    callId: '5a26a5f9-c729-4d9c-8644-91141b40e5b2'
+  }
+}
+Currently active calls: {
+  trackerCallsCount: 2,
+  trackerCalls: [
+    '77f3d3bc-1651-46e7-8379-873d9685e48e',
+    '5a26a5f9-c729-4d9c-8644-91141b40e5b2'
+  ],
+  autodialerCallsCount: 0,
+  autodialerCalls: [],
+  timestamp: '2026-01-04T21:18:33.659Z'
+}
+Non-Twilio call ID format detected: {
+  callId: '5a26a5f9-c729-4d9c-8644-91141b40e5b2',
+  isUuid: true,
+  timestamp: '2026-01-04T21:18:33.660Z'
+}
+Fetching Ultravox call details to extract organization_id...
+Extracted organization_id 7187482b-cf6e-4a5c-af77-d627e94e050c from Ultravox call metadata
+Attempting transfer with potential Ultravox call ID: 5a26a5f9-c729-4d9c-8644-91141b40e5b2
+🔍 TRANSFER SETTINGS LOOKUP: Querying call record: {
+  callId: '5a26a5f9-c729-4d9c-8644-91141b40e5b2',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  lookingFor: 'transfer_mode, transfer_number, caller_id_mode, campaign_id, lead_id'
+}
+✅ TRANSFER SETTINGS LOOKUP: Found settings in call record: {
+  transferMode: 'phone',
+  transferNumber: '+15864535235',
+  callerIdMode: 'customer_number',
+  campaignId: '4f5cded2-a941-4e8a-b9da-0b4f42ea5f35',
+  source: 'calls_table_direct'
+}
+🔍 TRANSFER VALIDATION: Checking transfer mode and required data: {
+  transferMode: 'phone',
+  transferNumber: '+15864535235',
+  hasZoomMetadata: false,
+  hasUserId: false,
+  callId: '5a26a5f9-c729-4d9c-8644-91141b40e5b2'
+}
+[WHISPER] Warm transfer check result: {
+  campaignId: '4f5cded2-a941-4e8a-b9da-0b4f42ea5f35',
+  campaignName: 'whispertest',
+  warm_transfer_enabled: true,
+  columnExists: true,
+  queryError: null
+}
+🔥 WARM TRANSFER: Campaign has warm transfer enabled {
+  campaignId: '4f5cded2-a941-4e8a-b9da-0b4f42ea5f35',
+  callId: '5a26a5f9-c729-4d9c-8644-91141b40e5b2',
+  transferNumber: '+15864535235',
+  hasLeadData: false
+}
+🔥 WARM TRANSFER: Initiating warm transfer flow
+[2026-01-04T21:18:33.984Z] [WHISPER][PHASE:INITIATED] transferId=1f30534a-6659-49d3-9409-05f0897fc73a {
+  callSid: 'CAd1fc3dacc71b7b7ba80f4ab3f47fda56',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  campaignId: '4f5cded2-a941-4e8a-b9da-0b4f42ea5f35',
+  transferNumber: '+15864535235'
+}
+[2026-01-04T21:18:33.984Z] [WHISPER] Initiating whisper transfer for call CAd1fc3dacc71b7b7ba80f4ab3f47fda56 {
+  transferId: '1f30534a-6659-49d3-9409-05f0897fc73a',
+  transferNumber: '+15864535235',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 6s ago (debounce: 60s)
+Stream status updated successfully in Supabase: {
+  callSid: 'CAd1fc3dacc71b7b7ba80f4ab3f47fda56',
+  streamSid: 'MZ263b2af708f8903facba2b5cb19b1ce0',
+  status: 'stream-stopped',
+  timestamp: '2026-01-04T21:18:34.377Z'
+}
+Transfer request received: {
+  originalCallId: '5a26a5f9-c729-4d9c-8644-91141b40e5b2',
+  twilioCallId: 'f2922e22-70f7-4070-99ac-41fb19e081b7',
+  status: 'warm_transfer_initiated',
+  queuePosition: undefined,
+  phoneNumber: undefined,
+  warmTransfer: true,
+  timestamp: '2026-01-04T21:18:34.754Z'
+}
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 7s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 8s ago (debounce: 60s)
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 9s ago (debounce: 60s)
+[2026-01-04T21:18:37.587Z] [WHISPER][PHASE:REP_ANSWERED] transferId=f2922e22-70f7-4070-99ac-41fb19e081b7 {
+  repCallSid: 'CA98d76b0a1a2ef554928685672a98cea8',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+[2026-01-04T21:18:37.659Z] [WHISPER][PHASE:WHISPER_START] transferId=f2922e22-70f7-4070-99ac-41fb19e081b7 {
+  repCallSid: 'CA98d76b0a1a2ef554928685672a98cea8',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+[2026-01-04T21:18:37.660Z] [WHISPER] Starting Ultravox whisper briefing for transfer f2922e22-70f7-4070-99ac-41fb19e081b7 {
+  repCallSid: 'CA98d76b0a1a2ef554928685672a98cea8',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+[2026-01-04T21:18:37.746Z] 🟠 IMPORTANT [SuperChargeSMS] Failed to fetch campaign {
+  error: 'column campaigns.sms_on_voicemail_enabled does not exist',
+  campaignId: '4f5cded2-a941-4e8a-b9da-0b4f42ea5f35'
+}
+[Prompts] Attempting to fetch prompt with metadata: 'DEFAULT_OUTBOUND_PROMPT', org_id: '7187482b-cf6e-4a5c-af77-d627e94e050c', agent_type: 'null'
+[Prompts] Found system-default, null agent_type prompt: 'DEFAULT_OUTBOUND_PROMPT'
+[2026-01-04T21:18:37.952Z] 🟠 IMPORTANT [PromptInjectionService] No injection handlers registered for agent type: campaign
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 10s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 11s ago (debounce: 60s)
+[2026-01-04T21:18:39.160Z] [WHISPER] Ultravox whisper call connected successfully {
+  transferId: 'f2922e22-70f7-4070-99ac-41fb19e081b7',
+  repCallSid: 'CA98d76b0a1a2ef554928685672a98cea8',
+  ultravoxCallId: 'c8fc9a59-76dc-45ca-91e3-b937d63f2704'
+}
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[
