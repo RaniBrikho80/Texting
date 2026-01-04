@@ -1156,10 +1156,9 @@ class BillingService {
             
             // If insufficient balance and auto-recharge is enabled, attempt to charge
             if (!hasSufficientBalance && attemptAutoRecharge) {
-                console.log(`[BillingService] ⚠️ Insufficient balance for org ${organizationId}: $${balance.balance.toFixed(2)} < $${requiredBalance.toFixed(2)}, attempting auto-recharge...`);
-                
                 try {
                     // Check if we've recently attempted auto-recharge (debounce - 60 seconds)
+                    // Do this BEFORE logging to avoid log spam
                     const recentAttemptKey = `auto_recharge_${organizationId}`;
                     const now = Date.now();
                     
@@ -1171,10 +1170,12 @@ class BillingService {
                     const DEBOUNCE_MS = 60000; // 60 seconds between attempts
                     
                     if (lastAttempt && (now - lastAttempt) < DEBOUNCE_MS) {
-                        console.log(`[BillingService] ⏳ Skipping auto-recharge for org ${organizationId} - attempted ${Math.round((now - lastAttempt) / 1000)}s ago (debounce: ${DEBOUNCE_MS / 1000}s)`);
+                        // Silently skip - no log spam for debounced attempts
                         autoRechargeAttempted = true;
                         autoRechargeResult = { success: false, reason: 'debounced' };
                     } else {
+                        // Only log when we're actually going to attempt auto-recharge
+                        console.log(`[BillingService] ⚠️ Insufficient balance for org ${organizationId}: $${balance.balance.toFixed(2)} < $${requiredBalance.toFixed(2)}, attempting auto-recharge...`);
                         // Record this attempt
                         this._autoRechargeAttempts.set(recentAttemptKey, now);
                         
