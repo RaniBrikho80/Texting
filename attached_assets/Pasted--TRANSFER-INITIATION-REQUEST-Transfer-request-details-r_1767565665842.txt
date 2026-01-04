@@ -1,0 +1,135 @@
+
+=== 📞 TRANSFER INITIATION REQUEST ===
+🔍 Transfer request details: {
+  requestedCallId: '93f0ab96-ad34-4e44-9603-b01b0d77d069',
+  reason: 'Caller is actively looking to refinance and requested immediate transfer to a human loan officer',
+  notes: undefined,
+  target: 'licensed loan officer',
+  transfer_notes: 'Hot lead - actively refinancing, requested immediate human assistance. No pre-qualification needed, ready for loan officer consultation.',
+  organization_id: undefined,
+  transfer_mode: 'NOT PROVIDED',
+  transfer_number: 'NOT PROVIDED',
+  timestamp: '2026-01-04T22:24:02.272Z',
+  requestBody: {
+    reason: 'Caller is actively looking to refinance and requested immediate transfer to a human loan officer',
+    target: 'licensed loan officer',
+    conversationSummary: 'Caller is actively seeking to refinance their home and requested immediate transfer to a human loan officer. They are ready to discuss refinance options right now.',
+    transfer_notes: 'Hot lead - actively refinancing, requested immediate human assistance. No pre-qualification needed, ready for loan officer consultation.',
+    callId: '93f0ab96-ad34-4e44-9603-b01b0d77d069'
+  }
+}
+Currently active calls: {
+  trackerCallsCount: 0,
+  trackerCalls: [],
+  autodialerCallsCount: 0,
+  autodialerCalls: [],
+  timestamp: '2026-01-04T22:24:02.273Z'
+}
+Non-Twilio call ID format detected: {
+  callId: '93f0ab96-ad34-4e44-9603-b01b0d77d069',
+  isUuid: true,
+  timestamp: '2026-01-04T22:24:02.273Z'
+}
+Fetching Ultravox call details to extract organization_id...
+Extracted organization_id 7187482b-cf6e-4a5c-af77-d627e94e050c from Ultravox call metadata
+Attempting transfer with potential Ultravox call ID: 93f0ab96-ad34-4e44-9603-b01b0d77d069
+🔍 TRANSFER SETTINGS LOOKUP: Querying call record: {
+  callId: '93f0ab96-ad34-4e44-9603-b01b0d77d069',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  lookingFor: 'transfer_mode, transfer_number, caller_id_mode, campaign_id, lead_id'
+}
+✅ TRANSFER SETTINGS LOOKUP: Found settings in call record: {
+  transferMode: 'phone',
+  transferNumber: '+15864535235',
+  callerIdMode: 'customer_number',
+  campaignId: '18ece66f-81e5-4799-ab12-e9f6d5377dbe',
+  source: 'calls_table_direct'
+}
+🔍 TRANSFER VALIDATION: Checking transfer mode and required data: {
+  transferMode: 'phone',
+  transferNumber: '+15864535235',
+  hasZoomMetadata: false,
+  hasUserId: false,
+  callId: '93f0ab96-ad34-4e44-9603-b01b0d77d069'
+}
+[WHISPER] Warm transfer check result: {
+  campaignId: '18ece66f-81e5-4799-ab12-e9f6d5377dbe',
+  campaignName: 'fasf',
+  warm_transfer_enabled: true,
+  columnExists: true,
+  queryError: null
+}
+🔥 WARM TRANSFER: Campaign has warm transfer enabled {
+  campaignId: '18ece66f-81e5-4799-ab12-e9f6d5377dbe',
+  callId: '93f0ab96-ad34-4e44-9603-b01b0d77d069',
+  transferNumber: '+15864535235',
+  hasLeadData: false
+}
+🔥 WARM TRANSFER: Initiating warm transfer flow
+[2026-01-04T22:24:02.518Z] [WHISPER][PHASE:INITIATED] transferId=9024333b-76a0-40cd-aa71-99cb10290e03 {
+  callSid: 'CA19db613bd9798f80e6c139ea50f6c8f2',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  campaignId: '18ece66f-81e5-4799-ab12-e9f6d5377dbe',
+  transferNumber: '+15864535235'
+}
+[2026-01-04T22:24:02.518Z] [WHISPER] Initiating whisper transfer for call CA19db613bd9798f80e6c139ea50f6c8f2 {
+  transferId: '9024333b-76a0-40cd-aa71-99cb10290e03',
+  transferNumber: '+15864535235',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+Stream status updated successfully in Supabase: {
+  callSid: 'CA19db613bd9798f80e6c139ea50f6c8f2',
+  streamSid: 'MZ96f92171a043664f0db7220582cd4bf6',
+  status: 'stream-stopped',
+  timestamp: '2026-01-04T22:24:02.882Z'
+}
+Transfer request received: {
+  originalCallId: '93f0ab96-ad34-4e44-9603-b01b0d77d069',
+  twilioCallId: '2360a4cc-f509-43e0-80f2-b950b9543cfe',
+  status: 'warm_transfer_initiated',
+  queuePosition: undefined,
+  phoneNumber: undefined,
+  warmTransfer: true,
+  timestamp: '2026-01-04T22:24:03.337Z'
+}
+[2026-01-04T22:24:04.881Z] [WHISPER][PHASE:REP_ANSWERED] transferId=2360a4cc-f509-43e0-80f2-b950b9543cfe {
+  repCallSid: 'CA3cad0564880bdf07b6983c9b2bba5cb8',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+[2026-01-04T22:24:04.948Z] [WHISPER][PHASE:WHISPER_START] transferId=2360a4cc-f509-43e0-80f2-b950b9543cfe {
+  repCallSid: 'CA3cad0564880bdf07b6983c9b2bba5cb8',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+[2026-01-04T22:24:04.949Z] [WHISPER] Starting Ultravox whisper briefing for transfer 2360a4cc-f509-43e0-80f2-b950b9543cfe {
+  repCallSid: 'CA3cad0564880bdf07b6983c9b2bba5cb8',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+[2026-01-04T22:24:05.599Z] [WHISPER] Ultravox whisper call connected successfully {
+  transferId: '2360a4cc-f509-43e0-80f2-b950b9543cfe',
+  repCallSid: 'CA3cad0564880bdf07b6983c9b2bba5cb8',
+  ultravoxCallId: 'ff15cf0a-15aa-4b62-9da0-a3db199201a9'
+}
+[2026-01-04T22:24:06.262Z] 🟠 IMPORTANT [SuperChargeSMS] Failed to fetch campaign {
+  error: 'column campaigns.sms_on_voicemail_enabled does not exist',
+  campaignId: '18ece66f-81e5-4799-ab12-e9f6d5377dbe'
+}
+[TwilioSyncWorker] Sync completed in 21307ms - 45 orgs synced, 1 blacklisted
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 21065ms - 45 orgs synced, 1 blacklisted
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+[2026-01-04T22:25:00.764Z] 🟠 IMPORTANT [WARM_TRANSFER] Lead left conference prematurely {
+  transferId: '2360a4cc-f509-43e0-80f2-b950b9543cfe',
+  callSid: 'CA19db613bd9798f80e6c139ea50f6c8f2'
+}
+Updated lead 1518cad2-c816-4927-8a43-fe3f1dfefc77 status to 'contacted'
+[Campaign Analysis] Triggering analysis for campaign call CA19db613bd9798f80e6c139ea50f6c8f2
+[Campaign Analysis] Starting analysis for call CA19db613bd9798f80e6c139ea50f6c8f2, campaign 18ece66f-81e5-4799-ab12-e9f6d5377dbe (attempt 1/4)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[Campaign Analysis] Transcript fetched for call CA19db613bd9798f80e6c139ea50
