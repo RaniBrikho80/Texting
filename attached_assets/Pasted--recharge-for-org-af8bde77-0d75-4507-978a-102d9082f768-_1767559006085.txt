@@ -1,0 +1,191 @@
+-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 40s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 41s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 42s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 43s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 44s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 45s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 46s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 47s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 48s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 49s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 50s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 51s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 52s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 53s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 54s ago (debounce: 60s)
+
+=== 📞 TRANSFER INITIATION REQUEST ===
+🔍 Transfer request details: {
+  requestedCallId: '1baed795-3d0f-4f34-995b-2e72ae344418',
+  reason: 'Caller requested immediate transfer to human representative',
+  notes: undefined,
+  target: 'licensed loan officer',
+  transfer_notes: 'Caller requested immediate transfer upon answering - no intake information gathered, high urgency indicated by caller',
+  organization_id: undefined,
+  transfer_mode: 'NOT PROVIDED',
+  transfer_number: 'NOT PROVIDED',
+  timestamp: '2026-01-04T20:36:25.598Z',
+  requestBody: {
+    reason: 'Caller requested immediate transfer to human representative',
+    target: 'licensed loan officer',
+    conversationSummary: 'Caller answered the phone and immediately requested to be transferred to a human representative. They were direct and wanted to speak with a licensed loan officer right away without any preliminary conversation.',
+    transfer_notes: 'Caller requested immediate transfer upon answering - no intake information gathered, high urgency indicated by caller',
+    callId: '1baed795-3d0f-4f34-995b-2e72ae344418'
+  }
+}
+Currently active calls: {
+  trackerCallsCount: 2,
+  trackerCalls: [
+    '7f7c0dd0-fa5a-4342-8ce4-cf8011e43b64',
+    '1baed795-3d0f-4f34-995b-2e72ae344418'
+  ],
+  autodialerCallsCount: 0,
+  autodialerCalls: [],
+  timestamp: '2026-01-04T20:36:25.598Z'
+}
+Non-Twilio call ID format detected: {
+  callId: '1baed795-3d0f-4f34-995b-2e72ae344418',
+  isUuid: true,
+  timestamp: '2026-01-04T20:36:25.599Z'
+}
+Fetching Ultravox call details to extract organization_id...
+Extracted organization_id 7187482b-cf6e-4a5c-af77-d627e94e050c from Ultravox call metadata
+Attempting transfer with potential Ultravox call ID: 1baed795-3d0f-4f34-995b-2e72ae344418
+🔍 TRANSFER SETTINGS LOOKUP: Querying call record: {
+  callId: '1baed795-3d0f-4f34-995b-2e72ae344418',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  lookingFor: 'transfer_mode, transfer_number, caller_id_mode, campaign_id, lead_id'
+}
+✅ TRANSFER SETTINGS LOOKUP: Found settings in call record: {
+  transferMode: 'phone',
+  transferNumber: '+15864535235',
+  callerIdMode: 'customer_number',
+  campaignId: '692ac52d-87ec-4e50-9c29-f92f570a4423',
+  source: 'calls_table_direct'
+}
+🔍 TRANSFER VALIDATION: Checking transfer mode and required data: {
+  transferMode: 'phone',
+  transferNumber: '+15864535235',
+  hasZoomMetadata: false,
+  hasUserId: false,
+  callId: '1baed795-3d0f-4f34-995b-2e72ae344418'
+}
+[WHISPER] Warm transfer check result: {
+  campaignId: '692ac52d-87ec-4e50-9c29-f92f570a4423',
+  campaignName: 'Whisper Mode Test',
+  warm_transfer_enabled: true,
+  columnExists: true,
+  queryError: null
+}
+🔥 WARM TRANSFER: Campaign has warm transfer enabled {
+  campaignId: '692ac52d-87ec-4e50-9c29-f92f570a4423',
+  callId: '1baed795-3d0f-4f34-995b-2e72ae344418',
+  transferNumber: '+15864535235',
+  hasLeadData: false
+}
+🔥 WARM TRANSFER: Initiating warm transfer flow
+[2026-01-04T20:36:25.885Z] [WHISPER][PHASE:INITIATED] transferId=785def4b-2bec-42e1-8321-8af92f5894d7 {
+  callSid: 'CA9aa99f4c72d6de10ac2514bf12325973',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  campaignId: '692ac52d-87ec-4e50-9c29-f92f570a4423',
+  transferNumber: '+15864535235'
+}
+[2026-01-04T20:36:25.885Z] [WHISPER] Initiating whisper transfer for call CA9aa99f4c72d6de10ac2514bf12325973 {
+  transferId: '785def4b-2bec-42e1-8321-8af92f5894d7',
+  transferNumber: '+15864535235',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 55s ago (debounce: 60s)
+Stream status updated successfully in Supabase: {
+  callSid: 'CA9aa99f4c72d6de10ac2514bf12325973',
+  streamSid: 'MZa7e05a9362a2e716af35bc4b6dca53fe',
+  status: 'stream-stopped',
+  timestamp: '2026-01-04T20:36:26.270Z'
+}
+[2026-01-04T20:36:26.369Z] 🟠 IMPORTANT [WARM_TRANSFER_WEBHOOK] Invalid Twilio webhook signature {
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  url: 'http://clearaivoice.com/api/v1/webhooks/warm-transfer/conference-status?transferId=545c7ad6-3158-46c1-add3-fe68e1ead117',
+  transferId: '545c7ad6-3158-46c1-add3-fe68e1ead117'
+}
+Transfer request received: {
+  originalCallId: '1baed795-3d0f-4f34-995b-2e72ae344418',
+  twilioCallId: '545c7ad6-3158-46c1-add3-fe68e1ead117',
+  status: 'warm_transfer_initiated',
+  queuePosition: undefined,
+  phoneNumber: undefined,
+  warmTransfer: true,
+  timestamp: '2026-01-04T20:36:26.670Z'
+}
+[2026-01-04T20:36:26.794Z] 🟠 IMPORTANT [WARM_TRANSFER_WEBHOOK] Invalid Twilio webhook signature {
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  url: 'http://clearaivoice.com/api/v1/webhooks/warm-transfer/rep-status?transferId=545c7ad6-3158-46c1-add3-fe68e1ead117&conferenceName=warm-transfer-785def4b',
+  transferId: '545c7ad6-3158-46c1-add3-fe68e1ead117'
+}
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 56s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 57s ago (debounce: 60s)
+[2026-01-04T20:36:28.104Z] 🟠 IMPORTANT [WARM_TRANSFER_WEBHOOK] Invalid Twilio webhook signature {
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  url: 'http://clearaivoice.com/api/v1/webhooks/warm-transfer/rep-status?transferId=545c7ad6-3158-46c1-add3-fe68e1ead117&conferenceName=warm-transfer-785def4b',
+  transferId: '545c7ad6-3158-46c1-add3-fe68e1ead117'
+}
+[2026-01-04T20:36:28.321Z] 🟠 IMPORTANT [WARM_TRANSFER_WEBHOOK] Invalid Twilio webhook signature {
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  url: 'http://clearaivoice.com/api/v1/webhooks/warm-transfer/rep-answer-twiml?transferId=545c7ad6-3158-46c1-add3-fe68e1ead117&conferenceName=warm-transfer-785def4b',
+  transferId: '545c7ad6-3158-46c1-add3-fe68e1ead117'
+}
+[2026-01-04T20:36:28.323Z] 🟠 IMPORTANT [WARM_TRANSFER_WEBHOOK] Invalid Twilio webhook signature {
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  url: 'http://clearaivoice.com/api/v1/webhooks/warm-transfer/rep-status?transferId=545c7ad6-3158-46c1-add3-fe68e1ead117&conferenceName=warm-transfer-785def4b',
+  transferId: '545c7ad6-3158-46c1-add3-fe68e1ead117'
+}
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 58s ago (debounce: 60s)
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+[2026-01-04T20:36:29.806Z] 🟠 IMPORTANT [SuperChargeSMS] Failed to fetch campaign {
+  error: 'column campaigns.sms_on_voicemail_enabled does not exist',
+  campaignId: '692ac52d-87ec-4e50-9c29-f92f570a4423'
+}
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 59s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+🔑 Stripe initialized in LIVE mode
+[StripeService] Checking auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768, minimum needed: $0.17600000000000002
+[StripeService] Auto-recharge not enabled for org af8bde77-0d75-4507-978a-102d9082f768
+[BillingService] ℹ️ Auto-recharge not available for org af8bde77-0d75-4507-978a-102d9082f768 (not enabled or no payment method)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 1s ago (debounce: 60s)
+[2026-01-04T20:36:32.775Z] 🟠 IMPORTANT [WARM_TRANSFER_WEBHOOK] Invalid Twilio webhook signature {
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  url: 'http://clearaivoice.com/api/v1/webhooks/warm-transfer/rep-status?transferId=545c7ad6-3158-46c1-add3-fe68e1ead117&conferenceName=warm-transfer-785def4b',
+  transferId: '545c7ad6-3158-46c1-add3-fe68e1ead117'
+}
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 2s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 3s ago (debounce: 60s)
+[TwilioSyncWorker] Sync completed in 17853ms - 45 orgs synced, 1 blacklisted
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 4s ago (d
