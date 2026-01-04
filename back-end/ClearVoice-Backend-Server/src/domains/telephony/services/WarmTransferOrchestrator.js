@@ -934,26 +934,7 @@ class WarmTransferOrchestrator {
             let repJoinedConference = false;
 
             if (repCallSid && conferenceName) {
-                // STEP 1: End the Ultravox whisper call to properly disconnect the stream
-                // This ensures the rep's audio is no longer routed through Ultravox
                 const whisperUltravoxCallId = transferRecord.whisper_ultravox_call_id;
-                if (whisperUltravoxCallId) {
-                    try {
-                        const { endUltravoxCall } = await import('./ultravox.js');
-                        await endUltravoxCall(whisperUltravoxCallId);
-                        logInfo('WARM_TRANSFER', `Ultravox whisper call ended before conference join`, {
-                            transferId,
-                            ultravoxCallId: whisperUltravoxCallId
-                        });
-                        // Small delay to ensure stream is fully disconnected
-                        await new Promise(resolve => setTimeout(resolve, 300));
-                    } catch (endErr) {
-                        logWarn('WARM_TRANSFER', `Could not end Ultravox whisper call (may already be ended): ${endErr.message}`, {
-                            transferId,
-                            ultravoxCallId: whisperUltravoxCallId
-                        });
-                    }
-                }
 
                 const xmlEscapedConferenceName = conferenceName
                     .replace(/&/g, '&amp;')
@@ -972,6 +953,7 @@ class WarmTransferOrchestrator {
 </Response>`;
 
                 try {
+                    // STEP 1: Update TwiML to conference join - this automatically disconnects the Stream
                     await twilioClient.calls(repCallSid).update({
                         twiml: conferenceJoinTwiml
                     });
@@ -982,6 +964,28 @@ class WarmTransferOrchestrator {
                         repCallSid,
                         conferenceName
                     });
+
+                    // STEP 2: Wait for stream to disconnect, then cleanup Ultravox
+                    // The TwiML update above automatically disconnects the <Stream>, which ends Ultravox
+                    if (whisperUltravoxCallId) {
+                        // Wait for stream disconnect to propagate
+                        await new Promise(resolve => setTimeout(resolve, 500));
+                        
+                        try {
+                            const { endUltravoxCall } = await import('./ultravox.js');
+                            await endUltravoxCall(whisperUltravoxCallId);
+                            logInfo('WARM_TRANSFER', `Ultravox whisper call cleanup completed`, {
+                                transferId,
+                                ultravoxCallId: whisperUltravoxCallId
+                            });
+                        } catch (endErr) {
+                            // Expected if Ultravox auto-ended when stream disconnected
+                            logInfo('WARM_TRANSFER', `Ultravox cleanup: ${endErr.message}`, {
+                                transferId,
+                                ultravoxCallId: whisperUltravoxCallId
+                            });
+                        }
+                    }
                 } catch (err) {
                     logError('WARM_TRANSFER', `Error updating rep call to join conference: ${err.message}`, {
                         transferId,
