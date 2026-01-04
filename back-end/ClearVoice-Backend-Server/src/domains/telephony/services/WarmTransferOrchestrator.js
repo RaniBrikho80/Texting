@@ -684,12 +684,11 @@ class WarmTransferOrchestrator {
                             modelToolName: 'confirmHandoff',
                             description: 'Confirm that the representative is ready and connect them with the lead. Call this when the rep says they are ready, confirms, or agrees to take the call.',
                             automaticParameters: [
-                                { name: "callId", location: "PARAMETER_LOCATION_BODY", knownValue: "KNOWN_PARAM_CALL_ID" },
-                                { name: "transferId", location: "PARAMETER_LOCATION_BODY", staticValue: transferId }
+                                { name: "callId", location: "PARAMETER_LOCATION_BODY", knownValue: "KNOWN_PARAM_CALL_ID" }
                             ],
                             dynamicParameters: [],
                             http: {
-                                baseUrlPattern: `${APP_BASE_URL}/api/v1/webhooks/warm-transfer/confirmHandoff`,
+                                baseUrlPattern: `${APP_BASE_URL}/api/v1/webhooks/warm-transfer/confirmHandoff/${transferId}`,
                                 httpMethod: 'POST'
                             }
                         }

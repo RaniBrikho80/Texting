@@ -456,12 +456,14 @@ router.post('/whisper-ultravox-twiml', async (req, res) => {
     }
 });
 
-router.post('/confirmHandoff', async (req, res) => {
+router.post('/confirmHandoff/:transferId?', async (req, res) => {
     try {
-        const { transferId, callId } = req.body;
+        const transferId = req.params.transferId || req.body.transferId;
+        const { callId } = req.body;
         
         logInfo('WARM_TRANSFER_WEBHOOK', `confirmHandoff tool called by Ultravox`, {
             transferId,
+            transferIdSource: req.params.transferId ? 'url_path' : 'body',
             ultravoxCallId: callId
         });
 
