@@ -1,0 +1,236 @@
+auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 17s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 18s ago (debounce: 60s)
+
+=== 📞 TRANSFER INITIATION REQUEST ===
+🔍 Transfer request details: {
+  requestedCallId: '14ce9798-6c5d-4ec4-99f8-715dff70c8f9',
+  reason: 'Caller is looking to refinance their house and requested immediate transfer to a human loan officer',
+  notes: undefined,
+  target: 'licensed loan officer',
+  transfer_notes: 'Caller is ready to refinance and wants to speak with a licensed loan officer immediately. High interest level, active refinance seeker.',
+  organization_id: undefined,
+  transfer_mode: 'NOT PROVIDED',
+  transfer_number: 'NOT PROVIDED',
+  timestamp: '2026-01-04T21:45:14.641Z',
+  requestBody: {
+    reason: 'Caller is looking to refinance their house and requested immediate transfer to a human loan officer',
+    target: 'licensed loan officer',
+    conversationSummary: 'Caller is actively looking to refinance their house and requested immediate transfer to a human loan officer. They showed clear interest and urgency in getting connected to discuss refinance options.',
+    transfer_notes: 'Caller is ready to refinance and wants to speak with a licensed loan officer immediately. High interest level, active refinance seeker.',
+    callId: '14ce9798-6c5d-4ec4-99f8-715dff70c8f9'
+  }
+}
+Currently active calls: {
+  trackerCallsCount: 1,
+  trackerCalls: [ '14ce9798-6c5d-4ec4-99f8-715dff70c8f9' ],
+  autodialerCallsCount: 0,
+  autodialerCalls: [],
+  timestamp: '2026-01-04T21:45:14.641Z'
+}
+Non-Twilio call ID format detected: {
+  callId: '14ce9798-6c5d-4ec4-99f8-715dff70c8f9',
+  isUuid: true,
+  timestamp: '2026-01-04T21:45:14.642Z'
+}
+Fetching Ultravox call details to extract organization_id...
+Extracted organization_id 7187482b-cf6e-4a5c-af77-d627e94e050c from Ultravox call metadata
+Attempting transfer with potential Ultravox call ID: 14ce9798-6c5d-4ec4-99f8-715dff70c8f9
+🔍 TRANSFER SETTINGS LOOKUP: Querying call record: {
+  callId: '14ce9798-6c5d-4ec4-99f8-715dff70c8f9',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  lookingFor: 'transfer_mode, transfer_number, caller_id_mode, campaign_id, lead_id'
+}
+✅ TRANSFER SETTINGS LOOKUP: Found settings in call record: {
+  transferMode: 'phone',
+  transferNumber: '+15864535235',
+  callerIdMode: 'customer_number',
+  campaignId: '0ef7708e-0ca9-44db-8af9-c1c26c25249f',
+  source: 'calls_table_direct'
+}
+🔍 TRANSFER VALIDATION: Checking transfer mode and required data: {
+  transferMode: 'phone',
+  transferNumber: '+15864535235',
+  hasZoomMetadata: false,
+  hasUserId: false,
+  callId: '14ce9798-6c5d-4ec4-99f8-715dff70c8f9'
+}
+[WHISPER] Warm transfer check result: {
+  campaignId: '0ef7708e-0ca9-44db-8af9-c1c26c25249f',
+  campaignName: 'Whisper Transfer Testing..',
+  warm_transfer_enabled: true,
+  columnExists: true,
+  queryError: null
+}
+🔥 WARM TRANSFER: Campaign has warm transfer enabled {
+  campaignId: '0ef7708e-0ca9-44db-8af9-c1c26c25249f',
+  callId: '14ce9798-6c5d-4ec4-99f8-715dff70c8f9',
+  transferNumber: '+15864535235',
+  hasLeadData: false
+}
+🔥 WARM TRANSFER: Initiating warm transfer flow
+[2026-01-04T21:45:14.962Z] [WHISPER][PHASE:INITIATED] transferId=b19b110e-42d1-4293-864d-447986dd74c4 {
+  callSid: 'CA6b9f2177effe0fea097926ba98eebae9',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  campaignId: '0ef7708e-0ca9-44db-8af9-c1c26c25249f',
+  transferNumber: '+15864535235'
+}
+[2026-01-04T21:45:14.962Z] [WHISPER] Initiating whisper transfer for call CA6b9f2177effe0fea097926ba98eebae9 {
+  transferId: 'b19b110e-42d1-4293-864d-447986dd74c4',
+  transferNumber: '+15864535235',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+Stream status updated successfully in Supabase: {
+  callSid: 'CA6b9f2177effe0fea097926ba98eebae9',
+  streamSid: 'MZ9aef87fa841a6ae39a04af27ed3651c6',
+  status: 'stream-stopped',
+  timestamp: '2026-01-04T21:45:15.370Z'
+}
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 19s ago (debounce: 60s)
+Transfer request received: {
+  originalCallId: '14ce9798-6c5d-4ec4-99f8-715dff70c8f9',
+  twilioCallId: 'a6fb7821-7ae0-4d26-8916-c0b97d79aba2',
+  status: 'warm_transfer_initiated',
+  queuePosition: undefined,
+  phoneNumber: undefined,
+  warmTransfer: true,
+  timestamp: '2026-01-04T21:45:15.780Z'
+}
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 20s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 21s ago (debounce: 60s)
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+[Meta-AI] Generating new campaign-specific prompt for agent 3c204a00-7391-446e-bd27-b75cf84a5652
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 22s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 23s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 24s ago (debounce: 60s)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 25s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 26s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 27s ago (debounce: 60s)
+[Meta-AI] Cached new prompt for agent 3c204a00-7391-446e-bd27-b75cf84a5652
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 28s ago (debounce: 60s)
+[TwilioSyncWorker] Sync completed in 19166ms - 45 orgs synced, 1 blacklisted
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 29s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 30s ago (debounce: 60s)
+[Meta-AI] Campaign-specific analysis for 14ce9798-6c5d-4ec4-99f8-715dff70c8f9: {
+  potentialDeal: true,
+  confidence: 70,
+  dealValue: 'medium',
+  urgency: 'immediate'
+}
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 31s ago (debounce: 60s)
+[2026-01-04T21:45:27.773Z] 🟠 IMPORTANT [SuperChargeSMS] Failed to fetch campaign {
+  error: 'column campaigns.sms_on_voicemail_enabled does not exist',
+  campaignId: '0ef7708e-0ca9-44db-8af9-c1c26c25249f'
+}
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 32s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 33s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 34s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 35s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 36s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 37s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 38s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 39s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 40s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 41s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 42s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 43s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 44s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 45s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 46s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 47s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 48s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 49s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 50s ago (debounce: 60s)
+[2026-01-04T21:45:47.158Z] [WHISPER][PHASE:REP_ANSWERED] transferId=a6fb7821-7ae0-4d26-8916-c0b97d79aba2 {
+  repCallSid: 'CA640c015551d788a232c9b898df667127',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+[2026-01-04T21:45:47.233Z] [WHISPER][PHASE:WHISPER_START] transferId=a6fb7821-7ae0-4d26-8916-c0b97d79aba2 {
+  repCallSid: 'CA640c015551d788a232c9b898df667127',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+[2026-01-04T21:45:47.233Z] [WHISPER] Starting Ultravox whisper briefing for transfer a6fb7821-7ae0-4d26-8916-c0b97d79aba2 {
+  repCallSid: 'CA640c015551d788a232c9b898df667127',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 51s ago (debounce: 60s)
+[2026-01-04T21:45:47.641Z] 🟠 IMPORTANT [❌ ULTRAVOX API ERROR:] [object Object]
+[2026-01-04T21:45:47.642Z] [WHISPER ERROR] Failed to start whisper briefing: Ultravox API error: 400 - "Failed to parse selectedTools field: Failed to parse automaticParameters field: Message type \"ultravox.v1.AutomaticParameter\" has no field named \"staticValue\" at \"StartCallRequest.selectedTools[1].temporaryTool.automaticParameters[1]\".\n Available Fields(except extensions): \"['name', 'location', 'knownValue']\".." {
+  transferId: 'a6fb7821-7ae0-4d26-8916-c0b97d79aba2',
+  repCallSid: 'CA640c015551d788a232c9b898df667127',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  stack: `Error: Ultravox API error: 400 - "Failed to parse selectedTools field: Failed to parse automaticParameters field: Message type \\"ultravox.v1.AutomaticParameter\\" has no field named \\"staticValue\\" at \\"StartCallRequest.selectedTools[1].temporaryTool.automaticParameters[1]\\".\\n Available Fields(except extensions): \\"['name', 'location', 'knownValue']\\".."\n` +
+    '    at IncomingMessage.<anonymous> (file:///app/src/domains/telephony/services/ultravox.js:1278:35)\n' +
+    '    at IncomingMessage.emit (node:events:536:35)\n' +
+    '    at endReadableNT (node:internal/streams/readable:1698:12)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:82:21)'
+}
+[2026-01-04T21:45:47.642Z] 🟠 IMPORTANT [WARM_TRANSFER] Error starting Ultravox whisper briefing: Ultravox API error: 400 - "Failed to parse selectedTools field: Failed to parse automaticParameters field: Message type \"ultravox.v1.AutomaticParameter\" has no field named \"staticValue\" at \"StartCallRequest.selectedTools[1].temporaryTool.automaticParameters[1]\".\n Available Fields(except extensions): \"['name', 'location', 'knownValue']\".." {
+  transferId: 'a6fb7821-7ae0-4d26-8916-c0b97d79aba2',
+  error: `Error: Ultravox API error: 400 - "Failed to parse selectedTools field: Failed to parse automaticParameters field: Message type \\"ultravox.v1.AutomaticParameter\\" has no field named \\"staticValue\\" at \\"StartCallRequest.selectedTools[1].temporaryTool.automaticParameters[1]\\".\\n Available Fields(except extensions): \\"['name', 'location', 'knownValue']\\".."\n` +
+    '    at IncomingMessage.<anonymous> (file:///app/src/domains/telephony/services/ultravox.js:1278:35)\n' +
+    '    at IncomingMessage.emit (node:events:536:35)\n' +
+    '    at endReadableNT (node:internal/streams/readable:1698:12)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:82:21)'
+}
+[2026-01-04T21:45:47.720Z] [WHISPER][PHASE:WHISPER_SKIPPED] transferId=a6fb7821-7ae0-4d26-8916-c0b97d79aba2 {
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  reason: 'error_fallback'
+}
+[2026-01-04T21:45:47.720Z] [WHISPER] Skipping whisper briefing, proceeding directly to handoff {
+  transferId: 'a6fb7821-7ae0-4d26-8916-c0b97d79aba2',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+[2026-01-04T21:45:47.720Z] 🟠 IMPORTANT [WARM_TRANSFER] Skipping whisper briefing, proceeding directly to handoff { transferId: 'a6fb7821-7ae0-4d26-8916-c0b97d79aba2' }
+[2026-01-04T21:45:48.175Z] 🟠 IMPORTANT [WARM_TRANSFER_WEBHOOK] Error handling rep status: Ultravox API error: 400 - "Failed to parse selectedTools field: Failed to parse automaticParameters field: Message type \"ultravox.v1.AutomaticParameter\" has no field named \"staticValue\" at \"StartCallRequest.selectedTools[1].temporaryTool.automaticParameters[1]\".\n Available Fields(except extensions): \"['name', 'location', 'knownValue']\".." {
+  error: `Error: Ultravox API error: 400 - "Failed to parse selectedTools field: Failed to parse automaticParameters field: Message type \\"ultravox.v1.AutomaticParameter\\" has no field named \\"staticValue\\" at \\"StartCallRequest.selectedTools[1].temporaryTool.automaticParameters[1]\\".\\n Available Fields(except extensions): \\"['name', 'location', 'knownValue']\\".."\n` +
+    '    at IncomingMessage.<anonymous> (file:///app/src/domains/telephony/services/ultravox.js:1278:35)\n' +
+    '    at IncomingMessage.emit (node:events:536:35)\n' +
+    '    at endReadableNT (node:internal/streams/readable:1698:12)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:82:21)'
+}
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 52s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 53s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 54s ago (debounce: 6
