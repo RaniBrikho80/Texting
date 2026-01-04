@@ -1,9 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
+import { BillingService } from '../../billing/services/BillingService.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://tlknuakuqrqktrjrfogv.supabase.co';
+const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRsa251YWt1cXJxa3RyanJmb2d2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzQzMDkwODgsImV4cCI6MjA0OTg4NTA4OH0.ivLbkkOK2Ov_KBl0moW3QD7jLH0av9sLqE1KpMXGnik';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
 class AdminBillingService {
   constructor() {
@@ -288,6 +291,308 @@ class AdminBillingService {
       if (error) console.error('Failed to log admin action:', error);
     } catch (error) {
       console.error('Error logging admin action:', error);
+    }
+  }
+
+  /**
+   * Apply a credit to an organization's balance
+   * @param {Object} params - Credit parameters
+   * @param {string} params.organizationId - Target organization ID
+   * @param {number} params.amount - Credit amount in dollars
+   * @param {string} params.description - Description/reason for the credit
+   * @param {string} params.adminId - Admin user ID applying the credit
+   * @returns {Promise<Object>} Transaction result
+   */
+  async applyCredit({ organizationId, amount, description, adminId }) {
+    try {
+      if (!organizationId || !amount || amount <= 0) {
+        throw new Error('Invalid organization ID or amount');
+      }
+
+      const billingService = new BillingService();
+      
+      const result = await billingService.addCredit(
+        organizationId,
+        amount,
+        description || 'Admin credit adjustment',
+        'admin_credit',
+        null,
+        adminId,
+        {
+          applied_by: adminId,
+          action_type: 'admin_credit',
+          applied_at: new Date().toISOString()
+        }
+      );
+
+      await this.logAdminAction(adminId, 'apply_credit', 'organization', organizationId, {
+        amount,
+        description,
+        transactionId: result.transactionId
+      });
+
+      console.log(`[AdminBilling] ✅ Applied $${amount} credit to org ${organizationId} by admin ${adminId}`);
+      
+      return {
+        success: true,
+        transactionId: result.transactionId,
+        amount,
+        organizationId,
+        description,
+        type: 'credit'
+      };
+    } catch (error) {
+      console.error('[AdminBilling] Error applying credit:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Apply a manual charge to an organization's balance
+   * @param {Object} params - Charge parameters
+   * @param {string} params.organizationId - Target organization ID
+   * @param {number} params.amount - Charge amount in dollars
+   * @param {string} params.description - Description/reason for the charge
+   * @param {string} params.adminId - Admin user ID applying the charge
+   * @returns {Promise<Object>} Transaction result
+   */
+  async applyManualCharge({ organizationId, amount, description, adminId }) {
+    try {
+      if (!organizationId || !amount || amount <= 0) {
+        throw new Error('Invalid organization ID or amount');
+      }
+
+      const billingService = new BillingService();
+      
+      const result = await billingService.debitBalance(
+        organizationId,
+        amount,
+        description || 'Manual charge by admin',
+        'admin_charge',
+        null,
+        {
+          applied_by: adminId,
+          action_type: 'admin_manual_charge',
+          applied_at: new Date().toISOString()
+        },
+        { allowNegativeBalance: true }
+      );
+
+      await this.logAdminAction(adminId, 'apply_manual_charge', 'organization', organizationId, {
+        amount,
+        description,
+        transactionId: result.transactionId
+      });
+
+      console.log(`[AdminBilling] ✅ Applied $${amount} manual charge to org ${organizationId} by admin ${adminId}`);
+      
+      return {
+        success: true,
+        transactionId: result.transactionId,
+        amount,
+        organizationId,
+        description,
+        type: 'charge'
+      };
+    } catch (error) {
+      console.error('[AdminBilling] Error applying manual charge:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Apply a miscellaneous fee to an organization's balance
+   * @param {Object} params - Fee parameters
+   * @param {string} params.organizationId - Target organization ID
+   * @param {number} params.amount - Fee amount in dollars
+   * @param {string} params.description - Description/reason for the fee
+   * @param {string} params.feeType - Type of fee (setup, service, penalty, other)
+   * @param {string} params.adminId - Admin user ID applying the fee
+   * @returns {Promise<Object>} Transaction result
+   */
+  async applyMiscFee({ organizationId, amount, description, feeType = 'other', adminId }) {
+    try {
+      if (!organizationId || !amount || amount <= 0) {
+        throw new Error('Invalid organization ID or amount');
+      }
+
+      const billingService = new BillingService();
+      
+      const result = await billingService.debitBalance(
+        organizationId,
+        amount,
+        description || `Miscellaneous fee: ${feeType}`,
+        'fee',
+        null,
+        {
+          applied_by: adminId,
+          action_type: 'admin_misc_fee',
+          fee_type: feeType,
+          applied_at: new Date().toISOString()
+        },
+        { allowNegativeBalance: true }
+      );
+
+      await this.logAdminAction(adminId, 'apply_misc_fee', 'organization', organizationId, {
+        amount,
+        description,
+        feeType,
+        transactionId: result.transactionId
+      });
+
+      console.log(`[AdminBilling] ✅ Applied $${amount} misc fee (${feeType}) to org ${organizationId} by admin ${adminId}`);
+      
+      return {
+        success: true,
+        transactionId: result.transactionId,
+        amount,
+        organizationId,
+        description,
+        feeType,
+        type: 'fee'
+      };
+    } catch (error) {
+      console.error('[AdminBilling] Error applying misc fee:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get billing action history for an organization or all organizations
+   * @param {Object} params - Query parameters
+   * @param {string} [params.organizationId] - Optional filter by organization
+   * @param {number} params.page - Page number
+   * @param {number} params.limit - Items per page
+   * @param {string} [params.actionType] - Filter by action type (credit, charge, fee)
+   * @returns {Promise<Object>} Paginated billing action history
+   */
+  async getBillingActionHistory({ organizationId, page = 1, limit = 50, actionType }) {
+    try {
+      let query = supabaseAdmin
+        .from('balance_transactions')
+        .select(`
+          id,
+          organization_id,
+          transaction_type,
+          amount,
+          currency,
+          description,
+          reference_type,
+          processed_by,
+          metadata,
+          created_at,
+          organizations!inner(name)
+        `, { count: 'exact' })
+        .in('reference_type', ['admin_credit', 'admin_charge', 'fee', 'manual_adjustment'])
+        .order('created_at', { ascending: false });
+
+      if (organizationId) {
+        query = query.eq('organization_id', organizationId);
+      }
+
+      if (actionType) {
+        if (actionType === 'credit') {
+          query = query.eq('reference_type', 'admin_credit');
+        } else if (actionType === 'charge') {
+          query = query.eq('reference_type', 'admin_charge');
+        } else if (actionType === 'fee') {
+          query = query.eq('reference_type', 'fee');
+        }
+      }
+
+      const offset = (page - 1) * limit;
+      query = query.range(offset, offset + limit - 1);
+
+      const { data, error, count } = await query;
+
+      if (error) {
+        console.error('[AdminBilling] Error fetching billing action history:', error);
+        throw error;
+      }
+
+      const actions = (data || []).map(tx => ({
+        id: tx.id,
+        organizationId: tx.organization_id,
+        organizationName: tx.organizations?.name || 'Unknown',
+        type: tx.transaction_type,
+        amount: Math.abs(tx.amount),
+        description: tx.description,
+        referenceType: tx.reference_type,
+        processedBy: tx.processed_by,
+        feeType: tx.metadata?.fee_type || null,
+        actionType: tx.metadata?.action_type || tx.reference_type,
+        appliedAt: tx.created_at,
+        metadata: tx.metadata
+      }));
+
+      return {
+        actions,
+        pagination: {
+          page,
+          limit,
+          total: count || 0,
+          totalPages: Math.ceil((count || 0) / limit)
+        }
+      };
+    } catch (error) {
+      console.error('[AdminBilling] Error in getBillingActionHistory:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get organization balance for display in billing actions panel
+   * @param {string} organizationId - Organization ID
+   * @returns {Promise<Object>} Organization balance info
+   */
+  async getOrganizationBalance(organizationId) {
+    try {
+      const billingService = new BillingService();
+      const balance = await billingService.getOrganizationBalance(organizationId);
+      
+      const { data: org } = await supabaseAdmin
+        .from('organizations')
+        .select('name')
+        .eq('id', organizationId)
+        .single();
+
+      return {
+        organizationId,
+        organizationName: org?.name || 'Unknown',
+        balance: balance.balance,
+        currency: balance.currency || 'USD'
+      };
+    } catch (error) {
+      console.error('[AdminBilling] Error fetching organization balance:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get list of organizations for billing action dropdown
+   * @returns {Promise<Array>} List of organizations with balance info
+   */
+  async getOrganizationsForBilling() {
+    try {
+      const { data, error } = await supabaseAdmin
+        .from('organizations')
+        .select(`
+          id,
+          name,
+          organization_balances(balance)
+        `)
+        .order('name', { ascending: true });
+
+      if (error) throw error;
+
+      return (data || []).map(org => ({
+        id: org.id,
+        name: org.name,
+        balance: org.organization_balances?.[0]?.balance || 0
+      }));
+    } catch (error) {
+      console.error('[AdminBilling] Error fetching organizations for billing:', error);
+      throw error;
     }
   }
 }
