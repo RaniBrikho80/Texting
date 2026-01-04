@@ -11,6 +11,10 @@ const supabase = createClient(
     process.env.SUPABASE_SERVICE_ROLE_KEY
 );
 
+// Use the same APP_BASE_URL that WarmTransferOrchestrator uses to construct webhook URLs
+// This is critical for Twilio signature validation - the URL must match exactly
+const APP_BASE_URL = process.env.APP_BASE_URL || process.env.DEV_BACKEND_URL || 'https://clearaivoice.com';
+
 const validateTwilioWebhookSignature = async (req, res, next) => {
     try {
         const twilioSignature = req.headers['x-twilio-signature'];
@@ -102,19 +106,39 @@ const validateTwilioWebhookSignature = async (req, res, next) => {
             logDebug('WARM_TRANSFER_WEBHOOK', 'Encryption module not available, using auth token as-is');
         }
 
-        const webhookUrl = `${req.protocol}://${req.get('host')}${req.originalUrl}`;
+        // Construct the webhook URL using APP_BASE_URL to match what WarmTransferOrchestrator used
+        // when creating the Twilio calls. The URL must match exactly for signature validation.
+        const webhookUrl = `${APP_BASE_URL}${req.originalUrl}`;
         
-        const isValid = twilio.validateRequest(
+        // Also try the request-derived URL as a fallback (for flexibility across environments)
+        const requestDerivedUrl = `${req.protocol}://${req.get('host')}${req.originalUrl}`;
+        
+        let isValid = twilio.validateRequest(
             authToken,
             twilioSignature,
             webhookUrl,
             req.body
         );
+        
+        // If APP_BASE_URL validation fails, try with request-derived URL as fallback
+        if (!isValid && webhookUrl !== requestDerivedUrl) {
+            logDebug('WARM_TRANSFER_WEBHOOK', 'Primary URL validation failed, trying request-derived URL', {
+                primaryUrl: webhookUrl,
+                fallbackUrl: requestDerivedUrl
+            });
+            isValid = twilio.validateRequest(
+                authToken,
+                twilioSignature,
+                requestDerivedUrl,
+                req.body
+            );
+        }
 
         if (!isValid) {
             logWarn('WARM_TRANSFER_WEBHOOK', 'Invalid Twilio webhook signature', {
                 organizationId,
-                url: webhookUrl,
+                primaryUrl: webhookUrl,
+                fallbackUrl: requestDerivedUrl,
                 transferId: transferRecord.id
             });
             return res.status(403).send('<Response><Say>Unauthorized</Say><Hangup/></Response>');
