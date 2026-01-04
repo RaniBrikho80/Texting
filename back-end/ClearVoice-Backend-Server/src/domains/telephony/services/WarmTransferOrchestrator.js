@@ -86,7 +86,9 @@ function enrichTransferRecord(record) {
         metadata: warmState.metadata || {},
         whisper_prompt_used: warmState.whisper_prompt_used || null,
         briefing_started_at: warmState.briefing_started_at || null,
-        rep_ready_at: warmState.rep_ready_at || null
+        rep_ready_at: warmState.rep_ready_at || null,
+        whisper_call_sid: warmState.whisper_call_sid || null,
+        whisper_ultravox_call_id: warmState.whisper_ultravox_call_id || null
     };
 }
 
@@ -288,7 +290,8 @@ class WarmTransferOrchestrator {
             'phase', 'whisper_status', 'conference_name', 'conference_sid',
             'lead_call_sid', 'rep_participant_sid', 'lead_context', 'lead_name',
             'agent_voice_config', 'conversation_summary', 'metadata', 'whisper_prompt_used',
-            'briefing_started_at', 'rep_ready_at', 'lead_participant_sid'
+            'briefing_started_at', 'rep_ready_at', 'lead_participant_sid',
+            'whisper_call_sid', 'whisper_ultravox_call_id'
         ];
         
         // Separate warm transfer state updates from regular column updates
@@ -931,6 +934,27 @@ class WarmTransferOrchestrator {
             let repJoinedConference = false;
 
             if (repCallSid && conferenceName) {
+                // STEP 1: End the Ultravox whisper call to properly disconnect the stream
+                // This ensures the rep's audio is no longer routed through Ultravox
+                const whisperUltravoxCallId = transferRecord.whisper_ultravox_call_id;
+                if (whisperUltravoxCallId) {
+                    try {
+                        const { endUltravoxCall } = await import('./ultravox.js');
+                        await endUltravoxCall(whisperUltravoxCallId);
+                        logInfo('WARM_TRANSFER', `Ultravox whisper call ended before conference join`, {
+                            transferId,
+                            ultravoxCallId: whisperUltravoxCallId
+                        });
+                        // Small delay to ensure stream is fully disconnected
+                        await new Promise(resolve => setTimeout(resolve, 300));
+                    } catch (endErr) {
+                        logWarn('WARM_TRANSFER', `Could not end Ultravox whisper call (may already be ended): ${endErr.message}`, {
+                            transferId,
+                            ultravoxCallId: whisperUltravoxCallId
+                        });
+                    }
+                }
+
                 const xmlEscapedConferenceName = conferenceName
                     .replace(/&/g, '&amp;')
                     .replace(/</g, '&lt;')
@@ -938,8 +962,10 @@ class WarmTransferOrchestrator {
                     .replace(/"/g, '&quot;')
                     .replace(/'/g, '&apos;');
 
+                // STEP 2: Play "Connecting now" message, then join the conference
                 const conferenceJoinTwiml = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
+    <Say voice="Polly.Matthew">Connecting now.</Say>
     <Dial>
         <Conference beep="false" startConferenceOnEnter="true" endConferenceOnExit="true">${xmlEscapedConferenceName}</Conference>
     </Dial>
@@ -951,7 +977,7 @@ class WarmTransferOrchestrator {
                     });
 
                     repJoinedConference = true;
-                    logInfo('WARM_TRANSFER', `Rep call updated to join conference`, {
+                    logInfo('WARM_TRANSFER', `Rep call updated to join conference with "Connecting now" message`, {
                         transferId,
                         repCallSid,
                         conferenceName
