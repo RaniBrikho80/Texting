@@ -27,8 +27,10 @@ import {
   Star,
   Award,
   Target,
-  Percent
+  Percent,
+  Wallet
 } from 'lucide-react';
+import BillingActionsPanel from './BillingActionsPanel';
 import {
   LineChart,
   Line,
@@ -92,7 +94,7 @@ interface Transaction {
 }
 
 const BillingManagement: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'overview' | 'plans' | 'transactions' | 'invoices'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'plans' | 'transactions' | 'invoices' | 'actions'>('overview');
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [metrics, setMetrics] = useState<BillingMetrics | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -401,14 +403,15 @@ const BillingManagement: React.FC = () => {
 
       {/* Tabs */}
       <div className="flex gap-4 border-b border-white/20">
-        {(['overview', 'plans', 'transactions', 'invoices'] as const).map((tab) => (
+        {(['overview', 'plans', 'transactions', 'invoices', 'actions'] as const).map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
-            className={`pb-4 px-2 text-sm font-medium transition-colors relative ${
+            className={`pb-4 px-2 text-sm font-medium transition-colors relative flex items-center gap-1.5 ${
               activeTab === tab ? 'text-white' : 'text-white/60 hover:text-white/80'
             }`}
           >
+            {tab === 'actions' && <Wallet className="w-4 h-4" />}
             {tab.charAt(0).toUpperCase() + tab.slice(1)}
             {activeTab === tab && (
               <motion.div
@@ -625,6 +628,17 @@ const BillingManagement: React.FC = () => {
                 </table>
               </div>
             </div>
+          </motion.div>
+        )}
+
+        {activeTab === 'actions' && (
+          <motion.div
+            key="actions"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+          >
+            <BillingActionsPanel />
           </motion.div>
         )}
       </AnimatePresence>

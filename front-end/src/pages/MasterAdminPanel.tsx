@@ -21,6 +21,7 @@ import CPSManagement from './MasterAdmin/Telephony/CPSManagement';
 import DIDManager from '../components/admin/DIDManager';
 import AITextingOversight from './MasterAdmin/Texting/AITextingOversight';
 import PromotionalCodesManager from './MasterAdmin/Billing/PromotionalCodesManager';
+import BillingManagement from './MasterAdmin/Billing/BillingManagement';
 
 interface SidebarItem {
   id: string;
@@ -281,7 +282,7 @@ const MasterAdminPanel: React.FC = () => {
       case 'analytics':
         return <ServerAnalytics />;
       case 'billing':
-        return <BillingOverview />;
+        return <BillingManagement />;
       case 'promo-codes':
         return <PromotionalCodesManager />;
       case 'database':
@@ -591,12 +592,6 @@ const SidebarButton: React.FC<{
 
 // Placeholder Components - These will be replaced with real implementations
 
-const BillingOverview = () => (
-  <div className="text-white">
-    <h2 className="text-3xl font-bold mb-4">Billing Overview</h2>
-    <p className="text-slate-400">Billing overview implementation coming soon...</p>
-  </div>
-);
 
 const DatabaseManager = () => (
   <div className="text-white">
