@@ -568,7 +568,22 @@ function fetchMessagesPage(url) {
  * @returns {Promise<{joinUrl: string, callId: string}>} - Resolves with Ultravox join URL and call ID.
  */
 export async function createUltravoxCall(callDetails) {
-    const { call_type, lead, caller_id, ai_agent_id, prompt_content: explicit_prompt_content, transfer_mode, transfer_number } = callDetails; // Extract prompt_content and transfer settings
+    const { call_type, lead, caller_id, ai_agent_id, transfer_mode, transfer_number, callConfig } = callDetails; // Extract transfer settings and callConfig
+    
+    // For whisper_briefing calls, use the pre-built systemPrompt from callConfig
+    // Otherwise, use any explicit prompt_content provided in callDetails
+    let explicit_prompt_content = callDetails.prompt_content;
+    
+    // WHISPER BRIEFING: Override prompt with pre-built whisper prompt from WarmTransferOrchestrator
+    if (call_type === 'whisper_briefing' && callConfig?.systemPrompt) {
+        explicit_prompt_content = callConfig.systemPrompt;
+        campaignLog('🎤 WHISPER BRIEFING: Using pre-built whisper prompt from WarmTransferOrchestrator', {
+            promptLength: callConfig.systemPrompt.length,
+            voice: callConfig.voice,
+            toolsCount: callConfig.selectedTools?.length
+        });
+    }
+    
     let agentObject = callDetails.agent || callDetails.ai_agent; // Handle deprecated ai_agent key
     const timestamp = new Date().toISOString();
 
@@ -583,6 +598,7 @@ export async function createUltravoxCall(callDetails) {
         caller_id,
         explicit_organization_id: callDetails.organization_id,
         hasExplicitPromptContent: !!explicit_prompt_content, // Log if explicit prompt content is present
+        isWhisperBriefing: call_type === 'whisper_briefing', // Log if this is a whisper briefing
         timestamp
     });
 
@@ -1007,6 +1023,29 @@ export async function createUltravoxCall(callDetails) {
         // Default to agent speaking first for all call types
         config.firstSpeaker = 'FIRST_SPEAKER_AGENT';
     }
+    
+    // WHISPER BRIEFING: Override config with callConfig values from WarmTransferOrchestrator
+    // This ensures the whisper call uses the correct voice, tools, and settings
+    if (call_type === 'whisper_briefing' && callConfig) {
+        if (callConfig.voice) {
+            config.voice = callConfig.voice;
+            campaignLog('🎤 WHISPER: Overriding voice with callConfig', { voice: callConfig.voice });
+        }
+        if (callConfig.selectedTools && Array.isArray(callConfig.selectedTools)) {
+            config.selectedTools = callConfig.selectedTools;
+            campaignLog('🎤 WHISPER: Overriding selectedTools with callConfig', { toolsCount: callConfig.selectedTools.length });
+        }
+        if (callConfig.temperature !== undefined) {
+            config.temperature = callConfig.temperature;
+        }
+        if (callConfig.firstSpeaker) {
+            config.firstSpeaker = callConfig.firstSpeaker;
+        }
+        if (callConfig.model) {
+            config.model = callConfig.model;
+        }
+    }
+    
     campaignLog('Using Ultravox configuration:', { model: config.model, voice: config.voice, temp: config.temperature, firstSpeaker: config.firstSpeaker, toolsCount: config.selectedTools?.length });
 
     // --- 4. Populate Prompt Placeholders ---
