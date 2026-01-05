@@ -1070,7 +1070,19 @@ class WarmTransferOrchestrator {
                 return false;
             };
 
+            // DIAGNOSTIC: Log which unmute branch we're entering
+            logInfo('WARM_TRANSFER', `🔍 UNMUTE BRANCH CHECK`, {
+                transferId,
+                hasConferenceSid: !!transferRecord.conference_sid,
+                hasConferenceName: !!conferenceName,
+                hasLeadCallSid: !!transferRecord.lead_call_sid,
+                conference_sid: transferRecord.conference_sid || 'NULL',
+                conference_name: conferenceName || 'NULL',
+                lead_call_sid: transferRecord.lead_call_sid || 'NULL'
+            });
+
             if (transferRecord.conference_sid) {
+                logInfo('WARM_TRANSFER', `🔍 UNMUTE BRANCH: Using existing conference_sid`, { transferId, conferenceSid: transferRecord.conference_sid });
                 await new Promise(resolve => setTimeout(resolve, 1000));
                 const unmuteSuccess = await unmuteLeadWithRetry(transferRecord.conference_sid, transferRecord.lead_call_sid);
                 
@@ -1089,12 +1101,97 @@ class WarmTransferOrchestrator {
                     throw new Error('Failed to unmute lead in conference after multiple attempts');
                 }
             } else if (conferenceName) {
-                logInfo('WARM_TRANSFER', `No conference SID yet, will unmute once rep joins`, { 
+                // FIX: When conference_sid is missing, look up conference by friendly name from Twilio API
+                logInfo('WARM_TRANSFER', `🔍 UNMUTE BRANCH: No conference_sid, looking up by friendly name`, { 
                     transferId, 
                     conferenceName 
                 });
+
+                // Wait for rep to join conference (TwiML is being processed)
+                await new Promise(resolve => setTimeout(resolve, 2000));
+
+                try {
+                    // Look up the conference by friendly name
+                    const conferences = await twilioClient.conferences.list({
+                        friendlyName: conferenceName,
+                        status: 'in-progress',
+                        limit: 1
+                    });
+
+                    logInfo('WARM_TRANSFER', `🔍 Conference lookup result`, {
+                        transferId,
+                        conferenceName,
+                        conferencesFound: conferences.length,
+                        conferenceDetails: conferences.length > 0 ? {
+                            sid: conferences[0].sid,
+                            status: conferences[0].status,
+                            friendlyName: conferences[0].friendlyName
+                        } : null
+                    });
+
+                    if (conferences.length > 0) {
+                        const conferenceSid = conferences[0].sid;
+
+                        // Update the transfer record with the conference SID for future reference
+                        await this.updateTransferRecord(transferId, {
+                            conference_sid: conferenceSid
+                        }, organizationId);
+
+                        // Now unmute the lead
+                        const unmuteSuccess = await unmuteLeadWithRetry(conferenceSid, transferRecord.lead_call_sid);
+
+                        if (!unmuteSuccess) {
+                            logError('WARM_TRANSFER', `Failed to unmute lead after looking up conference - failing transfer`, {
+                                transferId,
+                                conferenceSid,
+                                leadCallSid: transferRecord.lead_call_sid
+                            });
+                            await this.handleTransferFailure(
+                                transferId,
+                                'Failed to unmute lead in conference after lookup',
+                                TRANSFER_PHASES.HANDOFF_IN_PROGRESS,
+                                organizationId
+                            );
+                            throw new Error('Failed to unmute lead in conference after lookup');
+                        }
+
+                        logInfo('WARM_TRANSFER', `✅ Lead unmuted successfully after conference lookup`, {
+                            transferId,
+                            conferenceSid,
+                            leadCallSid: transferRecord.lead_call_sid
+                        });
+                    } else {
+                        logError('WARM_TRANSFER', `Conference not found by friendly name`, {
+                            transferId,
+                            conferenceName
+                        });
+                        await this.handleTransferFailure(
+                            transferId,
+                            'Conference not found when trying to unmute lead',
+                            TRANSFER_PHASES.HANDOFF_IN_PROGRESS,
+                            organizationId
+                        );
+                        throw new Error('Conference not found when trying to unmute lead');
+                    }
+                } catch (err) {
+                    if (err.message.includes('Conference not found') || err.message.includes('Failed to unmute')) {
+                        throw err; // Re-throw our own errors
+                    }
+                    logError('WARM_TRANSFER', `Error looking up conference by friendly name: ${err.message}`, {
+                        transferId,
+                        conferenceName,
+                        error: err.message
+                    });
+                    await this.handleTransferFailure(
+                        transferId,
+                        `Error looking up conference: ${err.message}`,
+                        TRANSFER_PHASES.HANDOFF_IN_PROGRESS,
+                        organizationId
+                    );
+                    throw err;
+                }
             } else {
-                logWarn('WARM_TRANSFER', `No conference SID or name available for handoff`, { transferId });
+                logWarn('WARM_TRANSFER', `🔍 UNMUTE BRANCH: No conference SID or name available`, { transferId });
             }
 
             await this.updateTransferRecord(transferId, {
