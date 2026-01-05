@@ -922,6 +922,18 @@ class WarmTransferOrchestrator {
                 throw new Error(`Transfer not found: ${transferId}`);
             }
 
+            // DIAGNOSTIC LOGGING: Log all critical values at start of handoff
+            logInfo('WARM_TRANSFER', `🔍 HANDOFF DIAGNOSTIC - Transfer record values`, {
+                transferId,
+                conference_sid: transferRecord.conference_sid || 'NULL',
+                conference_name: transferRecord.conference_name || 'NULL',
+                lead_call_sid: transferRecord.lead_call_sid || 'NULL',
+                rep_participant_sid: transferRecord.rep_participant_sid || 'NULL',
+                whisper_ultravox_call_id: transferRecord.whisper_ultravox_call_id || 'NULL',
+                phase: transferRecord.phase,
+                timestamp: new Date().toISOString()
+            });
+
             await this.updateTransferRecord(transferId, {
                 phase: TRANSFER_PHASES.HANDOFF_IN_PROGRESS,
                 handoff_started_at: new Date().toISOString()
