@@ -6164,9 +6164,38 @@ app.post('/api/v1/voicemail-detection', async (req, res) => {
                 // First try to terminate via Twilio API directly if we have a Twilio SID
                 if (twilioCallSid && validTwilioSid.test(twilioCallSid)) {
                     try {
-                        const client = twilio(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN);
-                        await client.calls(twilioCallSid).update({ status: 'completed' });
-                        logInfo('voicemail-detection', `Twilio call ${twilioCallSid} terminated directly`);
+                        // MULTI-TENANT FIX: Use org-specific Twilio client instead of master credentials
+                        // Get organization_id from the call object or database
+                        let organizationId = call?.organization_id;
+                        
+                        // If not found in call object, try to get from database
+                        if (!organizationId) {
+                            const { data: callRecord } = await supabase
+                                .from('calls')
+                                .select('organization_id')
+                                .eq('call_sid', twilioCallSid)
+                                .maybeSingle();
+                            organizationId = callRecord?.organization_id;
+                        }
+                        
+                        if (organizationId) {
+                            // Use org-specific client for multi-tenant support
+                            const orgClient = await getTwilioClientForOrganization(organizationId);
+                            if (orgClient) {
+                                await orgClient.calls(twilioCallSid).update({ status: 'completed' });
+                                logInfo('voicemail-detection', `✅ Twilio call ${twilioCallSid} terminated via org-specific client (org: ${organizationId})`);
+                            } else {
+                                // Fallback to master client if org client unavailable
+                                const masterClient = twilio(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN);
+                                await masterClient.calls(twilioCallSid).update({ status: 'completed' });
+                                logWarn('voicemail-detection', `Twilio call ${twilioCallSid} terminated via MASTER client (org client unavailable)`);
+                            }
+                        } else {
+                            // Fallback to master client if org unknown
+                            const masterClient = twilio(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN);
+                            await masterClient.calls(twilioCallSid).update({ status: 'completed' });
+                            logWarn('voicemail-detection', `Twilio call ${twilioCallSid} terminated via MASTER client (org unknown)`);
+                        }
                     } catch (twilioError) {
                         logError('voicemail-detection', `Error terminating Twilio call ${twilioCallSid}:`, twilioError.message);
                         // Fall back to the terminate-call endpoint
