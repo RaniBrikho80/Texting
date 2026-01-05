@@ -4436,6 +4436,17 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                                     
                                     if (leadRecord) {
                                         warmTransferLeadData = leadRecord;
+                                        console.log('🔍 WARM TRANSFER: Lead data fetched for whisper', {
+                                            leadId: callRecordForWarm.lead_id,
+                                            firstName: leadRecord.first_name || 'NULL',
+                                            lastName: leadRecord.last_name || 'NULL',
+                                            hasCustomData: !!leadRecord.custom_data,
+                                            customDataKeys: leadRecord.custom_data ? Object.keys(leadRecord.custom_data) : []
+                                        });
+                                    } else {
+                                        console.log('🔍 WARM TRANSFER: No lead record found', {
+                                            leadId: callRecordForWarm.lead_id
+                                        });
                                     }
                                 }
                                 
@@ -4443,7 +4454,8 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                                     campaignId: warmTransferCampaignId,
                                     callId,
                                     transferNumber,
-                                    hasLeadData: !!warmTransferLeadData
+                                    hasLeadData: !!warmTransferLeadData,
+                                    leadName: warmTransferLeadData ? `${warmTransferLeadData.first_name || ''} ${warmTransferLeadData.last_name || ''}`.trim() || 'NO NAME' : 'NO LEAD DATA'
                                 });
                             }
                         }

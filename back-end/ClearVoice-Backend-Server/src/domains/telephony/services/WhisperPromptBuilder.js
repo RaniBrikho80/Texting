@@ -119,9 +119,11 @@ ${keyPoints.length > 0 ? keyPoints.map((point, i) => `${i + 1}. ${point}`).join(
 
 ## Your Behavior
 
-1. **Opening:** Start with "Hi, this is ${personaName}. I have ${leadName} on hold for you. Quick briefing before I connect you."
+1. **Opening:** ${leadName !== 'the caller' ? 
+    `Start with "Hi, this is ${personaName}. I have ${leadName} on hold for you. Quick briefing before I connect you." - IMPORTANT: You MUST say the lead's name "${leadName}" in your opening.` : 
+    `Start with "Hi, this is ${personaName}. I have a caller on hold for you. Quick briefing before I connect you."`}
 
-2. **Brief the Rep:** Concisely share the key information above. Keep it under 15 seconds.
+2. **Brief the Rep:** Concisely share the key information above. Keep it under 15 seconds.${leadName !== 'the caller' ? ` Remember to mention the lead's name "${leadName}" when briefing.` : ''}
 
 3. **Confirm Readiness:** Ask something like "Are you ready to speak with them?" or "Should I connect you now?"
 
@@ -164,22 +166,33 @@ ${extractedIdentity ? `- MAINTAIN your persona as ${personaName} throughout - co
     }
 
     static extractLeadName(leadData) {
-        if (!leadData) return 'the caller';
+        let extractedName = 'the caller';
+        
+        if (!leadData) {
+            logInfo('WHISPER_PROMPT', `🔍 extractLeadName: No leadData provided`, { result: extractedName });
+            return extractedName;
+        }
         
         if (leadData.first_name && leadData.last_name) {
-            return `${leadData.first_name} ${leadData.last_name}`;
-        }
-        if (leadData.full_name) {
-            return leadData.full_name;
-        }
-        if (leadData.name) {
-            return leadData.name;
-        }
-        if (leadData.first_name) {
-            return leadData.first_name;
+            extractedName = `${leadData.first_name} ${leadData.last_name}`;
+        } else if (leadData.full_name) {
+            extractedName = leadData.full_name;
+        } else if (leadData.name) {
+            extractedName = leadData.name;
+        } else if (leadData.first_name) {
+            extractedName = leadData.first_name;
         }
         
-        return 'the caller';
+        logInfo('WHISPER_PROMPT', `🔍 extractLeadName: Name extraction complete`, {
+            result: extractedName,
+            hasFirstName: !!leadData.first_name,
+            hasLastName: !!leadData.last_name,
+            hasFullName: !!leadData.full_name,
+            hasName: !!leadData.name,
+            leadDataKeys: Object.keys(leadData)
+        });
+        
+        return extractedName;
     }
 
     static summarizeConversation(transcript) {
