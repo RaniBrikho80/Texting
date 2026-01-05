@@ -1,0 +1,295 @@
+
+=== Creating Ultravox Call (Human Detected) ===
+[Retry] Attempt 1/2 for createUltravoxCall {
+  operation: 'createUltravoxCall',
+  callSid: 'CA98834269debefb1dcb55c934ccc9c430',
+  tempId: 'e3a0bd6c-b3e1-4293-8b9a-5d6e3225d05a',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  callType: 'campaign',
+  attempt: 1,
+  timestamp: '2026-01-05T16:32:32.339Z'
+}
+[TwilioSyncWorker] Blacklisting "First Class Cannabis" - Twilio credentials invalid or expired (after 3 failures)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 36s ago (debounce: 60s)
+✅ Ultravox call created for human: 5cc5c636-c381-42cc-9aea-cb9befeef7c9
+Using Ultravox joinUrl: wss://voice.ultravox.ai/calls/5cc5c636-c381-42cc-9aea-cb9befeef7c9/telephony
+✅ AMD Webhook: Updated temp_call_details e3a0bd6c-b3e1-4293-8b9a-5d6e3225d05a with ultravox_call_id 5cc5c636-c381-42cc-9aea-cb9befeef7c9
+[AMD] Human detected - updating existing call record for campaign call CA98834269debefb1dcb55c934ccc9c430
+[AMD] 🔍 Campaign call - checking for record by temp_id first: e3a0bd6c-b3e1-4293-8b9a-5d6e3225d05a
+[AMD] ✅ Found call record by temp_id: {
+  id: 1719948,
+  temp_id: 'e3a0bd6c-b3e1-4293-8b9a-5d6e3225d05a',
+  call_sid: 'CA98834269debefb1dcb55c934ccc9c430',
+  amd_pending: false
+}
+[AMD] Updating existing call record id=1719948 for CA98834269debefb1dcb55c934ccc9c430 (amd_pending: false)
+[AMD] ✅ Copying transfer_mode from temp_call_details: phone
+[AMD] ✅ Copying transfer_number from temp_call_details: +17346868703
+[AMD] ✅ Copying caller_id_mode from temp_call_details: customer_number
+[AMD] 🔍 DIAGNOSTIC: About to update database with ultravox_call_id: {
+  recordId: 1719948,
+  callSid: 'CA98834269debefb1dcb55c934ccc9c430',
+  ultravoxCallId: '5cc5c636-c381-42cc-9aea-cb9befeef7c9',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  updateData: {
+    answered_by: 'human',
+    machine_detection_duration: '2655',
+    ultravox_call_id: '5cc5c636-c381-42cc-9aea-cb9befeef7c9',
+    status: 'in-progress',
+    amd_pending: false,
+    call_connected: true,
+    call_outcome: 'human_answered',
+    human_answer_timestamp: '2026-01-05T16:32:33.077Z',
+    transfer_mode: 'phone',
+    transfer_number: '+17346868703',
+    caller_id_mode: 'customer_number'
+  },
+  timestamp: '2026-01-05T16:32:33.077Z'
+}
+[AMD] ✅ Database update successful for record id=1719948: {
+  updatedRows: 1,
+  ultravox_call_id: '5cc5c636-c381-42cc-9aea-cb9befeef7c9',
+  call_sid: 'CA98834269debefb1dcb55c934ccc9c430'
+}
+[AMD] Checking mapping conditions: {
+  ultravoxCallId: '5cc5c636-c381-42cc-9aea-cb9befeef7c9',
+  hasCallTracker: true,
+  hasUltravoxToTwilioMap: true,
+  timestamp: '2026-01-05T16:32:33.123Z'
+}
+[AMD] Adding Ultravox-to-Twilio mapping for campaign call: {
+  ultravoxCallId: '5cc5c636-c381-42cc-9aea-cb9befeef7c9',
+  twilioCallSid: 'CA98834269debefb1dcb55c934ccc9c430',
+  timestamp: '2026-01-05T16:32:33.123Z'
+}
+[AMD] ✅ Mapping added successfully. Total mappings: 8
+[AMD] 🔥 CRITICAL FIX: Adding call to callTracker.activeCalls for ultravox_call_id: 5cc5c636-c381-42cc-9aea-cb9befeef7c9
+[AMD] ✅ Call added to activeCalls. Total active calls: 4
+[AMD] 🔍 Call object structure: {
+  ultravoxCallId: '5cc5c636-c381-42cc-9aea-cb9befeef7c9',
+  callSid: 'CA98834269debefb1dcb55c934ccc9c430',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  campaign_id: '5bde73e5-795d-4e4a-b96a-29901060f1db',
+  has_leadData: true,
+  transfer_mode: 'phone',
+  transfer_number: '+17346868703'
+}
+[AMD] Call record processing completed successfully for CA98834269debefb1dcb55c934ccc9c430
+[Campaign AMD] Campaign attempt already recorded during call initiation for lead 63a70fbd-6873-4a8c-a4e5-2a1a9e8c5b6a
+Stream status updated successfully in Supabase: {
+  callSid: 'CA98834269debefb1dcb55c934ccc9c430',
+  streamSid: 'MZa441c0b873d81b2c5b96fbcb735bdd57',
+  status: 'stream-started',
+  timestamp: '2026-01-05T16:32:33.330Z'
+}
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 37s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 38s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 39s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 40s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 41s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 42s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 43s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 44s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 45s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 46s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 47s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 48s ago (debounce: 60s)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 49s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 50s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 51s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 52s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 53s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 54s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 55s ago (debounce: 60s)
+[TwilioSyncWorker] Sync completed in 21624ms - 46 orgs synced, 1 blacklisted
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 56s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 57s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 58s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 59s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 60s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+🔑 Stripe initialized in LIVE mode
+[StripeService] Checking auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768, minimum needed: $0.17600000000000002
+[StripeService] Auto-recharge not enabled for org af8bde77-0d75-4507-978a-102d9082f768
+[BillingService] ℹ️ Auto-recharge not available for org af8bde77-0d75-4507-978a-102d9082f768 (not enabled or no payment method)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 1s ago (debounce: 60s)
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 2s ago (debounce: 60s)
+
+=== 📞 TRANSFER INITIATION REQUEST ===
+🔍 Transfer request details: {
+  requestedCallId: '5cc5c636-c381-42cc-9aea-cb9befeef7c9',
+  reason: 'Caller requested immediate transfer to a human agent and mentioned wanting to speak with Mia about doing the same thing as last time',
+  notes: undefined,
+  target: 'human agent',
+  transfer_notes: 'Caller specifically requested Mia and mentioned doing the same thing as last time - appears to be a returning customer with existing relationship. Priority transfer requested.',
+  organization_id: undefined,
+  transfer_mode: 'NOT PROVIDED',
+  transfer_number: 'NOT PROVIDED',
+  timestamp: '2026-01-05T16:33:00.168Z',
+  requestBody: {
+    reason: 'Caller requested immediate transfer to a human agent and mentioned wanting to speak with Mia about doing the same thing as last time',
+    target: 'human agent',
+    conversationSummary: 'Caller requested immediate transfer to a human agent, specifically asking for Mia and referencing doing the same thing as last time. Caller appears to have prior interaction history and wants to speak with a live representative right away.',
+    transfer_notes: 'Caller specifically requested Mia and mentioned doing the same thing as last time - appears to be a returning customer with existing relationship. Priority transfer requested.',
+    callId: '5cc5c636-c381-42cc-9aea-cb9befeef7c9'
+  }
+}
+Currently active calls: {
+  trackerCallsCount: 4,
+  trackerCalls: [
+    'a27112b2-e630-48b9-a427-2c4fe8f8496d',
+    '87ae37c0-5f9e-4929-8115-eaa0d1b35cde',
+    '52713580-1e6f-4066-8c39-14b7e38fdede',
+    '5cc5c636-c381-42cc-9aea-cb9befeef7c9'
+  ],
+  autodialerCallsCount: 0,
+  autodialerCalls: [],
+  timestamp: '2026-01-05T16:33:00.168Z'
+}
+Non-Twilio call ID format detected: {
+  callId: '5cc5c636-c381-42cc-9aea-cb9befeef7c9',
+  isUuid: true,
+  timestamp: '2026-01-05T16:33:00.169Z'
+}
+Fetching Ultravox call details to extract organization_id...
+Extracted organization_id 7187482b-cf6e-4a5c-af77-d627e94e050c from Ultravox call metadata
+Attempting transfer with potential Ultravox call ID: 5cc5c636-c381-42cc-9aea-cb9befeef7c9
+🔍 TRANSFER SETTINGS LOOKUP: Querying call record: {
+  callId: '5cc5c636-c381-42cc-9aea-cb9befeef7c9',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  lookingFor: 'transfer_mode, transfer_number, caller_id_mode, campaign_id, lead_id'
+}
+✅ TRANSFER SETTINGS LOOKUP: Found settings in call record: {
+  transferMode: 'phone',
+  transferNumber: '+17346868703',
+  callerIdMode: 'customer_number',
+  campaignId: '5bde73e5-795d-4e4a-b96a-29901060f1db',
+  source: 'calls_table_direct'
+}
+🔍 TRANSFER VALIDATION: Checking transfer mode and required data: {
+  transferMode: 'phone',
+  transferNumber: '+17346868703',
+  hasZoomMetadata: false,
+  hasUserId: false,
+  callId: '5cc5c636-c381-42cc-9aea-cb9befeef7c9'
+}
+[WHISPER] Warm transfer check result: {
+  campaignId: '5bde73e5-795d-4e4a-b96a-29901060f1db',
+  campaignName: 'TSAEDfgsdgsd',
+  warm_transfer_enabled: true,
+  columnExists: true,
+  queryError: null
+}
+🔥 WARM TRANSFER: Campaign has warm transfer enabled {
+  campaignId: '5bde73e5-795d-4e4a-b96a-29901060f1db',
+  callId: '5cc5c636-c381-42cc-9aea-cb9befeef7c9',
+  transferNumber: '+17346868703',
+  hasLeadData: false
+}
+🔥 WARM TRANSFER: Initiating warm transfer flow
+[2026-01-05T16:33:00.570Z] [WHISPER][PHASE:INITIATED] transferId=29aa8ec3-03a1-4bfc-85d6-5063c711cf72 {
+  callSid: 'CA98834269debefb1dcb55c934ccc9c430',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  campaignId: '5bde73e5-795d-4e4a-b96a-29901060f1db',
+  transferNumber: '+17346868703'
+}
+[2026-01-05T16:33:00.570Z] [WHISPER] Initiating whisper transfer for call CA98834269debefb1dcb55c934ccc9c430 {
+  transferId: '29aa8ec3-03a1-4bfc-85d6-5063c711cf72',
+  transferNumber: '+17346868703',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 3s ago (debounce: 60s)
+Stream status updated successfully in Supabase: {
+  callSid: 'CA98834269debefb1dcb55c934ccc9c430',
+  streamSid: 'MZa441c0b873d81b2c5b96fbcb735bdd57',
+  status: 'stream-stopped',
+  timestamp: '2026-01-05T16:33:01.006Z'
+}
+Transfer request received: {
+  originalCallId: '5cc5c636-c381-42cc-9aea-cb9befeef7c9',
+  twilioCallId: '298eacb3-b51a-4b84-a510-87c72c1a54ec',
+  status: 'warm_transfer_initiated',
+  queuePosition: undefined,
+  phoneNumber: undefined,
+  warmTransfer: true,
+  timestamp: '2026-01-05T16:33:01.471Z'
+}
+
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+[Meta-AI] Generating new campaign-specific prompt for agent f594afe3-6f16-482e-99ba-2bac88f5f76b
+
+[2026-01-05T16:33:04.102Z] [WHISPER][PHASE:REP_ANSWERED] transferId=298eacb3-b51a-4b84-a510-87c72c1a54ec {
+  repCallSid: 'CA50c319b639c2dadfe5663cc1ce1403f6',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+[2026-01-05T16:33:04.176Z] [WHISPER][PHASE:WHISPER_START] transferId=298eacb3-b51a-4b84-a510-87c72c1a54ec {
+  repCallSid: 'CA50c319b639c2dadfe5663cc1ce1403f6',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+[2026-01-05T16:33:04.176Z] [WHISPER] Starting Ultravox whisper briefing for transfer 298eacb3-b51a-4b84-a510-87c72c1a54ec {
+  repCallSid: 'CA50c319b639c2dadfe5663cc1ce1403f6',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+[2026-01-05T16:33:04.962Z] [WHISPER] Ultravox whisper call connected successfully {
+  transferId: '298eacb3-b51a-4b84-a510-87c72c1a54ec',
+  repCallSid: 'CA50c319b639c2dadfe5663cc1ce1403f6',
+  ultravoxCallId: 'f4b00977-67f2-49e1-86b9-8b6c5e2f0698'
+}
+
+[Meta-AI] Campaign-specific analysis for 5cc5c636-c381-42cc-9aea-cb9befeef7c9: {
+  potentialDeal: false,
+  confidence: 0,
+  dealValue: 'low',
+  urgency: 'none'
+}
+
+[TwiMLHandler] Received inbound call request {
+  CallSid: 'CAad9277a351206afc22b446ce2a29a275',
+  Direction: 'inbound',
+  To: '+14582165660',
+  From: '+14694816207',
+  timestamp: '2026-01-05T16:33:24.840Z'
+}
+[TwiMLHandler] Inbound call detected, delegating to /ai-agents/incoming
+[TwiMLHandler] Redirecting inbound call to: https://clearaivoice.com/api/v1/ai-agents/incoming
+[BillingService] ⚠️ Insufficient balance for org af8bde77-0d75-4507-978a-102d9082f768: $0.00 < $0.18, attempting auto-recharge...
+[BillingService] ⏳ Skipping auto-recharge for org af8bde77-0d75-4507-978a-102d9082f768 - attempted 27s ago (debounce: 60s)
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+No specific AI agent found for +14582165660 in org 39f2c6df-be0a-4bd3-af25-0ea3683bafde. Attempting fallback. Error: undefined
+No fallback CUSTOMER_SERVICE agent found for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde. Error: undefined
+
+[2026-01-05T16:33:31.575Z] 🟠 IMPORTANT [UltravoxCall] Unexpected status 425 ending Ultravox call f4b00977-67f2-49e1-86b9-8b6c5e2f0698: {"detail":"Cannot delete an ongoing (or unbilled) call. Wait until the call has ended."}
