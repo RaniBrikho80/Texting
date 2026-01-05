@@ -4554,16 +4554,18 @@ class CallTracker {
     /**
      * Monitor calls, org-scoped.
      * This method fetches all non-completed calls from Supabase and updates their status if completed.
+     * 
+     * IMPORTANT: Applies 10-minute max duration ONLY to outbound campaign calls.
+     * Receptionists and warm transfer conferences are excluded from force-ending.
      */
     async _monitorCalls() {
         try {
             // Fetch all non-completed calls from Supabase.
-            // This approach processes all calls across all orgs in one go.
-            // For very large numbers of orgs/calls, consider processing org by org.
+            // Include campaign_id, ultravox_call_id, transfer_status to identify call types
             const { data: calls, error: fetchCallsError } = await supabase
                 .from('calls')
-                .select('call_sid, status, organization_id, created_at')
-                .not('status', 'in', '("completed","failed","busy","no-answer","canceled")')
+                .select('call_sid, status, organization_id, created_at, campaign_id, ultravox_call_id, transfer_status, direction')
+                .not('status', 'in', '("completed","failed","busy","no-answer","canceled","voicemail")')
                 .limit(50) // Add limit to prevent overload
                 .order('created_at', { ascending: true }); // Process oldest calls first
 
@@ -4577,7 +4579,7 @@ class CallTracker {
             }
 
             for (const call of calls) {
-                const { call_sid: callSid, organization_id, status: currentStatus, created_at } = call;
+                const { call_sid: callSid, organization_id, status: currentStatus, created_at, campaign_id, ultravox_call_id, transfer_status, direction } = call;
                 if (!organization_id) {
                     logImportant('MONITOR_CALLS', `Skipping call ${callSid} in _monitorCalls due to missing organization_id.`);
                     continue;
@@ -4589,13 +4591,65 @@ class CallTracker {
                     continue;
                 }
                 
-                // Check if call has been stuck in 'in-progress' for too long (more than 30 minutes)
+                // Check if call has been in-progress for too long
                 if (currentStatus === 'in-progress') {
                     const callAge = Date.now() - new Date(created_at).getTime();
-                    const maxCallDuration = 30 * 60 * 1000; // 30 minutes
                     
-                    if (callAge > maxCallDuration) {
-                        logWarn('MONITOR_CALLS', `Call ${callSid} has been in-progress for ${Math.round(callAge / 60000)} minutes. Marking as completed.`);
+                    // Determine if this is an outbound campaign call (vs receptionist or manual call)
+                    const isOutboundCampaignCall = campaign_id && (direction === 'outbound' || !direction);
+                    
+                    // Check if call is in an active warm transfer (don't force-end conferences with people talking)
+                    const isInWarmTransfer = transfer_status && ['pending', 'in-progress', 'rep-connected', 'conference-active'].includes(transfer_status);
+                    
+                    // Apply 10-minute limit ONLY to outbound campaign calls that are NOT in warm transfer
+                    const maxCampaignCallDuration = 10 * 60 * 1000; // 10 minutes for campaign calls
+                    const maxGeneralCallDuration = 30 * 60 * 1000; // 30 minutes safety net for other calls
+                    
+                    if (isOutboundCampaignCall && !isInWarmTransfer && callAge > maxCampaignCallDuration) {
+                        logWarn('MONITOR_CALLS', `🛑 FORCE-ENDING CAMPAIGN CALL: ${callSid} has been in-progress for ${Math.round(callAge / 60000)} minutes (max: 10 min for campaigns).`, {
+                            callSid,
+                            organization_id,
+                            campaign_id,
+                            ultravox_call_id,
+                            call_age_minutes: Math.round(callAge / 60000),
+                            reason: 'Exceeded 10-minute max duration for outbound campaign calls'
+                        });
+                        
+                        // Actually END the Twilio call (not just update database)
+                        try {
+                            const orgClient = await getTwilioClientForOrganization(organization_id);
+                            if (orgClient) {
+                                await orgClient.calls(callSid).update({ status: 'completed' });
+                                logInfo('MONITOR_CALLS', `✅ Twilio call ${callSid} force-ended via API`);
+                            }
+                        } catch (twilioError) {
+                            logWarn('MONITOR_CALLS', `Failed to end Twilio call ${callSid}: ${twilioError.message}`);
+                        }
+                        
+                        // Also END the Ultravox call if it exists
+                        if (ultravox_call_id) {
+                            try {
+                                const { endUltravoxCall } = await import('./ultravox.js');
+                                await endUltravoxCall(ultravox_call_id);
+                                logInfo('MONITOR_CALLS', `✅ Ultravox call ${ultravox_call_id} force-ended via API`);
+                            } catch (ultravoxError) {
+                                logWarn('MONITOR_CALLS', `Failed to end Ultravox call ${ultravox_call_id}: ${ultravoxError.message}`);
+                            }
+                        }
+                        
+                        // Update database status
+                        await this.updateCallStatus(callSid, 'completed', {
+                            duration: Math.floor(callAge / 1000),
+                            answeredBy: 'unknown',
+                            notes: 'Force-ended: exceeded 10-minute max duration for outbound campaign calls'
+                        }, organization_id);
+                        continue;
+                    }
+                    
+                    // For non-campaign calls (receptionists, manual), use 30-minute safety net
+                    // BUT only update database (don't force-end Twilio since these could be legitimate long calls)
+                    if (!isOutboundCampaignCall && callAge > maxGeneralCallDuration) {
+                        logWarn('MONITOR_CALLS', `Call ${callSid} (non-campaign) has been in-progress for ${Math.round(callAge / 60000)} minutes. Marking as completed in DB only.`);
                         await this.updateCallStatus(callSid, 'completed', {
                             duration: Math.floor(callAge / 1000),
                             answeredBy: 'unknown'
