@@ -1,0 +1,407 @@
+  ttl: 3600,
+  timestamp: '2026-01-05T01:02:16.507Z'
+}
+Error fetching campaign messages: {
+  code: 'PGRST200',
+  details: "Searched for a foreign key relationship between 'prompt_engineering_messages' and 'users' using the hint 'prompt_engineering_messages_sender_id_fkey' in the schema 'public', but no matches were found.",
+  hint: null,
+  message: "Could not find a relationship between 'prompt_engineering_messages' and 'users' in the schema cache"
+}
+Error fetching messages: {
+  code: 'PGRST200',
+  details: "Searched for a foreign key relationship between 'prompt_engineering_messages' and 'users' using the hint 'prompt_engineering_messages_sender_id_fkey' in the schema 'public', but no matches were found.",
+  hint: null,
+  message: "Could not find a relationship between 'prompt_engineering_messages' and 'users' in the schema cache"
+}
+[TestCall] Authorization check: {
+  user: {
+    id: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+    email: 'zoomvoice@clearvoice.ai',
+    system_role: 'master_admin'
+  },
+  campaign: {
+    id: '9b2c279d-5103-4cf9-b2b3-2f6a452b458e',
+    organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+    agent_tested: false,
+    campaign_agent_id: null
+  },
+  checks: {
+    isMasterAdmin: true,
+    isPromptEngineer: true,
+    isOrgAdmin: false,
+    isCustomer: false,
+    agentPublished: false,
+    usingSavedAgent: false,
+    userRolesCount: 0
+  }
+}
+[TestCall] Using voice configuration: { voice_id: 'Conversationalist-English', voice_name: 'Kyle' }
+[TestCall] Initiating test call for campaign 9b2c279d-5103-4cf9-b2b3-2f6a452b458e to +15868734576
+[2026-01-05T01:02:22.363Z] 🟠 IMPORTANT [AI Agent test_agent is missing default_prompt_name. Falling back to call_type/role-based prompt name.] undefined
+[TestCall] ✅ Ultravox call created successfully: {
+  callId: '343272cf-51e3-40ea-ad8a-22e2d6851679',
+  hasJoinUrl: true,
+  campaignId: '9b2c279d-5103-4cf9-b2b3-2f6a452b458e'
+}
+[TestCall] Temp call details created with id 3daa6c0e-07ea-4f70-82b2-85346398fad6
+[TestCall] Placing Twilio call from +15867854920 to +15868734576 using TwiML App
+[TestCall] Twilio call placed successfully. CallSid: CAb2f7dd194c69a16d5ae31669a5c793d9
+[TestCall] Call record created for CallSid: CAb2f7dd194c69a16d5ae31669a5c793d9
+[2026-01-05T01:02:23.278Z] 🟠 IMPORTANT [ADD_CALL] Error checking lead existence for test_lead {
+  code: '22P02',
+  details: null,
+  hint: null,
+  message: 'invalid input syntax for type uuid: "test_lead"'
+}
+[TestCall] Call mapping stored in callTracker for CallSid: CAb2f7dd194c69a16d5ae31669a5c793d9
+Error logging test call (table may not exist): {
+  code: 'PGRST205',
+  details: null,
+  hint: "Perhaps you meant the table 'public.calls'",
+  message: "Could not find the table 'public.test_calls' in the schema cache"
+}
+[TwiMLHandler] Received outbound-api call request {
+  CallSid: 'CAb2f7dd194c69a16d5ae31669a5c793d9',
+  Direction: 'outbound-api',
+  To: '+15868734576',
+  From: '+15867854920',
+  timestamp: '2026-01-05T01:02:26.884Z'
+}
+[TwiMLHandler] Outbound call detected for CallSid: CAb2f7dd194c69a16d5ae31669a5c793d9
+[TwiMLHandler] Found joinUrl for outbound CallSid CAb2f7dd194c69a16d5ae31669a5c793d9: wss://voice.ultravox.ai/calls/343272cf-51e3-40ea-ad8a-22e2d6851679/telephony
+[TwiMLHandler] Returning TwiML for outbound CallSid CAb2f7dd194c69a16d5ae31669a5c793d9
+Stream status updated successfully in Supabase: {
+  callSid: 'CAb2f7dd194c69a16d5ae31669a5c793d9',
+  streamSid: 'MZ9405b41bc71f76872f8ce0fb08f6e160',
+  status: 'stream-started',
+  timestamp: '2026-01-05T01:02:27.136Z'
+}
+[2026-01-05T01:02:27.146Z] 🟠 IMPORTANT [CALL] Call CAb2f7dd194c69a16d5ae31669a5c793d9 (org: 7187482b-cf6e-4a5c-af77-d627e94e050c) is active (in-progress) - keeping alive for transfers
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[Approval] Campaign afssafasfasf (9b2c279d-5103-4cf9-b2b3-2f6a452b458e) approved by user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[Approval] Save to library preference: true
+[Agent Library] ✅ Saved agent from campaign afssafasfasf to library
+🔍 CONNECT-ACTION: Transfer mode check: {
+  callSid: 'CAb2f7dd194c69a16d5ae31669a5c793d9',
+  transfer_mode: 'softphone',
+  transfer_number: 'NOT SET',
+  transfer_status: 'NOT SET',
+  call_status: 'in-progress',
+  answered_by: 'NOT SET',
+  has_ultravox_call_id: true,
+  ai_transfer_requested: false,
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  timestamp: '2026-01-05T01:02:30.710Z'
+}
+Stream status updated successfully in Supabase: {
+  callSid: 'CAb2f7dd194c69a16d5ae31669a5c793d9',
+  streamSid: 'MZ9405b41bc71f76872f8ce0fb08f6e160',
+  status: 'stream-stopped',
+  timestamp: '2026-01-05T01:02:30.750Z'
+}
+💻 AI RECONNECTION PATH (Softphone/Regular AI): {
+  callSid: 'CAb2f7dd194c69a16d5ae31669a5c793d9',
+  transfer_mode: 'softphone',
+  has_ultravox_call_id: true,
+  note: 'Looking for Ultravox joinUrl to reconnect stream'
+}
+[TwilioSyncWorker] Sync completed in 18729ms - 45 orgs synced, 1 blacklisted
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+Error fetching campaign messages: {
+  code: 'PGRST200',
+  details: "Searched for a foreign key relationship between 'prompt_engineering_messages' and 'users' using the hint 'prompt_engineering_messages_sender_id_fkey' in the schema 'public', but no matches were found.",
+  hint: null,
+  message: "Could not find a relationship between 'prompt_engineering_messages' and 'users' in the schema cache"
+}
+Error fetching messages: {
+  code: 'PGRST200',
+  details: "Searched for a foreign key relationship between 'prompt_engineering_messages' and 'users' using the hint 'prompt_engineering_messages_sender_id_fkey' in the schema 'public', but no matches were found.",
+  hint: null,
+  message: "Could not find a relationship between 'prompt_engineering_messages' and 'users' in the schema cache"
+}
+[2026-01-05T01:02:33.859Z] 🟠 IMPORTANT [SuperChargeSMS] Failed to fetch campaign {
+  error: 'column campaigns.sms_on_voicemail_enabled does not exist',
+  campaignId: '9b2c279d-5103-4cf9-b2b3-2f6a452b458e'
+}
+[LegalDocumentService] Recorded campaign acknowledgement for campaign 9b2c279d-5103-4cf9-b2b3-2f6a452b458e by user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[LegalRoutes] User 1fd40992-5550-44ba-9a44-32dc5fc7714f acknowledged campaign 9b2c279d-5103-4cf9-b2b3-2f6a452b458e from IP 206.170.196.122
+[LegalDocumentService] Recorded campaign acknowledgement for campaign 9b2c279d-5103-4cf9-b2b3-2f6a452b458e by user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[LegalRoutes] User 1fd40992-5550-44ba-9a44-32dc5fc7714f acknowledged campaign 9b2c279d-5103-4cf9-b2b3-2f6a452b458e from IP 206.170.196.122
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 930f7057-0d03-4ad6-b00d-97b8294c53d4
+🔍 AMD Webhook: Query result for temp_id 930f7057-0d03-4ad6-b00d-97b8294c53d4: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  created_at: '2026-01-05T01:02:42.261392+00:00',
+  expires_at: '2026-01-05T01:32:42.227+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '+15864535235',
+  caller_id_mode: 'customer_number'
+}
+🔒 AMD RACE FIX: Using transfer settings from calls table (primary source): {
+  callSid: 'CA63b4f52cc242c87769687417aab2e013',
+  transfer_mode: 'phone',
+  transfer_number: '+15864535235',
+  caller_id_mode: 'customer_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '930f7057-0d03-4ad6-b00d-97b8294c53d4',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '+15864535235',
+  caller_id_mode: 'customer_number',
+  age_seconds: 5
+}
+✅ AMD Webhook: Campaign "afssafasfasf" is active - proceeding with AMD result
+✅ AMD Webhook: Keeping temp_call_details record 930f7057-0d03-4ad6-b00d-97b8294c53d4 for billing webhook
+Human detected for call CA63b4f52cc242c87769687417aab2e013 - creating Ultravox call and connecting
+
+=== Creating Ultravox Call (Human Detected) ===
+[Retry] Attempt 1/2 for createUltravoxCall {
+  operation: 'createUltravoxCall',
+  callSid: 'CA63b4f52cc242c87769687417aab2e013',
+  tempId: '930f7057-0d03-4ad6-b00d-97b8294c53d4',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  callType: 'campaign',
+  attempt: 1,
+  timestamp: '2026-01-05T01:02:48.084Z'
+}
+✅ Ultravox call created for human: 87ae37c0-5f9e-4929-8115-eaa0d1b35cde
+Using Ultravox joinUrl: wss://voice.ultravox.ai/calls/87ae37c0-5f9e-4929-8115-eaa0d1b35cde/telephony
+✅ AMD Webhook: Updated temp_call_details 930f7057-0d03-4ad6-b00d-97b8294c53d4 with ultravox_call_id 87ae37c0-5f9e-4929-8115-eaa0d1b35cde
+[AMD] Human detected - updating existing call record for campaign call CA63b4f52cc242c87769687417aab2e013
+[AMD] 🔍 Campaign call - checking for record by temp_id first: 930f7057-0d03-4ad6-b00d-97b8294c53d4
+[AMD] ✅ Found call record by temp_id: {
+  id: 1719940,
+  temp_id: '930f7057-0d03-4ad6-b00d-97b8294c53d4',
+  call_sid: 'CA63b4f52cc242c87769687417aab2e013',
+  amd_pending: false
+}
+[AMD] Updating existing call record id=1719940 for CA63b4f52cc242c87769687417aab2e013 (amd_pending: false)
+[AMD] ✅ Copying transfer_mode from temp_call_details: phone
+[AMD] ✅ Copying transfer_number from temp_call_details: +15864535235
+[AMD] ✅ Copying caller_id_mode from temp_call_details: customer_number
+[AMD] 🔍 DIAGNOSTIC: About to update database with ultravox_call_id: {
+  recordId: 1719940,
+  callSid: 'CA63b4f52cc242c87769687417aab2e013',
+  ultravoxCallId: '87ae37c0-5f9e-4929-8115-eaa0d1b35cde',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  updateData: {
+    answered_by: 'human',
+    machine_detection_duration: '2519',
+    ultravox_call_id: '87ae37c0-5f9e-4929-8115-eaa0d1b35cde',
+    status: 'in-progress',
+    amd_pending: false,
+    call_connected: true,
+    call_outcome: 'human_answered',
+    human_answer_timestamp: '2026-01-05T01:02:48.575Z',
+    transfer_mode: 'phone',
+    transfer_number: '+15864535235',
+    caller_id_mode: 'customer_number'
+  },
+  timestamp: '2026-01-05T01:02:48.575Z'
+}
+[AMD] ✅ Database update successful for record id=1719940: {
+  updatedRows: 1,
+  ultravox_call_id: '87ae37c0-5f9e-4929-8115-eaa0d1b35cde',
+  call_sid: 'CA63b4f52cc242c87769687417aab2e013'
+}
+[AMD] Checking mapping conditions: {
+  ultravoxCallId: '87ae37c0-5f9e-4929-8115-eaa0d1b35cde',
+  hasCallTracker: true,
+  hasUltravoxToTwilioMap: true,
+  timestamp: '2026-01-05T01:02:48.615Z'
+}
+[AMD] Adding Ultravox-to-Twilio mapping for campaign call: {
+  ultravoxCallId: '87ae37c0-5f9e-4929-8115-eaa0d1b35cde',
+  twilioCallSid: 'CA63b4f52cc242c87769687417aab2e013',
+  timestamp: '2026-01-05T01:02:48.615Z'
+}
+[AMD] ✅ Mapping added successfully. Total mappings: 4
+[AMD] 🔥 CRITICAL FIX: Adding call to callTracker.activeCalls for ultravox_call_id: 87ae37c0-5f9e-4929-8115-eaa0d1b35cde
+[AMD] ✅ Call added to activeCalls. Total active calls: 2
+[AMD] 🔍 Call object structure: {
+  ultravoxCallId: '87ae37c0-5f9e-4929-8115-eaa0d1b35cde',
+  callSid: 'CA63b4f52cc242c87769687417aab2e013',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  campaign_id: '9b2c279d-5103-4cf9-b2b3-2f6a452b458e',
+  has_leadData: true,
+  transfer_mode: 'phone',
+  transfer_number: '+15864535235'
+}
+[AMD] Call record processing completed successfully for CA63b4f52cc242c87769687417aab2e013
+[Campaign AMD] Campaign attempt already recorded during call initiation for lead 5baecd4a-d90a-4d1b-927d-b70298f0f167
+Stream status updated successfully in Supabase: {
+  callSid: 'CA63b4f52cc242c87769687417aab2e013',
+  streamSid: 'MZa0f4b1796be143f84f4d0a3be0702bf9',
+  status: 'stream-started',
+  timestamp: '2026-01-05T01:02:48.808Z'
+}
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 18919ms - 45 orgs synced, 0 blacklisted
+
+=== 📞 TRANSFER INITIATION REQUEST ===
+🔍 Transfer request details: {
+  requestedCallId: '87ae37c0-5f9e-4929-8115-eaa0d1b35cde',
+  reason: 'Caller requesting to speak with human loan officer about refinance options',
+  notes: undefined,
+  target: 'licensed loan officer',
+  transfer_notes: 'Caller proactively reached out about refinancing and asked for human transfer. High interest level, ready for detailed discussion.',
+  organization_id: undefined,
+  transfer_mode: 'NOT PROVIDED',
+  transfer_number: 'NOT PROVIDED',
+  timestamp: '2026-01-05T01:03:17.236Z',
+  requestBody: {
+    reason: 'Caller requesting to speak with human loan officer about refinance options',
+    target: 'licensed loan officer',
+    conversationSummary: 'Caller is interested in refinancing and specifically requested to speak with a human loan officer. They are ready to discuss refinance options immediately.',
+    transfer_notes: 'Caller proactively reached out about refinancing and asked for human transfer. High interest level, ready for detailed discussion.',
+    callId: '87ae37c0-5f9e-4929-8115-eaa0d1b35cde'
+  }
+}
+Currently active calls: {
+  trackerCallsCount: 2,
+  trackerCalls: [
+    'a27112b2-e630-48b9-a427-2c4fe8f8496d',
+    '87ae37c0-5f9e-4929-8115-eaa0d1b35cde'
+  ],
+  autodialerCallsCount: 0,
+  autodialerCalls: [],
+  timestamp: '2026-01-05T01:03:17.237Z'
+}
+Non-Twilio call ID format detected: {
+  callId: '87ae37c0-5f9e-4929-8115-eaa0d1b35cde',
+  isUuid: true,
+  timestamp: '2026-01-05T01:03:17.237Z'
+}
+Fetching Ultravox call details to extract organization_id...
+Extracted organization_id 7187482b-cf6e-4a5c-af77-d627e94e050c from Ultravox call metadata
+Attempting transfer with potential Ultravox call ID: 87ae37c0-5f9e-4929-8115-eaa0d1b35cde
+🔍 TRANSFER SETTINGS LOOKUP: Querying call record: {
+  callId: '87ae37c0-5f9e-4929-8115-eaa0d1b35cde',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  lookingFor: 'transfer_mode, transfer_number, caller_id_mode, campaign_id, lead_id'
+}
+✅ TRANSFER SETTINGS LOOKUP: Found settings in call record: {
+  transferMode: 'phone',
+  transferNumber: '+15864535235',
+  callerIdMode: 'customer_number',
+  campaignId: '9b2c279d-5103-4cf9-b2b3-2f6a452b458e',
+  source: 'calls_table_direct'
+}
+🔍 TRANSFER VALIDATION: Checking transfer mode and required data: {
+  transferMode: 'phone',
+  transferNumber: '+15864535235',
+  hasZoomMetadata: false,
+  hasUserId: false,
+  callId: '87ae37c0-5f9e-4929-8115-eaa0d1b35cde'
+}
+[WHISPER] Warm transfer check result: {
+  campaignId: '9b2c279d-5103-4cf9-b2b3-2f6a452b458e',
+  campaignName: 'afssafasfasf',
+  warm_transfer_enabled: true,
+  columnExists: true,
+  queryError: null
+}
+🔥 WARM TRANSFER: Campaign has warm transfer enabled {
+  campaignId: '9b2c279d-5103-4cf9-b2b3-2f6a452b458e',
+  callId: '87ae37c0-5f9e-4929-8115-eaa0d1b35cde',
+  transferNumber: '+15864535235',
+  hasLeadData: false
+}
+🔥 WARM TRANSFER: Initiating warm transfer flow
+[2026-01-05T01:03:17.493Z] [WHISPER][PHASE:INITIATED] transferId=7701584a-0b47-41e5-a834-181c425f1725 {
+  callSid: 'CA63b4f52cc242c87769687417aab2e013',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  campaignId: '9b2c279d-5103-4cf9-b2b3-2f6a452b458e',
+  transferNumber: '+15864535235'
+}
+[2026-01-05T01:03:17.493Z] [WHISPER] Initiating whisper transfer for call CA63b4f52cc242c87769687417aab2e013 {
+  transferId: '7701584a-0b47-41e5-a834-181c425f1725',
+  transferNumber: '+15864535235',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+Stream status updated successfully in Supabase: {
+  callSid: 'CA63b4f52cc242c87769687417aab2e013',
+  streamSid: 'MZa0f4b1796be143f84f4d0a3be0702bf9',
+  status: 'stream-stopped',
+  timestamp: '2026-01-05T01:03:17.868Z'
+}
+Transfer request received: {
+  originalCallId: '87ae37c0-5f9e-4929-8115-eaa0d1b35cde',
+  twilioCallId: 'e1ae1c39-a1ba-4fc1-ad6a-70a94094e14f',
+  status: 'warm_transfer_initiated',
+  queuePosition: undefined,
+  phoneNumber: undefined,
+  warmTransfer: true,
+  timestamp: '2026-01-05T01:03:18.285Z'
+}
+[2026-01-05T01:03:19.905Z] [WHISPER][PHASE:REP_ANSWERED] transferId=e1ae1c39-a1ba-4fc1-ad6a-70a94094e14f {
+  repCallSid: 'CA49e026b0bd5360311ba69f711e1629d2',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+[2026-01-05T01:03:19.970Z] [WHISPER][PHASE:WHISPER_START] transferId=e1ae1c39-a1ba-4fc1-ad6a-70a94094e14f {
+  repCallSid: 'CA49e026b0bd5360311ba69f711e1629d2',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+[2026-01-05T01:03:19.970Z] [WHISPER] Starting Ultravox whisper briefing for transfer e1ae1c39-a1ba-4fc1-ad6a-70a94094e14f {
+  repCallSid: 'CA49e026b0bd5360311ba69f711e1629d2',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+[2026-01-05T01:03:20.633Z] [WHISPER] Ultravox whisper call connected successfully {
+  transferId: 'e1ae1c39-a1ba-4fc1-ad6a-70a94094e14f',
+  repCallSid: 'CA49e026b0bd5360311ba69f711e1629d2',
+  ultravoxCallId: 'f4ec0b87-7f65-46b0-b2e7-9c676ab93130'
+}
+[Meta-AI] Generating new campaign-specific prompt for agent 3fd11f6a-9bea-409d-b281-5d38e194dc1f
+[Meta-AI] Cached new prompt for agent 3fd11f6a-9bea-409d-b281-5d38e194dc1f
+[Meta-AI] Campaign-specific analysis for 87ae37c0-5f9e-4929-8115-eaa0d1b35cde: {
+  potentialDeal: true,
+  confidence: 70,
+  dealValue: 'high',
+  urgency: 'immediate'
+}
+[2026-01-05T01:03:28.849Z] 🟠 IMPORTANT [SuperChargeSMS] Failed to fetch campaign {
+  error: 'column campaigns.sms_on_voicemail_enabled does not exist',
+  campaignId: '9b2c279d-5103-4cf9-b2b3-2f6a452b458e'
+}
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 18871ms - 45 orgs synced, 0 blacklisted
+[TwilioSyncWorker] Blacklisting "First Class Cannabis" - Twilio credentials invalid or expired (after 3 failures)
+[2026-01-05T01:03:51.891Z] 🟠 IMPORTANT [UltravoxCall] Unexpected status 425 ending Ultravox call f4ec0b87-7f65-46b0-b2e7-9c676ab93130: {"detail":"Cannot delete an ongoing (or unbilled) call. Wait until the call has ended."}
+[2026-01-05T01:03:58.572Z] 🟠 IMPORTANT [WARM_TRANSFER] Lead left conference prematurely {
+  transferId: 'e1ae1c39-a1ba-4fc1-ad6a-70a94094e14f',
+  callSid: 'CA63b4f52cc242c87769687417aab2e013'
+}
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+Updated lead 5baecd4a-d90a-4d1b-927d-b70298f0f167 status to 'contacted'
+[Campaign Analysis] Triggering analysis for campaign call CA63b4f52cc242c87769687417aab2e013
+[Campaign Analysis] Starting analysis for call CA63b4f52cc242c87769687417aab2e013, campaign 9b2c279d-5103-4cf9-b2b3-2f6a452b458e (attempt 1/4)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 18909ms - 45 orgs synced, 1 blacklisted
+[Campaign Analysis] Transcript fetched for call CA63b4f52cc242c87769687417aab2e013: 12 messages, 529 characters
