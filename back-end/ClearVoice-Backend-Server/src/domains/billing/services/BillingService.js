@@ -1360,7 +1360,7 @@ class BillingService {
             // Get organization details
             const { data: org, error: orgError } = await this.supabase
                 .from('organizations')
-                .select('name, billing_email')
+                .select('name')
                 .eq('id', organizationId)
                 .single();
                 
@@ -1380,18 +1380,6 @@ class BillingService {
                     (now - lastNotification.exhaustedSentAt) > notificationCooldown) {
                     
                     console.log(`[BillingService] 🚨 Sending balance exhausted notification for org ${organizationId}`);
-                    
-                    // Send exhausted notification to billing email
-                    if (org.billing_email) {
-                        try {
-                            await notificationService.sendBalanceExhaustedAlert({
-                                organizationId,
-                                to: org.billing_email
-                            });
-                        } catch (notifError) {
-                            console.error(`Failed to send balance exhausted notification:`, notifError);
-                        }
-                    }
                     
                     // Send email notification to all org admins
                     try {
@@ -1418,23 +1406,6 @@ class BillingService {
                     
                     console.log(`[BillingService] ⚠️ Sending critical balance notification for org ${organizationId}`);
                     
-                    // Send critical low balance notification to billing email
-                    if (org.billing_email) {
-                        try {
-                            await notificationService.sendLowBalanceAlert({
-                                organizationId,
-                                to: org.billing_email,
-                                balanceInfo: {
-                                    currentBalance,
-                                    minimumBalance: this.CRITICAL_BALANCE_THRESHOLD,
-                                    estimatedCallsRemaining: Math.floor(currentBalance / 0.17)
-                                }
-                            });
-                        } catch (notifError) {
-                            console.error(`Failed to send critical balance notification:`, notifError);
-                        }
-                    }
-                    
                     // Send email notification to all org admins
                     try {
                         await orgAdminEmailService.sendLowBalanceNotification(organizationId, {
@@ -1459,23 +1430,6 @@ class BillingService {
                     (now - lastNotification.lowSentAt) > (notificationCooldown * 4)) { // 4 hour cooldown for low balance
                     
                     console.log(`[BillingService] 💡 Sending low balance notification for org ${organizationId}`);
-                    
-                    // Send low balance notification to billing email
-                    if (org.billing_email) {
-                        try {
-                            await notificationService.sendLowBalanceAlert({
-                                organizationId,
-                                to: org.billing_email,
-                                balanceInfo: {
-                                    currentBalance,
-                                    minimumBalance: this.LOW_BALANCE_THRESHOLD,
-                                    estimatedCallsRemaining: Math.floor(currentBalance / 0.17)
-                                }
-                            });
-                        } catch (notifError) {
-                            console.error(`Failed to send low balance notification:`, notifError);
-                        }
-                    }
                     
                     // Send email notification to all org admins
                     try {
@@ -2280,7 +2234,7 @@ class BillingService {
             // Get all active organizations
             const { data: organizations, error } = await this.supabase
                 .from('organizations')
-                .select('id, name, billing_email')
+                .select('id, name')
                 .eq('is_active', true);
                 
             if (error) {
@@ -2299,7 +2253,6 @@ class BillingService {
                         id: org.id,
                         name: org.name,
                         balance: balance,
-                        billingEmail: org.billing_email,
                         estimatedCallsRemaining: Math.floor(balance / 0.17) // $0.17 per minute avg
                     };
                     
