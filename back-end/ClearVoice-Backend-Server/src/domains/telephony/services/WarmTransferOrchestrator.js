@@ -664,8 +664,7 @@ class WarmTransferOrchestrator {
                 transferReason: transferRecord.metadata?.transfer_reason,
                 transferNotes: transferRecord.metadata?.transfer_notes,
                 transferId,
-                extractedIdentity,
-                aiProvidedLeadName: transferRecord.metadata?.ai_provided_lead_name || transferRecord.lead_name
+                extractedIdentity
             });
 
             await this.updateTransferRecord(transferId, {

@@ -69,8 +69,7 @@ REMEMBER:
         transferReason,
         transferNotes,
         transferId,
-        extractedIdentity,
-        aiProvidedLeadName
+        extractedIdentity
     }) {
         const identity = extractedIdentity || {};
         const personaName = identity.personaName || campaign?.agent?.name || 'AI Assistant';
@@ -82,9 +81,8 @@ REMEMBER:
         const approachStyle = identity.approachStyle || 'consultative';
         const keyPhrases = identity.keyPhrases || [];
         
-        // PRIORITY: AI-provided name (from conversation) > CRM data extraction
-        const crmLeadName = this.extractLeadName(leadData);
-        const leadName = aiProvidedLeadName || crmLeadName;
+        // Use CRM data from lead list as the authoritative source
+        const leadName = this.extractLeadName(leadData);
         const conversationSummary = this.summarizeConversation(transcript);
         const keyPoints = this.extractKeyPoints(transcript, transferNotes);
 
@@ -153,9 +151,7 @@ ${extractedIdentity ? `- MAINTAIN your persona as ${personaName} throughout - co
             personaName,
             companyName,
             leadName,
-            aiProvidedLeadName: aiProvidedLeadName || null,
-            crmLeadName,
-            nameSource: aiProvidedLeadName ? 'ai_provided' : 'crm_data',
+            nameSource: 'crm_data',
             transferId,
             hasTranscript: !!transcript,
             keyPointsCount: keyPoints.length,
