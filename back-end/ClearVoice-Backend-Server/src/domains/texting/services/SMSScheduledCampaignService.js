@@ -1,13 +1,19 @@
 import { createClient } from '@supabase/supabase-js';
 import { logInfo, logError, logWarn } from '../../../shared/logger.js';
-import MessageQueueService from './MessageQueueService.js';
+import TwilioMessagingService from './TwilioMessagingService.js';
 import TextingBrainService from './TextingBrainService.js';
 import DNCService from './DNCService.js';
 
-const supabase = createClient(
-    process.env.SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_ROLE_KEY
-);
+const supabaseUrl = process.env.SUPABASE_URL;
+const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+if (!supabaseUrl || !serviceRoleKey) {
+    logWarn('SMSScheduledCampaignService', 'SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set');
+}
+
+const supabase = supabaseUrl && serviceRoleKey 
+    ? createClient(supabaseUrl, serviceRoleKey)
+    : null;
 
 export class SMSScheduledCampaignService {
     static async listCampaigns(organizationId) {
@@ -316,21 +322,21 @@ export class SMSScheduledCampaignService {
                     }
                 }
 
-                await MessageQueueService.enqueueMessage({
+                const result = await TwilioMessagingService.sendSMS({
                     organizationId,
                     toPhone: lead.phone_number,
                     body: messageBody.trim(),
                     messagingServiceSid: campaign.messaging_service_sid,
-                    fromPhone: campaign.organization_phone,
-                    metadata: {
-                        scheduledCampaignId: campaignId,
-                        scheduledLeadId: lead.id
-                    }
+                    fromPhone: campaign.organization_phone
                 });
 
-                await this.updateLeadStatus(lead.id, 'sent');
-                await this.incrementCampaignCounter(campaignId, 'leads_sent');
-                await this.decrementCampaignCounter(campaignId, 'leads_pending');
+                if (result.success) {
+                    await this.updateLeadStatus(lead.id, 'sent', null, result.messageSid);
+                    await this.incrementCampaignCounter(campaignId, 'leads_sent');
+                    await this.decrementCampaignCounter(campaignId, 'leads_pending');
+                } else {
+                    throw new Error(result.error || 'Failed to send SMS');
+                }
 
             } catch (sendError) {
                 logError('SMSScheduledCampaignService', 'Failed to send message', {
@@ -347,13 +353,16 @@ export class SMSScheduledCampaignService {
         }, 60000);
     }
 
-    static async updateLeadStatus(leadId, status, errorMessage = null) {
+    static async updateLeadStatus(leadId, status, errorMessage = null, messageSid = null) {
         const updateData = { 
             status,
             sent_at: status === 'sent' ? new Date().toISOString() : null
         };
         if (errorMessage) {
             updateData.error_message = errorMessage;
+        }
+        if (messageSid) {
+            updateData.message_sid = messageSid;
         }
 
         await supabase

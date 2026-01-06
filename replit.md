@@ -42,6 +42,7 @@ I prefer simple language and clear, concise explanations. I want iterative devel
 - **Organization Failure Tracking:** Automatic blacklisting for authentication failures.
 - **WebSocket Performance:** Utilizes native binary packages for compression and validation.
 - **SuperCharged Voice Campaigns:** AI-powered SMS on voicemail for personalized follow-ups.
+- **SMS Scheduled Campaigns:** Bulk SMS campaign management with CSV/Excel lead file uploads, AI personalization, DNC filtering, configurable send rates, and campaign lifecycle control (create, start, pause, delete). Components: `SMSScheduledCampaignsManager.tsx`, `SMSScheduledCampaignWizard.tsx`. Backend: `SMSScheduledCampaignService.js`, uses `TwilioMessagingService` for direct SMS delivery. Database tables: `sms_scheduled_campaigns`, `sms_scheduled_leads`.
 - **Lojiq Internal Organization:** Dedicated internal organization with billing bypass for operations.
 - **TCPA Compliance:** Timezone-based calling hour restrictions and API for compliance checks.
 - **Twilio Sub-Account CPS Throttling:** Default 1 CPS dialing rate to match Twilio sub-account limits.
@@ -55,7 +56,7 @@ I prefer simple language and clear, concise explanations. I want iterative devel
 
 ### Feature Specifications
 - **Voice Campaigns:** AI-powered outbound, transcription, intent detection, warm transfers.
-- **SMS Texting:** AI text generation/classification, DNC, A2P 10DLC, drip campaigns, auto-call triggers.
+- **SMS Texting:** AI text generation/classification, DNC, A2P 10DLC, drip campaigns, scheduled bulk SMS campaigns with lead file uploads, auto-call triggers.
 - **AI Receptionist:** Inbound handling, time-based routing, voicemail.
 - **Analytics:** Call transcripts, campaign performance, deal detection.
 - **Organizations:** RBAC, user management, industry templates.
