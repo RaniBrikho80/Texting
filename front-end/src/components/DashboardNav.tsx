@@ -111,7 +111,7 @@ const allNavItems = [
         path: '/texting/settings',
         label: 'Settings',
         icon: Settings,
-        description: 'A2P compliance & config',
+        description: 'Compliance & DNC management',
         featureKey: null
       }
     ]

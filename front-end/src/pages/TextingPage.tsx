@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { MessageSquare, Zap, Settings, Shield, Sparkles } from 'lucide-react';
+import { MessageSquare, Zap, Settings, Shield, Sparkles, ClipboardCheck } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { DashboardLayout } from '../components/DashboardLayout';
 import { DripCampaignsManager } from '../components/texting/DripCampaignsManager';
@@ -9,14 +9,16 @@ import { TextingConversationsPanel } from '../components/texting/TextingConversa
 import { A2PComplianceWizard } from '../components/texting/A2PComplianceWizard';
 import { DNCManagementPanel } from '../components/texting/DNCManagementPanel';
 
-type Tab = 'campaigns' | 'conversations' | 'dnc' | 'settings';
+type Tab = 'campaigns' | 'conversations' | 'settings';
 type CampaignSubTab = 'supercharged' | 'drip';
+type SettingsSubTab = 'compliance' | 'dnc';
 
 export function TextingPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<Tab>('campaigns');
   const [campaignSubTab, setCampaignSubTab] = useState<CampaignSubTab>('supercharged');
+  const [settingsSubTab, setSettingsSubTab] = useState<SettingsSubTab>('compliance');
 
   useEffect(() => {
     const path = location.pathname;
@@ -29,10 +31,13 @@ export function TextingPage() {
       }
     } else if (path.includes('/texting/conversations')) {
       setActiveTab('conversations');
-    } else if (path.includes('/texting/dnc')) {
-      setActiveTab('dnc');
     } else if (path.includes('/texting/settings')) {
       setActiveTab('settings');
+      if (path.includes('/texting/settings/dnc')) {
+        setSettingsSubTab('dnc');
+      } else {
+        setSettingsSubTab('compliance');
+      }
     }
   }, [location.pathname]);
 
@@ -126,17 +131,6 @@ export function TextingPage() {
                   Conversations
                 </button>
                 <button
-                  onClick={() => navigate('/texting/dnc')}
-                  className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
-                    activeTab === 'dnc'
-                      ? 'border-blue-400 text-blue-400'
-                      : 'border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-600'
-                  }`}
-                >
-                  <Shield className="w-4 h-4 inline mr-2" />
-                  DNC List
-                </button>
-                <button
                   onClick={() => navigate('/texting/settings')}
                   className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                     activeTab === 'settings'
@@ -188,8 +182,41 @@ export function TextingPage() {
                 </div>
               )}
               {activeTab === 'conversations' && <TextingConversationsPanel />}
-              {activeTab === 'dnc' && <DNCManagementPanel />}
-              {activeTab === 'settings' && <A2PComplianceWizard />}
+              {activeTab === 'settings' && (
+                <div className="space-y-6">
+                  {/* Settings Sub-tabs */}
+                  <div className="border-b border-slate-700/40">
+                    <nav className="flex space-x-6">
+                      <button
+                        onClick={() => navigate('/texting/settings')}
+                        className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors ${
+                          settingsSubTab === 'compliance'
+                            ? 'border-emerald-400 text-emerald-400'
+                            : 'border-transparent text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        <ClipboardCheck className="w-4 h-4 inline mr-2" />
+                        A2P Compliance
+                      </button>
+                      <button
+                        onClick={() => navigate('/texting/settings/dnc')}
+                        className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors ${
+                          settingsSubTab === 'dnc'
+                            ? 'border-emerald-400 text-emerald-400'
+                            : 'border-transparent text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        <Shield className="w-4 h-4 inline mr-2" />
+                        DNC List
+                      </button>
+                    </nav>
+                  </div>
+
+                  {/* Settings Content */}
+                  {settingsSubTab === 'compliance' && <A2PComplianceWizard />}
+                  {settingsSubTab === 'dnc' && <DNCManagementPanel />}
+                </div>
+              )}
             </div>
           </div>
         </div>

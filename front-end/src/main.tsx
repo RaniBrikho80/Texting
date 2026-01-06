@@ -153,11 +153,11 @@ createRoot(document.getElementById("root")!).render(
                               element={<TextingPage />}
                             />
                             <Route
-                              path="/texting/dnc"
+                              path="/texting/settings"
                               element={<TextingPage />}
                             />
                             <Route
-                              path="/texting/settings"
+                              path="/texting/settings/dnc"
                               element={<TextingPage />}
                             />
                             <Route
