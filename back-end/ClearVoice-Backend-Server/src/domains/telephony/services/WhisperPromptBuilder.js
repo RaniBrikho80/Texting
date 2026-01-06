@@ -172,10 +172,11 @@ ${extractedIdentity ? `- MAINTAIN your persona as ${personaName} throughout - co
             return extractedName;
         }
         
-        if (leadData.first_name && leadData.last_name) {
-            extractedName = `${leadData.first_name} ${leadData.last_name}`;
-        } else if (leadData.full_name) {
+        // Priority: full_name (actual DB column) > first+last > name > first only
+        if (leadData.full_name) {
             extractedName = leadData.full_name;
+        } else if (leadData.first_name && leadData.last_name) {
+            extractedName = `${leadData.first_name} ${leadData.last_name}`;
         } else if (leadData.name) {
             extractedName = leadData.name;
         } else if (leadData.first_name) {
@@ -184,9 +185,9 @@ ${extractedIdentity ? `- MAINTAIN your persona as ${personaName} throughout - co
         
         logInfo('WHISPER_PROMPT', `🔍 extractLeadName: Name extraction complete`, {
             result: extractedName,
+            hasFullName: !!leadData.full_name,
             hasFirstName: !!leadData.first_name,
             hasLastName: !!leadData.last_name,
-            hasFullName: !!leadData.full_name,
             hasName: !!leadData.name,
             leadDataKeys: Object.keys(leadData)
         });
