@@ -19,7 +19,7 @@ export function TextingPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<Tab>('campaigns');
-  const [campaignSubTab, setCampaignSubTab] = useState<CampaignSubTab>('supercharged');
+  const [campaignSubTab, setCampaignSubTab] = useState<CampaignSubTab>('drip');
   const [settingsSubTab, setSettingsSubTab] = useState<SettingsSubTab>('compliance');
 
   useEffect(() => {
@@ -28,10 +28,10 @@ export function TextingPage() {
       setActiveTab('schedule');
     } else if (path.includes('/texting/campaigns')) {
       setActiveTab('campaigns');
-      if (path.includes('/texting/campaigns/drip')) {
-        setCampaignSubTab('drip');
-      } else {
+      if (path.includes('/texting/campaigns/supercharged')) {
         setCampaignSubTab('supercharged');
+      } else {
+        setCampaignSubTab('drip');
       }
     } else if (path.includes('/texting/conversations')) {
       setActiveTab('conversations');
@@ -182,17 +182,6 @@ export function TextingPage() {
                       <button
                         onClick={() => navigate('/texting/campaigns')}
                         className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors ${
-                          campaignSubTab === 'supercharged'
-                            ? 'border-purple-400 text-purple-400'
-                            : 'border-transparent text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        <Sparkles className="w-4 h-4 inline mr-2" />
-                        SuperCharged Voice Campaigns
-                      </button>
-                      <button
-                        onClick={() => navigate('/texting/campaigns/drip')}
-                        className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors ${
                           campaignSubTab === 'drip'
                             ? 'border-purple-400 text-purple-400'
                             : 'border-transparent text-slate-400 hover:text-slate-200'
@@ -200,6 +189,17 @@ export function TextingPage() {
                       >
                         <Zap className="w-4 h-4 inline mr-2" />
                         Drip Campaigns
+                      </button>
+                      <button
+                        onClick={() => navigate('/texting/campaigns/supercharged')}
+                        className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors ${
+                          campaignSubTab === 'supercharged'
+                            ? 'border-purple-400 text-purple-400'
+                            : 'border-transparent text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        <Sparkles className="w-4 h-4 inline mr-2" />
+                        SuperCharged Voice Campaigns
                       </button>
                     </nav>
                   </div>

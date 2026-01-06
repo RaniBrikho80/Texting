@@ -149,6 +149,10 @@ createRoot(document.getElementById("root")!).render(
                               element={<TextingPage />}
                             />
                             <Route
+                              path="/texting/campaigns/supercharged"
+                              element={<TextingPage />}
+                            />
+                            <Route
                               path="/texting/conversations"
                               element={<TextingPage />}
                             />
