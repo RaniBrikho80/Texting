@@ -165,6 +165,10 @@ createRoot(document.getElementById("root")!).render(
                               element={<TextingPage />}
                             />
                             <Route
+                              path="/texting/analytics"
+                              element={<TextingPage />}
+                            />
+                            <Route
                               path="/order-ready-curbside"
                               element={<OrderReadyCurbsidePage />}
                             />
