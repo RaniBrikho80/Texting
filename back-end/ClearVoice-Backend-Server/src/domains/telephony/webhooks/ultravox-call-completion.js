@@ -527,16 +527,31 @@ export async function handleUltravoxCallCompletion(req, res) {
                         }
                         
                         // Construct lead name from available data
+                        // Priority: leadData (from DB) > metadata (from call) > fallback
                         let leadName = 'Valued Customer';
                         if (leadData?.first_name && leadData?.last_name) {
                             leadName = `${leadData.first_name} ${leadData.last_name}`;
                         } else if (leadData?.full_name) {
                             leadName = leadData.full_name;
+                        } else if (metadata.full_name) {
+                            // FIX: Check metadata.full_name - this is where autodialer stores lead name
+                            leadName = metadata.full_name;
                         } else if (metadata.lead_name) {
                             leadName = metadata.lead_name;
                         } else if (metadata.contact_name) {
                             leadName = metadata.contact_name;
                         }
+                        
+                        // Log what we resolved for debugging
+                        logInfo('UltravoxWebhook', `[Deal] Lead name resolution:`, {
+                            resolved_name: leadName,
+                            from_leadData_first_last: !!(leadData?.first_name && leadData?.last_name),
+                            from_leadData_full: !!leadData?.full_name,
+                            from_metadata_full_name: !!metadata.full_name,
+                            from_metadata_lead_name: !!metadata.lead_name,
+                            from_metadata_contact_name: !!metadata.contact_name,
+                            metadata_keys: Object.keys(metadata)
+                        });
                         
                         const dealRecord = {
                             organization_id: organizationId,
