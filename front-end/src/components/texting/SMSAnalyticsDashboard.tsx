@@ -3,6 +3,7 @@ import { BarChart3, TrendingUp, MessageSquare, Send, CheckCircle, XCircle, Users
 import { motion } from 'framer-motion';
 import { textingApi } from '../../services/texting/textingApi';
 import { format, subDays } from 'date-fns';
+import { useOrganization } from '../../lib/context';
 
 interface AnalyticsSummary {
   totalCampaigns: number;
@@ -60,6 +61,7 @@ interface Analytics {
 }
 
 export function SMSAnalyticsDashboard() {
+  const { organization, providerLoading: orgLoading } = useOrganization();
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -69,16 +71,24 @@ export function SMSAnalyticsDashboard() {
   });
 
   const fetchAnalytics = async () => {
+    if (!organization?.id) {
+      console.log('[SMSAnalytics] Waiting for organization to load...');
+      return;
+    }
+    
     try {
       setLoading(true);
       setError(null);
+      console.log('[SMSAnalytics] Fetching analytics for org:', organization.id);
       const data = await textingApi.analytics.get({
         start_date: dateRange.start,
         end_date: dateRange.end
       });
+      console.log('[SMSAnalytics] Analytics data received:', data);
       setAnalytics(data.analytics);
     } catch (err: any) {
       const errorMessage = err.response?.data?.error || err.message || 'Failed to load analytics';
+      console.error('[SMSAnalytics] Error fetching analytics:', errorMessage);
       setError(errorMessage);
     } finally {
       setLoading(false);
@@ -86,8 +96,10 @@ export function SMSAnalyticsDashboard() {
   };
 
   useEffect(() => {
-    fetchAnalytics();
-  }, [dateRange]);
+    if (organization?.id && !orgLoading) {
+      fetchAnalytics();
+    }
+  }, [dateRange, organization?.id, orgLoading]);
 
   const StatCard = ({ title, value, icon: Icon, color, subValue }: { 
     title: string; 
@@ -114,10 +126,20 @@ export function SMSAnalyticsDashboard() {
     </motion.div>
   );
 
+  if (orgLoading || !organization?.id) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <RefreshCw className="w-8 h-8 animate-spin text-blue-400" />
+        <span className="ml-3 text-slate-400">Loading organization...</span>
+      </div>
+    );
+  }
+
   if (loading && !analytics) {
     return (
       <div className="flex items-center justify-center h-64">
         <RefreshCw className="w-8 h-8 animate-spin text-blue-400" />
+        <span className="ml-3 text-slate-400">Loading analytics...</span>
       </div>
     );
   }
