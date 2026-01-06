@@ -226,4 +226,60 @@ export const textingApi = {
       await axios.delete(`${TEXTING_BASE_URL}/dnc/${encodeURIComponent(phoneNumber)}`);
     },
   },
+
+  scheduledCampaigns: {
+    list: async (): Promise<any[]> => {
+      const response = await axios.get(`${TEXTING_BASE_URL}/scheduled-campaigns`);
+      return response.data.campaigns || response.data || [];
+    },
+
+    get: async (id: string): Promise<any> => {
+      const response = await axios.get(`${TEXTING_BASE_URL}/scheduled-campaigns/${id}`);
+      return response.data;
+    },
+
+    create: async (data: {
+      name: string;
+      description?: string;
+      message_template: string;
+      use_ai_personalization: boolean;
+      ai_context?: string;
+      scheduled_start_time?: string;
+      timezone: string;
+      send_rate_per_minute?: number;
+      leads: Array<{
+        phone_number: string;
+        first_name?: string;
+        last_name?: string;
+        email?: string;
+      }>;
+    }): Promise<any> => {
+      const response = await axios.post(`${TEXTING_BASE_URL}/scheduled-campaigns`, data);
+      return response.data;
+    },
+
+    update: async (id: string, data: any): Promise<any> => {
+      const response = await axios.put(`${TEXTING_BASE_URL}/scheduled-campaigns/${id}`, data);
+      return response.data;
+    },
+
+    delete: async (id: string): Promise<void> => {
+      await axios.delete(`${TEXTING_BASE_URL}/scheduled-campaigns/${id}`);
+    },
+
+    start: async (id: string): Promise<any> => {
+      const response = await axios.post(`${TEXTING_BASE_URL}/scheduled-campaigns/${id}/start`);
+      return response.data;
+    },
+
+    pause: async (id: string): Promise<any> => {
+      const response = await axios.post(`${TEXTING_BASE_URL}/scheduled-campaigns/${id}/pause`);
+      return response.data;
+    },
+
+    getStats: async (id: string): Promise<any> => {
+      const response = await axios.get(`${TEXTING_BASE_URL}/scheduled-campaigns/${id}/stats`);
+      return response.data;
+    },
+  },
 };

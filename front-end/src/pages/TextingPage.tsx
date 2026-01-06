@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { MessageSquare, Zap, Settings, Shield, Sparkles, ClipboardCheck } from 'lucide-react';
+import { MessageSquare, Zap, Settings, Shield, Sparkles, ClipboardCheck, Calendar, Send } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { DashboardLayout } from '../components/DashboardLayout';
 import { DripCampaignsManager } from '../components/texting/DripCampaignsManager';
@@ -8,8 +8,9 @@ import { SuperChargedVoiceCampaigns } from '../components/texting/SuperChargedVo
 import { TextingConversationsPanel } from '../components/texting/TextingConversationsPanel';
 import { A2PComplianceWizard } from '../components/texting/A2PComplianceWizard';
 import { DNCManagementPanel } from '../components/texting/DNCManagementPanel';
+import { SMSScheduledCampaignsManager } from '../components/texting/SMSScheduledCampaignsManager';
 
-type Tab = 'campaigns' | 'conversations' | 'settings';
+type Tab = 'campaigns' | 'schedule' | 'conversations' | 'settings';
 type CampaignSubTab = 'supercharged' | 'drip';
 type SettingsSubTab = 'compliance' | 'dnc';
 
@@ -22,7 +23,9 @@ export function TextingPage() {
 
   useEffect(() => {
     const path = location.pathname;
-    if (path.includes('/texting/campaigns')) {
+    if (path.includes('/texting/schedule')) {
+      setActiveTab('schedule');
+    } else if (path.includes('/texting/campaigns')) {
       setActiveTab('campaigns');
       if (path.includes('/texting/campaigns/drip')) {
         setCampaignSubTab('drip');
@@ -120,6 +123,17 @@ export function TextingPage() {
                   Campaigns
                 </button>
                 <button
+                  onClick={() => navigate('/texting/schedule')}
+                  className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                    activeTab === 'schedule'
+                      ? 'border-blue-400 text-blue-400'
+                      : 'border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-600'
+                  }`}
+                >
+                  <Calendar className="w-4 h-4 inline mr-2" />
+                  Schedule
+                </button>
+                <button
                   onClick={() => navigate('/texting/conversations')}
                   className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                     activeTab === 'conversations'
@@ -181,6 +195,7 @@ export function TextingPage() {
                   {campaignSubTab === 'drip' && <DripCampaignsManager />}
                 </div>
               )}
+              {activeTab === 'schedule' && <SMSScheduledCampaignsManager />}
               {activeTab === 'conversations' && <TextingConversationsPanel />}
               {activeTab === 'settings' && (
                 <div className="space-y-6">
