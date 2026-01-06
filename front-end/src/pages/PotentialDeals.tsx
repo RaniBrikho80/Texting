@@ -1053,35 +1053,75 @@ export function PotentialDeals() {
               </div>
             </motion.div>
 
-            {/* Simplified header - no tabs, just show deal count */}
+            {/* Enhanced Tabs Navigation - Hidden when viewing archives */}
             {!showArchives && (
               <motion.div 
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3, duration: 0.5 }}
-                className="max-w-3xl mx-auto mb-8"
+                initial={{ opacity: 0, y: 40, scale: 0.9 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ delay: 0.7, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+                className="max-w-3xl mx-auto mb-12"
               >
-                <div className="bg-slate-800/30 backdrop-blur-xl rounded-2xl border border-slate-700/50 shadow-xl p-4">
-                  <div className="flex items-center justify-center gap-3">
-                    <Sparkles className="w-5 h-5 text-amber-400" />
-                    <span className="text-white font-medium">
-                      {deals.length} {deals.length === 1 ? 'Deal' : 'Deals'} Ready for Review
-                    </span>
-                    <div className={`px-3 py-1 backdrop-blur-sm rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30`}>
-                      <span className="text-sm font-bold">
-                        {deals.length}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            )}
-            
-            {/* REMOVED: Old tab navigation - now using single unified list */}
-            {false && (
-              <div className="hidden">
-                {/* Keeping this block commented out for reference */}
-                <div className={`w-5 h-5 backdrop-blur-sm rounded-full flex items-center justify-center ${
+                <div className="bg-slate-800/30 backdrop-blur-xl rounded-2xl border border-slate-700/50 shadow-xl">
+                  <div className="flex p-2 gap-2">
+                    <motion.button
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={() => handleTabChange('available')}
+                      className={`flex-1 px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-300 relative z-10 ${
+                        activeTab === 'available'
+                          ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/30'
+                          : 'text-blue-300 hover:text-white hover:bg-slate-700/50'
+                      }`}
+                    >
+                      <div className="flex items-center justify-center gap-2">
+                        <Bot className={`w-4 h-4 ${activeTab === 'available' ? '' : 'opacity-80'}`} />
+                        <span>Available</span>
+                        <div className={`w-5 h-5 backdrop-blur-sm rounded-full flex items-center justify-center ${
+                          activeTab === 'available' ? 'bg-white/20' : 'bg-blue-500/20 text-blue-300'
+                        }`}>
+                          <span className="text-xs font-bold">
+                            {deals.filter(d => !d.claimed_by).length}
+                          </span>
+                        </div>
+                      </div>
+                    </motion.button>
+                    <motion.button
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={() => handleTabChange('myDeals')}
+                      className={`flex-1 px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-300 relative z-10 ${
+                        activeTab === 'myDeals'
+                          ? 'bg-gradient-to-r from-purple-600 to-violet-600 text-white shadow-lg shadow-purple-500/30'
+                          : 'text-purple-300 hover:text-white hover:bg-slate-700/50'
+                      }`}
+                    >
+                      <div className="flex items-center justify-center gap-2">
+                        <User className={`w-4 h-4 ${activeTab === 'myDeals' ? '' : 'opacity-80'}`} />
+                        <span>My Deals</span>
+                        <div className={`w-5 h-5 backdrop-blur-sm rounded-full flex items-center justify-center ${
+                          activeTab === 'myDeals' ? 'bg-white/20' : 'bg-purple-500/20 text-purple-300'
+                        }`}>
+                          <span className="text-xs font-bold">
+                            {deals.filter(d => d.claimed_by === user?.id).length}
+                          </span>
+                        </div>
+                      </div>
+                    </motion.button>
+                    {isAdmin && (
+                      <motion.button
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        onClick={() => handleTabChange('allDeals')}
+                        className={`flex-1 px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-300 relative z-10 ${
+                          activeTab === 'allDeals'
+                            ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-500/30'
+                            : 'text-emerald-300 hover:text-white hover:bg-slate-700/50'
+                        }`}
+                      >
+                        <div className="flex items-center justify-center gap-2">
+                          <AlertCircle className={`w-4 h-4 ${activeTab === 'allDeals' ? '' : 'opacity-80'}`} />
+                          <span>Admin</span>
+                          <div className={`w-5 h-5 backdrop-blur-sm rounded-full flex items-center justify-center ${
                             activeTab === 'allDeals' ? 'bg-white/20' : 'bg-emerald-500/20 text-emerald-300'
                           }`}>
                             <span className="text-xs font-bold">
