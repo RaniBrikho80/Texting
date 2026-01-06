@@ -106,10 +106,54 @@ export function TextingPage() {
         <div className="px-6 py-10 lg:pl-28 relative z-10">
           <div className="max-w-7xl mx-auto">
             {/* Header */}
-            <div className="mb-8">
-              <h1 className="text-3xl font-bold text-white mb-2">AI Texting</h1>
-              <p className="text-slate-300">Automate and manage text message campaigns with AI</p>
-            </div>
+            <motion.div
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+              className="flex items-center gap-4 mb-8"
+            >
+              <motion.div
+                initial={{ scale: 0, rotate: -180 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{
+                  delay: 0.2,
+                  duration: 0.5,
+                  type: "spring",
+                  stiffness: 200,
+                  damping: 15,
+                }}
+                className="w-12 h-12 bg-slate-700/50 
+                         rounded-2xl flex items-center justify-center 
+                         shadow-lg
+                         hover:shadow-xl
+                         transition-all duration-300"
+              >
+                <img
+                  src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/images/megaphone%20(2).png"
+                  alt="AI Texting Icon"
+                  className="w-8 h-8"
+                />
+              </motion.div>
+
+              <div>
+                <motion.h1
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.3, duration: 0.4 }}
+                  className="text-3xl font-bold leading-tight text-white"
+                >
+                  AI Texting
+                </motion.h1>
+                <motion.p
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.4, duration: 0.4 }}
+                  className="mt-1 text-white/70"
+                >
+                  Automate and manage text message campaigns with AI
+                </motion.p>
+              </div>
+            </motion.div>
 
             {/* Tab Navigation */}
             <div className="mb-6 border-b border-slate-700/40">
