@@ -119,7 +119,7 @@ export const TOOL_LIBRARY = {
     ultravoxDefinition: {
       temporaryTool: {
         modelToolName: "initiateTransfer",
-        description: "QUALIFICATION REQUIRED: Only call this tool when the lead has expressed GENUINE INTEREST (explicit commitment to visit, book appointment, or speak with your team). DO NOT transfer leads who are just being polite, saying 'maybe', or want to think about it. Valid transfer scenarios: lead wants to schedule an appointment, wants pricing details from your team, has specific questions requiring human expertise, or explicitly requests to speak with someone. Call this tool INSTANTLY when qualified interest is confirmed - do not announce the transfer verbally, do not say 'connecting you' or 'one moment', just call the tool silently. The transfer mechanism provides feedback to the caller automatically.",
+        description: "Execute warm transfer immediately to connect caller to the specified person or team. Call this tool INSTANTLY when transfer destination is confirmed - do not announce the transfer verbally, do not say 'connecting you' or 'one moment', just call the tool silently. The transfer mechanism provides feedback to the caller automatically.",
         automaticParameters: [
           {
             name: "callId",
@@ -152,6 +152,15 @@ export const TOOL_LIBRARY = {
             schema: {
               type: 'string',
               description: 'Additional notes about the transfer including caller context and conversation details'
+            },
+            required: false
+          },
+          {
+            name: 'conversationSummary',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'string',
+              description: 'A brief summary of the conversation with the lead including: key topics discussed, lead\'s interest level, specific concerns or questions raised, and any commitments made. This summary is used to brief the sales representative during warm transfers.'
             },
             required: false
           }
@@ -523,6 +532,28 @@ export function validateToolIds(toolIds) {
   };
 }
 
+/**
+ * Default tool IDs for standard call configurations
+ * These are the tools enabled by default when no custom tools are specified
+ */
+export const DEFAULT_TOOL_IDS = [
+  'hangUp',
+  'updateInterestLevel',
+  'voicemailDetectionHangup',
+  'initiateTransfer',
+  'doNotCallListAdd',
+  'transferToVoicemail',
+  'submitIntakeToSalesforce'
+];
+
+/**
+ * Get default tools as UltraVox selectedTools format
+ * @returns {Array} Array of default UltraVox tool definitions
+ */
+export function getDefaultSelectedTools() {
+  return buildSelectedTools(DEFAULT_TOOL_IDS);
+}
+
 export default {
   TOOL_LIBRARY,
   getAllTools,
@@ -530,6 +561,8 @@ export default {
   getToolsByCategory,
   buildSelectedTools,
   getDefaultTools,
+  getDefaultSelectedTools,
   validateToolIds,
-  buildEmailIntakeTool
+  buildEmailIntakeTool,
+  DEFAULT_TOOL_IDS
 };
