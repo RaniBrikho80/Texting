@@ -1,0 +1,513 @@
+
+  Direction: 'inbound',
+  To: '+15038979704',
+  From: '+15033549888',
+  timestamp: '2026-01-06T21:27:37.098Z'
+}
+[TwiMLHandler] Inbound call detected, delegating to /ai-agents/incoming
+[TwiMLHandler] Redirecting inbound call to: https://clearaivoice.com/api/v1/ai-agents/incoming
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+No specific AI agent found for +15038979704 in org 557ae7df-4d6a-44c8-b69b-abcff23a2a88. Attempting fallback. Error: undefined
+No fallback CUSTOMER_SERVICE agent found for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88. Error: undefined
+[CallStatusWebhook] Error fetching call CA0309f3571c09d50386649931e7d289ea (temp_id: none): Call not found
+[TwilioSyncWorker] Sync completed in 24572ms - 46 orgs synced, 1 blacklisted
+[LegalDocumentService] Recorded campaign acknowledgement for campaign 79953e41-7fc8-4aea-b6e5-a0f9f60ae579 by user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[LegalRoutes] User 1fd40992-5550-44ba-9a44-32dc5fc7714f acknowledged campaign 79953e41-7fc8-4aea-b6e5-a0f9f60ae579 from IP 149.22.84.146
+[LegalDocumentService] Recorded campaign acknowledgement for campaign 79953e41-7fc8-4aea-b6e5-a0f9f60ae579 by user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[LegalRoutes] User 1fd40992-5550-44ba-9a44-32dc5fc7714f acknowledged campaign 79953e41-7fc8-4aea-b6e5-a0f9f60ae579 from IP 149.22.84.146
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+[2026-01-06T21:27:55.995Z] 🟠 IMPORTANT [SuperChargeSMS] Failed to fetch campaign {
+  error: 'column campaigns.sms_on_voicemail_enabled does not exist',
+  campaignId: 'cc81d3c8-c92b-43f0-876d-ebf1a9a37c82'
+}
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+[Meta-AI] Using cached prompt for agent 62bb50b1-f27e-4e39-9d9d-965d63404cfa
+[Meta-AI] Campaign-specific analysis for b7fcbb8e-c678-43ab-8c9f-6a4fa2de5d5b: {
+  potentialDeal: false,
+  confidence: 0,
+  dealValue: 'low',
+  urgency: 'none'
+}
+[2026-01-06T21:27:59.631Z] 🟠 IMPORTANT [SuperChargeSMS] Failed to fetch campaign {
+  error: 'column campaigns.sms_on_voicemail_enabled does not exist',
+  campaignId: 'cc81d3c8-c92b-43f0-876d-ebf1a9a37c82'
+}
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 713afdca-9311-474d-adde-9f32be4807d0
+🔍 AMD Webhook: Query result for temp_id 713afdca-9311-474d-adde-9f32be4807d0: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  created_at: '2026-01-06T21:27:51.346268+00:00',
+  expires_at: '2026-01-06T21:57:51.319+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '+15862027603',
+  caller_id_mode: 'customer_number'
+}
+🔒 AMD RACE FIX: Using transfer settings from calls table (primary source): {
+  callSid: 'CA68ed8159090137bda8958df9c9c97e5c',
+  transfer_mode: 'phone',
+  transfer_number: '+15862027603',
+  caller_id_mode: 'customer_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '713afdca-9311-474d-adde-9f32be4807d0',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '+15862027603',
+  caller_id_mode: 'customer_number',
+  age_seconds: 9
+}
+✅ AMD Webhook: Campaign "Testing Whisper" is active - proceeding with AMD result
+✅ AMD Webhook: Keeping temp_call_details record 713afdca-9311-474d-adde-9f32be4807d0 for billing webhook
+Human detected for call CA68ed8159090137bda8958df9c9c97e5c - creating Ultravox call and connecting
+
+=== Creating Ultravox Call (Human Detected) ===
+[Retry] Attempt 1/2 for createUltravoxCall {
+  operation: 'createUltravoxCall',
+  callSid: 'CA68ed8159090137bda8958df9c9c97e5c',
+  tempId: '713afdca-9311-474d-adde-9f32be4807d0',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  callType: 'campaign',
+  attempt: 1,
+  timestamp: '2026-01-06T21:28:00.944Z'
+}
+✅ Ultravox call created for human: 463d237c-c8d6-4625-b99b-d28ec1fa4351
+Using Ultravox joinUrl: wss://voice.ultravox.ai/calls/463d237c-c8d6-4625-b99b-d28ec1fa4351/telephony
+✅ AMD Webhook: Updated temp_call_details 713afdca-9311-474d-adde-9f32be4807d0 with ultravox_call_id 463d237c-c8d6-4625-b99b-d28ec1fa4351
+[AMD] Human detected - updating existing call record for campaign call CA68ed8159090137bda8958df9c9c97e5c
+[AMD] 🔍 Campaign call - checking for record by temp_id first: 713afdca-9311-474d-adde-9f32be4807d0
+[AMD] ✅ Found call record by temp_id: {
+  id: 1805986,
+  temp_id: '713afdca-9311-474d-adde-9f32be4807d0',
+  call_sid: 'CA68ed8159090137bda8958df9c9c97e5c',
+  amd_pending: false
+}
+[AMD] Updating existing call record id=1805986 for CA68ed8159090137bda8958df9c9c97e5c (amd_pending: false)
+[AMD] ✅ Copying transfer_mode from temp_call_details: phone
+[AMD] ✅ Copying transfer_number from temp_call_details: +15862027603
+[AMD] ✅ Copying caller_id_mode from temp_call_details: customer_number
+[AMD] 🔍 DIAGNOSTIC: About to update database with ultravox_call_id: {
+  recordId: 1805986,
+  callSid: 'CA68ed8159090137bda8958df9c9c97e5c',
+  ultravoxCallId: '463d237c-c8d6-4625-b99b-d28ec1fa4351',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  updateData: {
+    answered_by: 'human',
+    machine_detection_duration: '3218',
+    ultravox_call_id: '463d237c-c8d6-4625-b99b-d28ec1fa4351',
+    status: 'in-progress',
+    amd_pending: false,
+    call_connected: true,
+    call_outcome: 'human_answered',
+    human_answer_timestamp: '2026-01-06T21:28:01.470Z',
+    transfer_mode: 'phone',
+    transfer_number: '+15862027603',
+    caller_id_mode: 'customer_number'
+  },
+  timestamp: '2026-01-06T21:28:01.470Z'
+}
+[AMD] ✅ Database update successful for record id=1805986: {
+  updatedRows: 1,
+  ultravox_call_id: '463d237c-c8d6-4625-b99b-d28ec1fa4351',
+  call_sid: 'CA68ed8159090137bda8958df9c9c97e5c'
+}
+[AMD] Checking mapping conditions: {
+  ultravoxCallId: '463d237c-c8d6-4625-b99b-d28ec1fa4351',
+  hasCallTracker: true,
+  hasUltravoxToTwilioMap: true,
+  timestamp: '2026-01-06T21:28:01.506Z'
+}
+[AMD] Adding Ultravox-to-Twilio mapping for campaign call: {
+  ultravoxCallId: '463d237c-c8d6-4625-b99b-d28ec1fa4351',
+  twilioCallSid: 'CA68ed8159090137bda8958df9c9c97e5c',
+  timestamp: '2026-01-06T21:28:01.506Z'
+}
+[AMD] ✅ Mapping added successfully. Total mappings: 2
+[AMD] 🔥 CRITICAL FIX: Adding call to callTracker.activeCalls for ultravox_call_id: 463d237c-c8d6-4625-b99b-d28ec1fa4351
+[AMD] ✅ Call added to activeCalls. Total active calls: 1
+[AMD] 🔍 Call object structure: {
+  ultravoxCallId: '463d237c-c8d6-4625-b99b-d28ec1fa4351',
+  callSid: 'CA68ed8159090137bda8958df9c9c97e5c',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  campaign_id: '79953e41-7fc8-4aea-b6e5-a0f9f60ae579',
+  has_leadData: true,
+  transfer_mode: 'phone',
+  transfer_number: '+15862027603'
+}
+[AMD] Call record processing completed successfully for CA68ed8159090137bda8958df9c9c97e5c
+[Campaign AMD] Campaign attempt already recorded during call initiation for lead ec6424f9-9d51-4b5c-983f-dd7dfd5df564
+Stream status updated successfully in Supabase: {
+  callSid: 'CA68ed8159090137bda8958df9c9c97e5c',
+  streamSid: 'MZ7c710e8fcee7f5e6762ba307e8fb9bab',
+  status: 'stream-started',
+  timestamp: '2026-01-06T21:28:01.717Z'
+}
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+[Meta-AI] Using cached prompt for agent 62bb50b1-f27e-4e39-9d9d-965d63404cfa
+[TwilioSyncWorker] Sync completed in 22942ms - 46 orgs synced, 1 blacklisted
+
+=== 📞 TRANSFER INITIATION REQUEST ===
+🔍 Transfer request details: {
+  requestedCallId: '463d237c-c8d6-4625-b99b-d28ec1fa4351',
+  reason: 'Caller requested immediate transfer to a human representative',
+  notes: undefined,
+  target: 'licensed loan officer',
+  transfer_notes: 'Caller requested immediate transfer upon answering - no intake information gathered',
+  leadName: 'Unknown',
+  organization_id: undefined,
+  transfer_mode: 'NOT PROVIDED',
+  transfer_number: 'NOT PROVIDED',
+  timestamp: '2026-01-06T21:28:14.627Z',
+  requestBody: {
+    reason: 'Caller requested immediate transfer to a human representative',
+    target: 'licensed loan officer',
+    conversationSummary: 'Caller requested immediate transfer to a human representative without discussing their specific mortgage needs or goals. They were not interested in the initial conversation and wanted to speak directly with a licensed loan officer.',
+    leadName: 'Unknown',
+    transfer_notes: 'Caller requested immediate transfer upon answering - no intake information gathered',
+    callId: '463d237c-c8d6-4625-b99b-d28ec1fa4351'
+  }
+}
+Currently active calls: {
+  trackerCallsCount: 1,
+  trackerCalls: [ '463d237c-c8d6-4625-b99b-d28ec1fa4351' ],
+  autodialerCallsCount: 0,
+  autodialerCalls: [],
+  timestamp: '2026-01-06T21:28:14.628Z'
+}
+Non-Twilio call ID format detected: {
+  callId: '463d237c-c8d6-4625-b99b-d28ec1fa4351',
+  isUuid: true,
+  timestamp: '2026-01-06T21:28:14.628Z'
+}
+Fetching Ultravox call details to extract organization_id...
+Extracted organization_id 7187482b-cf6e-4a5c-af77-d627e94e050c from Ultravox call metadata
+Attempting transfer with potential Ultravox call ID: 463d237c-c8d6-4625-b99b-d28ec1fa4351
+🔍 TRANSFER SETTINGS LOOKUP: Querying call record: {
+  callId: '463d237c-c8d6-4625-b99b-d28ec1fa4351',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  lookingFor: 'transfer_mode, transfer_number, caller_id_mode, campaign_id, lead_id'
+}
+✅ TRANSFER SETTINGS LOOKUP: Found settings in call record: {
+  transferMode: 'phone',
+  transferNumber: '+15862027603',
+  callerIdMode: 'customer_number',
+  campaignId: '79953e41-7fc8-4aea-b6e5-a0f9f60ae579',
+  source: 'calls_table_direct'
+}
+🔍 TRANSFER VALIDATION: Checking transfer mode and required data: {
+  transferMode: 'phone',
+  transferNumber: '+15862027603',
+  hasZoomMetadata: false,
+  hasUserId: false,
+  callId: '463d237c-c8d6-4625-b99b-d28ec1fa4351'
+}
+🔍 WARM TRANSFER LOOKUP: Starting call record lookup {
+  callId: '463d237c-c8d6-4625-b99b-d28ec1fa4351',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  transferMode: 'phone',
+  transferNumber: '+15862027603'
+}
+🔍 WARM TRANSFER LOOKUP: Ultravox ID lookup result {
+  queryCallId: '463d237c-c8d6-4625-b99b-d28ec1fa4351',
+  found: true,
+  lead_id: 'ec6424f9-9d51-4b5c-983f-dd7dfd5df564',
+  organization_id_match: true,
+  result_org_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  filter_org_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  error: null
+}
+🔍 WARM TRANSFER LOOKUP: Final lookup result {
+  found: true,
+  lead_id: 'ec6424f9-9d51-4b5c-983f-dd7dfd5df564',
+  campaign_id: '79953e41-7fc8-4aea-b6e5-a0f9f60ae579',
+  ultravox_call_id: '463d237c-c8d6-4625-b99b-d28ec1fa4351',
+  call_sid: 'CA68ed8159090137bda8958df9c9c97e5c',
+  lookupError: null
+}
+[WHISPER] Warm transfer check result: {
+  campaignId: '79953e41-7fc8-4aea-b6e5-a0f9f60ae579',
+  campaignName: 'Testing Whisper',
+  warm_transfer_enabled: true,
+  columnExists: true,
+  queryError: null
+}
+🔍 WARM TRANSFER LOOKUP: Fetching lead data { lead_id: 'ec6424f9-9d51-4b5c-983f-dd7dfd5df564' }
+🔍 WARM TRANSFER LOOKUP: Lead lookup result {
+  found: false,
+  lead_id: 'NULL',
+  full_name: 'NULL',
+  lookupError: 'column leads.custom_data does not exist'
+}
+🔍 WARM TRANSFER: No lead record found { leadId: 'ec6424f9-9d51-4b5c-983f-dd7dfd5df564' }
+🔥 WARM TRANSFER: Campaign has warm transfer enabled {
+  campaignId: '79953e41-7fc8-4aea-b6e5-a0f9f60ae579',
+  callId: '463d237c-c8d6-4625-b99b-d28ec1fa4351',
+  transferNumber: '+15862027603',
+  hasLeadData: false,
+  leadName: 'NO LEAD DATA'
+}
+🔥 WARM TRANSFER: Initiating warm transfer flow
+[2026-01-06T21:28:14.869Z] [WHISPER][PHASE:INITIATED] transferId=bda8c221-0821-4b60-99f3-a797b4513313 {
+  callSid: 'CA68ed8159090137bda8958df9c9c97e5c',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  campaignId: '79953e41-7fc8-4aea-b6e5-a0f9f60ae579',
+  transferNumber: '+15862027603'
+}
+[2026-01-06T21:28:14.870Z] [WHISPER] Initiating whisper transfer for call CA68ed8159090137bda8958df9c9c97e5c {
+  transferId: 'bda8c221-0821-4b60-99f3-a797b4513313',
+  transferNumber: '+15862027603',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+[BillingService] ⚠️ Insufficient balance for org 81301372-0aa2-43ff-bdfe-3965f18883c8: $-16.07 < $0.18, attempting auto-recharge...
+🔑 Stripe initialized in LIVE mode
+[StripeService] Checking auto-recharge for org 81301372-0aa2-43ff-bdfe-3965f18883c8, minimum needed: $0.17600000000000002
+[StripeService] Auto-recharge not enabled for org 81301372-0aa2-43ff-bdfe-3965f18883c8
+[BillingService] ℹ️ Auto-recharge not available for org 81301372-0aa2-43ff-bdfe-3965f18883c8 (not enabled or no payment method)
+Stream status updated successfully in Supabase: {
+  callSid: 'CA68ed8159090137bda8958df9c9c97e5c',
+  streamSid: 'MZ7c710e8fcee7f5e6762ba307e8fb9bab',
+  status: 'stream-stopped',
+  timestamp: '2026-01-06T21:28:15.249Z'
+}
+Transfer request received: {
+  originalCallId: '463d237c-c8d6-4625-b99b-d28ec1fa4351',
+  twilioCallId: 'e4c250b2-d5eb-42dc-9cd9-9742efcdb88a',
+  status: 'warm_transfer_initiated',
+  queuePosition: undefined,
+  phoneNumber: undefined,
+  warmTransfer: true,
+  timestamp: '2026-01-06T21:28:15.680Z'
+}
+[Meta-AI] Campaign-specific analysis for 520e2ef2-8f89-4801-9717-f800244510d9: {
+  potentialDeal: false,
+  confidence: 0,
+  dealValue: 'none',
+  urgency: 'none'
+}
+[2026-01-06T21:28:17.328Z] 🟠 IMPORTANT [SuperChargeSMS] Failed to fetch campaign {
+  error: 'column campaigns.sms_on_voicemail_enabled does not exist',
+  campaignId: 'cc81d3c8-c92b-43f0-876d-ebf1a9a37c82'
+}
+[2026-01-06T21:28:20.909Z] [WHISPER][PHASE:REP_ANSWERED] transferId=e4c250b2-d5eb-42dc-9cd9-9742efcdb88a {
+  repCallSid: 'CA4400652bb05a7c4fe02a4a9ddba1cc2a',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+[2026-01-06T21:28:20.986Z] [WHISPER][PHASE:WHISPER_START] transferId=e4c250b2-d5eb-42dc-9cd9-9742efcdb88a {
+  repCallSid: 'CA4400652bb05a7c4fe02a4a9ddba1cc2a',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+[2026-01-06T21:28:20.986Z] [WHISPER] Starting Ultravox whisper briefing for transfer e4c250b2-d5eb-42dc-9cd9-9742efcdb88a {
+  repCallSid: 'CA4400652bb05a7c4fe02a4a9ddba1cc2a',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+[2026-01-06T21:28:21.720Z] [WHISPER] Ultravox whisper call connected successfully {
+  transferId: 'e4c250b2-d5eb-42dc-9cd9-9742efcdb88a',
+  repCallSid: 'CA4400652bb05a7c4fe02a4a9ddba1cc2a',
+  ultravoxCallId: 'cca473b5-5b6d-4ed7-b51f-8dcbe1da34a5'
+}
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+[Meta-AI] Using cached prompt for agent 62bb50b1-f27e-4e39-9d9d-965d63404cfa
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+[Meta-AI] Campaign-specific analysis for cdaef2be-94d7-4ae2-b4a8-53aaef1820d3: {
+  potentialDeal: false,
+  confidence: 0,
+  dealValue: 'low',
+  urgency: 'none'
+}
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+[Meta-AI] Using cached prompt for agent 62bb50b1-f27e-4e39-9d9d-965d63404cfa
+[2026-01-06T21:28:30.239Z] 🟠 IMPORTANT [WARM_TRANSFER_WEBHOOK] Rep hung up before handoff completed - triggering cleanup {
+  transferId: 'e4c250b2-d5eb-42dc-9cd9-9742efcdb88a',
+  callSid: 'CA4400652bb05a7c4fe02a4a9ddba1cc2a',
+  phase: 'whisper_briefing'
+}
+[2026-01-06T21:28:30.239Z] 🟠 IMPORTANT [WARM_TRANSFER] Transfer failed {
+  transferId: 'e4c250b2-d5eb-42dc-9cd9-9742efcdb88a',
+  reason: 'Representative hung up during whisper_briefing phase',
+  phase: 'whisper_briefing'
+}
+[2026-01-06T21:28:30.290Z] 🟠 IMPORTANT [SuperChargeSMS] Failed to fetch campaign {
+  error: 'column campaigns.sms_on_voicemail_enabled does not exist',
+  campaignId: 'cc81d3c8-c92b-43f0-876d-ebf1a9a37c82'
+}
+[2026-01-06T21:28:30.481Z] 🟠 IMPORTANT [WARM_TRANSFER] Could not update lead call during cleanup: Call is not in-progress. Cannot redirect.  { transferId: 'e4c250b2-d5eb-42dc-9cd9-9742efcdb88a' }
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+Updated lead ec6424f9-9d51-4b5c-983f-dd7dfd5df564 status to 'contacted'
+[Campaign Analysis] Triggering analysis for campaign call CA68ed8159090137bda8958df9c9c97e5c
+[Campaign Analysis] Starting analysis for call CA68ed8159090137bda8958df9c9c97e5c, campaign 79953e41-7fc8-4aea-b6e5-a0f9f60ae579 (attempt 1/4)
+[2026-01-06T21:28:30.699Z] 🟠 IMPORTANT [WARM_TRANSFER] Lead left conference prematurely {
+  transferId: 'e4c250b2-d5eb-42dc-9cd9-9742efcdb88a',
+  callSid: 'CA68ed8159090137bda8958df9c9c97e5c'
+}
+[Meta-AI] Campaign-specific analysis for 148d395e-1cbb-4ab2-bd45-a324c9f32b16: {
+  potentialDeal: false,
+  confidence: 0,
+  dealValue: 'low',
+  urgency: 'none'
+}
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+[2026-01-06T21:28:32.902Z] 🟠 IMPORTANT [SuperChargeSMS] Failed to fetch campaign {
+  error: 'column campaigns.sms_on_voicemail_enabled does not exist',
+  campaignId: 'cc81d3c8-c92b-43f0-876d-ebf1a9a37c82'
+}
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+[2026-01-06T21:28:34.009Z] 🟠 IMPORTANT [SuperChargeSMS] Failed to fetch campaign {
+  error: 'column campaigns.sms_on_voicemail_enabled does not exist',
+  campaignId: 'cc81d3c8-c92b-43f0-876d-ebf1a9a37c82'
+}
+[2026-01-06T21:28:34.327Z] 🟠 IMPORTANT [SuperChargeSMS] Failed to fetch campaign {
+  error: 'column campaigns.sms_on_voicemail_enabled does not exist',
+  campaignId: 'cc81d3c8-c92b-43f0-876d-ebf1a9a37c82'
+}
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+Failed to get organization details for notifications: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column organizations.billing_email does not exist'
+}
+[2026-01-06T21:28:35.667Z] 🟠 IMPORTANT [SuperChargeSMS] Failed to fetch campaign {
