@@ -70,6 +70,14 @@ export function SMSAnalyticsDashboard() {
     end: format(new Date(), 'yyyy-MM-dd')
   });
 
+  console.log('[SMSAnalytics] Render:', { 
+    orgId: organization?.id, 
+    orgLoading, 
+    loading, 
+    hasAnalytics: !!analytics,
+    error 
+  });
+
   const fetchAnalytics = async () => {
     if (!organization?.id) {
       console.log('[SMSAnalytics] Waiting for organization to load...');
