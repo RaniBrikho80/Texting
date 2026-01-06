@@ -527,15 +527,25 @@ export async function handleUltravoxCallCompletion(req, res) {
                         }
                         
                         // Construct lead name from available data
+                        // Priority: DB lookup > call metadata > defaults
                         let leadName = 'Valued Customer';
                         if (leadData?.first_name && leadData?.last_name) {
                             leadName = `${leadData.first_name} ${leadData.last_name}`;
                         } else if (leadData?.full_name) {
                             leadName = leadData.full_name;
+                        } else if (metadata.full_name) {
+                            // FIX: Check metadata.full_name - this is what transfers.js actually stores
+                            leadName = metadata.full_name;
+                            logInfo('UltravoxWebhook', `[Deal] Using lead name from call metadata.full_name: ${leadName}`);
                         } else if (metadata.lead_name) {
                             leadName = metadata.lead_name;
                         } else if (metadata.contact_name) {
                             leadName = metadata.contact_name;
+                        }
+                        
+                        // Log what we're using for debugging
+                        if (leadName === 'Valued Customer') {
+                            logWarn('UltravoxWebhook', `[Deal] Could not find lead name, using default. Available metadata keys: ${Object.keys(metadata).join(', ')}`);
                         }
                         
                         const dealRecord = {
