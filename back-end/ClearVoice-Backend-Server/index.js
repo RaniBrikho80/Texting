@@ -113,7 +113,7 @@ import portalTaskRoutes from './src/domains/portal/routes/portal-task-routes.js'
 import portalTemplateRoutes from './src/domains/portal/routes/portal-template-routes.js';
 import portalCRMRoutes from './src/domains/portal/routes/portal-crm-routes.js';
 import { default as authModule } from './src/domains/auth/index.js';
-import { conversationRoutes, a2pRoutes, dripCampaignRoutes, scheduledCampaignRoutes, inboundSmsWebhook, smsStatusWebhook, DripCampaignSchedulerService, MessageQueueWorkerService } from './src/domains/texting/index.js';
+import { conversationRoutes, a2pRoutes, dripCampaignRoutes, scheduledCampaignRoutes, telnyxWebhookRoutes, inboundSmsWebhook, smsStatusWebhook, DripCampaignSchedulerService, MessageQueueWorkerService } from './src/domains/texting/index.js';
 import orchestrationSmsWebhook from './src/domains/orchestration/webhooks/sms-inbound.js';
 import orchestrationMemoryRoutes from './src/domains/orchestration/routes/memory.js';
 import orchestrationEscalationRoutes from './src/domains/orchestration/routes/escalation.js';
@@ -1353,6 +1353,9 @@ app.use('/api/v1/ultravox/webhooks', ultravoxWebhookRoutes);
 // Add Twilio SMS webhook routes (no auth - uses signature verification)
 app.use('/webhooks/twilio/sms', inboundSmsWebhook);
 app.use('/webhooks/twilio/sms/status', smsStatusWebhook);
+
+// Add Telnyx SMS webhook routes (no auth - uses signature verification)
+app.use('/webhooks/telnyx/sms', telnyxWebhookRoutes);
 
 // Add orchestration SMS webhook (no auth - uses signature verification)
 app.use('/api/v1/orchestration/webhooks/sms', orchestrationSmsWebhook);

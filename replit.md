@@ -42,7 +42,8 @@ I prefer simple language and clear, concise explanations. I want iterative devel
 - **Organization Failure Tracking:** Automatic blacklisting for authentication failures.
 - **WebSocket Performance:** Utilizes native binary packages for compression and validation.
 - **SuperCharged Voice Campaigns:** AI-powered SMS on voicemail for personalized follow-ups.
-- **SMS Scheduled Campaigns:** Bulk SMS campaign management with CSV/Excel lead file uploads, AI personalization, DNC filtering, configurable send rates, and campaign lifecycle control (create, start, pause, delete). Components: `SMSScheduledCampaignsManager.tsx`, `SMSScheduledCampaignWizard.tsx`. Backend: `SMSScheduledCampaignService.js`, uses `TwilioMessagingService` for direct SMS delivery. Database tables: `sms_scheduled_campaigns`, `sms_scheduled_leads`.
+- **SMS Scheduled Campaigns:** Bulk SMS campaign management with CSV/Excel lead file uploads, voice campaign lead import (cross-channel attribution via source_lead_id FK), AI personalization, DNC filtering, configurable send rates, and campaign lifecycle control (create, start, pause, delete). Components: `SMSScheduledCampaignsManager.tsx`, `SMSScheduledCampaignWizard.tsx`. Backend: `SMSScheduledCampaignService.js`, uses `MessagingProviderResolver` for provider-agnostic SMS delivery. Database tables: `sms_scheduled_campaigns`, `sms_scheduled_leads`.
+- **Multi-Provider SMS Architecture:** Carrier-agnostic messaging layer supporting both Twilio and Telnyx. `MessagingProvider.js` defines the interface, `TwilioMessagingService.js` and `TelnyxMessagingService.js` implement it. `MessagingProviderResolver.js` routes SMS through the correct provider based on organization settings stored in `organization_sms_settings` table. Telnyx webhooks at `/webhooks/telnyx/sms` with signature validation.
 - **Lojiq Internal Organization:** Dedicated internal organization with billing bypass for operations.
 - **TCPA Compliance:** Timezone-based calling hour restrictions and API for compliance checks.
 - **Twilio Sub-Account CPS Throttling:** Default 1 CPS dialing rate to match Twilio sub-account limits.
@@ -66,6 +67,7 @@ I prefer simple language and clear, concise explanations. I want iterative devel
 **Backend:**
 - **Supabase:** Database, Authentication.
 - **Twilio:** Voice, SMS communication.
+- **Telnyx:** Alternative SMS provider (configurable per organization).
 - **Ultravox:** AI voice agent integration.
 - **OpenRouter:** AI models (Gemini 2.0 Flash).
 - **Socket.io:** Real-time communication.

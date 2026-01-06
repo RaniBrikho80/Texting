@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { logInfo, logError, logWarn } from '../../../shared/logger.js';
-import TwilioMessagingService from './TwilioMessagingService.js';
+import MessagingProviderResolver from './MessagingProviderResolver.js';
 import TextingBrainService from './TextingBrainService.js';
 import DNCService from './DNCService.js';
 
@@ -323,16 +323,19 @@ export class SMSScheduledCampaignService {
                     }
                 }
 
-                const result = await TwilioMessagingService.sendSMS({
+                const provider = await MessagingProviderResolver.getProviderForOrganization(organizationId);
+                const result = await provider.sendSMS({
                     organizationId,
                     toPhone: lead.phone_number,
                     body: messageBody.trim(),
                     messagingServiceSid: campaign.messaging_service_sid,
+                    messagingProfileId: campaign.messaging_profile_id,
                     fromPhone: campaign.organization_phone
                 });
 
                 if (result.success) {
-                    await this.updateLeadStatus(lead.id, 'sent', null, result.messageSid);
+                    const messageId = result.messageSid || result.messageId;
+                    await this.updateLeadStatus(lead.id, 'sent', null, messageId, result.provider);
                     await this.incrementCampaignCounter(campaignId, 'leads_sent');
                     await this.decrementCampaignCounter(campaignId, 'leads_pending');
                 } else {
@@ -354,7 +357,7 @@ export class SMSScheduledCampaignService {
         }, 60000);
     }
 
-    static async updateLeadStatus(leadId, status, errorMessage = null, messageSid = null) {
+    static async updateLeadStatus(leadId, status, errorMessage = null, messageSid = null, provider = null) {
         const updateData = { 
             status,
             sent_at: status === 'sent' ? new Date().toISOString() : null
@@ -364,6 +367,9 @@ export class SMSScheduledCampaignService {
         }
         if (messageSid) {
             updateData.message_sid = messageSid;
+        }
+        if (provider) {
+            updateData.provider = provider;
         }
 
         await supabase

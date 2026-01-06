@@ -1,6 +1,8 @@
 import TextingBrainService from './services/TextingBrainService.js';
 import ConversationService from './services/ConversationService.js';
 import TwilioMessagingService from './services/TwilioMessagingService.js';
+import TelnyxMessagingService from './services/TelnyxMessagingService.js';
+import MessagingProviderResolver from './services/MessagingProviderResolver.js';
 import DNCService from './services/DNCService.js';
 import MessageQueueService from './services/MessageQueueService.js';
 import MessageQueueWorkerService from './services/MessageQueueWorkerService.js';
@@ -14,6 +16,7 @@ import conversationRoutes from './routes/conversation-routes.js';
 import a2pRoutes from './routes/a2p-routes.js';
 import dripCampaignRoutes from './routes/drip-campaign-routes.js';
 import scheduledCampaignRoutes from './routes/scheduled-campaign-routes.js';
+import telnyxWebhookRoutes from './routes/telnyx-webhook-routes.js';
 import inboundSmsWebhook from './webhooks/twilio-inbound-sms.js';
 import smsStatusWebhook from './webhooks/twilio-sms-status.js';
 
@@ -21,6 +24,8 @@ export {
     TextingBrainService,
     ConversationService,
     TwilioMessagingService,
+    TelnyxMessagingService,
+    MessagingProviderResolver,
     DNCService,
     MessageQueueService,
     MessageQueueWorkerService,
@@ -33,6 +38,7 @@ export {
     a2pRoutes,
     dripCampaignRoutes,
     scheduledCampaignRoutes,
+    telnyxWebhookRoutes,
     inboundSmsWebhook,
     smsStatusWebhook
 };
@@ -41,6 +47,8 @@ export default {
     TextingBrainService,
     ConversationService,
     TwilioMessagingService,
+    TelnyxMessagingService,
+    MessagingProviderResolver,
     DNCService,
     MessageQueueService,
     MessageQueueWorkerService,
@@ -53,6 +61,7 @@ export default {
     a2pRoutes,
     dripCampaignRoutes,
     scheduledCampaignRoutes,
+    telnyxWebhookRoutes,
     inboundSmsWebhook,
     smsStatusWebhook
 };
