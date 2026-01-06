@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useOrganization } from '../lib/context';
-import { Clock, Timer, CheckCircle2, XCircle, Play, Pause, Volume2, MessageSquare, ChevronDown, ChevronUp, Loader2, Bot, Sparkles, Zap, User, Star, AlertCircle, Archive, X, Mail, Save, Phone, PhoneCall } from 'lucide-react';
+import { Timer, CheckCircle2, XCircle, Play, Pause, Volume2, MessageSquare, ChevronDown, ChevronUp, Loader2, Bot, Sparkles, Archive, X, Mail, Save, Phone, PhoneCall, Trash2 } from 'lucide-react';
 import { io, Socket } from 'socket.io-client';
 import { formatPhoneNumber, formatDuration } from '../utils/format';
 import { DashboardLayout } from '../components/DashboardLayout';
@@ -84,8 +84,9 @@ export function PotentialDeals() {
   const [expandedDeal, setExpandedDeal] = useState<string | null>(null);
   const [playingAudio, setPlayingAudio] = useState<string | null>(null);
   const [audioProgress, setAudioProgress] = useState<number>(0);
-  const [activeTab, setActiveTab] = useState<'available' | 'myDeals' | 'allDeals'>('available');
-  const [grabLoading, setGrabLoading] = useState<string | null>(null);
+  // Simplified: Single view showing all deals (removed tab navigation)
+  const [activeTab] = useState<'available' | 'myDeals' | 'allDeals'>('allDeals');
+  // grabLoading removed - claim workflow simplified out
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const audioRef = React.useRef<HTMLAudioElement | null>(null);
   
@@ -115,7 +116,8 @@ export function PotentialDeals() {
   const socketRef = useRef<Socket | null>(null);
   
   // Track current active tab and page to avoid closure issues in socket/timer handlers
-  const activeTabRef = useRef<'available' | 'myDeals' | 'allDeals'>(activeTab);
+  // Simplified: Always use 'allDeals' view
+  const activeTabRef = useRef<'available' | 'myDeals' | 'allDeals'>('allDeals');
   const currentPageRef = useRef<number>(currentPage);
   
   // Data caching for seamless tab transitions - now page-aware
@@ -176,13 +178,7 @@ export function PotentialDeals() {
     fetchDeals();
   }, [activeTab, currentPage, showArchives]);
   
-  // Helper to handle tab changes with page reset (updates refs immediately to avoid race window)
-  const handleTabChange = (tab: 'available' | 'myDeals' | 'allDeals') => {
-    activeTabRef.current = tab; // Update ref IMMEDIATELY to close race window
-    currentPageRef.current = 1; // Reset page ref IMMEDIATELY
-    setActiveTab(tab);
-    setCurrentPage(1);
-  };
+  // Tab change removed - single unified view
   
   // Helper to handle page changes (updates ref immediately to avoid race window)
   const handlePageChange = (page: number) => {
@@ -324,12 +320,8 @@ export function PotentialDeals() {
         throw new Error('No organization ID found');
       }
       
-      // Determine view parameter based on active tab
-      // IMPORTANT: When showing archives, always use 'all' view to show ALL organization archived deals
-      // regardless of which tab the user is on (archives are organization-wide, not user-specific)
-      const viewParam = showArchivesRef.current 
-        ? 'all'  // Archives always show all organization archived deals
-        : (fetchTab === 'allDeals' ? 'all' : fetchTab === 'myDeals' ? 'my_deals' : 'available');
+      // Simplified: Always fetch all deals for the organization (single unified view)
+      const viewParam = 'all';
       
       // Calculate offset for pagination
       const offset = (fetchPage - 1) * itemsPerPage;
@@ -570,80 +562,7 @@ export function PotentialDeals() {
     }
   }, [showNotificationSettings]);
 
-  const handleGrabDeal = async (dealId: string) => {
-    if (!user?.id) {
-      setError('User authentication required to claim deals');
-      return;
-    }
-
-    try {
-      setGrabLoading(dealId);
-      setError(null);
-
-      console.log('[Claim] Claiming deal:', dealId);
-      
-      const token = localStorage.getItem('jwt_token');
-      if (!token) {
-        throw new Error('No authentication token found');
-      }
-
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/potential_deals/${dealId}/claim`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'X-Organization-ID': organization?.id || '',
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        body: JSON.stringify({
-          timeout_minutes: 15 // 15-minute claim timeout
-        })
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        if (response.status === 409) {
-          throw new Error('This deal was just claimed by another user');
-        } else if (response.status === 400) {
-          throw new Error('This deal has been discarded');
-        }
-        throw new Error(errorData.message || 'Failed to claim deal');
-      }
-
-      const result = await response.json();
-      const claimedDeal = result.data;
-
-      console.log('[Claim] Successfully claimed deal:', claimedDeal);
-
-      // Update local state with claimed deal
-      updateDeals(prevDeals =>
-        prevDeals.map(deal =>
-          deal.id === dealId
-            ? {
-                ...deal,
-                claimed_by: claimedDeal.claimed_by,
-                claimed_at: claimedDeal.claimed_at,
-                claim_expires_at: claimedDeal.claim_expires_at,
-                claim_timeout_minutes: claimedDeal.claim_timeout_minutes,
-                snaggedBy: claimedDeal.claimed_by
-              }
-            : deal
-        )
-      );
-      invalidateCaches([activeTabRef.current]); // Clear other tabs to force refetch
-
-      // Show success message
-      setSuccessMessage(`Deal claimed! You have ${claimedDeal.claim_timeout_minutes || 15} minutes to save or discard it.`);
-      setTimeout(() => setSuccessMessage(null), 5000);
-
-    } catch (error) {
-      console.error('[Claim] Error claiming deal:', error);
-      setError(error instanceof Error ? error.message : 'Failed to claim deal. Please try again.');
-      setTimeout(() => setError(null), 5000);
-    } finally {
-      setGrabLoading(null);
-    }
-  };
+  // handleGrabDeal removed - claim workflow simplified out
 
   const handleAudioPlay = async (dealId: string, ultravoxCallId: string) => {
     if (playingAudio === dealId) {
@@ -710,65 +629,7 @@ export function PotentialDeals() {
     }
   };
 
-  const handleStatusUpdate = async (dealId: string, status: 'contacted' | 'not_interested') => {
-    try {
-      const token = localStorage.getItem('jwt_token');
-      
-      if (!token) {
-        throw new Error('No authentication token found');
-      }
-
-      // For "not_interested", use the archive endpoint to properly archive the deal
-      if (status === 'not_interested') {
-        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/potential_deals/${dealId}/archive`, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'X-Organization-ID': organization?.id || '',
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-          },
-          body: JSON.stringify({ reason: 'not_interested' })
-        });
-
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.message || 'Failed to archive deal');
-        }
-        
-        // Remove the archived deal from the list
-        updateDeals(prev => prev.filter(deal => deal.id !== dealId));
-        invalidateCaches([]); // Clear all tab caches since deal is now archived
-        
-        setSuccessMessage('Deal archived successfully');
-        setTimeout(() => setSuccessMessage(null), 3000);
-        return;
-      }
-
-      // For other status updates (like 'contacted'), use the regular PUT endpoint
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/potential_deals/${dealId}`, {
-        method: 'PUT',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'X-Organization-ID': organization?.id || '',
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        body: JSON.stringify({ status })
-      });
-
-      if (!response.ok) throw new Error('Failed to update status');
-      
-      updateDeals(prev => prev.map(deal => 
-        deal.id === dealId ? { ...deal, status } : deal
-      ));
-      invalidateCaches([activeTabRef.current]); // Clear other tabs to force refetch
-    } catch (error) {
-      console.error('Error updating deal status:', error);
-      setError(error instanceof Error ? error.message : 'Failed to update deal');
-      setTimeout(() => setError(null), 5000);
-    }
-  };
+  // handleStatusUpdate removed - simplified workflow
 
   const handleSaveDeal = async (dealData: Partial<PotentialDeal>) => {
     setSaveLoading(true);
@@ -865,51 +726,7 @@ export function PotentialDeals() {
     return 'text-red-200 bg-red-500/20 border border-red-500/30';
   };
 
-  // Calculate remaining claim time
-  const getClaimTimeRemaining = (claim_expires_at?: string) => {
-    if (!claim_expires_at) return null;
-    
-    const now = new Date().getTime();
-    const expires = new Date(claim_expires_at).getTime();
-    const remaining = expires - now;
-    
-    if (remaining <= 0) return 'Expired';
-    
-    const minutes = Math.floor(remaining / 60000);
-    const seconds = Math.floor((remaining % 60000) / 1000);
-    
-    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
-  };
-
-  // Auto-refresh expired claims
-  useEffect(() => {
-    const interval = setInterval(() => {
-      let hasExpired = false;
-      updateDeals(prevDeals =>
-        prevDeals.map(deal => {
-          if (deal.claim_expires_at && new Date(deal.claim_expires_at).getTime() <= Date.now()) {
-            hasExpired = true;
-            return {
-              ...deal,
-              claimed_by: undefined,
-              claimed_at: undefined,
-              claim_expires_at: undefined,
-              snaggedBy: undefined
-            };
-          }
-          return deal;
-        })
-      );
-      // Only invalidate caches if we actually cleared an expired claim
-      if (hasExpired) {
-        // Clear ALL pages for active tab to prevent stale cache
-        dealsCache.current[activeTabRef.current] = {};
-        invalidateCaches([activeTabRef.current]); // Clear other tabs to force refetch
-      }
-    }, 1000); // Check every second
-    
-    return () => clearInterval(interval);
-  }, []);
+  // Claim timer removed - simplified workflow without claiming
 
   if (loading) {
     return (
@@ -1053,88 +870,7 @@ export function PotentialDeals() {
               </div>
             </motion.div>
 
-            {/* Enhanced Tabs Navigation - Hidden when viewing archives */}
-            {!showArchives && (
-              <motion.div 
-                initial={{ opacity: 0, y: 40, scale: 0.9 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ delay: 0.7, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-                className="max-w-3xl mx-auto mb-12"
-              >
-                <div className="bg-slate-800/30 backdrop-blur-xl rounded-2xl border border-slate-700/50 shadow-xl">
-                  <div className="flex p-2 gap-2">
-                    <motion.button
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                      onClick={() => handleTabChange('available')}
-                      className={`flex-1 px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-300 relative z-10 ${
-                        activeTab === 'available'
-                          ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/30'
-                          : 'text-blue-300 hover:text-white hover:bg-slate-700/50'
-                      }`}
-                    >
-                      <div className="flex items-center justify-center gap-2">
-                        <Bot className={`w-4 h-4 ${activeTab === 'available' ? '' : 'opacity-80'}`} />
-                        <span>Available</span>
-                        <div className={`w-5 h-5 backdrop-blur-sm rounded-full flex items-center justify-center ${
-                          activeTab === 'available' ? 'bg-white/20' : 'bg-blue-500/20 text-blue-300'
-                        }`}>
-                          <span className="text-xs font-bold">
-                            {deals.filter(d => !d.claimed_by).length}
-                          </span>
-                        </div>
-                      </div>
-                    </motion.button>
-                    <motion.button
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                      onClick={() => handleTabChange('myDeals')}
-                      className={`flex-1 px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-300 relative z-10 ${
-                        activeTab === 'myDeals'
-                          ? 'bg-gradient-to-r from-purple-600 to-violet-600 text-white shadow-lg shadow-purple-500/30'
-                          : 'text-purple-300 hover:text-white hover:bg-slate-700/50'
-                      }`}
-                    >
-                      <div className="flex items-center justify-center gap-2">
-                        <User className={`w-4 h-4 ${activeTab === 'myDeals' ? '' : 'opacity-80'}`} />
-                        <span>My Deals</span>
-                        <div className={`w-5 h-5 backdrop-blur-sm rounded-full flex items-center justify-center ${
-                          activeTab === 'myDeals' ? 'bg-white/20' : 'bg-purple-500/20 text-purple-300'
-                        }`}>
-                          <span className="text-xs font-bold">
-                            {deals.filter(d => d.claimed_by === user?.id).length}
-                          </span>
-                        </div>
-                      </div>
-                    </motion.button>
-                    {isAdmin && (
-                      <motion.button
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={() => handleTabChange('allDeals')}
-                        className={`flex-1 px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-300 relative z-10 ${
-                          activeTab === 'allDeals'
-                            ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-500/30'
-                            : 'text-emerald-300 hover:text-white hover:bg-slate-700/50'
-                        }`}
-                      >
-                        <div className="flex items-center justify-center gap-2">
-                          <AlertCircle className={`w-4 h-4 ${activeTab === 'allDeals' ? '' : 'opacity-80'}`} />
-                          <span>Admin</span>
-                          <div className={`w-5 h-5 backdrop-blur-sm rounded-full flex items-center justify-center ${
-                            activeTab === 'allDeals' ? 'bg-white/20' : 'bg-emerald-500/20 text-emerald-300'
-                          }`}>
-                            <span className="text-xs font-bold">
-                              {deals.length}
-                            </span>
-                          </div>
-                        </div>
-                      </motion.button>
-                    )}
-                  </div>
-                </div>
-              </motion.div>
-            )}
+            {/* Tab navigation removed - showing unified deals list */}
 
             {filteredDeals.length === 0 ? (
               <motion.div 
@@ -1147,10 +883,8 @@ export function PotentialDeals() {
                   <div className="w-20 h-20 bg-slate-700/50 border border-slate-600/50 rounded-2xl flex items-center justify-center">
                     {showArchives ? (
                       <Archive className="w-10 h-10 text-amber-400" />
-                    ) : activeTab === 'allDeals' ? (
-                      <Bot className="w-10 h-10 text-slate-400" />
                     ) : (
-                      <User className="w-10 h-10 text-slate-400" />
+                      <Bot className="w-10 h-10 text-slate-400" />
                     )}
                   </div>
                   <motion.div
@@ -1170,14 +904,12 @@ export function PotentialDeals() {
                   </motion.div>
                 </div>
                 <h3 className="text-xl font-semibold text-white mb-2">
-                  {showArchives ? 'No Archived Deals' : activeTab === 'allDeals' ? 'No Available Deals' : 'No Deals in Your Book'}
+                  {showArchives ? 'No Archived Deals' : 'No Potential Deals Yet'}
                 </h3>
                 <p className="text-slate-400">
                   {showArchives
                     ? 'Deals that expire or are marked as not interested will appear here'
-                    : activeTab === 'allDeals' 
-                      ? 'Check back later for AI-identified opportunities' 
-                      : 'Grab some deals from the All Potential Deals tab to build your portfolio'
+                    : 'AI-identified opportunities will appear here as your campaigns run'
                   }
                 </p>
               </motion.div>
@@ -1202,11 +934,7 @@ export function PotentialDeals() {
                           <div className="w-12 h-12 bg-gradient-to-br from-blue-500/30 via-purple-500/30 to-emerald-400/30 
                                         backdrop-blur-md rounded-2xl flex items-center justify-center
                                         shadow-[0_4px_16px_rgba(59,130,246,0.3)] border border-white/10">
-                            {activeTab === 'myDeals' ? (
-                              <Star className="w-6 h-6 text-purple-300" />
-                            ) : (
-                              <Timer className="w-6 h-6 text-blue-300" />
-                            )}
+                            <Timer className="w-6 h-6 text-blue-300" />
                           </div>
                           <div className="flex flex-col">
                             <span className="text-sm text-slate-400">
@@ -1216,58 +944,10 @@ export function PotentialDeals() {
                             <p className="text-sm text-slate-400 font-mono">
                               {formatPhoneNumber(deal.phoneNumber)}
                             </p>
-                            {/* Show "In Your Deal Book" based on actual claim state:
-                                - In archives: ONLY if deal.claimed_by matches current user (not based on activeTab)
-                                - In normal view: on My Deals tab */}
-                            {((!showArchives && activeTab === 'myDeals') || (showArchives && deal.claimed_by === user?.id)) && (
-                              <div className="flex items-center gap-2 mt-1">
-                                <div className="w-2 h-2 bg-purple-400 rounded-full" />
-                                <span className="text-xs text-purple-300 font-medium">In Your Deal Book</span>
-                              </div>
-                            )}
-                            {!showArchives && activeTab === 'allDeals' && deal.claimed_by && deal.claim_expires_at && (
-                              <div className="flex items-center gap-2 mt-1">
-                                <Clock className="w-3 h-3 text-amber-400" />
-                                <span className="text-xs text-amber-300 font-medium">
-                                  Claimed · {getClaimTimeRemaining(deal.claim_expires_at)} left
-                                </span>
-                              </div>
-                            )}
                           </div>
                         </div>
 
                         <div className="flex items-center gap-6">
-                          {/* Grab Deal Button - show ONLY for active deals (not archives)
-                              Archives just need Save/Discard - no claiming needed */}
-                          {(!showArchives && activeTab === 'allDeals' && !deal.snaggedBy && !deal.claimed_by) && (
-                            <motion.button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleGrabDeal(deal.id);
-                              }}
-                              disabled={grabLoading === deal.id}
-                              whileHover={{ scale: 1.05, y: -2 }}
-                              whileTap={{ scale: 0.95 }}
-                              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-emerald-500 to-teal-500 
-                                       text-white rounded-lg hover:from-emerald-600 hover:to-teal-600 
-                                       transition-all duration-200 shadow-lg hover:shadow-xl
-                                       transform hover:-translate-y-0.5 font-medium text-sm
-                                       disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                              {grabLoading === deal.id ? (
-                                <>
-                                  <Loader2 className="w-4 h-4 animate-spin" />
-                                  Grabbing...
-                                </>
-                              ) : (
-                                <>
-                                  <Zap className="w-4 h-4" />
-                                  Grab Deal
-                                </>
-                              )}
-                            </motion.button>
-                          )}
-                          
                           <div className="text-right flex flex-col gap-2">
                             <div className="flex items-center gap-2 justify-end">
                               <div className={`inline-flex items-center px-3 py-1 rounded-full text-sm
@@ -1494,105 +1174,31 @@ export function PotentialDeals() {
                             </div>
                           </div>
 
-                          {/* Actions - Logic:
-                              - Archived deals: Always show Save to CRM + Discard (no claiming needed)
-                              - Active unclaimed deals (Available/All): Show "Not Interested" + "Grab Deal"
-                              - Active claimed deals (My Deals): Show "Save Deal" + "Discard Deal"
-                          */}
+                          {/* Simplified Actions - Just Save to CRM and Delete for all deals */}
                           <div className="p-6 bg-slate-700/30 border-t border-slate-600/50">
                             <div className="flex items-center justify-end gap-3">
-                              {/* For ARCHIVED deals: Always show Save/Discard (no claiming) */}
-                              {showArchives ? (
-                                <>
-                                  <motion.button
-                                    onClick={() => setSaveDealModal({ isOpen: true, deal })}
-                                    whileHover={{ scale: 1.02 }}
-                                    whileTap={{ scale: 0.98 }}
-                                    className="flex items-center gap-2 px-4 py-2 text-emerald-400 bg-emerald-500/20
-                                             hover:bg-emerald-500/30 border border-emerald-500/30 rounded-lg transition-all duration-300"
-                                  >
-                                    <CheckCircle2 className="w-5 h-5" />
-                                    Save to CRM
-                                  </motion.button>
-                                  <motion.button
-                                    onClick={() => setDiscardDealModal({ isOpen: true, deal })}
-                                    whileHover={{ scale: 1.02 }}
-                                    whileTap={{ scale: 0.98 }}
-                                    className="flex items-center gap-2 px-4 py-2 text-red-400 bg-red-500/20
-                                             hover:bg-red-500/30 border border-red-500/30 rounded-lg transition-all duration-300"
-                                  >
-                                    <XCircle className="w-5 h-5" />
-                                    Discard
-                                  </motion.button>
-                                </>
-                              ) : (activeTab === 'allDeals' || activeTab === 'available') && !deal.snaggedBy && !deal.claimed_by ? (
-                                <>
-                                  <motion.button
-                                    onClick={() => handleStatusUpdate(deal.id, 'not_interested')}
-                                    whileHover={{ scale: 1.02 }}
-                                    whileTap={{ scale: 0.98 }}
-                                    className="flex items-center gap-2 px-4 py-2 text-red-400 bg-red-500/20
-                                             hover:bg-red-500/30 border border-red-500/30 rounded-lg transition-all duration-300"
-                                  >
-                                    <XCircle className="w-5 h-5" />
-                                    Not Interested
-                                  </motion.button>
-                                  <motion.button
-                                    onClick={() => handleGrabDeal(deal.id)}
-                                    disabled={grabLoading === deal.id}
-                                    whileHover={{ scale: 1.02 }}
-                                    whileTap={{ scale: 0.98 }}
-                                    className="flex items-center gap-2 px-6 py-2 bg-gradient-to-r from-emerald-500 to-teal-500 
-                                             text-white rounded-lg hover:from-emerald-600 hover:to-teal-600 
-                                             transition-all duration-200 shadow-lg hover:shadow-xl
-                                             transform hover:-translate-y-0.5 font-medium
-                                             disabled:opacity-50 disabled:cursor-not-allowed"
-                                  >
-                                    {grabLoading === deal.id ? (
-                                      <>
-                                        <Loader2 className="w-4 h-4 animate-spin" />
-                                        Grabbing Deal...
-                                      </>
-                                    ) : (
-                                      <>
-                                        <Zap className="w-5 h-5" />
-                                        Grab Deal
-                                      </>
-                                    )}
-                                  </motion.button>
-                                </>
-                              ) : activeTab === 'myDeals' ? (
-                                <>
-                                  {deal.claim_expires_at && (
-                                    <div className="flex items-center gap-2 px-3 py-2 bg-amber-500/20 border border-amber-500/30 rounded-lg mb-3">
-                                      <Clock className="w-4 h-4 text-amber-400" />
-                                      <span className="text-sm text-amber-300 font-medium">
-                                        Time remaining: {getClaimTimeRemaining(deal.claim_expires_at)}
-                                      </span>
-                                    </div>
-                                  )}
-                                  <motion.button
-                                    onClick={() => setSaveDealModal({ isOpen: true, deal })}
-                                    whileHover={{ scale: 1.02 }}
-                                    whileTap={{ scale: 0.98 }}
-                                    className="flex items-center gap-2 px-4 py-2 text-emerald-400 bg-emerald-500/20
-                                             hover:bg-emerald-500/30 border border-emerald-500/30 rounded-lg transition-all duration-300"
-                                  >
-                                    <CheckCircle2 className="w-5 h-5" />
-                                    Save Deal
-                                  </motion.button>
-                                  <motion.button
-                                    onClick={() => setDiscardDealModal({ isOpen: true, deal })}
-                                    whileHover={{ scale: 1.02 }}
-                                    whileTap={{ scale: 0.98 }}
-                                    className="flex items-center gap-2 px-4 py-2 text-red-400 bg-red-500/20
-                                             hover:bg-red-500/30 border border-red-500/30 rounded-lg transition-all duration-300"
-                                  >
-                                    <XCircle className="w-5 h-5" />
-                                    Discard Deal
-                                  </motion.button>
-                                </>
-                              ) : null}
+                              <motion.button
+                                onClick={() => setSaveDealModal({ isOpen: true, deal })}
+                                whileHover={{ scale: 1.02 }}
+                                whileTap={{ scale: 0.98 }}
+                                className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 
+                                         text-white rounded-xl hover:from-emerald-600 hover:to-teal-600 
+                                         transition-all duration-200 shadow-lg hover:shadow-xl
+                                         transform hover:-translate-y-0.5 font-semibold"
+                              >
+                                <Save className="w-5 h-5" />
+                                Save to CRM
+                              </motion.button>
+                              <motion.button
+                                onClick={() => setDiscardDealModal({ isOpen: true, deal })}
+                                whileHover={{ scale: 1.02 }}
+                                whileTap={{ scale: 0.98 }}
+                                className="flex items-center gap-2 px-5 py-3 text-red-400 bg-red-500/20
+                                         hover:bg-red-500/30 border border-red-500/30 rounded-xl transition-all duration-300 font-medium"
+                              >
+                                <Trash2 className="w-5 h-5" />
+                                Delete
+                              </motion.button>
                             </div>
                           </div>
                         </motion.div>
