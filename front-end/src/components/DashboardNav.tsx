@@ -610,7 +610,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                                 whileHover={{ rotate: isChildActiveState ? 0 : 5 }}
                                 transition={{ type: "spring", stiffness: 300 }}
                               >
-                                {child.label === 'Inbound' ? (
+                                {child.label === 'Inbound' || child.label === 'Outbound' ? (
                                   <motion.div
                                     animate={{
                                       boxShadow: [
@@ -628,13 +628,13 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                                   >
                                     <ChildIcon className={`${sizeVariant.childIconClass} text-emerald-400`} />
                                   </motion.div>
-                                ) : child.label === 'Outbound' ? (
+                                ) : item.label === 'AI Texting' ? (
                                   <motion.div
                                     animate={{
                                       boxShadow: [
-                                        '0 0 0 rgba(16, 185, 129, 0)',
-                                        '0 0 15px rgba(16, 185, 129, 0.6)',
-                                        '0 0 0 rgba(16, 185, 129, 0)'
+                                        '0 0 0 rgba(251, 146, 60, 0)',
+                                        '0 0 15px rgba(251, 146, 60, 0.6)',
+                                        '0 0 0 rgba(251, 146, 60, 0)'
                                       ]
                                     }}
                                     transition={{
@@ -644,7 +644,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                                     }}
                                     className="rounded-lg"
                                   >
-                                    <ChildIcon className={`${sizeVariant.childIconClass} text-emerald-400`} />
+                                    <ChildIcon className={`${sizeVariant.childIconClass} text-orange-400`} />
                                   </motion.div>
                                 ) : (
                                   <ChildIcon className={sizeVariant.childIconClass} />
@@ -773,9 +773,9 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                                       whileHover={{ rotate: isChildActiveState ? 0 : 5 }}
                                       transition={{ type: "spring", stiffness: 300 }}
                                     >
-                                      {child.label === 'Inbound' ? (
+                                      {child.label === 'Inbound' || child.label === 'Outbound' ? (
                                         <div className="relative">
-                                          {/* Floating particles around mobile Inbound icon */}
+                                          {/* Floating particles around AI Calling icons */}
                                           {Array.from({ length: 4 }).map((_, i) => (
                                             <motion.div
                                               key={i}
@@ -814,13 +814,13 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                                             <ChildIcon className={`${sizeVariant.childIconClass} text-emerald-400`} />
                                           </motion.div>
                                         </div>
-                                      ) : child.label === 'Outbound' ? (
+                                      ) : item.label === 'AI Texting' ? (
                                         <div className="relative">
-                                          {/* Floating particles around mobile Outbound icon */}
+                                          {/* Floating particles around AI Texting icons */}
                                           {Array.from({ length: 4 }).map((_, i) => (
                                             <motion.div
                                               key={i}
-                                              className="absolute w-0.5 h-0.5 bg-emerald-400/60 rounded-full"
+                                              className="absolute w-0.5 h-0.5 bg-orange-400/60 rounded-full"
                                               style={{
                                                 left: `${50 + Math.cos((i * 90) * Math.PI / 180) * 18}%`,
                                                 top: `${50 + Math.sin((i * 90) * Math.PI / 180) * 18}%`,
@@ -840,9 +840,9 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                                           <motion.div
                                             animate={{
                                               boxShadow: [
-                                                '0 0 0 rgba(16, 185, 129, 0)',
-                                                '0 0 15px rgba(16, 185, 129, 0.8)',
-                                                '0 0 0 rgba(16, 185, 129, 0)'
+                                                '0 0 0 rgba(251, 146, 60, 0)',
+                                                '0 0 15px rgba(251, 146, 60, 0.8)',
+                                                '0 0 0 rgba(251, 146, 60, 0)'
                                               ]
                                             }}
                                             transition={{
@@ -852,7 +852,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                                             }}
                                             className="rounded-lg"
                                           >
-                                            <ChildIcon className={`${sizeVariant.childIconClass} text-emerald-400`} />
+                                            <ChildIcon className={`${sizeVariant.childIconClass} text-orange-400`} />
                                           </motion.div>
                                         </div>
                                       ) : (
