@@ -4398,12 +4398,89 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                 if (transferMode === 'phone' && transferNumber) {
                     try {
                         // Get call record to find campaign_id
-                        const { data: callRecordForWarm } = await supabaseServiceRole
+                        console.log('🔍 WARM TRANSFER LOOKUP: Starting call record lookup', {
+                            callId,
+                            organization_id,
+                            transferMode,
+                            transferNumber
+                        });
+                        
+                        // Try primary lookup by call_sid or ultravox_call_id
+                        let callRecordForWarm = null;
+                        let callLookupError = null;
+                        
+                        const { data: primaryResult, error: primaryError } = await supabaseServiceRole
                             .from('calls')
                             .select('campaign_id, lead_id, ultravox_call_id, call_sid')
                             .or(`call_sid.eq.${callId},ultravox_call_id.eq.${callId}`)
                             .eq('organization_id', organization_id)
                             .maybeSingle();
+                        
+                        callRecordForWarm = primaryResult;
+                        callLookupError = primaryError;
+                        
+                        console.log('🔍 WARM TRANSFER LOOKUP: Primary lookup result', {
+                            found: !!callRecordForWarm,
+                            lead_id: callRecordForWarm?.lead_id || 'NULL',
+                            campaign_id: callRecordForWarm?.campaign_id || 'NULL',
+                            ultravox_call_id: callRecordForWarm?.ultravox_call_id || 'NULL',
+                            call_sid: callRecordForWarm?.call_sid || 'NULL',
+                            lookupError: callLookupError?.message || null
+                        });
+                        
+                        // If primary lookup failed, try fallback using callTracker mapping
+                        if (!callRecordForWarm && callTracker.ultravoxToTwilioMap?.has(callId)) {
+                            const mappedTwilioSid = callTracker.ultravoxToTwilioMap.get(callId);
+                            console.log('🔍 WARM TRANSFER LOOKUP: Trying fallback with mapped Twilio SID', {
+                                originalCallId: callId,
+                                mappedTwilioSid
+                            });
+                            
+                            const { data: fallbackResult, error: fallbackError } = await supabaseServiceRole
+                                .from('calls')
+                                .select('campaign_id, lead_id, ultravox_call_id, call_sid')
+                                .eq('call_sid', mappedTwilioSid)
+                                .eq('organization_id', organization_id)
+                                .maybeSingle();
+                            
+                            if (fallbackResult) {
+                                callRecordForWarm = fallbackResult;
+                                console.log('🔍 WARM TRANSFER LOOKUP: Fallback lookup succeeded', {
+                                    lead_id: callRecordForWarm?.lead_id || 'NULL',
+                                    campaign_id: callRecordForWarm?.campaign_id || 'NULL'
+                                });
+                            } else {
+                                console.log('🔍 WARM TRANSFER LOOKUP: Fallback lookup also failed', {
+                                    fallbackError: fallbackError?.message || null
+                                });
+                            }
+                        }
+                        
+                        // Final fallback: Try looking up by most recent active call for organization
+                        if (!callRecordForWarm) {
+                            console.log('🔍 WARM TRANSFER LOOKUP: All lookups failed, trying active call fallback');
+                            
+                            // Check if there's an active call in the callTracker for this organization
+                            const activeCall = callTracker.getActiveCallByOrganization?.(organization_id);
+                            if (activeCall?.lead_id) {
+                                console.log('🔍 WARM TRANSFER LOOKUP: Found active call in tracker', {
+                                    activeCallId: activeCall.callId,
+                                    lead_id: activeCall.lead_id
+                                });
+                                
+                                const { data: activeResult } = await supabaseServiceRole
+                                    .from('calls')
+                                    .select('campaign_id, lead_id, ultravox_call_id, call_sid')
+                                    .eq('ultravox_call_id', activeCall.callId)
+                                    .eq('organization_id', organization_id)
+                                    .maybeSingle();
+                                
+                                if (activeResult) {
+                                    callRecordForWarm = activeResult;
+                                    console.log('🔍 WARM TRANSFER LOOKUP: Active call lookup succeeded');
+                                }
+                            }
+                        }
                         
                         if (callRecordForWarm?.campaign_id) {
                             // Check if campaign has warm_transfer_enabled
@@ -4429,11 +4506,22 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                                 
                                 // Get lead data if available - query the leads table with correct columns
                                 if (callRecordForWarm.lead_id) {
-                                    const { data: leadRecord } = await supabaseServiceRole
+                                    console.log('🔍 WARM TRANSFER LOOKUP: Fetching lead data', {
+                                        lead_id: callRecordForWarm.lead_id
+                                    });
+                                    
+                                    const { data: leadRecord, error: leadLookupError } = await supabaseServiceRole
                                         .from('leads')
                                         .select('id, full_name, phone_number, email_address, custom_data')
                                         .eq('id', callRecordForWarm.lead_id)
                                         .single();
+                                    
+                                    console.log('🔍 WARM TRANSFER LOOKUP: Lead lookup result', {
+                                        found: !!leadRecord,
+                                        lead_id: leadRecord?.id || 'NULL',
+                                        full_name: leadRecord?.full_name || 'NULL',
+                                        lookupError: leadLookupError?.message || null
+                                    });
                                     
                                     if (leadRecord) {
                                         warmTransferLeadData = leadRecord;
@@ -4448,6 +4536,8 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                                             leadId: callRecordForWarm.lead_id
                                         });
                                     }
+                                } else {
+                                    console.log('🔍 WARM TRANSFER LOOKUP: No lead_id on call record - cannot fetch lead data');
                                 }
                                 
                                 console.log('🔥 WARM TRANSFER: Campaign has warm transfer enabled', {
