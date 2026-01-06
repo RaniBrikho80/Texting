@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { MessageSquare, Zap, Settings, Shield, Sparkles, ClipboardCheck, Calendar, Send } from 'lucide-react';
+import { MessageSquare, Zap, Settings, Shield, Sparkles, Calendar, BarChart3, ClipboardCheck } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { DashboardLayout } from '../components/DashboardLayout';
 import { DripCampaignsManager } from '../components/texting/DripCampaignsManager';
@@ -9,8 +9,9 @@ import { TextingConversationsPanel } from '../components/texting/TextingConversa
 import { A2PComplianceWizard } from '../components/texting/A2PComplianceWizard';
 import { DNCManagementPanel } from '../components/texting/DNCManagementPanel';
 import { SMSScheduledCampaignsManager } from '../components/texting/SMSScheduledCampaignsManager';
+import { SMSAnalyticsDashboard } from '../components/texting/SMSAnalyticsDashboard';
 
-type Tab = 'campaigns' | 'schedule' | 'conversations' | 'settings';
+type Tab = 'campaigns' | 'schedule' | 'conversations' | 'analytics' | 'settings';
 type CampaignSubTab = 'supercharged' | 'drip';
 type SettingsSubTab = 'compliance' | 'dnc';
 
@@ -34,6 +35,8 @@ export function TextingPage() {
       }
     } else if (path.includes('/texting/conversations')) {
       setActiveTab('conversations');
+    } else if (path.includes('/texting/analytics')) {
+      setActiveTab('analytics');
     } else if (path.includes('/texting/settings')) {
       setActiveTab('settings');
       if (path.includes('/texting/settings/dnc')) {
@@ -145,6 +148,17 @@ export function TextingPage() {
                   Conversations
                 </button>
                 <button
+                  onClick={() => navigate('/texting/analytics')}
+                  className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                    activeTab === 'analytics'
+                      ? 'border-blue-400 text-blue-400'
+                      : 'border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-600'
+                  }`}
+                >
+                  <BarChart3 className="w-4 h-4 inline mr-2" />
+                  Analytics
+                </button>
+                <button
                   onClick={() => navigate('/texting/settings')}
                   className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                     activeTab === 'settings'
@@ -197,6 +211,7 @@ export function TextingPage() {
               )}
               {activeTab === 'schedule' && <SMSScheduledCampaignsManager />}
               {activeTab === 'conversations' && <TextingConversationsPanel />}
+              {activeTab === 'analytics' && <SMSAnalyticsDashboard />}
               {activeTab === 'settings' && (
                 <div className="space-y-6">
                   {/* Settings Sub-tabs */}

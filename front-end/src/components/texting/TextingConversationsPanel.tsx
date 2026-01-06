@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { MessageSquare, Send, Phone, User, AlertCircle, Filter, Search, ChevronDown, X, CheckCircle, XCircle, Ban } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { textingApi } from '../../services/texting/textingApi';
@@ -6,6 +6,7 @@ import type { TextingConversation, TextingMessage } from '../../types/texting/co
 import { format } from 'date-fns';
 import { useNotifications } from '../NotificationSystem';
 import { ThreadListSkeleton, MessageDetailSkeleton } from '../ui/TextingSkeletons';
+import { useTextingSocket, mapSocketMessageToLocal, mapSocketConversationToLocal, type SocketTextingMessage, type SocketTextingConversation } from '../../hooks/useTextingSocket';
 
 export function TextingConversationsPanel() {
   const { addNotification } = useNotifications();
@@ -22,6 +23,75 @@ export function TextingConversationsPanel() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [classificationFilter, setClassificationFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
+
+  const handleNewMessage = useCallback((conversationId: string, socketMessage: SocketTextingMessage) => {
+    const mappedMessage = mapSocketMessageToLocal(socketMessage);
+    
+    if (selectedConversation?.id === conversationId) {
+      setMessages(prev => {
+        const exists = prev.some(m => m.id === mappedMessage.id);
+        if (exists) return prev;
+        const updated = [...prev, mappedMessage as unknown as TextingMessage];
+        return updated.sort((a, b) => 
+          new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+        );
+      });
+    }
+    
+    setConversations(prev => prev.map(conv => 
+      conv.id === conversationId 
+        ? { ...conv, last_message_at: mappedMessage.created_at }
+        : conv
+    ));
+
+    if (socketMessage.direction === 'inbound') {
+      addNotification({
+        type: 'info',
+        title: 'New Message',
+        message: `New SMS from ${socketMessage.fromPhone}`,
+        duration: 5000
+      });
+    }
+  }, [selectedConversation?.id, addNotification]);
+
+  const handleConversationUpdated = useCallback((socketConv: SocketTextingConversation) => {
+    const mappedConv = mapSocketConversationToLocal(socketConv);
+    
+    setConversations(prev => prev.map(conv => 
+      conv.id === mappedConv.id 
+        ? { 
+            ...conv, 
+            status: mappedConv.status,
+            classification: mappedConv.classification,
+            last_message_at: mappedConv.last_message_at,
+            updated_at: mappedConv.updated_at
+          }
+        : conv
+    ));
+  }, []);
+
+  const handleNewConversation = useCallback((socketConv: SocketTextingConversation) => {
+    const mappedConv = mapSocketConversationToLocal(socketConv);
+    
+    setConversations(prev => {
+      const exists = prev.some(c => c.id === mappedConv.id);
+      if (exists) return prev;
+      return [mappedConv as unknown as TextingConversation, ...prev];
+    });
+
+    addNotification({
+      type: 'info',
+      title: 'New Conversation',
+      message: `New conversation started with ${socketConv.contactPhone}`,
+      duration: 5000
+    });
+  }, [addNotification]);
+
+  const { isConnected } = useTextingSocket({
+    onNewMessage: handleNewMessage,
+    onConversationUpdated: handleConversationUpdated,
+    onNewConversation: handleNewConversation
+  });
 
   useEffect(() => {
     loadConversations();
@@ -346,6 +416,9 @@ export function TextingConversationsPanel() {
         {/* Thread List Header */}
         <div className="p-4 border-b border-slate-700/40 bg-slate-800/40">
           <h2 className="text-lg font-semibold text-white mb-3 flex items-center gap-2">
+            {isConnected && (
+              <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" title="Live updates enabled" />
+            )}
             <MessageSquare className="w-5 h-5 text-blue-400" />
             Conversations
           </h2>

@@ -308,4 +308,26 @@ export const textingApi = {
       return response.data;
     },
   },
+
+  analytics: {
+    get: async (params?: { start_date?: string; end_date?: string; campaign_id?: string; campaign_type?: string }): Promise<any> => {
+      const response = await axios.get(`${TEXTING_BASE_URL}/analytics`, { params });
+      return response.data;
+    },
+
+    getSummary: async (params?: { start_date?: string; end_date?: string }): Promise<any> => {
+      const response = await axios.get(`${TEXTING_BASE_URL}/analytics/summary`, { params });
+      return response.data;
+    },
+
+    getTrends: async (params?: { start_date?: string; end_date?: string; days?: number }): Promise<any> => {
+      const response = await axios.get(`${TEXTING_BASE_URL}/analytics/trends`, { params });
+      return response.data;
+    },
+
+    getConversationStats: async (): Promise<any> => {
+      const response = await axios.get(`${TEXTING_BASE_URL}/analytics/conversations`);
+      return response.data;
+    },
+  },
 };

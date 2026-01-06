@@ -113,7 +113,7 @@ import portalTaskRoutes from './src/domains/portal/routes/portal-task-routes.js'
 import portalTemplateRoutes from './src/domains/portal/routes/portal-template-routes.js';
 import portalCRMRoutes from './src/domains/portal/routes/portal-crm-routes.js';
 import { default as authModule } from './src/domains/auth/index.js';
-import { conversationRoutes, a2pRoutes, dripCampaignRoutes, scheduledCampaignRoutes, telnyxWebhookRoutes, inboundSmsWebhook, smsStatusWebhook, DripCampaignSchedulerService, MessageQueueWorkerService } from './src/domains/texting/index.js';
+import { conversationRoutes, a2pRoutes, dripCampaignRoutes, scheduledCampaignRoutes, analyticsRoutes as smsAnalyticsRoutes, telnyxWebhookRoutes, inboundSmsWebhook, smsStatusWebhook, DripCampaignSchedulerService, MessageQueueWorkerService, TextingSocketService } from './src/domains/texting/index.js';
 import orchestrationSmsWebhook from './src/domains/orchestration/webhooks/sms-inbound.js';
 import orchestrationMemoryRoutes from './src/domains/orchestration/routes/memory.js';
 import orchestrationEscalationRoutes from './src/domains/orchestration/routes/escalation.js';
@@ -1317,6 +1317,9 @@ app.use('/api/v1/texting/drip-campaigns', authenticateToken, dripCampaignRoutes)
 
 // Add scheduled SMS campaign routes
 app.use('/api/v1/texting/scheduled-campaigns', authenticateToken, scheduledCampaignRoutes);
+
+// Add SMS analytics routes
+app.use('/api/v1/texting', authenticateToken, smsAnalyticsRoutes);
 
 // Remove duplicate payment route (keeping the one above)
 
@@ -10729,6 +10732,10 @@ console.log('[Server] Campaign Monitor Socket.io initialized');
 import provisioningJobManager from './src/domains/telephony/services/ProvisioningJobManager.js';
 provisioningJobManager.setSocketIO(io);
 console.log('[Server] Provisioning Job Manager Socket.io initialized');
+
+// Initialize Texting Socket Service for real-time SMS updates
+TextingSocketService.initialize(io);
+console.log('[Server] Texting Socket Service initialized');
 
 // Socket.IO authentication middleware
 io.use(async (socket, next) => {
