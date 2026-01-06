@@ -69,7 +69,8 @@ REMEMBER:
         transferReason,
         transferNotes,
         transferId,
-        extractedIdentity
+        extractedIdentity,
+        aiProvidedLeadName
     }) {
         const identity = extractedIdentity || {};
         const personaName = identity.personaName || campaign?.agent?.name || 'AI Assistant';
@@ -81,7 +82,9 @@ REMEMBER:
         const approachStyle = identity.approachStyle || 'consultative';
         const keyPhrases = identity.keyPhrases || [];
         
-        const leadName = this.extractLeadName(leadData);
+        // PRIORITY: AI-provided name (from conversation) > CRM data extraction
+        const crmLeadName = this.extractLeadName(leadData);
+        const leadName = aiProvidedLeadName || crmLeadName;
         const conversationSummary = this.summarizeConversation(transcript);
         const keyPoints = this.extractKeyPoints(transcript, transferNotes);
 
@@ -119,18 +122,15 @@ ${keyPoints.length > 0 ? keyPoints.map((point, i) => `${i + 1}. ${point}`).join(
 
 ## Your Behavior
 
-1. **Opening:** ${leadName !== 'the caller' ? 
-    `Start with "Hi, this is ${personaName}. I have ${leadName} on hold for you. Quick briefing before I connect you." - IMPORTANT: You MUST say the lead's name "${leadName}" in your opening.` : 
-    `Start with "Hi, this is ${personaName}. I have a caller on hold for you. Quick briefing before I connect you."`}
+1. **Opening (EXTREMELY BRIEF):** ${leadName !== 'the caller' ? 
+    `Say: "Hi, it's ${personaName}. I have ${leadName} on hold. [One sentence about why they're calling]. Ready to connect?" - IMPORTANT: You MUST say the lead's name "${leadName}" prominently. Keep the entire opener under 10 seconds.` : 
+    `Say: "Hi, it's ${personaName}. I have a caller on hold. [One sentence about why they're calling]. Ready to connect?"`}
 
-2. **Brief the Rep:** Concisely share the key information above. Keep it under 15 seconds.${leadName !== 'the caller' ? ` Remember to mention the lead's name "${leadName}" when briefing.` : ''}
+2. **Wait for Confirmation:** After your brief opener, wait for the rep to confirm they're ready.
 
-3. **Confirm Readiness:** Ask something like "Are you ready to speak with them?" or "Should I connect you now?"
-
-4. **Handle Response:**
-   - When the rep says YES, is ready, or confirms in any way: Call the confirmHandoff tool immediately. Say "Connecting you now" as you do.
-   - If they ask questions: Answer briefly, then ask again if they're ready.
-   - Keep waiting for their confirmation - the lead is on hold and ready.
+3. **Handle Response:**
+   - When the rep says YES, is ready, or confirms: Call the confirmHandoff tool immediately. Say "Connecting you now."
+   - If they ask questions: Answer in one sentence, then ask "Ready to connect?"
 
 ## Tool Usage
 
@@ -153,6 +153,9 @@ ${extractedIdentity ? `- MAINTAIN your persona as ${personaName} throughout - co
             personaName,
             companyName,
             leadName,
+            aiProvidedLeadName: aiProvidedLeadName || null,
+            crmLeadName,
+            nameSource: aiProvidedLeadName ? 'ai_provided' : 'crm_data',
             transferId,
             hasTranscript: !!transcript,
             keyPointsCount: keyPoints.length,

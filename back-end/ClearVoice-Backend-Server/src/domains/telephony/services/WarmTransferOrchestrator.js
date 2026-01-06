@@ -106,7 +106,8 @@ class WarmTransferOrchestrator {
         transferNumber,
         transferReason,
         transferNotes,
-        conversationSummary
+        conversationSummary,
+        aiProvidedLeadName
     }) {
         const transferId = uuidv4();
         const conferenceName = `warm-transfer-${transferId.substring(0, 8)}`;
@@ -148,7 +149,8 @@ class WarmTransferOrchestrator {
                 transferNotes,
                 leadData,
                 agentVoiceConfig: campaign.agent?.voice_config || campaign.agent?.voice,
-                conversationSummary
+                conversationSummary,
+                aiProvidedLeadName
             });
 
             await this.updateTransferPhase(transferRecord.id, TRANSFER_PHASES.INITIATED, organizationId);
@@ -234,12 +236,15 @@ class WarmTransferOrchestrator {
         transferNotes,
         leadData,
         agentVoiceConfig,
-        conversationSummary
+        conversationSummary,
+        aiProvidedLeadName
     }) {
         // Build lead name for storage in warm transfer state
-        const leadName = leadData?.first_name 
+        // PRIORITY: AI-provided name (from conversation) > CRM data (from lead list)
+        const crmLeadName = leadData?.first_name 
             ? `${leadData.first_name} ${leadData.last_name || ''}`.trim() 
             : null;
+        const leadName = aiProvidedLeadName || crmLeadName;
 
         // Serialize warm transfer state into disposition column
         const warmTransferState = {
@@ -254,7 +259,8 @@ class WarmTransferOrchestrator {
                 ultravox_call_id: ultravoxCallId,
                 campaign_id: campaignId,
                 transfer_reason: transferReason,
-                transfer_notes: transferNotes
+                transfer_notes: transferNotes,
+                ai_provided_lead_name: aiProvidedLeadName || null
             }
         };
 
@@ -658,7 +664,8 @@ class WarmTransferOrchestrator {
                 transferReason: transferRecord.metadata?.transfer_reason,
                 transferNotes: transferRecord.metadata?.transfer_notes,
                 transferId,
-                extractedIdentity
+                extractedIdentity,
+                aiProvidedLeadName: transferRecord.metadata?.ai_provided_lead_name || transferRecord.lead_name
             });
 
             await this.updateTransferRecord(transferId, {

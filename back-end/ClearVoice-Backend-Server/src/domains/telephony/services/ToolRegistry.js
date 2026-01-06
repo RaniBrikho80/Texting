@@ -163,6 +163,15 @@ export const TOOL_LIBRARY = {
               description: 'A brief summary of the conversation with the lead including: key topics discussed, lead\'s interest level, specific concerns or questions raised, and any commitments made. This summary is used to brief the sales representative during warm transfers.'
             },
             required: false
+          },
+          {
+            name: 'leadName',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'string',
+              description: 'IMPORTANT: The lead\'s full name (first and last name) as they introduced themselves during the conversation. This name will be used to greet the sales representative during the warm transfer briefing. If the lead mentioned their name at any point in the call, you MUST include it here. Example: "John Smith", "Maria Garcia", "Michael Johnson".'
+            },
+            required: false
           }
         ],
         http: {
