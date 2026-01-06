@@ -65,6 +65,7 @@ REMEMBER:
     static buildUltravoxWhisperPrompt({
         campaign,
         leadData,
+        resolvedLeadName, // Pre-resolved name with AI > CRM priority
         transcript,
         transferReason,
         transferNotes,
@@ -81,8 +82,8 @@ REMEMBER:
         const approachStyle = identity.approachStyle || 'consultative';
         const keyPhrases = identity.keyPhrases || [];
         
-        // Use CRM data from lead list as the authoritative source
-        const leadName = this.extractLeadName(leadData);
+        // Priority: resolvedLeadName (AI > CRM, pre-computed) > extract from leadData
+        const leadName = resolvedLeadName || this.extractLeadName(leadData);
         const conversationSummary = this.summarizeConversation(transcript);
         const keyPoints = this.extractKeyPoints(transcript, transferNotes);
 
@@ -151,7 +152,8 @@ ${extractedIdentity ? `- MAINTAIN your persona as ${personaName} throughout - co
             personaName,
             companyName,
             leadName,
-            nameSource: 'crm_data',
+            nameSource: resolvedLeadName ? 'pre_resolved' : 'extracted_from_lead_data',
+            hadResolvedLeadName: !!resolvedLeadName,
             transferId,
             hasTranscript: !!transcript,
             keyPointsCount: keyPoints.length,

@@ -4427,11 +4427,11 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                                 useWarmTransfer = true;
                                 warmTransferCampaignId = callRecordForWarm.campaign_id;
                                 
-                                // Get lead data if available
+                                // Get lead data if available - query the leads table with correct columns
                                 if (callRecordForWarm.lead_id) {
                                     const { data: leadRecord } = await supabaseServiceRole
-                                        .from('campaign_leads')
-                                        .select('first_name, last_name, phone_number, email, custom_data')
+                                        .from('leads')
+                                        .select('id, full_name, phone_number, email_address, custom_data')
                                         .eq('id', callRecordForWarm.lead_id)
                                         .single();
                                     
@@ -4439,8 +4439,7 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                                         warmTransferLeadData = leadRecord;
                                         console.log('🔍 WARM TRANSFER: Lead data fetched for whisper', {
                                             leadId: callRecordForWarm.lead_id,
-                                            firstName: leadRecord.first_name || 'NULL',
-                                            lastName: leadRecord.last_name || 'NULL',
+                                            fullName: leadRecord.full_name || 'NULL',
                                             hasCustomData: !!leadRecord.custom_data,
                                             customDataKeys: leadRecord.custom_data ? Object.keys(leadRecord.custom_data) : []
                                         });
@@ -4456,7 +4455,7 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                                     callId,
                                     transferNumber,
                                     hasLeadData: !!warmTransferLeadData,
-                                    leadName: warmTransferLeadData ? `${warmTransferLeadData.first_name || ''} ${warmTransferLeadData.last_name || ''}`.trim() || 'NO NAME' : 'NO LEAD DATA'
+                                    leadName: warmTransferLeadData?.full_name || 'NO LEAD DATA'
                                 });
                             }
                         }
