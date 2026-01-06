@@ -9099,15 +9099,8 @@ app.post('/api/v1/potential_deals/:deal_id/save', authenticateToken, async (req,
             });
         }
 
-        // For archived deals, allow saving without claiming
-        // For non-archived deals, must be claimed by the current user
-        const isArchived = deal.archived_at !== null;
-        if (!isArchived && deal.claimed_by !== user_id) {
-            return res.status(403).json({
-                status: "error",
-                message: "You must claim this deal before saving it"
-            });
-        }
+        // Simplified workflow: Any user in the organization can save deals
+        // (Claim workflow removed - deals go directly from potential to CRM)
 
         // Check if this deal has already been saved to CRM (prevent duplicates)
         const { data: existingClient, error: existingError } = await supabaseServiceRole
@@ -9325,15 +9318,8 @@ app.post('/api/v1/potential_deals/:deal_id/discard', authenticateToken, async (r
             });
         }
 
-        // For archived deals, allow discarding without claiming
-        // For non-archived deals, must be claimed by the current user
-        const isArchived = deal.archived_at !== null;
-        if (!isArchived && deal.claimed_by !== user_id) {
-            return res.status(403).json({
-                status: "error",
-                message: "You must claim this deal before discarding it"
-            });
-        }
+        // Simplified workflow: Any user in the organization can discard deals
+        // (Claim workflow removed - direct discard available)
 
         // Discard the deal (clear claim and assignment so it's fully removed from user's list)
         const { data: discardedDeal, error: discardError } = await supabaseServiceRole
