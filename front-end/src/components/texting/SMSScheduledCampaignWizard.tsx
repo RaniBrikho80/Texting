@@ -1,10 +1,11 @@
 import { useState, useRef } from 'react';
-import { X, Upload, FileText, Calendar, MessageSquare, Sparkles, ChevronRight, ChevronLeft, AlertCircle, CheckCircle, Users, Clock, Send } from 'lucide-react';
+import { X, Upload, Calendar, MessageSquare, Sparkles, ChevronRight, ChevronLeft, AlertCircle, CheckCircle, Users, Clock, Send, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { textingApi } from '../../services/texting/textingApi';
 import { useNotifications } from '../NotificationSystem';
 import { useOrganization } from '../../lib/context';
 import Papa from 'papaparse';
+import * as XLSX from 'xlsx';
 
 interface SMSScheduledCampaignWizardProps {
   onClose: () => void;
@@ -52,67 +53,126 @@ export function SMSScheduledCampaignWizard({ onClose, onSuccess }: SMSScheduledC
   const [parseError, setParseError] = useState<string | null>(null);
   const [columnMapping, setColumnMapping] = useState<Record<string, string>>({});
   const [availableColumns, setAvailableColumns] = useState<string[]>([]);
+  const [isParsing, setIsParsing] = useState(false);
+  const [rawData, setRawData] = useState<any[]>([]);
 
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
+    const supportedExtensions = ['.csv', '.xlsx', '.xls', '.tsv', '.txt'];
+    const fileExtension = '.' + file.name.toLowerCase().split('.').pop();
+    if (!supportedExtensions.includes(fileExtension)) {
+      setParseError('Please upload CSV, Excel (.xlsx, .xls), TSV, or text files only');
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      setParseError('File size must be less than 10MB');
+      return;
+    }
+
     setLeadFile(file);
     setParseError(null);
+    setIsParsing(true);
 
-    Papa.parse(file, {
-      header: true,
-      skipEmptyLines: true,
-      complete: (results) => {
-        if (results.errors.length > 0) {
-          setParseError(`Parse error: ${results.errors[0].message}`);
+    try {
+      const isExcel = fileExtension === '.xlsx' || fileExtension === '.xls';
+      
+      if (isExcel) {
+        const arrayBuffer = await file.arrayBuffer();
+        const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+        const firstSheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[firstSheetName];
+        const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+        
+        if (jsonData.length === 0) {
+          setParseError('The Excel file appears to be empty');
+          setIsParsing(false);
           return;
         }
 
-        const columns = results.meta.fields || [];
-        setAvailableColumns(columns);
+        const headers = (jsonData[0] as string[]).map(h => String(h || '').trim());
+        const rows = jsonData.slice(1).map((row: any) => {
+          const obj: Record<string, any> = {};
+          headers.forEach((header, index) => {
+            obj[header] = row[index] !== undefined ? String(row[index]) : '';
+          });
+          return obj;
+        }).filter((row: any) => Object.values(row).some(v => v !== ''));
 
-        const phoneColumn = columns.find(c => 
-          c.toLowerCase().includes('phone') || 
-          c.toLowerCase().includes('mobile') ||
-          c.toLowerCase().includes('cell')
-        );
-        const firstNameColumn = columns.find(c => 
-          c.toLowerCase().includes('first') || 
-          c.toLowerCase() === 'name'
-        );
-        const lastNameColumn = columns.find(c => 
-          c.toLowerCase().includes('last')
-        );
-        const emailColumn = columns.find(c => 
-          c.toLowerCase().includes('email')
-        );
+        processData(headers, rows);
+      } else {
+        Papa.parse(file, {
+          header: true,
+          skipEmptyLines: true,
+          complete: (results) => {
+            if (results.errors.length > 0 && results.data.length === 0) {
+              setParseError(`Parse error: ${results.errors[0].message}`);
+              setIsParsing(false);
+              return;
+            }
 
-        setColumnMapping({
-          phone_number: phoneColumn || '',
-          first_name: firstNameColumn || '',
-          last_name: lastNameColumn || '',
-          email: emailColumn || ''
+            const columns = results.meta.fields || [];
+            processData(columns, results.data);
+          },
+          error: (err) => {
+            setParseError(`Failed to parse file: ${err.message}`);
+            setIsParsing(false);
+          }
         });
-
-        const leads: ParsedLead[] = results.data.map((row: any) => ({
-          phone_number: phoneColumn ? formatPhoneNumber(row[phoneColumn]) : '',
-          first_name: firstNameColumn ? row[firstNameColumn] : undefined,
-          last_name: lastNameColumn ? row[lastNameColumn] : undefined,
-          email: emailColumn ? row[emailColumn] : undefined,
-          ...row
-        })).filter((lead: ParsedLead) => lead.phone_number);
-
-        setParsedLeads(leads);
-
-        if (leads.length === 0) {
-          setParseError('No valid phone numbers found in the file');
-        }
-      },
-      error: (err) => {
-        setParseError(`Failed to parse file: ${err.message}`);
       }
-    });
+    } catch (err) {
+      setParseError(`Failed to read file: ${err instanceof Error ? err.message : 'Unknown error'}`);
+      setIsParsing(false);
+    }
+  };
+
+  const processData = (columns: string[], data: any[]) => {
+    setAvailableColumns(columns);
+    setRawData(data);
+
+    const phoneColumn = columns.find(c => 
+      c.toLowerCase().includes('phone') || 
+      c.toLowerCase().includes('mobile') ||
+      c.toLowerCase().includes('cell')
+    );
+    const firstNameColumn = columns.find(c => 
+      c.toLowerCase().includes('first') || 
+      c.toLowerCase() === 'name'
+    );
+    const lastNameColumn = columns.find(c => 
+      c.toLowerCase().includes('last')
+    );
+    const emailColumn = columns.find(c => 
+      c.toLowerCase().includes('email')
+    );
+
+    const newMapping = {
+      phone_number: phoneColumn || '',
+      first_name: firstNameColumn || '',
+      last_name: lastNameColumn || '',
+      email: emailColumn || ''
+    };
+    setColumnMapping(newMapping);
+
+    const leads = mapDataToLeads(data, newMapping);
+    setParsedLeads(leads);
+    setIsParsing(false);
+
+    if (leads.length === 0) {
+      setParseError('No valid phone numbers found in the file. Please check your column mapping.');
+    }
+  };
+
+  const mapDataToLeads = (data: any[], mapping: Record<string, string>): ParsedLead[] => {
+    return data.map((row: any) => ({
+      phone_number: mapping.phone_number ? formatPhoneNumber(row[mapping.phone_number]) : '',
+      first_name: mapping.first_name ? row[mapping.first_name] : undefined,
+      last_name: mapping.last_name ? row[mapping.last_name] : undefined,
+      email: mapping.email ? row[mapping.email] : undefined,
+      ...row
+    })).filter((lead: ParsedLead) => lead.phone_number);
   };
 
   const formatPhoneNumber = (phone: string): string => {
@@ -129,23 +189,18 @@ export function SMSScheduledCampaignWizard({ onClose, onSuccess }: SMSScheduledC
   };
 
   const handleColumnMappingChange = (field: string, column: string) => {
-    setColumnMapping(prev => ({ ...prev, [field]: column }));
+    const newMapping = { ...columnMapping, [field]: column };
+    setColumnMapping(newMapping);
     
-    if (leadFile && parsedLeads.length > 0) {
-      Papa.parse(leadFile, {
-        header: true,
-        skipEmptyLines: true,
-        complete: (results) => {
-          const newMapping = { ...columnMapping, [field]: column };
-          const leads: ParsedLead[] = results.data.map((row: any) => ({
-            phone_number: newMapping.phone_number ? formatPhoneNumber(row[newMapping.phone_number]) : '',
-            first_name: newMapping.first_name ? row[newMapping.first_name] : undefined,
-            last_name: newMapping.last_name ? row[newMapping.last_name] : undefined,
-            email: newMapping.email ? row[newMapping.email] : undefined
-          })).filter((lead: ParsedLead) => lead.phone_number);
-          setParsedLeads(leads);
-        }
-      });
+    if (rawData.length > 0) {
+      const leads = mapDataToLeads(rawData, newMapping);
+      setParsedLeads(leads);
+      
+      if (leads.length === 0 && newMapping.phone_number) {
+        setParseError('No valid phone numbers found with this column mapping');
+      } else {
+        setParseError(null);
+      }
     }
   };
 
@@ -395,24 +450,35 @@ export function SMSScheduledCampaignWizard({ onClose, onSuccess }: SMSScheduledC
                 className="space-y-6"
               >
                 <div
-                  onClick={() => fileInputRef.current?.click()}
-                  className="border-2 border-dashed border-slate-700 hover:border-blue-500/50 rounded-xl p-8 
-                           text-center cursor-pointer transition-colors"
+                  onClick={() => !isParsing && fileInputRef.current?.click()}
+                  className={`border-2 border-dashed rounded-xl p-8 text-center transition-colors
+                           ${isParsing ? 'border-blue-500/50 cursor-wait' : 'border-slate-700 hover:border-blue-500/50 cursor-pointer'}`}
                 >
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept=".csv,.xlsx,.xls"
+                    accept=".csv,.xlsx,.xls,.tsv,.txt"
                     onChange={handleFileUpload}
                     className="hidden"
+                    disabled={isParsing}
                   />
-                  <Upload className="w-12 h-12 text-slate-500 mx-auto mb-4" />
-                  <p className="text-white font-medium mb-2">
-                    {leadFile ? leadFile.name : 'Click to upload leads file'}
-                  </p>
-                  <p className="text-slate-500 text-sm">
-                    Supports CSV, Excel files. Must include phone numbers.
-                  </p>
+                  {isParsing ? (
+                    <>
+                      <Loader2 className="w-12 h-12 text-blue-500 mx-auto mb-4 animate-spin" />
+                      <p className="text-white font-medium mb-2">Parsing file...</p>
+                      <p className="text-slate-500 text-sm">Processing your leads file</p>
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="w-12 h-12 text-slate-500 mx-auto mb-4" />
+                      <p className="text-white font-medium mb-2">
+                        {leadFile ? leadFile.name : 'Click to upload leads file'}
+                      </p>
+                      <p className="text-slate-500 text-sm">
+                        Supports CSV, Excel (.xlsx, .xls), TSV files. Must include phone numbers.
+                      </p>
+                    </>
+                  )}
                 </div>
 
                 {parseError && (
