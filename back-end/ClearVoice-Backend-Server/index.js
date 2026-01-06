@@ -4406,20 +4406,52 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                         });
                         
                         // Try primary lookup by call_sid or ultravox_call_id
+                        // Use separate queries for better reliability with UUID types
                         let callRecordForWarm = null;
                         let callLookupError = null;
                         
-                        const { data: primaryResult, error: primaryError } = await supabaseServiceRole
+                        // First try by ultravox_call_id (most common for AI-initiated transfers)
+                        const { data: ultravoxResult, error: ultravoxError } = await supabaseServiceRole
                             .from('calls')
-                            .select('campaign_id, lead_id, ultravox_call_id, call_sid')
-                            .or(`call_sid.eq.${callId},ultravox_call_id.eq.${callId}`)
-                            .eq('organization_id', organization_id)
+                            .select('campaign_id, lead_id, ultravox_call_id, call_sid, organization_id')
+                            .eq('ultravox_call_id', callId)
                             .maybeSingle();
                         
-                        callRecordForWarm = primaryResult;
-                        callLookupError = primaryError;
+                        console.log('🔍 WARM TRANSFER LOOKUP: Ultravox ID lookup result', {
+                            queryCallId: callId,
+                            found: !!ultravoxResult,
+                            lead_id: ultravoxResult?.lead_id || 'NULL',
+                            organization_id_match: ultravoxResult?.organization_id === organization_id,
+                            result_org_id: ultravoxResult?.organization_id || 'NULL',
+                            filter_org_id: organization_id,
+                            error: ultravoxError?.message || null
+                        });
                         
-                        console.log('🔍 WARM TRANSFER LOOKUP: Primary lookup result', {
+                        if (ultravoxResult && ultravoxResult.organization_id === organization_id) {
+                            callRecordForWarm = ultravoxResult;
+                        } else if (!ultravoxResult) {
+                            // Try by call_sid as fallback
+                            const { data: sidResult, error: sidError } = await supabaseServiceRole
+                                .from('calls')
+                                .select('campaign_id, lead_id, ultravox_call_id, call_sid, organization_id')
+                                .eq('call_sid', callId)
+                                .maybeSingle();
+                            
+                            console.log('🔍 WARM TRANSFER LOOKUP: Call SID lookup result', {
+                                queryCallId: callId,
+                                found: !!sidResult,
+                                lead_id: sidResult?.lead_id || 'NULL',
+                                organization_id_match: sidResult?.organization_id === organization_id,
+                                error: sidError?.message || null
+                            });
+                            
+                            if (sidResult && sidResult.organization_id === organization_id) {
+                                callRecordForWarm = sidResult;
+                            }
+                            callLookupError = sidError;
+                        }
+                        
+                        console.log('🔍 WARM TRANSFER LOOKUP: Final lookup result', {
                             found: !!callRecordForWarm,
                             lead_id: callRecordForWarm?.lead_id || 'NULL',
                             campaign_id: callRecordForWarm?.campaign_id || 'NULL',
