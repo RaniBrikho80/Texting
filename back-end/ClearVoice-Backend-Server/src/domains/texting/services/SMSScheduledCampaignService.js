@@ -107,6 +107,7 @@ export class SMSScheduledCampaignService {
             last_name: lead.last_name,
             email: lead.email,
             custom_fields: lead.custom_fields || {},
+            source_lead_id: lead.source_lead_id || null,
             status: 'pending'
         }));
 
@@ -429,5 +430,76 @@ export class SMSScheduledCampaignService {
         }
 
         return stats;
+    }
+
+    static async listVoiceCampaigns(organizationId) {
+        const { data, error } = await supabase
+            .from('campaigns')
+            .select('id, name, status, created_at')
+            .eq('organization_id', organizationId)
+            .order('created_at', { ascending: false });
+
+        if (error) {
+            logError('SMSScheduledCampaignService', 'Failed to list voice campaigns', { error: error.message });
+            throw new Error('Failed to list voice campaigns');
+        }
+
+        const campaignsWithLeadCounts = await Promise.all((data || []).map(async (campaign) => {
+            const { count } = await supabase
+                .from('leads')
+                .select('*', { count: 'exact', head: true })
+                .eq('campaign_id', campaign.id);
+
+            return {
+                ...campaign,
+                lead_count: count || 0
+            };
+        }));
+
+        return campaignsWithLeadCounts;
+    }
+
+    static async getVoiceCampaignLeads(voiceCampaignId, organizationId) {
+        const { data: campaign, error: campaignError } = await supabase
+            .from('campaigns')
+            .select('id, name, organization_id')
+            .eq('id', voiceCampaignId)
+            .eq('organization_id', organizationId)
+            .single();
+
+        if (campaignError || !campaign) {
+            throw new Error('Voice campaign not found or access denied');
+        }
+
+        const { data: leads, error: leadsError } = await supabase
+            .from('leads')
+            .select('id, phone_number, first_name, last_name, email_address, full_name')
+            .eq('campaign_id', voiceCampaignId);
+
+        if (leadsError) {
+            logError('SMSScheduledCampaignService', 'Failed to fetch voice campaign leads', { error: leadsError.message });
+            throw new Error('Failed to fetch voice campaign leads');
+        }
+
+        const formattedLeads = (leads || []).map(lead => ({
+            source_lead_id: lead.id,
+            phone_number: lead.phone_number,
+            first_name: lead.first_name || (lead.full_name ? lead.full_name.split(' ')[0] : null),
+            last_name: lead.last_name || (lead.full_name ? lead.full_name.split(' ').slice(1).join(' ') : null),
+            email: lead.email_address
+        })).filter(lead => lead.phone_number);
+
+        logInfo('SMSScheduledCampaignService', 'Fetched voice campaign leads for import', {
+            voiceCampaignId,
+            leadCount: formattedLeads.length
+        });
+
+        return {
+            campaign: {
+                id: campaign.id,
+                name: campaign.name
+            },
+            leads: formattedLeads
+        };
     }
 }

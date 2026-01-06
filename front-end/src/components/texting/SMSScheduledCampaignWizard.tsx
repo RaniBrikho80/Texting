@@ -1,11 +1,19 @@
-import { useState, useRef } from 'react';
-import { X, Upload, Calendar, MessageSquare, Sparkles, ChevronRight, ChevronLeft, AlertCircle, CheckCircle, Users, Clock, Send, Loader2 } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { X, Upload, Calendar, MessageSquare, Sparkles, ChevronRight, ChevronLeft, AlertCircle, CheckCircle, Users, Clock, Send, Loader2, Phone } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { textingApi } from '../../services/texting/textingApi';
 import { useNotifications } from '../NotificationSystem';
 import { useOrganization } from '../../lib/context';
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
+
+interface VoiceCampaign {
+  id: string;
+  name: string;
+  status: string;
+  created_at: string;
+  lead_count: number;
+}
 
 interface SMSScheduledCampaignWizardProps {
   onClose: () => void;
@@ -17,6 +25,7 @@ interface ParsedLead {
   first_name?: string;
   last_name?: string;
   email?: string;
+  source_lead_id?: string;
   [key: string]: string | undefined;
 }
 
@@ -55,6 +64,81 @@ export function SMSScheduledCampaignWizard({ onClose, onSuccess }: SMSScheduledC
   const [availableColumns, setAvailableColumns] = useState<string[]>([]);
   const [isParsing, setIsParsing] = useState(false);
   const [rawData, setRawData] = useState<any[]>([]);
+
+  const [leadSource, setLeadSource] = useState<'file' | 'voice'>('file');
+  const [voiceCampaigns, setVoiceCampaigns] = useState<VoiceCampaign[]>([]);
+  const [selectedVoiceCampaign, setSelectedVoiceCampaign] = useState<string>('');
+  const [loadingVoiceCampaigns, setLoadingVoiceCampaigns] = useState(false);
+  const [importingLeads, setImportingLeads] = useState(false);
+
+  useEffect(() => {
+    if (leadSource === 'voice' && voiceCampaigns.length === 0) {
+      fetchVoiceCampaigns();
+    }
+  }, [leadSource]);
+
+  const fetchVoiceCampaigns = async () => {
+    setLoadingVoiceCampaigns(true);
+    try {
+      const campaigns = await textingApi.scheduledCampaigns.listVoiceCampaigns();
+      setVoiceCampaigns(campaigns);
+    } catch (err) {
+      console.error('Failed to fetch voice campaigns:', err);
+      setParseError('Failed to load voice campaigns');
+    } finally {
+      setLoadingVoiceCampaigns(false);
+    }
+  };
+
+  const handleImportFromVoiceCampaign = async (voiceCampaignId: string) => {
+    if (!voiceCampaignId) return;
+    
+    setImportingLeads(true);
+    setParseError(null);
+    
+    try {
+      const result = await textingApi.scheduledCampaigns.getVoiceCampaignLeads(voiceCampaignId);
+      
+      if (result.leads.length === 0) {
+        setParseError('No leads found in this voice campaign');
+        setImportingLeads(false);
+        return;
+      }
+
+      const leads: ParsedLead[] = result.leads.map(lead => ({
+        phone_number: lead.phone_number,
+        first_name: lead.first_name,
+        last_name: lead.last_name,
+        email: lead.email,
+        source_lead_id: lead.source_lead_id
+      }));
+
+      setParsedLeads(leads);
+      setAvailableColumns([]);
+      setColumnMapping({});
+      
+      addNotification({
+        type: 'success',
+        title: 'Leads Imported',
+        message: `Successfully imported ${leads.length} leads from "${result.campaign.name}"`
+      });
+    } catch (err) {
+      console.error('Failed to import leads:', err);
+      setParseError('Failed to import leads from voice campaign');
+    } finally {
+      setImportingLeads(false);
+    }
+  };
+
+  const handleLeadSourceChange = (source: 'file' | 'voice') => {
+    setLeadSource(source);
+    setParsedLeads([]);
+    setLeadFile(null);
+    setSelectedVoiceCampaign('');
+    setParseError(null);
+    setAvailableColumns([]);
+    setColumnMapping({});
+  };
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -449,37 +533,106 @@ export function SMSScheduledCampaignWizard({ onClose, onSuccess }: SMSScheduledC
                 exit={{ opacity: 0, x: -20 }}
                 className="space-y-6"
               >
-                <div
-                  onClick={() => !isParsing && fileInputRef.current?.click()}
-                  className={`border-2 border-dashed rounded-xl p-8 text-center transition-colors
-                           ${isParsing ? 'border-blue-500/50 cursor-wait' : 'border-slate-700 hover:border-blue-500/50 cursor-pointer'}`}
-                >
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".csv,.xlsx,.xls,.tsv,.txt"
-                    onChange={handleFileUpload}
-                    className="hidden"
-                    disabled={isParsing}
-                  />
-                  {isParsing ? (
-                    <>
-                      <Loader2 className="w-12 h-12 text-blue-500 mx-auto mb-4 animate-spin" />
-                      <p className="text-white font-medium mb-2">Parsing file...</p>
-                      <p className="text-slate-500 text-sm">Processing your leads file</p>
-                    </>
-                  ) : (
-                    <>
-                      <Upload className="w-12 h-12 text-slate-500 mx-auto mb-4" />
-                      <p className="text-white font-medium mb-2">
-                        {leadFile ? leadFile.name : 'Click to upload leads file'}
-                      </p>
-                      <p className="text-slate-500 text-sm">
-                        Supports CSV, Excel (.xlsx, .xls), TSV files. Must include phone numbers.
-                      </p>
-                    </>
-                  )}
+                <div className="flex gap-2 p-1 bg-slate-800/50 rounded-lg">
+                  <button
+                    type="button"
+                    onClick={() => handleLeadSourceChange('file')}
+                    className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-md text-sm font-medium transition-colors
+                              ${leadSource === 'file' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}`}
+                  >
+                    <Upload className="w-4 h-4" />
+                    Upload File
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleLeadSourceChange('voice')}
+                    className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-md text-sm font-medium transition-colors
+                              ${leadSource === 'voice' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}`}
+                  >
+                    <Phone className="w-4 h-4" />
+                    Import from Voice Campaign
+                  </button>
                 </div>
+
+                {leadSource === 'file' ? (
+                  <div
+                    onClick={() => !isParsing && fileInputRef.current?.click()}
+                    className={`border-2 border-dashed rounded-xl p-8 text-center transition-colors
+                             ${isParsing ? 'border-blue-500/50 cursor-wait' : 'border-slate-700 hover:border-blue-500/50 cursor-pointer'}`}
+                  >
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".csv,.xlsx,.xls,.tsv,.txt"
+                      onChange={handleFileUpload}
+                      className="hidden"
+                      disabled={isParsing}
+                    />
+                    {isParsing ? (
+                      <>
+                        <Loader2 className="w-12 h-12 text-blue-500 mx-auto mb-4 animate-spin" />
+                        <p className="text-white font-medium mb-2">Parsing file...</p>
+                        <p className="text-slate-500 text-sm">Processing your leads file</p>
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="w-12 h-12 text-slate-500 mx-auto mb-4" />
+                        <p className="text-white font-medium mb-2">
+                          {leadFile ? leadFile.name : 'Click to upload leads file'}
+                        </p>
+                        <p className="text-slate-500 text-sm">
+                          Supports CSV, Excel (.xlsx, .xls), TSV files. Must include phone numbers.
+                        </p>
+                      </>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-slate-300 mb-2">
+                        Select Voice Campaign
+                      </label>
+                      {loadingVoiceCampaigns ? (
+                        <div className="flex items-center justify-center py-8">
+                          <Loader2 className="w-6 h-6 text-blue-500 animate-spin" />
+                          <span className="ml-2 text-slate-400">Loading campaigns...</span>
+                        </div>
+                      ) : voiceCampaigns.length === 0 ? (
+                        <div className="text-center py-8 text-slate-400">
+                          <Phone className="w-12 h-12 mx-auto mb-2 opacity-50" />
+                          <p>No voice campaigns found</p>
+                          <p className="text-sm">Create a voice campaign first to import leads</p>
+                        </div>
+                      ) : (
+                        <select
+                          value={selectedVoiceCampaign}
+                          onChange={(e) => {
+                            setSelectedVoiceCampaign(e.target.value);
+                            if (e.target.value) {
+                              handleImportFromVoiceCampaign(e.target.value);
+                            }
+                          }}
+                          className="w-full px-4 py-3 bg-slate-800/50 border border-slate-700/50 rounded-xl text-white"
+                          disabled={importingLeads}
+                        >
+                          <option value="">Select a voice campaign...</option>
+                          {voiceCampaigns.map(campaign => (
+                            <option key={campaign.id} value={campaign.id}>
+                              {campaign.name} ({campaign.lead_count} leads)
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
+                    
+                    {importingLeads && (
+                      <div className="flex items-center justify-center py-4">
+                        <Loader2 className="w-5 h-5 text-blue-500 animate-spin" />
+                        <span className="ml-2 text-slate-400">Importing leads...</span>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {parseError && (
                   <div className="flex items-center gap-2 p-4 bg-red-500/10 border border-red-500/20 rounded-xl">
@@ -488,7 +641,7 @@ export function SMSScheduledCampaignWizard({ onClose, onSuccess }: SMSScheduledC
                   </div>
                 )}
 
-                {availableColumns.length > 0 && (
+                {leadSource === 'file' && availableColumns.length > 0 && (
                   <div className="space-y-4">
                     <h3 className="text-white font-medium">Map Columns</h3>
                     <div className="grid grid-cols-2 gap-4">
@@ -553,7 +706,10 @@ export function SMSScheduledCampaignWizard({ onClose, onSuccess }: SMSScheduledC
                     <div className="flex items-center gap-2">
                       <CheckCircle className="w-5 h-5 text-green-400" />
                       <p className="text-green-400 font-medium">
-                        {parsedLeads.length} valid leads ready to import
+                        {parsedLeads.length} valid leads ready
+                        {leadSource === 'voice' && parsedLeads[0]?.source_lead_id && (
+                          <span className="text-green-300 font-normal ml-1">(linked to voice campaign)</span>
+                        )}
                       </p>
                     </div>
                   </div>

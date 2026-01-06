@@ -252,6 +252,7 @@ export const textingApi = {
         first_name?: string;
         last_name?: string;
         email?: string;
+        source_lead_id?: string;
       }>;
     }): Promise<any> => {
       const response = await axios.post(`${TEXTING_BASE_URL}/scheduled-campaigns`, data);
@@ -279,6 +280,31 @@ export const textingApi = {
 
     getStats: async (id: string): Promise<any> => {
       const response = await axios.get(`${TEXTING_BASE_URL}/scheduled-campaigns/${id}/stats`);
+      return response.data;
+    },
+
+    listVoiceCampaigns: async (): Promise<Array<{
+      id: string;
+      name: string;
+      status: string;
+      created_at: string;
+      lead_count: number;
+    }>> => {
+      const response = await axios.get(`${TEXTING_BASE_URL}/scheduled-campaigns/import/voice-campaigns`);
+      return response.data.campaigns || [];
+    },
+
+    getVoiceCampaignLeads: async (voiceCampaignId: string): Promise<{
+      campaign: { id: string; name: string };
+      leads: Array<{
+        source_lead_id: string;
+        phone_number: string;
+        first_name?: string;
+        last_name?: string;
+        email?: string;
+      }>;
+    }> => {
+      const response = await axios.get(`${TEXTING_BASE_URL}/scheduled-campaigns/import/voice-campaigns/${voiceCampaignId}/leads`);
       return response.data;
     },
   },

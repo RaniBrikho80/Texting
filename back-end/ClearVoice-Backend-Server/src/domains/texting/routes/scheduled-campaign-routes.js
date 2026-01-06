@@ -30,6 +30,59 @@ router.get('/', async (req, res) => {
     }
 });
 
+router.get('/import/voice-campaigns', async (req, res) => {
+    try {
+        const organizationId = req.organization?.id || req.user?.organization_id || req.headers['x-organization-id'];
+        
+        if (!organizationId) {
+            return res.status(400).json({
+                success: false,
+                error: 'Organization ID required'
+            });
+        }
+
+        const campaigns = await SMSScheduledCampaignService.listVoiceCampaigns(organizationId);
+
+        res.json({
+            success: true,
+            campaigns
+        });
+    } catch (error) {
+        logError('ScheduledCampaignRoutes', 'Failed to list voice campaigns', { error: error.message });
+        res.status(500).json({
+            success: false,
+            error: error.message
+        });
+    }
+});
+
+router.get('/import/voice-campaigns/:voiceCampaignId/leads', async (req, res) => {
+    try {
+        const organizationId = req.organization?.id || req.user?.organization_id || req.headers['x-organization-id'];
+        const { voiceCampaignId } = req.params;
+        
+        if (!organizationId) {
+            return res.status(400).json({
+                success: false,
+                error: 'Organization ID required'
+            });
+        }
+
+        const result = await SMSScheduledCampaignService.getVoiceCampaignLeads(voiceCampaignId, organizationId);
+
+        res.json({
+            success: true,
+            ...result
+        });
+    } catch (error) {
+        logError('ScheduledCampaignRoutes', 'Failed to get voice campaign leads', { error: error.message });
+        res.status(500).json({
+            success: false,
+            error: error.message
+        });
+    }
+});
+
 router.get('/:id', async (req, res) => {
     try {
         const organizationId = req.organization?.id || req.user?.organization_id || req.headers['x-organization-id'];
