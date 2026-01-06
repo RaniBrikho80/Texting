@@ -113,7 +113,7 @@ import portalTaskRoutes from './src/domains/portal/routes/portal-task-routes.js'
 import portalTemplateRoutes from './src/domains/portal/routes/portal-template-routes.js';
 import portalCRMRoutes from './src/domains/portal/routes/portal-crm-routes.js';
 import { default as authModule } from './src/domains/auth/index.js';
-import { conversationRoutes, a2pRoutes, dripCampaignRoutes, inboundSmsWebhook, smsStatusWebhook, DripCampaignSchedulerService } from './src/domains/texting/index.js';
+import { conversationRoutes, a2pRoutes, dripCampaignRoutes, inboundSmsWebhook, smsStatusWebhook, DripCampaignSchedulerService, MessageQueueWorkerService } from './src/domains/texting/index.js';
 import orchestrationSmsWebhook from './src/domains/orchestration/webhooks/sms-inbound.js';
 import orchestrationMemoryRoutes from './src/domains/orchestration/routes/memory.js';
 import orchestrationEscalationRoutes from './src/domains/orchestration/routes/escalation.js';
@@ -11154,6 +11154,19 @@ async function startServer() {
                 }
             } else {
                 console.log('[Server] ⏸️  Drip Campaign Scheduler SKIPPED (development mode)');
+            }
+
+            // Message Queue Worker - DISABLED in development (sends queued SMS)
+            if (!isDevelopmentMode) {
+                try {
+                    MessageQueueWorkerService.start();
+                    console.log('[Server] ✅ Message Queue Worker started successfully (polls every 30 seconds)');
+                    global.messageQueueWorker = MessageQueueWorkerService;
+                } catch (queueWorkerError) {
+                    console.error('[Server] Warning: Message Queue Worker failed to start:', queueWorkerError.message);
+                }
+            } else {
+                console.log('[Server] ⏸️  Message Queue Worker SKIPPED (development mode)');
             }
 
             // SMS Inactivity Monitor - DISABLED in development (triggers outbound SMS)

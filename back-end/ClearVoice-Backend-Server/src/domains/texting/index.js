@@ -3,6 +3,7 @@ import ConversationService from './services/ConversationService.js';
 import TwilioMessagingService from './services/TwilioMessagingService.js';
 import DNCService from './services/DNCService.js';
 import MessageQueueService from './services/MessageQueueService.js';
+import MessageQueueWorkerService from './services/MessageQueueWorkerService.js';
 import VoiceTextIntegrationService from './services/VoiceTextIntegrationService.js';
 import A2PRegistrationService from './services/A2PRegistrationService.js';
 import DripCampaignService from './services/DripCampaignService.js';
@@ -20,6 +21,7 @@ export {
     TwilioMessagingService,
     DNCService,
     MessageQueueService,
+    MessageQueueWorkerService,
     VoiceTextIntegrationService,
     A2PRegistrationService,
     DripCampaignService,
@@ -37,6 +39,7 @@ export default {
     TwilioMessagingService,
     DNCService,
     MessageQueueService,
+    MessageQueueWorkerService,
     VoiceTextIntegrationService,
     A2PRegistrationService,
     DripCampaignService,

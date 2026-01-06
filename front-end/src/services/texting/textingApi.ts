@@ -71,7 +71,7 @@ export const textingApi = {
       },
 
       stop: async (enrollmentId: string): Promise<void> => {
-        await axios.post(`${TEXTING_BASE_URL}/drip-enrollments/${enrollmentId}/stop`);
+        await axios.post(`${TEXTING_BASE_URL}/drip-campaigns/enrollments/${enrollmentId}/stop`);
       },
     },
   },
