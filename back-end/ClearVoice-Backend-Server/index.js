@@ -4456,30 +4456,13 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                             }
                         }
                         
-                        // Final fallback: Try looking up by most recent active call for organization
+                        // Log if all lookups failed (don't use risky non-deterministic fallbacks)
                         if (!callRecordForWarm) {
-                            console.log('🔍 WARM TRANSFER LOOKUP: All lookups failed, trying active call fallback');
-                            
-                            // Check if there's an active call in the callTracker for this organization
-                            const activeCall = callTracker.getActiveCallByOrganization?.(organization_id);
-                            if (activeCall?.lead_id) {
-                                console.log('🔍 WARM TRANSFER LOOKUP: Found active call in tracker', {
-                                    activeCallId: activeCall.callId,
-                                    lead_id: activeCall.lead_id
-                                });
-                                
-                                const { data: activeResult } = await supabaseServiceRole
-                                    .from('calls')
-                                    .select('campaign_id, lead_id, ultravox_call_id, call_sid')
-                                    .eq('ultravox_call_id', activeCall.callId)
-                                    .eq('organization_id', organization_id)
-                                    .maybeSingle();
-                                
-                                if (activeResult) {
-                                    callRecordForWarm = activeResult;
-                                    console.log('🔍 WARM TRANSFER LOOKUP: Active call lookup succeeded');
-                                }
-                            }
+                            console.log('🔍 WARM TRANSFER LOOKUP: All deterministic lookups failed', {
+                                callId,
+                                organization_id,
+                                note: 'No fallback used - only deterministic lookups are safe'
+                            });
                         }
                         
                         if (callRecordForWarm?.campaign_id) {
