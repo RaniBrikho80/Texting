@@ -240,10 +240,8 @@ class WarmTransferOrchestrator {
         aiProvidedLeadName
     }) {
         // Build lead name for storage in warm transfer state
-        // PRIORITY: AI-provided name (from conversation) > CRM data (from lead list)
-        const crmLeadName = leadData?.first_name 
-            ? `${leadData.first_name} ${leadData.last_name || ''}`.trim() 
-            : null;
+        // PRIORITY: AI-provided name (from conversation) > CRM data (full_name column)
+        const crmLeadName = leadData?.full_name || null;
         const leadName = aiProvidedLeadName || crmLeadName;
 
         // Serialize warm transfer state into disposition column
@@ -660,6 +658,7 @@ class WarmTransferOrchestrator {
             const whisperSystemPrompt = WhisperPromptBuilder.buildUltravoxWhisperPrompt({
                 campaign,
                 leadData: transferRecord.lead_context,
+                resolvedLeadName: transferRecord.lead_name, // Pre-resolved name with AI > CRM priority
                 transcript,
                 transferReason: transferRecord.metadata?.transfer_reason,
                 transferNotes: transferRecord.metadata?.transfer_notes,
@@ -792,9 +791,7 @@ class WarmTransferOrchestrator {
     }
 
     buildWhisperBriefingMessage({ leadData, transferReason, transferNotes, campaign, transcript }) {
-        const leadName = leadData?.first_name 
-            ? `${leadData.first_name}${leadData.last_name ? ' ' + leadData.last_name : ''}`
-            : 'the caller';
+        const leadName = leadData?.full_name || 'the caller';
 
         let message = `Incoming warm transfer. `;
         message += `You have ${leadName} on hold. `;
