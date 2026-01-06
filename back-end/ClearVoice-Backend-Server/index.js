@@ -3794,7 +3794,7 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
     
     try {
         // Extract callId and fields from request body - including new target and transfer_notes fields
-        const { callId: requestedCallId, reason, notes, target, transfer_notes, conversationSummary, organization_id: provided_org_id, transfer_mode, transfer_number } = req.body;
+        const { callId: requestedCallId, reason, notes, target, transfer_notes, conversationSummary, leadName, organization_id: provided_org_id, transfer_mode, transfer_number } = req.body;
 
         let organization_id = provided_org_id;
         
@@ -3805,6 +3805,7 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
             notes,
             target,
             transfer_notes,
+            leadName: leadName || 'NOT PROVIDED',
             organization_id,
             transfer_mode: transfer_mode || 'NOT PROVIDED',
             transfer_number: transfer_number || 'NOT PROVIDED',
@@ -4500,7 +4501,8 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                             transferNumber: transferNumber,
                             transferReason: reason,
                             transferNotes: transferNotes,
-                            conversationSummary: conversationSummary
+                            conversationSummary: conversationSummary,
+                            aiProvidedLeadName: leadName
                         });
                         
                         if (warmResult.useBlindTransfer) {
