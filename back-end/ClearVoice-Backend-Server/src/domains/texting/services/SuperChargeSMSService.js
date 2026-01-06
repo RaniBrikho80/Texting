@@ -41,7 +41,7 @@ class SuperChargeSMSService {
             // Get campaign SuperCharge settings
             const { data: campaign, error: campaignError } = await supabase
                 .from('campaigns')
-                .select('id, name, sms_on_voicemail_enabled, sms_template, sms_ai_instructions, sms_generation_mode, organization_id')
+                .select('id, name, sms_template, sms_ai_instructions, sms_generation_mode, organization_id')
                 .eq('id', campaign_id)
                 .single();
 
@@ -53,9 +53,9 @@ class SuperChargeSMSService {
                 return { success: false, reason: 'campaign_not_found' };
             }
 
-            // Check if SuperCharge SMS is enabled for this campaign
-            if (!campaign.sms_on_voicemail_enabled) {
-                logDebug('SuperChargeSMS', 'SuperCharge SMS not enabled for campaign', {
+            // Check if SuperCharge SMS is enabled for this campaign (requires sms_ai_instructions)
+            if (!campaign.sms_ai_instructions) {
+                logDebug('SuperChargeSMS', 'SuperCharge SMS not configured for campaign (no AI instructions)', {
                     campaignId: campaign_id
                 });
                 return { success: false, reason: 'supercharge_disabled' };
@@ -69,13 +69,6 @@ class SuperChargeSMSService {
                     campaignId: campaign_id
                 });
                 return { success: false, reason: 'missing_template' };
-            }
-
-            if (!campaign.sms_ai_instructions) {
-                logWarn('SuperChargeSMS', 'SuperCharge requires AI instructions', {
-                    campaignId: campaign_id
-                });
-                return { success: false, reason: 'missing_instructions' };
             }
 
             // Derive call outcome to detect voicemail

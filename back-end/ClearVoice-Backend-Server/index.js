@@ -4527,7 +4527,7 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                                     
                                     const { data: leadRecord, error: leadLookupError } = await supabaseServiceRole
                                         .from('leads')
-                                        .select('id, full_name, phone_number, email_address, custom_data')
+                                        .select('id, full_name, phone_number, email_address')
                                         .eq('id', callRecordForWarm.lead_id)
                                         .single();
                                     
@@ -4542,9 +4542,7 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                                         warmTransferLeadData = leadRecord;
                                         console.log('🔍 WARM TRANSFER: Lead data fetched for whisper', {
                                             leadId: callRecordForWarm.lead_id,
-                                            fullName: leadRecord.full_name || 'NULL',
-                                            hasCustomData: !!leadRecord.custom_data,
-                                            customDataKeys: leadRecord.custom_data ? Object.keys(leadRecord.custom_data) : []
+                                            fullName: leadRecord.full_name || 'NULL'
                                         });
                                     } else {
                                         console.log('🔍 WARM TRANSFER: No lead record found', {
