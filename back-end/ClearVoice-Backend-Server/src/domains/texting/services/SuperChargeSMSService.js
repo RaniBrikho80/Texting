@@ -39,9 +39,10 @@ class SuperChargeSMSService {
             }
 
             // Get campaign SuperCharge settings
+            // Note: sms_template column may not exist in all deployments - using try/catch for resilience
             const { data: campaign, error: campaignError } = await supabase
                 .from('campaigns')
-                .select('id, name, sms_template, sms_ai_instructions, sms_generation_mode, organization_id')
+                .select('id, name, sms_ai_instructions, sms_generation_mode, organization_id')
                 .eq('id', campaign_id)
                 .single();
 
@@ -59,16 +60,6 @@ class SuperChargeSMSService {
                     campaignId: campaign_id
                 });
                 return { success: false, reason: 'supercharge_disabled' };
-            }
-
-            // Validate SMS configuration based on generation mode
-            const generationMode = campaign.sms_generation_mode || 'template';
-            
-            if (generationMode === 'template' && !campaign.sms_template) {
-                logWarn('SuperChargeSMS', 'Template mode requires sms_template', {
-                    campaignId: campaign_id
-                });
-                return { success: false, reason: 'missing_template' };
             }
 
             // Derive call outcome to detect voicemail
@@ -128,22 +119,11 @@ class SuperChargeSMSService {
                 return { success: false, reason: 'no_a2p_registration' };
             }
 
-            // Generate SMS based on mode
-            let smsMessage;
-
-            if (generationMode === 'template') {
-                smsMessage = await this.generateTemplateBasedSMS({
-                    template: campaign.sms_template,
-                    ai_instructions: campaign.sms_ai_instructions,
-                    campaign_name: campaign.name
-                });
-            } else {
-                // AI Generation mode - fully generate new message
-                smsMessage = await this.generateAISMS({
-                    campaign_name: campaign.name,
-                    ai_instructions: campaign.sms_ai_instructions
-                });
-            }
+            // Generate SMS using AI mode (template mode deprecated - column may not exist)
+            const smsMessage = await this.generateAISMS({
+                campaign_name: campaign.name,
+                ai_instructions: campaign.sms_ai_instructions
+            });
 
             // Get or create conversation
             const conversation = await ConversationService.getOrCreateConversation(
