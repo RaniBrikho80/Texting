@@ -95,6 +95,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
   } | null>(null);
   const [loadingPaymentMethod, setLoadingPaymentMethod] = useState(false);
   const [showAddPaymentMethodModal, setShowAddPaymentMethodModal] = useState(false);
+  const [usageLoading, setUsageLoading] = useState(true);
 
   const fetchPaymentMethodStatus = async () => {
     const orgId = billingData?.organization?.id || organization?.id;
@@ -124,6 +125,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
   const fetchEnterpriseUsageData = async () => {
     try {
       setLoading(true);
+      setUsageLoading(true);
       
       // Get the organization from billingData or use current organization
       const orgId = billingData?.organization?.id || organization?.id;
@@ -131,19 +133,22 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
         throw new Error('No organization ID available');
       }
 
-      // Fetch usage data from enterprise usage endpoint
+      // Fetch usage data from enterprise usage endpoint - MONTH TO DATE
       const currentDate = new Date();
-      const thirtyDaysAgo = new Date(currentDate.getTime() - (30 * 24 * 60 * 60 * 1000));
+      // Calculate first day of current month for month-to-date
+      const startOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+      startOfMonth.setHours(0, 0, 0, 0);
       
-      console.log('[EnterpriseBilling] Fetching usage data from enterprise endpoint:', {
-        startDate: thirtyDaysAgo.toISOString(),
+      console.log('[EnterpriseBilling] Fetching MONTH-TO-DATE usage data:', {
+        startDate: startOfMonth.toISOString(),
         endDate: currentDate.toISOString(),
-        orgId
+        orgId,
+        monthName: startOfMonth.toLocaleString('default', { month: 'long' })
       });
       
       const response = await axios.get('/api/v1/billing/enterprise/usage', {
         params: {
-          startDate: thirtyDaysAgo.toISOString(),
+          startDate: startOfMonth.toISOString(),
           endDate: currentDate.toISOString()
         },
         headers: {
@@ -186,6 +191,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
         });
       }
       setLoading(false);
+      setUsageLoading(false);
       
     } catch (error: any) {
       console.error('[EnterpriseBilling] Error fetching usage data:', error);
@@ -245,6 +251,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
       });
       
       setLoading(false);
+      setUsageLoading(false);
     }
   };
 
@@ -293,6 +300,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
   const fetchAllData = async () => {
     try {
       setLoading(true);
+      setUsageLoading(true);
       setError(null);
 
       // Fetch balance from organization_balances
@@ -316,6 +324,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
       setError(err.response?.data?.error || 'Failed to load billing data');
     } finally {
       setLoading(false);
+      setUsageLoading(false);
     }
   };
 
@@ -417,6 +426,8 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
 
   // Progressive loading: Show page structure immediately, skeleton states in data sections
   const showSkeletonData = loading && !balance && !usage;
+  // Separate loading state for usage KPIs (Total Charges, Minutes Used)
+  const showUsageSkeleton = usageLoading;
 
   return (
     <div className="space-y-6">
@@ -486,7 +497,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
               <Activity className="w-6 h-6 text-blue-400" />
               <span className="text-xs text-blue-400">This Month</span>
             </div>
-            {showSkeletonData ? (
+            {showUsageSkeleton ? (
               <div className="animate-pulse">
                 <div className="h-9 billing-skeleton rounded w-32 mb-2"></div>
                 <div className="h-4 billing-skeleton rounded w-24"></div>
@@ -506,7 +517,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
               <Clock className="w-6 h-6 text-purple-400" />
               <span className="text-xs text-purple-400">Usage</span>
             </div>
-            {showSkeletonData ? (
+            {showUsageSkeleton ? (
               <div className="animate-pulse">
                 <div className="h-9 admin-muted rounded w-24 mb-2"></div>
                 <div className="h-4 admin-muted rounded w-20"></div>
