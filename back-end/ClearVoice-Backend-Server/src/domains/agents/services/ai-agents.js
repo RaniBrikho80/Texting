@@ -553,6 +553,7 @@ router.get('/', authenticateToken, requirePermission('ai_agents:view'), async (r
       const { data: configs, error: configError } = await supabase
         .from('receptionist_configs')
         .select(`
+          id,
           agent_id, 
           receptionist_name, 
           business_name, 

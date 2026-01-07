@@ -24,6 +24,16 @@ interface Voice {
   is_active: boolean;
 }
 
+interface ReceptionistConfigSummary {
+  id: string;
+  agent_id: string;
+  receptionist_name: string;
+  business_name: string;
+  industry_type?: string;
+  formality_level?: number;
+  voice_id?: string;
+}
+
 interface ReceptionistConfig {
   id: string;
   name: string;
@@ -40,6 +50,7 @@ interface ReceptionistConfig {
   total_calls: number;
   business_hours?: object;
   voice?: Voice;
+  receptionist_config_summary?: ReceptionistConfigSummary;
 }
 
 interface ReceptionistConfigurationModalProps {
@@ -799,7 +810,7 @@ export function ReceptionistConfigurationModal({
                 <div>
                   <VIPNumbersManager 
                     organizationId={organization?.id || ''}
-                    receptionistConfigId={receptionist.id}
+                    receptionistConfigId={receptionist.receptionist_config_summary?.id || receptionist.id}
                   />
                 </div>
               )}

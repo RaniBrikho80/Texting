@@ -4,7 +4,6 @@ import { Settings, Clock, MessageSquare, Shield, Phone, Route, Zap, Star, Edit2,
 import { EscalationSection } from './escalation/EscalationSection';
 import { EscalationSummary } from '../types/escalation-chat.types';
 import { PhoneBookModal } from './PhoneBookModal';
-import VIPNumbersManager from './VIPNumbersManager';
 
 interface AfterHoursSettings {
   action: 'voicemail' | 'custom_message' | 'transfer' | 'ai_available';
@@ -614,16 +613,16 @@ export function ConfigurationStep({
         onSave={handlePhoneBookSave}
       />
 
-      {/* VIP Numbers Modal */}
+      {/* VIP Numbers Modal - Show info message during creation */}
       {showVIPModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[9999] p-4">
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="bg-slate-800 rounded-2xl p-6 max-w-4xl w-full max-h-[80vh] overflow-hidden shadow-2xl border border-slate-700/50"
+            className="bg-slate-800 rounded-2xl p-6 max-w-lg w-full shadow-2xl border border-slate-700/50"
           >
             <div className="flex justify-between items-center mb-6">
-              <h2 className="text-2xl font-bold text-white">Manage VIP Numbers</h2>
+              <h2 className="text-2xl font-bold text-white">VIP Numbers</h2>
               <button
                 onClick={() => setShowVIPModal(false)}
                 className="p-2 hover:bg-slate-700/50 rounded-lg transition-colors"
@@ -632,11 +631,18 @@ export function ConfigurationStep({
               </button>
             </div>
             
-            <div className="overflow-y-auto max-h-[calc(80vh-120px)]">
-              <VIPNumbersManager 
-                organizationId={organizationId}
-                receptionistConfigId="temp-config"
-              />
+            <div className="text-center py-8">
+              <Star className="w-16 h-16 text-amber-400 mx-auto mb-4 opacity-50" />
+              <p className="text-slate-300 text-lg mb-2">VIP Numbers Available After Creation</p>
+              <p className="text-slate-400 text-sm">
+                Complete the receptionist setup first, then you can add VIP numbers from the configuration settings.
+              </p>
+              <button
+                onClick={() => setShowVIPModal(false)}
+                className="mt-6 px-6 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors"
+              >
+                Got it
+              </button>
             </div>
           </motion.div>
         </div>
