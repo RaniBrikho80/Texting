@@ -810,7 +810,7 @@ export function ReceptionistConfigurationModal({
                 <div>
                   <VIPNumbersManager 
                     organizationId={organization?.id || ''}
-                    receptionistConfigId={receptionist.receptionist_config_summary?.id || receptionist.id}
+                    receptionistConfigId={receptionist.receptionist_config_summary?.id || ''}
                   />
                 </div>
               )}
