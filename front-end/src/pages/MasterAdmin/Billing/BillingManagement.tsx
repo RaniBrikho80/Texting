@@ -230,7 +230,7 @@ const BillingManagement: React.FC = () => {
     setLoading(true);
     try {
       // Get auth token for API calls
-      const token = localStorage.getItem('sb-token');
+      const token = localStorage.getItem('jwt_token');
       const headers: HeadersInit = {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {})

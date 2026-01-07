@@ -5,6 +5,12 @@ import AdminBillingService from '../services/AdminBillingService.js';
 const router = express.Router();
 const billingService = new AdminBillingService();
 
+// Debug middleware to log incoming requests
+router.use((req, res, next) => {
+  console.log('[Admin Billing Routes] Request:', req.method, req.path, 'User:', req.user?.id || 'NO USER');
+  next();
+});
+
 // Get billing overview
 router.get('/overview', requireMasterAdmin, async (req, res) => {
   try {
