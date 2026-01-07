@@ -345,6 +345,7 @@ export function ReceptionistManager() {
           approval_notes: agent.approval_notes,
           library_agent_id: agent.library_agent_id,
           assigned_prompt_engineer_id: agent.assigned_prompt_engineer_id,
+          receptionist_config_summary: agent.receptionist_config_summary,
         }),
       );
 
