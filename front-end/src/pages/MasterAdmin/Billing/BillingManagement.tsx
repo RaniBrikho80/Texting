@@ -28,7 +28,10 @@ import {
   Award,
   Target,
   Percent,
-  Wallet
+  Wallet,
+  ChevronDown,
+  ChevronUp,
+  Building2
 } from 'lucide-react';
 import BillingActionsPanel from './BillingActionsPanel';
 import {
@@ -69,6 +72,14 @@ interface SubscriptionPlan {
   icon: string;
 }
 
+interface WeeklyTopUpItem {
+  organizationId: string;
+  organizationName: string;
+  totalAmount: number;
+  transactionCount: number;
+  lastTopUp: string;
+}
+
 interface BillingMetrics {
   totalRevenue: number;
   monthlyRecurringRevenue: number;
@@ -84,6 +95,7 @@ interface BillingMetrics {
   overdueAmount: number;
   activeSubscriptions: number;
   totalOrganizations: number;
+  weeklyTopUpBreakdown?: WeeklyTopUpItem[];
 }
 
 interface Transaction {
@@ -108,6 +120,7 @@ const BillingManagement: React.FC = () => {
   const [editingPlan, setEditingPlan] = useState<SubscriptionPlan | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
+  const [showBreakdown, setShowBreakdown] = useState(false);
 
   // Mock data
   const mockPlans: SubscriptionPlan[] = [
@@ -559,6 +572,83 @@ const BillingManagement: React.FC = () => {
                   <p className="text-xl font-semibold text-white">{metrics.activeSubscriptions || 0}</p>
                 </div>
               </div>
+
+              {/* Organization Breakdown Toggle */}
+              {metrics.weeklyTopUpBreakdown && metrics.weeklyTopUpBreakdown.length > 0 && (
+                <div className="mt-4 pt-4 border-t border-orange-400/20">
+                  <motion.button
+                    onClick={() => setShowBreakdown(!showBreakdown)}
+                    className="flex items-center gap-2 text-orange-300 hover:text-orange-200 transition-colors text-sm font-medium w-full justify-between"
+                    whileHover={{ scale: 1.01 }}
+                    whileTap={{ scale: 0.99 }}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Building2 className="h-4 w-4" />
+                      <span>View Organization Breakdown</span>
+                      <span className="bg-orange-500/30 text-orange-200 text-xs px-2 py-0.5 rounded-full">
+                        {metrics.weeklyTopUpBreakdown.length} {metrics.weeklyTopUpBreakdown.length === 1 ? 'org' : 'orgs'}
+                      </span>
+                    </div>
+                    {showBreakdown ? (
+                      <ChevronUp className="h-4 w-4" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4" />
+                    )}
+                  </motion.button>
+
+                  <AnimatePresence>
+                    {showBreakdown && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className="overflow-hidden"
+                      >
+                        <div className={`mt-4 space-y-2 ${metrics.weeklyTopUpBreakdown.length > 5 ? 'max-h-64 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-orange-500/30 scrollbar-track-transparent' : ''}`}>
+                          {metrics.weeklyTopUpBreakdown.map((org, index) => (
+                            <motion.div
+                              key={org.organizationId}
+                              initial={{ opacity: 0, x: -10 }}
+                              animate={{ opacity: 1, x: 0 }}
+                              transition={{ delay: index * 0.05 }}
+                              className="flex items-center justify-between bg-white/5 rounded-lg p-3 hover:bg-white/10 transition-colors"
+                            >
+                              <div className="flex items-center gap-3 min-w-0 flex-1">
+                                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-400 to-amber-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                                  {org.organizationName.charAt(0).toUpperCase()}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-white text-sm font-medium truncate">{org.organizationName}</p>
+                                  <p className="text-orange-300/60 text-xs">
+                                    {org.transactionCount} top-up{org.transactionCount !== 1 ? 's' : ''} • Last: {new Date(org.lastTopUp).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="text-right flex-shrink-0 ml-4">
+                                <p className="text-white font-semibold">${org.totalAmount.toLocaleString()}</p>
+                              </div>
+                            </motion.div>
+                          ))}
+                        </div>
+                        {metrics.weeklyTopUpBreakdown.length > 5 && (
+                          <p className="text-orange-300/50 text-xs text-center mt-2">Scroll to see more</p>
+                        )}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              )}
+
+              {/* Empty state when no top-ups */}
+              {(!metrics.weeklyTopUpBreakdown || metrics.weeklyTopUpBreakdown.length === 0) && metrics.weeklyTopUpRevenue === 0 && (
+                <div className="mt-4 pt-4 border-t border-orange-400/20">
+                  <div className="flex items-center gap-2 text-orange-300/60 text-sm">
+                    <Building2 className="h-4 w-4" />
+                    <span>No organization top-ups this week</span>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Charts */}
