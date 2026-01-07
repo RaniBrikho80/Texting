@@ -1,12 +1,12 @@
 import express from 'express';
-import { authenticateToken, requireMasterAdmin } from '../../../shared/middleware/auth.js';
+import { requireMasterAdmin } from '../../../shared/middleware/auth.js';
 import AdminBillingService from '../services/AdminBillingService.js';
 
 const router = express.Router();
 const billingService = new AdminBillingService();
 
 // Get billing overview
-router.get('/overview', authenticateToken, requireMasterAdmin, async (req, res) => {
+router.get('/overview', requireMasterAdmin, async (req, res) => {
   try {
     const { dateRange = '30d' } = req.query;
     const overview = await billingService.getBillingOverview(dateRange);
@@ -18,7 +18,7 @@ router.get('/overview', authenticateToken, requireMasterAdmin, async (req, res) 
 });
 
 // Get all subscription plans
-router.get('/plans', authenticateToken, requireMasterAdmin, async (req, res) => {
+router.get('/plans', requireMasterAdmin, async (req, res) => {
   try {
     const plans = await billingService.getSubscriptionPlans();
     res.json(plans);
@@ -29,7 +29,7 @@ router.get('/plans', authenticateToken, requireMasterAdmin, async (req, res) => 
 });
 
 // Create new plan
-router.post('/plans', authenticateToken, requireMasterAdmin, async (req, res) => {
+router.post('/plans', requireMasterAdmin, async (req, res) => {
   try {
     const plan = await billingService.createSubscriptionPlan(req.body, req.user.id);
     res.status(201).json(plan);
@@ -40,7 +40,7 @@ router.post('/plans', authenticateToken, requireMasterAdmin, async (req, res) =>
 });
 
 // Update plan
-router.put('/plans/:id', authenticateToken, requireMasterAdmin, async (req, res) => {
+router.put('/plans/:id', requireMasterAdmin, async (req, res) => {
   try {
     const plan = await billingService.updateSubscriptionPlan(
       req.params.id,
@@ -55,7 +55,7 @@ router.put('/plans/:id', authenticateToken, requireMasterAdmin, async (req, res)
 });
 
 // Delete plan
-router.delete('/plans/:id', authenticateToken, requireMasterAdmin, async (req, res) => {
+router.delete('/plans/:id', requireMasterAdmin, async (req, res) => {
   try {
     await billingService.deleteSubscriptionPlan(req.params.id, req.user.id);
     res.status(204).send();
@@ -66,7 +66,7 @@ router.delete('/plans/:id', authenticateToken, requireMasterAdmin, async (req, r
 });
 
 // Get all transactions
-router.get('/transactions', authenticateToken, requireMasterAdmin, async (req, res) => {
+router.get('/transactions', requireMasterAdmin, async (req, res) => {
   try {
     const { page = 1, limit = 50, status, type } = req.query;
     const transactions = await billingService.getTransactions({
@@ -83,7 +83,7 @@ router.get('/transactions', authenticateToken, requireMasterAdmin, async (req, r
 });
 
 // Get revenue analytics
-router.get('/revenue', authenticateToken, requireMasterAdmin, async (req, res) => {
+router.get('/revenue', requireMasterAdmin, async (req, res) => {
   try {
     const { startDate, endDate, groupBy = 'month' } = req.query;
     const revenue = await billingService.getRevenueAnalytics({
@@ -99,7 +99,7 @@ router.get('/revenue', authenticateToken, requireMasterAdmin, async (req, res) =
 });
 
 // Issue refund
-router.post('/refunds', authenticateToken, requireMasterAdmin, async (req, res) => {
+router.post('/refunds', requireMasterAdmin, async (req, res) => {
   try {
     const { transactionId, amount, reason } = req.body;
     const refund = await billingService.issueRefund({
@@ -120,7 +120,7 @@ router.post('/refunds', authenticateToken, requireMasterAdmin, async (req, res) 
 // ============================================================================
 
 // Get organizations list for billing actions dropdown
-router.get('/actions/organizations', authenticateToken, requireMasterAdmin, async (req, res) => {
+router.get('/actions/organizations', requireMasterAdmin, async (req, res) => {
   try {
     const organizations = await billingService.getOrganizationsForBilling();
     res.json({ success: true, organizations });
@@ -131,7 +131,7 @@ router.get('/actions/organizations', authenticateToken, requireMasterAdmin, asyn
 });
 
 // Get organization balance
-router.get('/actions/organizations/:org_id/balance', authenticateToken, requireMasterAdmin, async (req, res) => {
+router.get('/actions/organizations/:org_id/balance', requireMasterAdmin, async (req, res) => {
   try {
     const balance = await billingService.getOrganizationBalance(req.params.org_id);
     res.json({ success: true, ...balance });
@@ -142,7 +142,7 @@ router.get('/actions/organizations/:org_id/balance', authenticateToken, requireM
 });
 
 // Apply credit to organization
-router.post('/actions/credit', authenticateToken, requireMasterAdmin, async (req, res) => {
+router.post('/actions/credit', requireMasterAdmin, async (req, res) => {
   try {
     const { organizationId, amount, description } = req.body;
     
@@ -168,7 +168,7 @@ router.post('/actions/credit', authenticateToken, requireMasterAdmin, async (req
 });
 
 // Apply manual charge to organization
-router.post('/actions/charge', authenticateToken, requireMasterAdmin, async (req, res) => {
+router.post('/actions/charge', requireMasterAdmin, async (req, res) => {
   try {
     const { organizationId, amount, description } = req.body;
     
@@ -194,7 +194,7 @@ router.post('/actions/charge', authenticateToken, requireMasterAdmin, async (req
 });
 
 // Apply miscellaneous fee to organization
-router.post('/actions/fee', authenticateToken, requireMasterAdmin, async (req, res) => {
+router.post('/actions/fee', requireMasterAdmin, async (req, res) => {
   try {
     const { organizationId, amount, description, feeType } = req.body;
     
@@ -221,7 +221,7 @@ router.post('/actions/fee', authenticateToken, requireMasterAdmin, async (req, r
 });
 
 // Get billing action history
-router.get('/actions/history', authenticateToken, requireMasterAdmin, async (req, res) => {
+router.get('/actions/history', requireMasterAdmin, async (req, res) => {
   try {
     const { organizationId, page = 1, limit = 50, actionType } = req.query;
     

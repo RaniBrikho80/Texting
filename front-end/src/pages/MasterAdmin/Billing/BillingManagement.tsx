@@ -229,12 +229,19 @@ const BillingManagement: React.FC = () => {
   const fetchBillingData = async () => {
     setLoading(true);
     try {
+      // Get auth token for API calls
+      const token = localStorage.getItem('sb-token');
+      const headers: HeadersInit = {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      };
+
       // Fetch real data from admin billing API
       const [overviewRes, plansRes, transactionsRes, revenueRes] = await Promise.all([
-        fetch('/api/v1/admin/billing/overview').then(r => r.json()),
-        fetch('/api/v1/admin/billing/plans').then(r => r.json()),
-        fetch('/api/v1/admin/billing/transactions').then(r => r.json()),
-        fetch('/api/v1/admin/billing/revenue?groupBy=month').then(r => r.json())
+        fetch('/api/v1/admin/billing/overview', { headers }).then(r => r.json()),
+        fetch('/api/v1/admin/billing/plans', { headers }).then(r => r.json()),
+        fetch('/api/v1/admin/billing/transactions', { headers }).then(r => r.json()),
+        fetch('/api/v1/admin/billing/revenue?groupBy=month', { headers }).then(r => r.json())
       ]);
 
       // Set metrics from overview API
