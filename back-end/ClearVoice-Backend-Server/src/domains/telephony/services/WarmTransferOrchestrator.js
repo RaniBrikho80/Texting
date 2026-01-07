@@ -240,9 +240,37 @@ class WarmTransferOrchestrator {
         aiProvidedLeadName
     }) {
         // Build lead name for storage in warm transfer state
-        // PRIORITY: AI-provided name (from conversation) > CRM data (full_name column)
+        // PRIORITY: Real AI-learned name > CRM data (full_name column) > fallback text
+        // Skip generic AI placeholders like "Caller", "the caller", "valued customer", etc.
         const crmLeadName = leadData?.full_name || null;
-        const leadName = aiProvidedLeadName || crmLeadName;
+        
+        // Check if AI-provided name is a generic placeholder that should be skipped
+        const isGenericPlaceholder = (name) => {
+            if (!name) return true;
+            const normalized = name.toLowerCase().trim();
+            const genericNames = [
+                'caller', 'the caller', 'a caller',
+                'customer', 'the customer', 'a customer', 'valued customer',
+                'client', 'the client', 'a client',
+                'lead', 'the lead', 'a lead',
+                'person', 'the person', 'a person',
+                'user', 'the user', 'a user',
+                'sir', 'ma\'am', 'sir/ma\'am', 'friend', 'there'
+            ];
+            return genericNames.includes(normalized);
+        };
+        
+        // Use AI name only if it's a real name, otherwise prefer CRM name
+        const aiNameIsGeneric = isGenericPlaceholder(aiProvidedLeadName);
+        const leadName = (!aiNameIsGeneric && aiProvidedLeadName) ? aiProvidedLeadName : crmLeadName;
+        
+        logInfo('WARM_TRANSFER', `📛 Lead name resolution for whisper`, {
+            aiProvidedLeadName: aiProvidedLeadName || 'NULL',
+            aiNameIsGeneric,
+            crmLeadName: crmLeadName || 'NULL',
+            resolvedLeadName: leadName || 'NULL',
+            source: (!aiNameIsGeneric && aiProvidedLeadName) ? 'ai_learned' : (crmLeadName ? 'crm_data' : 'no_name')
+        });
 
         // Serialize warm transfer state into disposition column
         const warmTransferState = {
