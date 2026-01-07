@@ -255,7 +255,8 @@ class WarmTransferOrchestrator {
                 'lead', 'the lead', 'a lead',
                 'person', 'the person', 'a person',
                 'user', 'the user', 'a user',
-                'sir', 'ma\'am', 'sir/ma\'am', 'friend', 'there'
+                'sir', 'ma\'am', 'sir/ma\'am', 'friend', 'there',
+                'unknown', 'n/a', 'na', 'none', 'not provided', 'not available'
             ];
             return genericNames.includes(normalized);
         };
