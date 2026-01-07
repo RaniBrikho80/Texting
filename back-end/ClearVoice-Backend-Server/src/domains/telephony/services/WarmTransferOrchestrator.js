@@ -222,6 +222,23 @@ class WarmTransferOrchestrator {
             return null;
         }
 
+        // Fetch organization name separately for company-branded persona
+        if (campaign && organizationId) {
+            const { data: org } = await supabase
+                .from('organizations')
+                .select('name')
+                .eq('id', organizationId)
+                .single();
+            
+            if (org?.name) {
+                campaign.company_name = org.name;
+                logInfo('WARM_TRANSFER', `Retrieved organization name for persona`, {
+                    organizationId,
+                    companyName: org.name
+                });
+            }
+        }
+
         return campaign;
     }
 
