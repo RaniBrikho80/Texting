@@ -153,13 +153,67 @@ class AdminBillingService {
         ? ((churnedCount || 0) / (totalActiveSubscriptions + (churnedCount || 0)) * 100).toFixed(1)
         : 0;
 
+      // 9. Get Weekly Top-Up Breakdown by Organization
+      const { data: weeklyTopUpDetails, error: detailsError } = await supabaseAdmin
+        .from('balance_transactions')
+        .select(`
+          id,
+          amount,
+          created_at,
+          description,
+          organization_id,
+          organizations (
+            id,
+            name
+          )
+        `)
+        .eq('transaction_type', 'credit')
+        .gte('created_at', startOfWeek.toISOString())
+        .lte('created_at', now.toISOString())
+        .order('amount', { ascending: false });
+
+      if (detailsError) {
+        console.error('Error fetching weekly top-up details:', detailsError);
+      }
+
+      // Aggregate by organization
+      const orgBreakdown = {};
+      (weeklyTopUpDetails || []).forEach(tx => {
+        const orgId = tx.organization_id;
+        const orgName = tx.organizations?.name || 'Unknown Organization';
+        
+        if (!orgBreakdown[orgId]) {
+          orgBreakdown[orgId] = {
+            organizationId: orgId,
+            organizationName: orgName,
+            totalAmount: 0,
+            transactionCount: 0,
+            lastTopUp: tx.created_at
+          };
+        }
+        orgBreakdown[orgId].totalAmount += tx.amount || 0;
+        orgBreakdown[orgId].transactionCount += 1;
+        if (new Date(tx.created_at) > new Date(orgBreakdown[orgId].lastTopUp)) {
+          orgBreakdown[orgId].lastTopUp = tx.created_at;
+        }
+      });
+
+      // Convert to array and sort by total amount descending
+      const weeklyTopUpBreakdown = Object.values(orgBreakdown)
+        .sort((a, b) => b.totalAmount - a.totalAmount)
+        .map(org => ({
+          ...org,
+          totalAmount: Math.round(org.totalAmount * 100) / 100
+        }));
+
       console.log('[AdminBilling] Revenue overview:', {
         weeklyTopUpRevenue,
         monthlyTopUpRevenue,
         monthlyRecurringRevenue,
         totalRevenue,
         weeklyGrowthRate,
-        monthlyGrowthRate
+        monthlyGrowthRate,
+        weeklyTopUpBreakdownCount: weeklyTopUpBreakdown.length
       });
 
       return {
@@ -177,6 +231,7 @@ class AdminBillingService {
         overdueAmount: 0, // TODO: Sum overdue amounts
         activeSubscriptions: totalActiveSubscriptions,
         totalOrganizations,
+        weeklyTopUpBreakdown,
         dateRange,
         period: {
           weekStart: startOfWeek.toISOString(),
