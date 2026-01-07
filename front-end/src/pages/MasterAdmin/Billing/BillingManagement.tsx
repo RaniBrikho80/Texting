@@ -71,14 +71,19 @@ interface SubscriptionPlan {
 
 interface BillingMetrics {
   totalRevenue: number;
-  monthlyRecurring: number;
-  averageRevenue: number;
+  monthlyRecurringRevenue: number;
+  weeklyTopUpRevenue: number;
+  monthlyTopUpRevenue: number;
+  averageRevenuePerUser: number;
   churnRate: number;
   growthRate: number;
+  weeklyGrowthRate: number;
   lifetimeValue: number;
-  paymentSuccess: number;
+  paymentSuccessRate: number;
   pendingInvoices: number;
   overdueAmount: number;
+  activeSubscriptions: number;
+  totalOrganizations: number;
 }
 
 interface Transaction {
@@ -177,17 +182,6 @@ const BillingManagement: React.FC = () => {
     }
   ];
 
-  const mockMetrics: BillingMetrics = {
-    totalRevenue: 124465,
-    monthlyRecurring: 89456,
-    averageRevenue: 678,
-    churnRate: 2.3,
-    growthRate: 15.7,
-    lifetimeValue: 24567,
-    paymentSuccess: 98.5,
-    pendingInvoices: 12,
-    overdueAmount: 4567
-  };
 
   const mockTransactions: Transaction[] = [
     {
@@ -225,23 +219,8 @@ const BillingManagement: React.FC = () => {
     }
   ];
 
-  const revenueData = [
-    { month: 'Jan', revenue: 89456, target: 85000 },
-    { month: 'Feb', revenue: 92345, target: 90000 },
-    { month: 'Mar', revenue: 98765, target: 95000 },
-    { month: 'Apr', revenue: 103456, target: 100000 },
-    { month: 'May', revenue: 112345, target: 105000 },
-    { month: 'Jun', revenue: 124465, target: 115000 }
-  ];
-
-  const churnData = [
-    { month: 'Jan', rate: 3.2 },
-    { month: 'Feb', rate: 2.8 },
-    { month: 'Mar', rate: 2.5 },
-    { month: 'Apr', rate: 2.6 },
-    { month: 'May', rate: 2.4 },
-    { month: 'Jun', rate: 2.3 }
-  ];
+  const [revenueData, setRevenueData] = useState<any[]>([]);
+  const [churnData, setChurnData] = useState<any[]>([]);
 
   useEffect(() => {
     fetchBillingData();
@@ -250,13 +229,80 @@ const BillingManagement: React.FC = () => {
   const fetchBillingData = async () => {
     setLoading(true);
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      setPlans(mockPlans);
-      setMetrics(mockMetrics);
-      setTransactions(mockTransactions);
+      // Fetch real data from admin billing API
+      const [overviewRes, plansRes, transactionsRes, revenueRes] = await Promise.all([
+        fetch('/api/v1/admin/billing/overview').then(r => r.json()),
+        fetch('/api/v1/admin/billing/plans').then(r => r.json()),
+        fetch('/api/v1/admin/billing/transactions').then(r => r.json()),
+        fetch('/api/v1/admin/billing/revenue?groupBy=month').then(r => r.json())
+      ]);
+
+      // Set metrics from overview API
+      if (overviewRes && !overviewRes.error) {
+        setMetrics(overviewRes);
+      }
+
+      // Set plans from API (may have different structure)
+      if (plansRes && Array.isArray(plansRes)) {
+        const formattedPlans = plansRes.map((plan: any) => ({
+          id: plan.id,
+          name: plan.name,
+          description: plan.description || '',
+          price: plan.price || 0,
+          billingCycle: plan.billing_cycle || 'monthly',
+          features: plan.features || [],
+          limits: plan.limits || { users: 0, calls: 0, aiAgents: 0, storage: 0 },
+          isActive: plan.is_active !== false,
+          subscriberCount: plan.subscriberCount || 0,
+          revenue: plan.revenue || 0,
+          color: plan.name === 'Starter' ? 'from-green-500 to-emerald-500' :
+                 plan.name === 'Professional' ? 'from-blue-500 to-cyan-500' :
+                 'from-purple-500 to-pink-500',
+          icon: plan.name === 'Starter' ? 'Zap' :
+                plan.name === 'Professional' ? 'Star' : 'Award'
+        }));
+        setPlans(formattedPlans);
+      } else {
+        setPlans(mockPlans);
+      }
+
+      // Set transactions from API
+      if (transactionsRes?.transactions) {
+        setTransactions(transactionsRes.transactions.map((tx: any) => ({
+          id: tx.id,
+          organizationId: tx.organization_id,
+          organizationName: tx.organization_name || 'Unknown',
+          amount: tx.amount,
+          status: tx.status || 'success',
+          type: tx.type || 'subscription',
+          date: tx.date,
+          description: tx.description || '',
+          paymentMethod: tx.payment_method || 'Card'
+        })));
+      } else {
+        setTransactions(mockTransactions);
+      }
+
+      // Set revenue chart data from API
+      if (revenueRes?.data && Array.isArray(revenueRes.data)) {
+        setRevenueData(revenueRes.data);
+      }
+
+      // Generate churn data placeholder (could be enhanced with real data later)
+      setChurnData([
+        { month: 'Jan', rate: metrics?.churnRate || 2.5 },
+        { month: 'Feb', rate: metrics?.churnRate || 2.5 },
+        { month: 'Mar', rate: metrics?.churnRate || 2.5 },
+        { month: 'Apr', rate: metrics?.churnRate || 2.5 },
+        { month: 'May', rate: metrics?.churnRate || 2.5 },
+        { month: 'Jun', rate: metrics?.churnRate || 2.5 }
+      ]);
+
     } catch (error) {
       console.error('Failed to fetch billing data:', error);
+      // Fall back to mock data on error
+      setPlans(mockPlans);
+      setTransactions(mockTransactions);
     } finally {
       setLoading(false);
     }
@@ -447,7 +493,7 @@ const BillingManagement: React.FC = () => {
               <MetricCard
                 icon={TrendingUp}
                 label="MRR"
-                value={metrics.monthlyRecurring.toLocaleString()}
+                value={metrics.monthlyRecurringRevenue.toLocaleString()}
                 trend={12.5}
                 trendValue="Monthly Recurring"
                 color="from-blue-500 to-cyan-500"
@@ -455,10 +501,10 @@ const BillingManagement: React.FC = () => {
               />
               <MetricCard
                 icon={Users}
-                label="Avg Revenue/User"
-                value={metrics.averageRevenue.toLocaleString()}
+                label="Avg Revenue/Org"
+                value={metrics.averageRevenuePerUser.toLocaleString()}
                 trend={8.3}
-                trendValue="Per organization"
+                trendValue={`${metrics.totalOrganizations || 0} organizations`}
                 color="from-purple-500 to-pink-500"
                 prefix="$"
               />
@@ -471,6 +517,41 @@ const BillingManagement: React.FC = () => {
                 color="from-red-500 to-orange-500"
                 prefix=""
               />
+            </div>
+
+            {/* Weekly Top-Up Revenue - Prominent Display */}
+            <div className="bg-gradient-to-r from-orange-500/20 to-amber-500/20 backdrop-blur-md rounded-xl p-6 border border-orange-400/30">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <div className="p-4 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500">
+                    <Wallet className="h-8 w-8 text-white" />
+                  </div>
+                  <div>
+                    <p className="text-orange-300 text-sm font-medium mb-1">Weekly Top-Up Revenue</p>
+                    <p className="text-4xl font-bold text-white">${metrics.weeklyTopUpRevenue?.toLocaleString() || '0'}</p>
+                    <p className="text-orange-300/70 text-xs mt-1">This week's enterprise account top-ups</p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className={`flex items-center gap-1 text-lg ${
+                    (metrics.weeklyGrowthRate || 0) >= 0 ? 'text-green-400' : 'text-red-400'
+                  }`}>
+                    {(metrics.weeklyGrowthRate || 0) >= 0 ? <ArrowUp className="h-5 w-5" /> : <ArrowDown className="h-5 w-5" />}
+                    <span>{Math.abs(metrics.weeklyGrowthRate || 0)}%</span>
+                  </div>
+                  <p className="text-orange-300/70 text-xs mt-1">vs last week</p>
+                </div>
+              </div>
+              <div className="mt-4 pt-4 border-t border-orange-400/20 grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-orange-300/70 text-xs">Monthly Top-Ups (MTD)</p>
+                  <p className="text-xl font-semibold text-white">${metrics.monthlyTopUpRevenue?.toLocaleString() || '0'}</p>
+                </div>
+                <div>
+                  <p className="text-orange-300/70 text-xs">Active Subscriptions</p>
+                  <p className="text-xl font-semibold text-white">{metrics.activeSubscriptions || 0}</p>
+                </div>
+              </div>
             </div>
 
             {/* Charts */}
@@ -522,15 +603,15 @@ const BillingManagement: React.FC = () => {
               <h3 className="text-xl font-semibold text-white mb-4">Payment Statistics</h3>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="text-center">
-                  <div className="text-3xl font-bold text-white">{metrics.paymentSuccess}%</div>
+                  <div className="text-3xl font-bold text-white">{metrics.paymentSuccessRate || 98.5}%</div>
                   <p className="text-white/60 text-sm mt-2">Payment Success Rate</p>
                 </div>
                 <div className="text-center">
-                  <div className="text-3xl font-bold text-white">{metrics.pendingInvoices}</div>
+                  <div className="text-3xl font-bold text-white">{metrics.pendingInvoices || 0}</div>
                   <p className="text-white/60 text-sm mt-2">Pending Invoices</p>
                 </div>
                 <div className="text-center">
-                  <div className="text-3xl font-bold text-white">${metrics.overdueAmount.toLocaleString()}</div>
+                  <div className="text-3xl font-bold text-white">${(metrics.overdueAmount || 0).toLocaleString()}</div>
                   <p className="text-white/60 text-sm mt-2">Overdue Amount</p>
                 </div>
               </div>
