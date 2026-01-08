@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ArrowRight, ArrowLeft, CheckCircle2, Sparkles, Settings, Mic, Bot, User, AlertCircle } from 'lucide-react';
+import { X, ArrowRight, ArrowLeft, CheckCircle2, Sparkles, Settings, Mic, Bot, User, AlertCircle, MessageSquare } from 'lucide-react';
 import { VoiceCard } from './voice/VoiceCard';
 import type { Voice as VoiceModalVoice } from './voice/VoiceCard';
 import { useVoicePlayer } from '../hooks/useVoicePlayer';
@@ -8,6 +8,7 @@ import { getVoiceAsset } from '../config/voiceAssets';
 import { PersonalityStep } from './PersonalityStep';
 import { PhoneNumberStep } from './PhoneNumberStep';
 import { ConfigurationStep } from './ConfigurationStep';
+import { AIConsultationStep } from './AIConsultationStep';
 
 interface Voice {
   id: string;
@@ -79,6 +80,12 @@ const WIZARD_STEPS: WizardStep[] = [
     title: 'Name Your Receptionist',
     subtitle: 'Give your AI assistant a friendly name',
     icon: Sparkles
+  },
+  {
+    id: 'ai_consultation',
+    title: 'AI Consultation',
+    subtitle: 'Let our AI learn about your business',
+    icon: MessageSquare
   },
   {
     id: 'configuration',
@@ -487,9 +494,11 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
         return formData.voiceId;
       case 1: // Personality/Name
         return formData.name.trim();
-      case 2: // Configuration
+      case 2: // AI Consultation
+        return true; // AI Consultation is optional, can skip or complete
+      case 3: // Configuration
         return true; // Configuration step is always valid
-      case 3: // Phone Number & Summary
+      case 4: // Phone Number & Summary
         return formData.selectedPhoneNumber && formData.selectedPhoneId; // Must have both phone number and ID selected
       default:
         return false;
@@ -801,8 +810,25 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                     onChange={updateFormData}
                   />
                 )}
-                
+
                 {currentStep === 2 && (
+                  <div className="h-full max-w-4xl mx-auto">
+                    <AIConsultationStep
+                      receptionistName={formData.name}
+                      agentType="receptionist"
+                      onComplete={(extractedData) => {
+                        console.log('[Wizard] AI Consultation complete:', extractedData);
+                        handleNext();
+                      }}
+                      onSkip={() => {
+                        console.log('[Wizard] AI Consultation skipped');
+                        handleNext();
+                      }}
+                    />
+                  </div>
+                )}
+                
+                {currentStep === 3 && (
                   <ConfigurationStep
                     formData={formData}
                     onChange={updateFormData}
@@ -810,7 +836,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                   />
                 )}
 
-                {currentStep === 3 && (
+                {currentStep === 4 && (
                   <PhoneNumberStep
                     formData={formData}
                     voices={voices}

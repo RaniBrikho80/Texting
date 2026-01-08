@@ -1,0 +1,480 @@
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Bot, Sparkles, Send, Loader2, CheckCircle2 } from 'lucide-react';
+import { useOrganization } from '../lib/context';
+
+interface Message {
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: string;
+}
+
+interface AIConsultationStepProps {
+  receptionistName: string;
+  agentType?: 'receptionist' | 'custom';
+  onComplete: (extractedData: any) => void;
+  onSkip?: () => void;
+}
+
+export function AIConsultationStep({ 
+  receptionistName, 
+  agentType = 'receptionist',
+  onComplete,
+  onSkip 
+}: AIConsultationStepProps) {
+  const { organization } = useOrganization();
+  const [phase, setPhase] = useState<'connecting' | 'greeting' | 'chatting' | 'complete'>('connecting');
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [inputValue, setInputValue] = useState('');
+  const [isTyping, setIsTyping] = useState(false);
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [extractedData, setExtractedData] = useState<any>(null);
+  const [streamingContent, setStreamingContent] = useState('');
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages, streamingContent]);
+
+  const getPersonalizedGreeting = () => {
+    const orgName = organization?.name || 'your business';
+    if (agentType === 'custom') {
+      return `Hi there! I'm excited to help you create a custom AI agent named **${receptionistName}** for ${orgName}. Custom agents are tailored specifically to your unique needs.\n\nLet's start with the big picture: What kind of tasks or conversations do you envision ${receptionistName} handling for you?`;
+    }
+    return `Hello! I'm here to help you set up **${receptionistName}** as your AI receptionist for ${orgName}. I'll ask a few questions to understand exactly what you need.\n\nFirst off, tell me a bit about your business - what type of company do you run?`;
+  };
+
+  useEffect(() => {
+    const timer1 = setTimeout(() => {
+      setPhase('greeting');
+    }, 2000);
+
+    const timer2 = setTimeout(() => {
+      setIsTyping(true);
+    }, 2500);
+
+    const timer3 = setTimeout(() => {
+      setIsTyping(false);
+      const greeting = getPersonalizedGreeting();
+      setMessages([{
+        role: 'assistant',
+        content: greeting,
+        timestamp: new Date().toISOString()
+      }]);
+      setPhase('chatting');
+      
+      setTimeout(() => {
+        inputRef.current?.focus();
+      }, 100);
+    }, 4000);
+
+    initSession();
+
+    return () => {
+      clearTimeout(timer1);
+      clearTimeout(timer2);
+      clearTimeout(timer3);
+    };
+  }, []);
+
+  const initSession = async () => {
+    try {
+      const token = localStorage.getItem('jwt_token');
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/agents/intake/start`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': organization?.id || ''
+        },
+        body: JSON.stringify({
+          agent_type: agentType,
+          organization_name: organization?.name
+        })
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setSessionId(data.session_id);
+      }
+    } catch (error) {
+      console.error('Failed to init session:', error);
+    }
+  };
+
+  const sendMessage = useCallback(async () => {
+    if (!inputValue.trim() || isTyping || !sessionId) return;
+
+    const userMessage = inputValue.trim();
+    setInputValue('');
+    
+    setMessages(prev => [...prev, {
+      role: 'user',
+      content: userMessage,
+      timestamp: new Date().toISOString()
+    }]);
+
+    setIsTyping(true);
+    setStreamingContent('');
+
+    try {
+      const token = localStorage.getItem('jwt_token');
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/agents/intake/message`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': organization?.id || ''
+        },
+        body: JSON.stringify({
+          session_id: sessionId,
+          message: userMessage,
+          agent_type: agentType
+        })
+      });
+
+      if (!response.ok) throw new Error('Failed to send message');
+
+      const reader = response.body?.getReader();
+      const decoder = new TextDecoder();
+      let accumulated = '';
+
+      if (reader) {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          const chunk = decoder.decode(value);
+          const lines = chunk.split('\n');
+
+          for (const line of lines) {
+            if (line.startsWith('data: ')) {
+              try {
+                const data = JSON.parse(line.slice(6));
+                if (data.type === 'content') {
+                  accumulated = data.accumulated || accumulated + (data.content || '');
+                  setStreamingContent(accumulated);
+                } else if (data.type === 'complete') {
+                  if (data.isComplete && data.extractedData) {
+                    setExtractedData(data.extractedData);
+                    setPhase('complete');
+                  }
+                }
+              } catch (e) {
+              }
+            }
+          }
+        }
+      }
+
+      setMessages(prev => [...prev, {
+        role: 'assistant',
+        content: accumulated,
+        timestamp: new Date().toISOString()
+      }]);
+      setStreamingContent('');
+      setIsTyping(false);
+
+    } catch (error) {
+      console.error('Error sending message:', error);
+      setIsTyping(false);
+      setMessages(prev => [...prev, {
+        role: 'assistant',
+        content: "I apologize, but I encountered an issue. Let's continue - could you tell me more about your business?",
+        timestamp: new Date().toISOString()
+      }]);
+    }
+  }, [inputValue, isTyping, sessionId, agentType, organization?.id]);
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  };
+
+  const handleComplete = () => {
+    onComplete(extractedData);
+  };
+
+  const formatMessage = (content: string) => {
+    return content.replace(/\*\*(.*?)\*\*/g, '<strong class="text-blue-300">$1</strong>');
+  };
+
+  return (
+    <div className="h-full flex flex-col relative overflow-hidden">
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl animate-pulse" />
+        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-purple-500/10 rounded-full blur-3xl animate-pulse" 
+             style={{ animationDelay: '1s' }} />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px]">
+          {[...Array(20)].map((_, i) => (
+            <motion.div
+              key={i}
+              className="absolute w-1 h-1 bg-blue-400/30 rounded-full"
+              initial={{ 
+                x: Math.random() * 600, 
+                y: Math.random() * 600,
+                opacity: 0 
+              }}
+              animate={{ 
+                y: [null, Math.random() * -100],
+                opacity: [0, 0.6, 0]
+              }}
+              transition={{ 
+                duration: 3 + Math.random() * 2,
+                repeat: Infinity,
+                delay: Math.random() * 2
+              }}
+            />
+          ))}
+        </div>
+      </div>
+
+      <AnimatePresence mode="wait">
+        {phase === 'connecting' && (
+          <motion.div
+            key="connecting"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, scale: 0.9 }}
+            className="flex-1 flex flex-col items-center justify-center"
+          >
+            <motion.div
+              initial={{ scale: 0, opacity: 0 }}
+              animate={{ 
+                scale: [0, 1.2, 1],
+                opacity: 1
+              }}
+              transition={{ duration: 0.8, ease: "easeOut" }}
+              className="relative"
+            >
+              <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full blur-xl opacity-50 animate-pulse" />
+              <div className="relative w-24 h-24 bg-gradient-to-br from-blue-500 via-indigo-600 to-purple-600 
+                            rounded-full flex items-center justify-center shadow-2xl shadow-blue-500/30
+                            border-2 border-blue-400/30">
+                <Bot className="w-12 h-12 text-white" />
+              </div>
+              <motion.div
+                className="absolute -inset-4 border-2 border-blue-400/20 rounded-full"
+                animate={{ scale: [1, 1.3, 1], opacity: [0.5, 0, 0.5] }}
+                transition={{ duration: 2, repeat: Infinity }}
+              />
+              <motion.div
+                className="absolute -inset-8 border border-purple-400/10 rounded-full"
+                animate={{ scale: [1, 1.4, 1], opacity: [0.3, 0, 0.3] }}
+                transition={{ duration: 2, repeat: Infinity, delay: 0.5 }}
+              />
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.5 }}
+              className="mt-8 text-center"
+            >
+              <h3 className="text-xl font-semibold text-white mb-2">
+                Connecting you with your AI consultant...
+              </h3>
+              <p className="text-slate-400 text-sm">
+                Preparing a personalized experience for <span className="text-blue-400 font-medium">{receptionistName}</span>
+              </p>
+              <div className="flex items-center justify-center gap-1 mt-4">
+                <motion.div
+                  className="w-2 h-2 bg-blue-400 rounded-full"
+                  animate={{ scale: [1, 1.5, 1] }}
+                  transition={{ duration: 0.6, repeat: Infinity, delay: 0 }}
+                />
+                <motion.div
+                  className="w-2 h-2 bg-blue-400 rounded-full"
+                  animate={{ scale: [1, 1.5, 1] }}
+                  transition={{ duration: 0.6, repeat: Infinity, delay: 0.2 }}
+                />
+                <motion.div
+                  className="w-2 h-2 bg-blue-400 rounded-full"
+                  animate={{ scale: [1, 1.5, 1] }}
+                  transition={{ duration: 0.6, repeat: Infinity, delay: 0.4 }}
+                />
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+
+        {(phase === 'greeting' || phase === 'chatting' || phase === 'complete') && (
+          <motion.div
+            key="chat"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex-1 flex flex-col min-h-0"
+          >
+            <div className="px-6 py-4 border-b border-slate-700/50 flex-shrink-0">
+              <div className="flex items-center gap-3">
+                <motion.div
+                  animate={{ 
+                    boxShadow: ['0 0 0 0 rgba(59, 130, 246, 0.4)', '0 0 0 10px rgba(59, 130, 246, 0)', '0 0 0 0 rgba(59, 130, 246, 0.4)']
+                  }}
+                  transition={{ duration: 2, repeat: Infinity }}
+                  className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full 
+                           flex items-center justify-center"
+                >
+                  <Sparkles className="w-5 h-5 text-white" />
+                </motion.div>
+                <div>
+                  <h3 className="text-white font-medium">AI Consultant</h3>
+                  <p className="text-xs text-slate-400">
+                    {isTyping ? 'Typing...' : 'Online'}
+                  </p>
+                </div>
+                {phase === 'complete' && (
+                  <motion.div
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    className="ml-auto flex items-center gap-2 text-emerald-400 text-sm"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Consultation Complete</span>
+                  </motion.div>
+                )}
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 min-h-0">
+              <AnimatePresence>
+                {messages.map((message, index) => (
+                  <motion.div
+                    key={index}
+                    initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{ duration: 0.3 }}
+                    className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                  >
+                    <div
+                      className={`max-w-[80%] px-4 py-3 rounded-2xl ${
+                        message.role === 'user'
+                          ? 'bg-blue-600 text-white rounded-br-sm'
+                          : 'bg-slate-700/60 text-slate-100 rounded-bl-sm backdrop-blur-sm border border-slate-600/30'
+                      }`}
+                    >
+                      <p 
+                        className="text-sm leading-relaxed whitespace-pre-wrap"
+                        dangerouslySetInnerHTML={{ __html: formatMessage(message.content) }}
+                      />
+                    </div>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+
+              {streamingContent && (
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="flex justify-start"
+                >
+                  <div className="max-w-[80%] px-4 py-3 rounded-2xl bg-slate-700/60 text-slate-100 
+                                rounded-bl-sm backdrop-blur-sm border border-slate-600/30">
+                    <p 
+                      className="text-sm leading-relaxed whitespace-pre-wrap"
+                      dangerouslySetInnerHTML={{ __html: formatMessage(streamingContent) }}
+                    />
+                    <span className="inline-block w-2 h-4 bg-blue-400 animate-pulse ml-1" />
+                  </div>
+                </motion.div>
+              )}
+
+              {isTyping && !streamingContent && (
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="flex justify-start"
+                >
+                  <div className="px-4 py-3 rounded-2xl bg-slate-700/60 rounded-bl-sm 
+                                backdrop-blur-sm border border-slate-600/30">
+                    <div className="flex items-center gap-1">
+                      <motion.div
+                        className="w-2 h-2 bg-slate-400 rounded-full"
+                        animate={{ opacity: [0.4, 1, 0.4] }}
+                        transition={{ duration: 1, repeat: Infinity, delay: 0 }}
+                      />
+                      <motion.div
+                        className="w-2 h-2 bg-slate-400 rounded-full"
+                        animate={{ opacity: [0.4, 1, 0.4] }}
+                        transition={{ duration: 1, repeat: Infinity, delay: 0.2 }}
+                      />
+                      <motion.div
+                        className="w-2 h-2 bg-slate-400 rounded-full"
+                        animate={{ opacity: [0.4, 1, 0.4] }}
+                        transition={{ duration: 1, repeat: Infinity, delay: 0.4 }}
+                      />
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+              <div ref={messagesEndRef} />
+            </div>
+
+            <div className="px-6 py-4 border-t border-slate-700/50 flex-shrink-0">
+              {phase === 'complete' ? (
+                <motion.button
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={handleComplete}
+                  className="w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white 
+                           rounded-xl font-medium flex items-center justify-center gap-2
+                           shadow-lg shadow-emerald-500/25 hover:shadow-emerald-500/40 transition-shadow"
+                >
+                  <CheckCircle2 className="w-5 h-5" />
+                  Continue with Configuration
+                </motion.button>
+              ) : (
+                <div className="flex items-center gap-3">
+                  <input
+                    ref={inputRef}
+                    type="text"
+                    value={inputValue}
+                    onChange={(e) => setInputValue(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    disabled={isTyping || phase !== 'chatting' || !sessionId}
+                    placeholder={!sessionId ? "Connecting..." : "Type your message..."}
+                    className="flex-1 bg-slate-700/50 border border-slate-600/50 rounded-xl px-4 py-3
+                             text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 
+                             focus:ring-blue-500/50 focus:border-blue-500/50 transition-all
+                             disabled:opacity-50 disabled:cursor-not-allowed"
+                  />
+                  <motion.button
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={sendMessage}
+                    disabled={!inputValue.trim() || isTyping || phase !== 'chatting' || !sessionId}
+                    className="p-3 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-xl
+                             text-white shadow-lg shadow-blue-500/25 disabled:opacity-50 
+                             disabled:cursor-not-allowed hover:shadow-blue-500/40 transition-shadow"
+                  >
+                    {isTyping ? (
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                    ) : (
+                      <Send className="w-5 h-5" />
+                    )}
+                  </motion.button>
+                </div>
+              )}
+              {phase !== 'complete' && (
+                <button
+                  onClick={onSkip}
+                  className="w-full mt-3 py-2 text-slate-400 hover:text-slate-300 text-sm transition-colors"
+                >
+                  Skip consultation and configure manually
+                </button>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
