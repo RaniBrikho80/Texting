@@ -238,7 +238,7 @@ First off, tell me a bit about your business - what type of company do you run?`
     return new Promise((resolve, reject) => {
       openRouterService.createChatCompletionStream({
         messages,
-        model: 'anthropic/claude-sonnet-4-20250514',
+        model: 'anthropic/claude-sonnet-4',
         temperature: 0.8,
         onChunk: (chunk) => {
           if (chunk.type === 'content') {
