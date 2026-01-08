@@ -1,5 +1,5 @@
 import { logInfo, logError, logDebug } from '../../../shared/logger.js';
-import OpenAI from 'openai';
+import OpenRouterService from '../../../../chatbot/services/OpenRouterService.js';
 
 const PLATFORM_KNOWLEDGE_BASE = [
   {
@@ -158,18 +158,6 @@ const PLATFORM_KNOWLEDGE_BASE = [
 class PlatformKnowledgeService {
   constructor() {
     this.knowledgeBase = PLATFORM_KNOWLEDGE_BASE;
-    this.openai = null;
-  }
-
-  _getOpenAI() {
-    if (!this.openai) {
-      const apiKey = process.env.OPENAI_API_KEY || process.env.AI_INTEGRATIONS_OPENAI_API_KEY;
-      if (!apiKey) {
-        throw new Error('OpenAI API key not configured');
-      }
-      this.openai = new OpenAI({ apiKey });
-    }
-    return this.openai;
   }
 
   async lookupPlatformInfo(query) {
@@ -188,11 +176,8 @@ class PlatformKnowledgeService {
 
       const context = relevantTopics.map(t => `## ${t.title}\n${t.content}`).join('\n\n');
 
-      const openai = this._getOpenAI();
-      
-      const response = await openai.chat.completions.create({
-        model: 'gpt-4o-mini',
-        messages: [
+      const response = await OpenRouterService.createChatCompletion(
+        [
           {
             role: 'system',
             content: `You are a helpful Lojiq platform support assistant. Answer the user's question based ONLY on the provided documentation. Be concise but thorough. If the documentation doesn't fully answer the question, say so and suggest they contact support for more details.`
@@ -202,9 +187,12 @@ class PlatformKnowledgeService {
             content: `Documentation:\n${context}\n\nUser Question: ${query}`
           }
         ],
-        max_tokens: 500,
-        temperature: 0.3
-      });
+        {
+          model: 'anthropic/claude-sonnet-4.5',
+          temperature: 0.3,
+          maxTokens: 500
+        }
+      );
 
       const answer = response.choices[0]?.message?.content || 'Unable to generate answer.';
 
