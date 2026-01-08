@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Settings, Clock, MessageSquare, Shield, Phone, Route, Zap, Star, Edit2, X } from 'lucide-react';
+import { Settings, Clock, MessageSquare, Phone, Route, Zap, Star, Edit2, X } from 'lucide-react';
 import { EscalationSection } from './escalation/EscalationSection';
 import { EscalationSummary } from '../types/escalation-chat.types';
 import { PhoneBookModal } from './PhoneBookModal';
@@ -49,7 +49,6 @@ export function ConfigurationStep({
   userId, 
   organizationId 
 }: ConfigurationStepProps) {
-  const [contextMemoryEnabled, setContextMemoryEnabled] = useState(formData.contextMemoryEnabled ?? true);
   const [vipTransfersEnabled, setVipTransfersEnabled] = useState(formData.vipTransfersEnabled ?? false);
   const [voicemailEnabled, setVoicemailEnabled] = useState(formData.transferSettings.voicemailEnabled);
   const [showPhoneBookModal, setShowPhoneBookModal] = useState(false);
@@ -58,11 +57,6 @@ export function ConfigurationStep({
   const [afterHoursSettings, setAfterHoursSettings] = useState<AfterHoursSettings>(
     formData.afterHoursSettings || { action: 'voicemail' }
   );
-
-  const handleContextMemoryToggle = (enabled: boolean) => {
-    setContextMemoryEnabled(enabled);
-    onChange({ contextMemoryEnabled: enabled });
-  };
 
   const handleVipTransfersToggle = (enabled: boolean) => {
     setVipTransfersEnabled(enabled);
@@ -346,28 +340,6 @@ export function ConfigurationStep({
           </div>
         </div>
 
-        {/* Context Memory */}
-        <div className="mb-8 p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
-          <div className="flex items-center gap-3">
-            <input
-              type="checkbox"
-              id="contextMemory"
-              checked={contextMemoryEnabled}
-              onChange={(e) => handleContextMemoryToggle(e.target.checked)}
-              className="w-4 h-4 text-blue-600 bg-slate-600 border-slate-500 rounded focus:ring-blue-500"
-            />
-            <div className="flex items-center gap-2">
-              <Shield className="w-4 h-4 text-slate-400" />
-              <label htmlFor="contextMemory" className="text-sm font-medium text-slate-300">
-                Context Memory
-              </label>
-            </div>
-          </div>
-          <p className="text-xs text-slate-400 mt-2 ml-7">
-            Remember conversation context throughout the call for more natural interactions
-          </p>
-        </div>
-
         {/* AI-Powered Escalation Section - This replaces only the manual escalation phrases */}
         <EscalationSection
           userId={userId}
@@ -553,18 +525,6 @@ export function ConfigurationStep({
           <div className="space-y-4">
             <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
               <div>
-                <label className="text-sm font-medium text-slate-300">Smart Routing</label>
-                <p className="text-xs text-slate-400 mt-1">AI-powered call routing based on intent</p>
-              </div>
-              <input
-                type="checkbox"
-                defaultChecked
-                className="w-4 h-4 text-cyan-600 bg-slate-600 border-slate-500 rounded focus:ring-cyan-500"
-              />
-            </div>
-
-            <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
-              <div>
                 <label className="text-sm font-medium text-slate-300">Call Recording</label>
                 <p className="text-xs text-slate-400 mt-1">Record calls for quality and training purposes</p>
               </div>
@@ -574,31 +534,46 @@ export function ConfigurationStep({
                 className="w-4 h-4 text-cyan-600 bg-slate-600 border-slate-500 rounded focus:ring-cyan-500"
               />
             </div>
+
+            <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
+              <div>
+                <label className="text-sm font-medium text-slate-300">Appointment Booking</label>
+                <p className="text-xs text-slate-400 mt-1">Advanced scheduling capabilities</p>
+              </div>
+              <input
+                type="checkbox"
+                className="w-4 h-4 text-cyan-600 bg-slate-600 border-slate-500 rounded focus:ring-cyan-500"
+              />
+            </div>
           </div>
 
           <div className="space-y-4">
             <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
               <div>
-                <div className="flex items-center gap-2">
-                  <label className="text-sm font-medium text-slate-300">Appointment Booking</label>
-                  <span className="inline-flex items-center px-2 py-1 bg-amber-500/20 text-amber-400 border border-amber-400/50 rounded-full text-xs font-medium">
-                    Coming Soon
-                  </span>
-                </div>
-                <p className="text-xs text-slate-400 mt-1">Advanced scheduling capabilities in development</p>
+                <label className="text-sm font-medium text-slate-300">Transcript Summary</label>
+                <p className="text-xs text-slate-400 mt-1">Email transcript summaries after calls</p>
               </div>
+              <input
+                type="checkbox"
+                className="w-4 h-4 text-cyan-600 bg-slate-600 border-slate-500 rounded focus:ring-cyan-500"
+              />
             </div>
 
-            <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
+            <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50 opacity-60">
               <div>
                 <div className="flex items-center gap-2">
-                  <label className="text-sm font-medium text-slate-300">Transcript Summary</label>
-                  <span className="inline-flex items-center px-2 py-1 bg-amber-500/20 text-amber-400 border border-amber-400/50 rounded-full text-xs font-medium">
+                  <label className="text-sm font-medium text-slate-400">Context Memory</label>
+                  <span className="inline-flex items-center px-2 py-0.5 bg-slate-600/50 text-slate-400 border border-slate-500/50 rounded-full text-xs font-medium">
                     Coming Soon
                   </span>
                 </div>
-                <p className="text-xs text-slate-400 mt-1">Email transcript summaries in development</p>
+                <p className="text-xs text-slate-500 mt-1">Remember conversation context throughout the call</p>
               </div>
+              <input
+                type="checkbox"
+                disabled
+                className="w-4 h-4 text-slate-600 bg-slate-700 border-slate-600 rounded cursor-not-allowed"
+              />
             </div>
           </div>
         </div>
