@@ -20,6 +20,37 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
 });
 
 /**
+ * Verify user has access to the specified organization
+ * Master admins have access to all organizations
+ * Regular users must be members of the organization
+ */
+async function verifyOrganizationAccess(req, organizationId) {
+    if (!req.user) {
+        return { allowed: false, reason: 'Authentication required' };
+    }
+    
+    // Master admins have access to all organizations
+    if (req.user.system_role === 'master_admin' || 
+        (req.user.system_roles && req.user.system_roles.includes('master_admin'))) {
+        return { allowed: true };
+    }
+    
+    // Check if user is a member of this organization
+    const { data: membership, error } = await supabase
+        .from('organization_members')
+        .select('id, role')
+        .eq('user_id', req.user.id)
+        .eq('organization_id', organizationId)
+        .single();
+    
+    if (error || !membership) {
+        return { allowed: false, reason: 'Not a member of this organization' };
+    }
+    
+    return { allowed: true, role: membership.role };
+}
+
+/**
  * Look up call context from Ultravox call ID
  * Returns organization_id, receptionist_config_id, campaign_id, and caller info
  */
@@ -64,6 +95,12 @@ router.get('/availability', authenticateToken, async (req, res) => {
             });
         }
 
+        // Verify organization access
+        const access = await verifyOrganizationAccess(req, organization_id);
+        if (!access.allowed) {
+            return res.status(403).json({ error: access.reason });
+        }
+
         const availability = await AppointmentService.checkAvailability({
             organizationId: organization_id,
             receptionistConfigId: receptionist_config_id,
@@ -97,6 +134,12 @@ router.get('/', authenticateToken, async (req, res) => {
             return res.status(400).json({ error: 'organization_id is required' });
         }
 
+        // Verify organization access
+        const access = await verifyOrganizationAccess(req, organization_id);
+        if (!access.allowed) {
+            return res.status(403).json({ error: access.reason });
+        }
+
         const result = await AppointmentService.getAppointments({
             organizationId: organization_id,
             startDate: start_date,
@@ -124,6 +167,12 @@ router.get('/:id', authenticateToken, async (req, res) => {
 
         if (!organization_id) {
             return res.status(400).json({ error: 'organization_id is required' });
+        }
+
+        // Verify organization access
+        const access = await verifyOrganizationAccess(req, organization_id);
+        if (!access.allowed) {
+            return res.status(403).json({ error: access.reason });
         }
 
         const result = await AppointmentService.getAppointment(id, organization_id);
@@ -177,6 +226,12 @@ router.post('/', authenticateToken, async (req, res) => {
             return res.status(400).json({ error: 'source is required (inbound_receptionist, outbound_ai_callback, or manual)' });
         }
 
+        // Verify organization access
+        const access = await verifyOrganizationAccess(req, organization_id);
+        if (!access.allowed) {
+            return res.status(403).json({ error: access.reason });
+        }
+
         const result = await AppointmentService.createAppointment({
             organizationId: organization_id,
             source,
@@ -221,6 +276,12 @@ router.put('/:id', authenticateToken, async (req, res) => {
             return res.status(400).json({ error: 'organization_id is required' });
         }
 
+        // Verify organization access
+        const access = await verifyOrganizationAccess(req, organization_id);
+        if (!access.allowed) {
+            return res.status(403).json({ error: access.reason });
+        }
+
         const result = await AppointmentService.updateAppointment(id, updateData, organization_id);
 
         res.json(result);
@@ -240,6 +301,12 @@ router.delete('/:id', authenticateToken, async (req, res) => {
 
         if (!organization_id) {
             return res.status(400).json({ error: 'organization_id is required' });
+        }
+
+        // Verify organization access
+        const access = await verifyOrganizationAccess(req, organization_id);
+        if (!access.allowed) {
+            return res.status(403).json({ error: access.reason });
         }
 
         const result = await AppointmentService.cancelAppointment(id, organization_id, reason);
@@ -264,6 +331,12 @@ router.get('/rules', authenticateToken, async (req, res) => {
 
         if (!organization_id) {
             return res.status(400).json({ error: 'organization_id is required' });
+        }
+
+        // Verify organization access
+        const access = await verifyOrganizationAccess(req, organization_id);
+        if (!access.allowed) {
+            return res.status(403).json({ error: access.reason });
         }
 
         const result = await AppointmentService.getAvailabilityRules(organization_id, receptionist_config_id);
@@ -304,6 +377,12 @@ router.post('/rules', authenticateToken, async (req, res) => {
             return res.status(400).json({ error: 'receptionist_config_id is required' });
         }
 
+        // Verify organization access
+        const access = await verifyOrganizationAccess(req, organization_id);
+        if (!access.allowed) {
+            return res.status(403).json({ error: access.reason });
+        }
+
         const result = await AppointmentService.upsertAvailabilityRule({
             id,
             organizationId: organization_id,
@@ -340,6 +419,12 @@ router.delete('/rules/:id', authenticateToken, async (req, res) => {
             return res.status(400).json({ error: 'organization_id is required' });
         }
 
+        // Verify organization access
+        const access = await verifyOrganizationAccess(req, organization_id);
+        if (!access.allowed) {
+            return res.status(403).json({ error: access.reason });
+        }
+
         const result = await AppointmentService.deleteAvailabilityRule(id, organization_id);
 
         res.json(result);
@@ -356,15 +441,12 @@ router.delete('/rules/:id', authenticateToken, async (req, res) => {
 
 // --- POST /api/v1/appointments/ultravox/book ---
 // Endpoint called by Ultravox AppointmentBookingTool
-// Uses optional auth since Ultravox calls may not have user token
+// SECURITY: Only trusts call context from database lookup via ultravoxCallId
+// Client-supplied organization_id is ignored to prevent cross-tenant attacks
 router.post('/ultravox/book', optionalAuth, async (req, res) => {
     try {
         const {
             ultravoxCallId,
-            organization_id,
-            receptionist_config_id,
-            campaign_id,
-            call_id,
             source,
             fulfillment_mode,
             appointment_datetime,
@@ -376,34 +458,37 @@ router.post('/ultravox/book', optionalAuth, async (req, res) => {
             notes
         } = req.body;
 
-        // Look up call context from Ultravox call ID if org_id not provided
-        let orgId = organization_id;
-        let receptionistId = receptionist_config_id;
-        let campId = campaign_id;
-        let callIdResolved = call_id;
-        let callerPhone = contact_phone;
-
-        if (ultravoxCallId) {
-            const callContext = await getCallContext(ultravoxCallId);
-            if (callContext) {
-                orgId = orgId || callContext.organizationId;
-                receptionistId = receptionistId || callContext.receptionistConfigId;
-                campId = campId || callContext.campaignId;
-                callIdResolved = callIdResolved || callContext.callId;
-                callerPhone = callerPhone || callContext.callerPhone;
-                logDebug('APPOINTMENT_ROUTES', `Resolved call context for ${ultravoxCallId}: org=${orgId}`);
-            }
-        }
-
-        logInfo('APPOINTMENT_ROUTES', `Ultravox booking request for org ${orgId}`);
-
-        if (!orgId) {
+        // SECURITY: Ultravox endpoints MUST use call context from database
+        // Client-supplied org/receptionist/campaign IDs are NOT trusted
+        if (!ultravoxCallId) {
+            logError('APPOINTMENT_ROUTES', 'Ultravox booking attempt without ultravoxCallId');
             return res.status(400).json({ 
                 success: false,
-                error: 'Could not determine organization from call context',
+                error: 'ultravoxCallId is required for Ultravox endpoints',
                 speech: 'I apologize, but I encountered a technical issue. Let me transfer you to someone who can help.'
             });
         }
+
+        // Look up call context from database - this is the ONLY source of truth
+        const callContext = await getCallContext(ultravoxCallId);
+        if (!callContext || !callContext.organizationId) {
+            logError('APPOINTMENT_ROUTES', `Could not find call context for ultravoxCallId: ${ultravoxCallId}`);
+            return res.status(400).json({ 
+                success: false,
+                error: 'Could not find active call context',
+                speech: 'I apologize, but I encountered a technical issue. Let me transfer you to someone who can help.'
+            });
+        }
+
+        // Use ONLY values from call context (database-verified)
+        const orgId = callContext.organizationId;
+        const receptionistId = callContext.receptionistConfigId;
+        const campId = callContext.campaignId;
+        const callIdResolved = callContext.callId;
+        const callerPhone = contact_phone || callContext.callerPhone;
+
+        logInfo('APPOINTMENT_ROUTES', `Ultravox booking request for org ${orgId} (verified from call context)`);
+        logDebug('APPOINTMENT_ROUTES', `Call context: receptionist=${receptionistId}, campaign=${campId}`);
 
         if (!appointment_datetime) {
             return res.status(400).json({ 
@@ -475,29 +560,34 @@ router.post('/ultravox/book', optionalAuth, async (req, res) => {
 
 // --- GET /api/v1/appointments/ultravox/availability ---
 // Endpoint for Ultravox to check availability
+// SECURITY: Only trusts call context from database lookup via ultravoxCallId
 router.get('/ultravox/availability', optionalAuth, async (req, res) => {
     try {
-        const { ultravoxCallId, organization_id, receptionist_config_id, date, duration_minutes } = req.query;
+        const { ultravoxCallId, date, duration_minutes } = req.query;
 
-        // Look up call context if ultravoxCallId provided
-        let orgId = organization_id;
-        let receptionistId = receptionist_config_id;
-
-        if (ultravoxCallId) {
-            const callContext = await getCallContext(ultravoxCallId);
-            if (callContext) {
-                orgId = orgId || callContext.organizationId;
-                receptionistId = receptionistId || callContext.receptionistConfigId;
-            }
-        }
-
-        if (!orgId) {
+        // SECURITY: Ultravox endpoints MUST use call context from database
+        if (!ultravoxCallId) {
+            logError('APPOINTMENT_ROUTES', 'Ultravox availability attempt without ultravoxCallId');
             return res.status(400).json({ 
                 success: false,
-                error: 'Could not determine organization',
+                error: 'ultravoxCallId is required for Ultravox endpoints',
                 speech: 'What date were you looking at for the appointment?'
             });
         }
+
+        // Look up call context from database - this is the ONLY source of truth
+        const callContext = await getCallContext(ultravoxCallId);
+        if (!callContext || !callContext.organizationId) {
+            logError('APPOINTMENT_ROUTES', `Could not find call context for ultravoxCallId: ${ultravoxCallId}`);
+            return res.status(400).json({ 
+                success: false,
+                error: 'Could not find active call context',
+                speech: 'What date were you looking at for the appointment?'
+            });
+        }
+
+        const orgId = callContext.organizationId;
+        const receptionistId = callContext.receptionistConfigId;
 
         if (!date) {
             return res.status(400).json({ 
