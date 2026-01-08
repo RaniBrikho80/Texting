@@ -146,6 +146,7 @@ import adminReceptionistsRouter from './src/domains/admin/routes/receptionists-r
 import toolsRouter from './src/domains/admin/routes/tools-routes.js';
 import userRolesRouter from './src/domains/admin/routes/user-roles-routes.js';
 import supportRoutes from './src/domains/support/routes/support-routes.js';
+import phoneSupportRoutes from './src/domains/support/routes/phone-support-routes.js';
 import salesforceToolRoutes from './src/domains/integrations/routes/salesforce-tool-routes.js';
 import salesforceAdminRoutes from './src/domains/integrations/routes/salesforce-admin-routes.js';
 import salesforceIntakeRoutes from './src/domains/integrations/routes/salesforce-intake-routes.js';
@@ -1170,6 +1171,7 @@ app.use('/api/v1/dev', authenticateToken, developerRoutes);
 
 // Support Chat Routes
 app.use('/api/v1/support', authenticateToken, supportRoutes);
+app.use('/api/v1/support/phone-support', phoneSupportRoutes);
 
 // Authentication Test Endpoint for Debugging
 app.get('/api/v1/test/auth', async (req, res) => {
