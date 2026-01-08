@@ -83,42 +83,42 @@
 }
 
 /* ========================================
-   LIGHT THEME
+   LIGHT THEME - Clean, High-Contrast Professional Design
    ======================================== */
 [data-theme="light"] {
   /* Background Layers */
-  --bg-1: #ffffff;  /* Page background */
-  --bg-2: #f8f9fc;  /* Card/table background */
-  --bg-3: #f1f3f9;  /* Input/hover background */
+  --bg-1: #f8fafc;  /* Page background - soft cool gray */
+  --bg-2: #ffffff;  /* Card/table background - pure white */
+  --bg-3: #f1f5f9;  /* Input/hover background - light gray */
   --bg-4: #e2e8f0;  /* Selected/active background */
   
-  /* Text Hierarchy */
-  --text-1: #0f172a;  /* Primary text */
-  --text-2: #334155;  /* Secondary text */
+  /* Text Hierarchy - High contrast for readability */
+  --text-1: #0f172a;  /* Primary text - near black */
+  --text-2: #334155;  /* Secondary text - dark slate */
   --text-3: #64748b;  /* Muted/placeholder text */
   --text-4: #94a3b8;  /* Disabled text */
   
-  /* Brand Accent (Purple) */
-  --brand-primary: #8b5cf6;
-  --brand-primary-hover: #7c3aed;
-  --brand-primary-active: #6d28d9;
-  --brand-primary-muted: rgba(139, 92, 246, 0.1);
-  --brand-primary-subtle: rgba(139, 92, 246, 0.05);
+  /* Brand Accent (Blue/Indigo - matching dark mode parity) */
+  --brand-primary: #2563eb;
+  --brand-primary-hover: #1d4ed8;
+  --brand-primary-active: #1e40af;
+  --brand-primary-muted: rgba(37, 99, 235, 0.12);
+  --brand-primary-subtle: rgba(37, 99, 235, 0.06);
   
-  /* Semantic Colors */
-  --color-success: #10b981;
-  --color-success-bg: rgba(16, 185, 129, 0.1);
-  --color-warning: #f59e0b;
-  --color-warning-bg: rgba(245, 158, 11, 0.1);
-  --color-error: #ef4444;
-  --color-error-bg: rgba(239, 68, 68, 0.1);
-  --color-info: #3b82f6;
-  --color-info-bg: rgba(59, 130, 246, 0.1);
+  /* Semantic Colors - Darker for better contrast */
+  --color-success: #16a34a;
+  --color-success-bg: rgba(22, 163, 74, 0.12);
+  --color-warning: #ea580c;
+  --color-warning-bg: rgba(234, 88, 12, 0.12);
+  --color-error: #dc2626;
+  --color-error-bg: rgba(220, 38, 38, 0.12);
+  --color-info: #2563eb;
+  --color-info-bg: rgba(37, 99, 235, 0.12);
   
-  /* Borders & Dividers */
-  --border-subtle: rgba(71, 85, 105, 0.1);
-  --border-default: rgba(71, 85, 105, 0.2);
-  --border-strong: rgba(71, 85, 105, 0.3);
+  /* Borders & Dividers - Subtle but visible */
+  --border-subtle: rgba(15, 23, 42, 0.06);
+  --border-default: rgba(15, 23, 42, 0.1);
+  --border-strong: rgba(15, 23, 42, 0.15);
 }
 
 :root {
