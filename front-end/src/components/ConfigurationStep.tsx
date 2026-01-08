@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Settings, Clock, MessageSquare, Phone, Route, Zap, Star, Edit2, X } from 'lucide-react';
-import { EscalationSection } from './escalation/EscalationSection';
-import { EscalationSummary } from '../types/escalation-chat.types';
 import { PhoneBookModal } from './PhoneBookModal';
 
 interface AfterHoursSettings {
@@ -29,7 +27,6 @@ interface CreateReceptionistData {
   };
   afterHoursSettings?: AfterHoursSettings;
   useIndustryDefaults: boolean;
-  escalationRules?: EscalationSummary | null;
   phoneBookSummary?: { totalEntries: number; categories: number } | null;
   phoneBookData?: any;
   contextMemoryEnabled?: boolean;
@@ -39,14 +36,12 @@ interface CreateReceptionistData {
 interface ConfigurationStepProps {
   formData: CreateReceptionistData;
   onChange: (updates: Partial<CreateReceptionistData>) => void;
-  userId: string;
   organizationId: string;
 }
 
 export function ConfigurationStep({ 
   formData, 
   onChange, 
-  userId, 
   organizationId 
 }: ConfigurationStepProps) {
   const [vipTransfersEnabled, setVipTransfersEnabled] = useState(formData.vipTransfersEnabled ?? false);
@@ -61,10 +56,6 @@ export function ConfigurationStep({
   const handleVipTransfersToggle = (enabled: boolean) => {
     setVipTransfersEnabled(enabled);
     onChange({ vipTransfersEnabled: enabled });
-  };
-
-  const handleEscalationComplete = (summary: EscalationSummary) => {
-    onChange({ escalationRules: summary });
   };
 
   const handlePhoneBookSave = (data: { totalEntries: number; categories: number; entries: any[] }) => {
@@ -322,31 +313,6 @@ export function ConfigurationStep({
             )}
           </div>
         </div>
-      </motion.div>
-
-      {/* AI Behavior Settings */}
-      <motion.div 
-        variants={itemVariants}
-        className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 
-                 shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
-      >
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-purple-500/20 to-indigo-500/20 
-                         rounded-xl flex items-center justify-center border border-purple-400/30">
-              <MessageSquare className="w-5 h-5 text-purple-400" />
-            </div>
-            <h3 className="text-lg font-bold text-white">AI Behavior Settings</h3>
-          </div>
-        </div>
-
-        {/* AI-Powered Escalation Section - This replaces only the manual escalation phrases */}
-        <EscalationSection
-          userId={userId}
-          organizationId={organizationId}
-          onEscalationComplete={handleEscalationComplete}
-          escalationData={formData.escalationRules}
-        />
       </motion.div>
 
       {/* Business Hours Section */}

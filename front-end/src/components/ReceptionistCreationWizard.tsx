@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ArrowRight, ArrowLeft, CheckCircle2, Sparkles, Settings, Mic, Bot, User, AlertCircle } from 'lucide-react';
-import { useAuth } from '../lib/auth';
 import { VoiceCard } from './voice/VoiceCard';
 import type { Voice as VoiceModalVoice } from './voice/VoiceCard';
 import { useVoicePlayer } from '../hooks/useVoicePlayer';
@@ -9,7 +8,6 @@ import { getVoiceAsset } from '../config/voiceAssets';
 import { PersonalityStep } from './PersonalityStep';
 import { PhoneNumberStep } from './PhoneNumberStep';
 import { ConfigurationStep } from './ConfigurationStep';
-import { EscalationSummary } from '../types/escalation-chat.types';
 
 interface Voice {
   id: string;
@@ -57,7 +55,6 @@ interface CreateReceptionistData {
   useIndustryDefaults: boolean;
   selectedPhoneNumber?: string;
   selectedPhoneId?: string;
-  escalationRules?: EscalationSummary | null;
   phoneBookData?: any;
   contextMemoryEnabled?: boolean;
   vipTransfersEnabled?: boolean;
@@ -110,7 +107,6 @@ export function ReceptionistCreationWizard({
   onClose, 
   onSuccess 
 }: ReceptionistCreationWizardProps) {
-  const { user } = useAuth();
   const [currentStep, setCurrentStep] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [voices, setVoices] = useState<Voice[]>([]);
@@ -452,7 +448,6 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
           agentName: formData.name,
           transfer_settings: formData.transferSettings,
           phoneNumber: formData.selectedPhoneId,
-          escalation_rules: formData.escalationRules,
           phoneBookData: formData.phoneBookData,
           businessHours: formData.businessHours,
           afterHoursAction: formData.afterHoursSettings?.action || 'voicemail',
@@ -811,7 +806,6 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                   <ConfigurationStep
                     formData={formData}
                     onChange={updateFormData}
-                    userId={user?.id || 'demo-user'}
                     organizationId={organization?.id || 'demo-org'}
                   />
                 )}
