@@ -286,7 +286,7 @@ export function ConfigurationStep({
                          transition-all duration-200 shadow-lg hover:shadow-xl font-medium"
               >
                 <Route className="w-4 h-4" />
-                Manage Routes
+                Contact Book
               </motion.button>
             </div>
 
