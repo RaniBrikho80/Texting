@@ -11,7 +11,32 @@ class PhoneSupportService {
   constructor() {
     this.twilioClient = null;
     this.fromNumber = null;
+    this.supabaseAdmin = supabaseAdmin;
     this.initializeTwilio();
+  }
+
+  getSupabaseAdmin() {
+    return this.supabaseAdmin;
+  }
+
+  async getCallSession(callSid) {
+    try {
+      const { data, error } = await supabaseAdmin
+        .from('support_phone_calls')
+        .select('*')
+        .eq('call_sid', callSid)
+        .single();
+
+      if (error) {
+        logError('PHONE_SUPPORT', `Failed to get call session: ${error.message}`, { callSid });
+        return null;
+      }
+
+      return data;
+    } catch (error) {
+      logError('PHONE_SUPPORT', `Error getting call session: ${error.message}`, { callSid });
+      return null;
+    }
   }
 
   initializeTwilio() {
@@ -31,13 +56,17 @@ class PhoneSupportService {
     }
   }
 
-  async initiateCallToUser({ phoneNumber, userId, userEmail, organizationId }) {
+  async initiateCallToUser({ phoneNumber, userId, userEmail, organizationId, toolSecret }) {
     if (!this.twilioClient) {
       throw new Error('Phone support service not configured');
     }
 
     if (!phoneNumber) {
       throw new Error('Phone number is required');
+    }
+
+    if (!toolSecret) {
+      throw new Error('Tool secret is required for security');
     }
 
     try {
@@ -47,16 +76,18 @@ class PhoneSupportService {
         organizationId
       });
 
-      const callbackUrl = `${process.env.PUBLIC_BASE_URL || process.env.REPLIT_DEV_DOMAIN}/api/v1/support/phone-support/twiml`;
+      const baseUrl = process.env.PUBLIC_BASE_URL || `https://${process.env.REPLIT_DEV_DOMAIN}`;
+      const callbackUrl = `${baseUrl}/api/v1/support/phone-support/twiml`;
 
       const userContext = await this.buildUserContext(userId, organizationId);
+      userContext.toolSecret = toolSecret;
 
       const call = await this.twilioClient.calls.create({
         to: phoneNumber,
         from: this.fromNumber,
         url: `${callbackUrl}?userId=${encodeURIComponent(userId || '')}&userEmail=${encodeURIComponent(userEmail || '')}&organizationId=${encodeURIComponent(organizationId || '')}&context=${encodeURIComponent(JSON.stringify(userContext))}`,
-        statusCallback: `${process.env.PUBLIC_BASE_URL || process.env.REPLIT_DEV_DOMAIN}/api/v1/support/phone-support/status`,
-        statusCallbackEvent: ['initiated', 'ringing', 'answered', 'completed'],
+        statusCallback: `${baseUrl}/api/v1/support/phone-support/status`,
+        statusCallbackEvent: ['initiated', 'ringing', 'answered', 'completed', 'busy', 'failed', 'no-answer', 'canceled'],
         statusCallbackMethod: 'POST'
       });
 
@@ -66,6 +97,7 @@ class PhoneSupportService {
         userId,
         userEmail,
         organizationId,
+        toolSecret,
         status: 'initiated'
       });
 
@@ -151,9 +183,9 @@ class PhoneSupportService {
     return context;
   }
 
-  async logSupportCall({ callSid, phoneNumber, userId, userEmail, organizationId, status }) {
+  async logSupportCall({ callSid, phoneNumber, userId, userEmail, organizationId, toolSecret, status }) {
     try {
-      await supabaseAdmin
+      const { error } = await supabaseAdmin
         .from('support_phone_calls')
         .insert({
           call_sid: callSid,
@@ -161,11 +193,16 @@ class PhoneSupportService {
           user_id: userId,
           user_email: userEmail,
           organization_id: organizationId,
+          tool_secret: toolSecret,
           status,
           initiated_at: new Date().toISOString()
         });
+
+      if (error) {
+        logError('PHONE_SUPPORT', `Failed to log support call: ${error.message}`, { callSid, error });
+      }
     } catch (error) {
-      logError('PHONE_SUPPORT', `Failed to log support call: ${error.message}`, { callSid });
+      logError('PHONE_SUPPORT', `Exception logging support call: ${error.message}`, { callSid });
     }
   }
 

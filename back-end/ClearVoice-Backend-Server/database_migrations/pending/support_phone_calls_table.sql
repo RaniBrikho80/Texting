@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS support_phone_calls (
     organization_id UUID REFERENCES organizations(id) ON DELETE SET NULL,
     status VARCHAR(50) NOT NULL DEFAULT 'initiated',
     duration_seconds INTEGER,
+    tool_secret VARCHAR(64) NOT NULL,
     initiated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     completed_at TIMESTAMPTZ,
     transcript TEXT,

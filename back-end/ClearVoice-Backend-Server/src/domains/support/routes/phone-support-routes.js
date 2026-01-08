@@ -1,11 +1,95 @@
 import express from 'express';
 import twilio from 'twilio';
+import crypto from 'crypto';
 import { authenticateToken } from '../../../shared/middleware/auth.js';
 import phoneSupportService from '../services/PhoneSupportService.js';
-import { logInfo, logError } from '../../../shared/logger.js';
+import { logInfo, logError, logWarn } from '../../../shared/logger.js';
 
 const router = express.Router();
 const VoiceResponse = twilio.twiml.VoiceResponse;
+
+const supabaseAdmin = phoneSupportService.getSupabaseAdmin();
+
+const validateTwilioWebhook = async (req, res, next) => {
+  const authToken = process.env.TWILIO_AUTH_TOKEN;
+  
+  if (!authToken) {
+    logError('PHONE_SUPPORT_ROUTES', 'TWILIO_AUTH_TOKEN not configured - rejecting webhook');
+    return res.status(500).send('Server configuration error');
+  }
+  
+  const twilioSignature = req.headers['x-twilio-signature'];
+  if (!twilioSignature) {
+    logWarn('PHONE_SUPPORT_ROUTES', 'Missing Twilio signature - rejecting request');
+    return res.status(403).send('Forbidden');
+  }
+  
+  const protocol = req.headers['x-forwarded-proto'] || req.protocol;
+  const host = req.headers['host'];
+  const fullUrl = `${protocol}://${host}${req.originalUrl}`;
+  
+  const isValid = twilio.validateRequest(
+    authToken,
+    twilioSignature,
+    fullUrl,
+    req.body || {}
+  );
+  
+  if (!isValid) {
+    const httpsUrl = `https://${host}${req.originalUrl}`;
+    const isValidHttps = twilio.validateRequest(authToken, twilioSignature, httpsUrl, req.body || {});
+    
+    if (!isValidHttps) {
+      logWarn('PHONE_SUPPORT_ROUTES', 'Invalid Twilio webhook signature');
+      return res.status(403).send('Forbidden');
+    }
+  }
+  
+  next();
+};
+
+const validateToolRequest = async (req, res, next) => {
+  const { callSid, toolSecret } = req.body;
+  
+  if (!callSid) {
+    logWarn('PHONE_SUPPORT_ROUTES', 'Tool request missing callSid');
+    return res.status(400).json({ success: false, error: 'Missing callSid' });
+  }
+  
+  if (!toolSecret) {
+    logWarn('PHONE_SUPPORT_ROUTES', 'Tool request missing toolSecret');
+    return res.status(400).json({ success: false, error: 'Missing toolSecret' });
+  }
+  
+  try {
+    const session = await phoneSupportService.getCallSession(callSid);
+    
+    if (!session) {
+      logWarn('PHONE_SUPPORT_ROUTES', `No active session for callSid: ${callSid}`);
+      return res.status(403).json({ success: false, error: 'Invalid or expired call session' });
+    }
+    
+    if (session.tool_secret !== toolSecret) {
+      logWarn('PHONE_SUPPORT_ROUTES', `Invalid tool secret for callSid: ${callSid}`);
+      return res.status(403).json({ success: false, error: 'Invalid tool authentication' });
+    }
+    
+    if (session.status === 'completed' || session.status === 'failed' || session.status === 'canceled') {
+      logWarn('PHONE_SUPPORT_ROUTES', `Call session already terminated: ${callSid}`);
+      return res.status(403).json({ success: false, error: 'Call session has ended' });
+    }
+    
+    req.callSession = {
+      userId: session.user_id,
+      userEmail: session.user_email,
+      organizationId: session.organization_id
+    };
+    next();
+  } catch (error) {
+    logError('PHONE_SUPPORT_ROUTES', `Failed to validate tool request: ${error.message}`);
+    return res.status(500).json({ success: false, error: 'Server error' });
+  }
+};
 
 router.post('/request-call', authenticateToken, async (req, res) => {
   try {
@@ -25,11 +109,14 @@ router.post('/request-call', authenticateToken, async (req, res) => {
 
     const formattedNumber = phoneNumber.startsWith('+') ? phoneNumber : `+${cleanedNumber}`;
 
+    const toolSecret = crypto.randomBytes(16).toString('hex');
+
     const result = await phoneSupportService.initiateCallToUser({
       phoneNumber: formattedNumber,
       userId,
       userEmail,
-      organizationId
+      organizationId,
+      toolSecret
     });
 
     logInfo('PHONE_SUPPORT_ROUTES', `Support call requested`, {
@@ -54,16 +141,25 @@ router.post('/request-call', authenticateToken, async (req, res) => {
   }
 });
 
-router.post('/twiml', async (req, res) => {
+router.post('/twiml', validateTwilioWebhook, async (req, res) => {
   try {
     const { userId, userEmail, organizationId, context } = req.query;
-    let userContext = {};
+    const callSid = req.body?.CallSid || '';
     
+    let userContext = {};
     try {
       userContext = context ? JSON.parse(decodeURIComponent(context)) : {};
     } catch (e) {
       logError('PHONE_SUPPORT_ROUTES', 'Failed to parse user context');
     }
+
+    userContext.callSid = callSid;
+
+    logInfo('PHONE_SUPPORT_ROUTES', 'Generating TwiML for support call', {
+      callSid,
+      userId,
+      hasToolSecret: !!userContext.toolSecret
+    });
 
     const response = new VoiceResponse();
 
@@ -93,7 +189,7 @@ router.post('/twiml', async (req, res) => {
   }
 });
 
-router.post('/status', async (req, res) => {
+router.post('/status', validateTwilioWebhook, async (req, res) => {
   try {
     const { CallSid, CallStatus, CallDuration } = req.body;
 
@@ -115,11 +211,17 @@ router.post('/status', async (req, res) => {
   }
 });
 
-router.post('/tools/notify-engineer', async (req, res) => {
+router.post('/tools/notify-engineer', validateToolRequest, async (req, res) => {
   try {
-    const { issue, userId, userEmail, callSid } = req.body;
+    const { issue, urgency } = req.body;
+    const session = req.callSession;
 
-    const result = await phoneSupportService.notifyPromptEngineer(issue, userId, userEmail, callSid);
+    const result = await phoneSupportService.notifyPromptEngineer(
+      issue, 
+      session.userId, 
+      session.userEmail, 
+      req.body.callSid
+    );
 
     res.json(result);
   } catch (error) {
@@ -128,15 +230,16 @@ router.post('/tools/notify-engineer', async (req, res) => {
   }
 });
 
-router.post('/tools/pause-campaign', async (req, res) => {
+router.post('/tools/pause-campaign', validateToolRequest, async (req, res) => {
   try {
-    const { campaignId, organizationId, reason } = req.body;
+    const { campaignId, reason } = req.body;
+    const session = req.callSession;
 
-    if (!campaignId || !organizationId) {
-      return res.status(400).json({ success: false, error: 'Campaign ID and Organization ID required' });
+    if (!campaignId) {
+      return res.status(400).json({ success: false, error: 'Campaign ID required' });
     }
 
-    const result = await phoneSupportService.pauseUserCampaign(campaignId, organizationId, reason);
+    const result = await phoneSupportService.pauseUserCampaign(campaignId, session.organizationId, reason);
 
     res.json(result);
   } catch (error) {
@@ -145,15 +248,16 @@ router.post('/tools/pause-campaign', async (req, res) => {
   }
 });
 
-router.post('/tools/resume-campaign', async (req, res) => {
+router.post('/tools/resume-campaign', validateToolRequest, async (req, res) => {
   try {
-    const { campaignId, organizationId } = req.body;
+    const { campaignId } = req.body;
+    const session = req.callSession;
 
-    if (!campaignId || !organizationId) {
-      return res.status(400).json({ success: false, error: 'Campaign ID and Organization ID required' });
+    if (!campaignId) {
+      return res.status(400).json({ success: false, error: 'Campaign ID required' });
     }
 
-    const result = await phoneSupportService.resumeUserCampaign(campaignId, organizationId);
+    const result = await phoneSupportService.resumeUserCampaign(campaignId, session.organizationId);
 
     res.json(result);
   } catch (error) {
@@ -162,12 +266,13 @@ router.post('/tools/resume-campaign', async (req, res) => {
   }
 });
 
-router.post('/tools/create-ticket', async (req, res) => {
+router.post('/tools/create-ticket', validateToolRequest, async (req, res) => {
   try {
-    const { callSid, userId, organizationId, subject, description } = req.body;
+    const { subject, description, priority } = req.body;
+    const session = req.callSession;
 
     const result = await phoneSupportService.createSupportTicketFromCall(
-      callSid, userId, organizationId, subject, description
+      req.body.callSid, session.userId, session.organizationId, subject, description
     );
 
     res.json(result);
@@ -180,91 +285,101 @@ router.post('/tools/create-ticket', async (req, res) => {
 function buildUltravoxConfig(userId, userEmail, organizationId, userContext) {
   const systemPrompt = buildSupportAgentPrompt(userEmail, userContext);
   
+  const callSid = userContext.callSid || '';
+  const toolSecret = userContext.toolSecret || '';
+  const baseUrl = process.env.PUBLIC_BASE_URL || `https://${process.env.REPLIT_DEV_DOMAIN}`;
+  
+  const securityParams = {
+    callSid: {
+      type: 'string',
+      description: 'The call session ID (automatically provided)',
+      const: callSid
+    },
+    toolSecret: {
+      type: 'string', 
+      description: 'Security token for this call (automatically provided)',
+      const: toolSecret
+    }
+  };
+
   const tools = [
     {
-      name: 'notifyPromptEngineer',
-      description: 'Notify a prompt engineer about an issue that requires their attention. Use when the caller has a technical issue with their AI agent prompts, voice configuration, or needs expert help with campaign setup.',
-      parameters: {
-        type: 'object',
-        properties: {
-          issue: {
-            type: 'string',
-            description: 'Description of the issue that needs prompt engineer attention'
-          },
-          urgency: {
-            type: 'string',
-            enum: ['low', 'medium', 'high'],
-            description: 'How urgent is this issue'
-          }
-        },
-        required: ['issue']
+      temporaryTool: {
+        modelToolName: 'notifyPromptEngineer',
+        description: 'Notify a prompt engineer about an issue that requires their attention. Use when the caller has a technical issue with their AI agent prompts, voice configuration, or needs expert help with campaign setup.',
+        dynamicParameters: [
+          { name: 'issue', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'Description of the issue that needs prompt engineer attention' }, required: true },
+          { name: 'urgency', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', enum: ['low', 'medium', 'high'], description: 'How urgent is this issue' }, required: false },
+          { name: 'callSid', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string' }, required: true },
+          { name: 'toolSecret', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string' }, required: true }
+        ],
+        automaticParameters: [
+          { name: 'callSid', location: 'PARAMETER_LOCATION_BODY', value: callSid },
+          { name: 'toolSecret', location: 'PARAMETER_LOCATION_BODY', value: toolSecret }
+        ],
+        http: {
+          baseUrlPattern: `${baseUrl}/api/v1/support/phone-support/tools/notify-engineer`,
+          httpMethod: 'POST'
+        }
       }
     },
     {
-      name: 'pauseCampaign',
-      description: 'Pause an active campaign for the caller. Use when they are experiencing issues with their campaign and want to stop it temporarily.',
-      parameters: {
-        type: 'object',
-        properties: {
-          campaignId: {
-            type: 'string',
-            description: 'The ID of the campaign to pause'
-          },
-          reason: {
-            type: 'string',
-            description: 'Reason for pausing the campaign'
-          }
-        },
-        required: ['campaignId', 'reason']
+      temporaryTool: {
+        modelToolName: 'pauseCampaign',
+        description: 'Pause an active campaign for the caller. Use when they are experiencing issues with their campaign and want to stop it temporarily.',
+        dynamicParameters: [
+          { name: 'campaignId', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'The ID of the campaign to pause' }, required: true },
+          { name: 'reason', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'Reason for pausing the campaign' }, required: true },
+          { name: 'callSid', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string' }, required: true },
+          { name: 'toolSecret', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string' }, required: true }
+        ],
+        automaticParameters: [
+          { name: 'callSid', location: 'PARAMETER_LOCATION_BODY', value: callSid },
+          { name: 'toolSecret', location: 'PARAMETER_LOCATION_BODY', value: toolSecret }
+        ],
+        http: {
+          baseUrlPattern: `${baseUrl}/api/v1/support/phone-support/tools/pause-campaign`,
+          httpMethod: 'POST'
+        }
       }
     },
     {
-      name: 'resumeCampaign',
-      description: 'Resume a paused campaign. Use when the caller wants to restart a campaign they previously paused.',
-      parameters: {
-        type: 'object',
-        properties: {
-          campaignId: {
-            type: 'string',
-            description: 'The ID of the campaign to resume'
-          }
-        },
-        required: ['campaignId']
+      temporaryTool: {
+        modelToolName: 'resumeCampaign',
+        description: 'Resume a paused campaign. Use when the caller wants to restart a campaign they previously paused.',
+        dynamicParameters: [
+          { name: 'campaignId', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'The ID of the campaign to resume' }, required: true },
+          { name: 'callSid', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string' }, required: true },
+          { name: 'toolSecret', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string' }, required: true }
+        ],
+        automaticParameters: [
+          { name: 'callSid', location: 'PARAMETER_LOCATION_BODY', value: callSid },
+          { name: 'toolSecret', location: 'PARAMETER_LOCATION_BODY', value: toolSecret }
+        ],
+        http: {
+          baseUrlPattern: `${baseUrl}/api/v1/support/phone-support/tools/resume-campaign`,
+          httpMethod: 'POST'
+        }
       }
     },
     {
-      name: 'createSupportTicket',
-      description: 'Create a support ticket for follow-up. Use when the issue cannot be resolved on this call and needs to be escalated or followed up later.',
-      parameters: {
-        type: 'object',
-        properties: {
-          subject: {
-            type: 'string',
-            description: 'Brief subject line for the ticket'
-          },
-          description: {
-            type: 'string',
-            description: 'Detailed description of the issue'
-          },
-          priority: {
-            type: 'string',
-            enum: ['low', 'medium', 'high', 'urgent'],
-            description: 'Priority level of the ticket'
-          }
-        },
-        required: ['subject', 'description']
-      }
-    },
-    {
-      name: 'hangUp',
-      description: 'End the call politely. Use when the conversation is complete and the caller is satisfied.',
-      parameters: {
-        type: 'object',
-        properties: {
-          reason: {
-            type: 'string',
-            description: 'Reason for ending the call'
-          }
+      temporaryTool: {
+        modelToolName: 'createSupportTicket',
+        description: 'Create a support ticket for follow-up. Use when the issue cannot be resolved on this call and needs to be escalated or followed up later.',
+        dynamicParameters: [
+          { name: 'subject', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'Brief subject line for the ticket' }, required: true },
+          { name: 'description', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'Detailed description of the issue' }, required: true },
+          { name: 'priority', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', enum: ['low', 'medium', 'high', 'urgent'], description: 'Priority level of the ticket' }, required: false },
+          { name: 'callSid', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string' }, required: true },
+          { name: 'toolSecret', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string' }, required: true }
+        ],
+        automaticParameters: [
+          { name: 'callSid', location: 'PARAMETER_LOCATION_BODY', value: callSid },
+          { name: 'toolSecret', location: 'PARAMETER_LOCATION_BODY', value: toolSecret }
+        ],
+        http: {
+          baseUrlPattern: `${baseUrl}/api/v1/support/phone-support/tools/create-ticket`,
+          httpMethod: 'POST'
         }
       }
     }
@@ -272,11 +387,12 @@ function buildUltravoxConfig(userId, userEmail, organizationId, userContext) {
 
   return {
     systemPrompt,
-    tools: JSON.stringify(tools),
+    selectedTools: { tools },
     context: JSON.stringify({
       userId,
       userEmail,
       organizationId,
+      callSid,
       ...userContext
     })
   };
