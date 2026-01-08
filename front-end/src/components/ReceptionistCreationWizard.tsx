@@ -853,26 +853,26 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
         <div className="p-4 sm:p-6 border-t border-slate-700/50 bg-slate-800/30 backdrop-blur-sm flex-shrink-0">
           <div className="flex justify-between">
             <button
-              onClick={handlePrevious}
-              disabled={currentStep === 0}
-              className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm text-slate-300 hover:text-white bg-slate-700/50 hover:bg-slate-600/50 
+              onClick={onClose}
+              className="px-3 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm text-slate-300 hover:text-white bg-slate-700/50 hover:bg-slate-600/50 
                        border border-slate-600/50 hover:border-slate-500/50 
-                       rounded-lg sm:rounded-xl transition-all duration-200 disabled:opacity-50
-                       shadow-lg hover:shadow-xl backdrop-blur-sm font-medium"
+                       rounded-lg sm:rounded-xl transition-all duration-200 font-medium
+                       shadow-lg hover:shadow-xl backdrop-blur-sm"
             >
-              <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
-              <span className="hidden sm:inline">Previous</span>
+              Cancel
             </button>
             
             <div className="flex gap-2 sm:gap-3">
               <button
-                onClick={onClose}
-                className="px-3 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm text-slate-300 hover:text-white bg-slate-700/50 hover:bg-slate-600/50 
+                onClick={handlePrevious}
+                disabled={currentStep === 0}
+                className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm text-slate-300 hover:text-white bg-slate-700/50 hover:bg-slate-600/50 
                          border border-slate-600/50 hover:border-slate-500/50 
-                         rounded-lg sm:rounded-xl transition-all duration-200 font-medium
-                         shadow-lg hover:shadow-xl backdrop-blur-sm"
+                         rounded-lg sm:rounded-xl transition-all duration-200 disabled:opacity-50
+                         shadow-lg hover:shadow-xl backdrop-blur-sm font-medium"
               >
-                Cancel
+                <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+                <span className="hidden sm:inline">Previous</span>
               </button>
               
               {currentStep < WIZARD_STEPS.length - 1 ? (
