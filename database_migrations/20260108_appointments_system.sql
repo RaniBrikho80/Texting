@@ -63,7 +63,8 @@ CREATE TABLE IF NOT EXISTS appointments (
     
     -- External calendar sync tracking
     external_calendar_event_id VARCHAR(255),
-    calendar_integration_id UUID REFERENCES calendar_integrations(id) ON DELETE SET NULL,
+    -- Note: calendar_integrations.id is INTEGER, not UUID
+    calendar_integration_id INTEGER REFERENCES calendar_integrations(id) ON DELETE SET NULL,
     calendar_sync_status VARCHAR(50) DEFAULT 'pending' CHECK (calendar_sync_status IN ('pending', 'synced', 'failed', 'not_configured')),
     calendar_sync_error TEXT,
     last_synced_at TIMESTAMPTZ,
