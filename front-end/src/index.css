@@ -199,84 +199,84 @@
     --glow-2-color: #8b5cf6;
   }
 
-  /* LIGHT THEME - Clean, High-Contrast Professional Design */
+  /* LIGHT THEME - Creamy Gray Aesthetic (Manus-inspired) */
   [data-theme="light"] {
-    /* Premium Color System - Light (Clean White & Cool Gray) */
-    --bg-dark: #f8fafc;
-    --bg-card: rgba(255, 255, 255, 0.98);
-    --bg-card-solid: #ffffff;
-    --primary-gradient: linear-gradient(135deg, #f8fafc 0%, #6C4FFB 50%, #FF7A45 100%);
+    /* Premium Color System - Light (Warm Cream) */
+    --bg-dark: #F5F0EA;
+    --bg-card: rgba(249, 245, 239, 0.95);
+    --bg-card-solid: #F4ECE3;
+    --primary-gradient: linear-gradient(135deg, #F5F0EA 0%, #6C4FFB 50%, #FF7A45 100%);
     --text-gradient-safe: linear-gradient(135deg, #6C4FFB 0%, #8B5CF6 50%, #FF7A45 100%);
     --success-gradient: linear-gradient(135deg, #00F5A0, #00D9A0);
-    --text-primary: #0f172a;
-    --text-secondary: #334155;
-    --text-tertiary: #64748b;
+    --text-primary: #302922;
+    --text-secondary: #51473F;
+    --text-tertiary: #6D6056;
     
-    /* Glassmorphism Variables - Light (Clean) */
-    --glass-bg: rgba(255, 255, 255, 0.85);
-    --glass-bg-hover: rgba(255, 255, 255, 0.95);
-    --glass-border: rgba(148, 163, 184, 0.25);
+    /* Glassmorphism Variables - Light (Warm) */
+    --glass-bg: rgba(249, 245, 239, 0.95);
+    --glass-bg-hover: rgba(244, 236, 227, 0.98);
+    --glass-border: rgba(214, 202, 192, 0.6);
     
-    /* Layout/Sidebar Colors - Light (Clean Professional) */
-    --sidebar-bg: #ffffff;
-    --sidebar-border: #e2e8f0;
-    --sidebar-header-bg: #f8fafc;
-    --org-card-bg: #f1f5f9;
-    --org-card-border: #e2e8f0;
+    /* Layout/Sidebar Colors - Light (Warm Cream) */
+    --sidebar-bg: #EAE1D8;
+    --sidebar-border: #D6CAC0;
+    --sidebar-header-bg: #E5DBD1;
+    --org-card-bg: #F9F5EF;
+    --org-card-border: #D6CAC0;
     --nav-item-bg: transparent;
-    --nav-item-border: #e2e8f0;
-    --nav-item-hover: #f1f5f9;
-    --nav-item-active: #e0e7ff;
-    --text-nav: #1e293b;
-    --text-nav-muted: #64748b;
+    --nav-item-border: #D6CAC0;
+    --nav-item-hover: #E5DBD1;
+    --nav-item-active: #DDD1C6;
+    --text-nav: #302922;
+    --text-nav-muted: #867A70;
     
-    /* Table Colors - Light (Clean) */
-    --table-header-bg: #f1f5f9;
-    --table-row-even: #ffffff;
-    --table-row-odd: #f8fafc;
-    --table-row-hover: #f1f5f9;
-    --table-border: #e2e8f0;
+    /* Table Colors - Light (Warm Cream) */
+    --table-header-bg: #DDD1C6;
+    --table-row-even: #F8F2EB;
+    --table-row-odd: #F2E9E1;
+    --table-row-hover: #EDE2D8;
+    --table-border: #CBBEB3;
     
-    /* Card & Elevation - Light (Professional Shadows) */
-    --card-bg: #ffffff;
-    --card-border: #e2e8f0;
-    --card-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
-    --card-shadow-hover: 0 4px 12px rgba(15, 23, 42, 0.1), 0 2px 6px rgba(15, 23, 42, 0.06);
+    /* Card & Elevation - Light (Warm) */
+    --card-bg: #F9F5EF;
+    --card-border: #D6CAC0;
+    --card-shadow: 0 1px 3px rgba(48, 41, 34, 0.08), 0 1px 2px rgba(48, 41, 34, 0.06);
+    --card-shadow-hover: 0 4px 12px rgba(48, 41, 34, 0.08), 0 2px 6px rgba(48, 41, 34, 0.06);
     
-    /* Status Badge Colors - Light (WCAG AA+ Compliant) */
-    --badge-success-bg: #dcfce7;
-    --badge-success-text: #166534;
-    --badge-success-border: #86efac;
-    --badge-warning-bg: #fef3c7;
-    --badge-warning-text: #92400e;
-    --badge-warning-border: #fcd34d;
+    /* Status Badge Colors - Light (WCAG AA Compliant) */
+    --badge-success-bg: #d5f5e7;
+    --badge-success-text: #0f9154;
+    --badge-success-border: #9ee5c8;
+    --badge-warning-bg: #fde7c2;
+    --badge-warning-text: #b56a00;
+    --badge-warning-border: #f7d399;
     --badge-info-bg: #dbeafe;
     --badge-info-text: #1e40af;
     --badge-info-border: #93c5fd;
     --badge-neutral-bg: #f1f5f9;
-    --badge-neutral-text: #334155;
+    --badge-neutral-text: #475569;
     --badge-neutral-border: #cbd5e1;
     
-    /* Button/CTA Colors - Light (Vibrant) */
+    /* Button/CTA Colors - Light */
     --btn-primary-bg: rgb(37, 99, 235);
     --btn-primary-hover: rgb(29, 78, 216);
     --btn-primary-text: #ffffff;
-    --btn-success-bg: rgb(22, 163, 74);
-    --btn-success-hover: rgb(21, 128, 61);
+    --btn-success-bg: rgb(5, 150, 105);
+    --btn-success-hover: rgb(4, 120, 87);
     --btn-success-text: #ffffff;
     --btn-danger-bg: rgb(220, 38, 38);
     --btn-danger-hover: rgb(185, 28, 28);
     --btn-danger-text: #ffffff;
-    --btn-warning-bg: rgb(234, 88, 12);
-    --btn-warning-hover: rgb(194, 65, 12);
+    --btn-warning-bg: rgb(217, 119, 6);
+    --btn-warning-hover: rgb(180, 83, 9);
     --btn-warning-text: #ffffff;
     
-    /* Ambient Gradient Colors - Light (Subtle Cool) */
-    --ambient-gradient-1: radial-gradient(ellipse, rgba(99, 102, 241, 0.04) 0%, transparent 50%);
-    --ambient-gradient-2: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 25%, #ffffff 50%, #f1f5f9 75%, #f8fafc 100%);
-    --particle-color: rgba(99, 102, 241, 0.08);
-    --glow-1-color: rgba(99, 102, 241, 0.1);
-    --glow-2-color: rgba(59, 130, 246, 0.1);
+    /* Ambient Gradient Colors - Light (Warm Cream) */
+    --ambient-gradient-1: radial-gradient(ellipse, rgba(139, 92, 246, 0.03) 0%, transparent 50%);
+    --ambient-gradient-2: linear-gradient(135deg, #F5F0EA 0%, #F7F3ED 25%, #F9F5EF 50%, #F7F3ED 75%, #F5F0EA 100%);
+    --particle-color: rgba(139, 92, 246, 0.06);
+    --glow-1-color: rgba(139, 92, 246, 0.08);
+    --glow-2-color: rgba(59, 130, 246, 0.08);
   }
 
   /* Force scrollbar to always be visible to prevent layout shifts */
@@ -636,7 +636,7 @@
   }
   
   [data-theme="light"] .admin-surface {
-    background-color: #f8fafc !important;
+    background-color: #F5F0EA !important;
   }
   
   /* Admin Card - For content cards within admin pages */
@@ -646,9 +646,8 @@
   }
   
   [data-theme="light"] .admin-card {
-    background-color: #ffffff;
-    border-color: #e2e8f0;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    background-color: white;
+    border-color: #D6CAC0;
   }
   
   /* Admin Border - Standard border color */
@@ -657,7 +656,7 @@
   }
   
   [data-theme="light"] .admin-border {
-    border-color: #e2e8f0;
+    border-color: #D6CAC0;
   }
   
   /* Admin Muted Background - For subtle backgrounds */
@@ -666,7 +665,7 @@
   }
   
   [data-theme="light"] .admin-muted {
-    background-color: #f1f5f9;
+    background-color: rgb(240, 236, 230);
   }
   
   /* Admin Modal Background */
@@ -676,9 +675,8 @@
   }
   
   [data-theme="light"] .admin-modal {
-    background-color: #ffffff;
-    border-color: #e2e8f0;
-    box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.1);
+    background-color: white;
+    border-color: #D6CAC0;
   }
   
   /* Admin Tab Navigation */
@@ -695,20 +693,15 @@
   }
   
   [data-theme="light"] .admin-tab {
-    background-color: #f1f5f9;
-    color: #64748b;
-    border-color: #e2e8f0;
-  }
-  
-  [data-theme="light"] .admin-tab:hover {
-    background-color: #e2e8f0;
-    color: #334155;
+    background-color: rgb(222, 214, 206);
+    color: rgb(81, 71, 63);
+    border-color: rgb(203, 190, 179);
   }
   
   [data-theme="light"] .admin-tab--active {
-    background-color: #2563eb;
-    color: #ffffff;
-    border-color: #1d4ed8;
+    background-color: rgb(59, 130, 246);
+    color: white;
+    border-color: rgb(37, 99, 235);
   }
   
   /* Admin Chip/Badge Variants (for status indicators) */
@@ -719,9 +712,9 @@
   }
   
   [data-theme="light"] .admin-chip {
-    background-color: #f1f5f9;
-    color: #334155;
-    border-color: #cbd5e1;
+    background-color: rgb(226, 218, 210);
+    color: rgb(51, 47, 63);
+    border-color: rgb(214, 203, 192);
   }
   
   /* Admin Icon Colors */
@@ -738,15 +731,15 @@
   }
   
   [data-theme="light"] .admin-icon {
-    color: #64748b;
+    color: rgb(109, 96, 86);
   }
   
   [data-theme="light"] .admin-icon--primary {
-    color: #2563eb;
+    color: rgb(37, 99, 235);
   }
   
   [data-theme="light"] .admin-icon--danger {
-    color: #dc2626;
+    color: rgb(185, 28, 28);
   }
 
   /* === Theme-Aware Billing Utilities === */
@@ -758,9 +751,8 @@
   }
   
   [data-theme="light"] .billing-surface {
-    background-color: #ffffff;
-    border-color: #e2e8f0;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    background-color: white;
+    border-color: #D6CAC0;
   }
   
   /* Billing Card - Nested cards within billing */
@@ -770,8 +762,8 @@
   }
   
   [data-theme="light"] .billing-card {
-    background-color: #f8fafc;
-    border-color: #e2e8f0;
+    background-color: #F9F5EF;
+    border-color: #D6CAC0;
   }
   
   /* Billing Skeleton - Loading states */
@@ -780,7 +772,7 @@
   }
   
   [data-theme="light"] .billing-skeleton {
-    background-color: #e2e8f0;
+    background-color: #E5DBD1;
   }
   
   /* Billing Muted - Subtle backgrounds (stats, metrics) */
@@ -790,8 +782,8 @@
   }
   
   [data-theme="light"] .billing-muted {
-    background-color: #f1f5f9;
-    border-color: #e2e8f0;
+    background-color: #F2E9E1;
+    border-color: #CBBEB3;
   }
 
   /* === Theme-Aware Sidebar Action Buttons === */
