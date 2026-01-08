@@ -58,6 +58,7 @@ interface ReceptionistConfigSummary {
   industry_type?: string;
   formality_level?: number;
   voice_id?: string;
+  transcript_summary_enabled?: boolean;
 }
 
 interface ReceptionistConfig {
@@ -1699,6 +1700,7 @@ export function ReceptionistManager() {
               }}
               receptionistId={callHistoryReceptionist.id}
               receptionistName={callHistoryReceptionist.name}
+              transcriptSummaryEnabled={callHistoryReceptionist.receptionist_config_summary?.transcript_summary_enabled ?? true}
             />
           )}
         </AnimatePresence>

@@ -31,6 +31,7 @@ interface CreateReceptionistData {
   phoneBookData?: any;
   contextMemoryEnabled?: boolean;
   vipTransfersEnabled?: boolean;
+  transcriptSummaryEnabled?: boolean;
 }
 
 interface ConfigurationStepProps {
@@ -52,6 +53,7 @@ export function ConfigurationStep({
   const [afterHoursSettings, setAfterHoursSettings] = useState<AfterHoursSettings>(
     formData.afterHoursSettings || { action: 'voicemail' }
   );
+  const [transcriptSummaryEnabled, setTranscriptSummaryEnabled] = useState(formData.transcriptSummaryEnabled ?? false);
 
   const handleVipTransfersToggle = (enabled: boolean) => {
     setVipTransfersEnabled(enabled);
@@ -517,10 +519,15 @@ export function ConfigurationStep({
             <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
               <div>
                 <label className="text-sm font-medium text-slate-300">Transcript Summary</label>
-                <p className="text-xs text-slate-400 mt-1">Email transcript summaries after calls</p>
+                <p className="text-xs text-slate-400 mt-1">Enable call transcripts in call logs</p>
               </div>
               <input
                 type="checkbox"
+                checked={transcriptSummaryEnabled}
+                onChange={(e) => {
+                  setTranscriptSummaryEnabled(e.target.checked);
+                  onChange({ transcriptSummaryEnabled: e.target.checked });
+                }}
                 className="w-4 h-4 text-cyan-600 bg-slate-600 border-slate-500 rounded focus:ring-cyan-500"
               />
             </div>

@@ -220,7 +220,8 @@ class ReceptionistService {
                 userId = null,
                 voicemailEnabled = true,
                 contextMemoryEnabled = true,
-                vipTransfersEnabled = false
+                vipTransfersEnabled = false,
+                transcriptSummaryEnabled = false
             } = data;
             
             // Check if creating from library agent
@@ -483,7 +484,8 @@ class ReceptionistService {
                 },
                 voicemail_enabled: voicemailEnabled,
                 context_memory_enabled: contextMemoryEnabled,
-                vip_transfers_enabled: vipTransfersEnabled
+                vip_transfers_enabled: vipTransfersEnabled,
+                transcript_summary_enabled: transcriptSummaryEnabled
             };
             
             // Add phone_number_id if phoneNumberId is available
@@ -667,7 +669,8 @@ class ReceptionistService {
                 afterHoursMessage,
                 afterHoursTransferNumber,
                 formalityLevel,
-                smallTalkMode
+                smallTalkMode,
+                transcriptSummaryEnabled
             } = updates;
 
             // Build update object
@@ -686,6 +689,7 @@ class ReceptionistService {
             if (afterHoursTransferNumber !== undefined) configUpdates.after_hours_transfer_number = afterHoursTransferNumber;
             if (formalityLevel !== undefined) configUpdates.formality_level = formalityLevel;
             if (smallTalkMode !== undefined) configUpdates.small_talk_mode = smallTalkMode;
+            if (transcriptSummaryEnabled !== undefined) configUpdates.transcript_summary_enabled = transcriptSummaryEnabled;
 
             const { data, error } = await this.supabase
                 .from('receptionist_configs')

@@ -22,11 +22,12 @@ interface CallDetailsDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   callId: string;
+  transcriptEnabled?: boolean;
 }
 
 type TabType = 'summary' | 'transcript';
 
-export function CallDetailsDrawer({ isOpen, onClose, callId }: CallDetailsDrawerProps) {
+export function CallDetailsDrawer({ isOpen, onClose, callId, transcriptEnabled = true }: CallDetailsDrawerProps) {
   const { organization } = useOrganization();
   const [activeTab, setActiveTab] = useState<TabType>('summary');
   const [callDetails, setCallDetails] = useState<CallDetails | null>(null);
@@ -202,11 +203,15 @@ export function CallDetailsDrawer({ isOpen, onClose, callId }: CallDetailsDrawer
                   <span className="font-medium">Summary</span>
                 </button>
                 <button
-                  onClick={() => setActiveTab('transcript')}
+                  onClick={() => transcriptEnabled && setActiveTab('transcript')}
+                  disabled={!transcriptEnabled}
+                  title={!transcriptEnabled ? 'Please enable call transcripts in your Receptionist settings' : undefined}
                   className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all ${
-                    activeTab === 'transcript'
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-slate-700/50 text-slate-300 hover:bg-slate-700'
+                    !transcriptEnabled
+                      ? 'bg-slate-700/30 text-slate-500 cursor-not-allowed opacity-60'
+                      : activeTab === 'transcript'
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-slate-700/50 text-slate-300 hover:bg-slate-700'
                   }`}
                 >
                   <MessageSquare className="w-4 h-4" />

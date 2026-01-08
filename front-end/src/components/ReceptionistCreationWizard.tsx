@@ -59,6 +59,7 @@ interface CreateReceptionistData {
   phoneBookData?: any;
   contextMemoryEnabled?: boolean;
   vipTransfersEnabled?: boolean;
+  transcriptSummaryEnabled?: boolean;
 }
 
 interface WizardStep {
@@ -204,7 +205,8 @@ export function ReceptionistCreationWizard({
     },
     useIndustryDefaults: true,
     contextMemoryEnabled: editingReceptionist?.context_memory_enabled ?? true,
-    vipTransfersEnabled: editingReceptionist?.vip_transfers_enabled ?? false
+    vipTransfersEnabled: editingReceptionist?.vip_transfers_enabled ?? false,
+    transcriptSummaryEnabled: editingReceptionist?.receptionist_config_summary?.transcript_summary_enabled ?? false
   });
 
   // Check balance requirements when wizard opens (skip check when editing)
@@ -462,7 +464,8 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
           afterHoursTransferNumber: formData.afterHoursSettings?.transferNumber,
           voicemailEnabled: formData.transferSettings.voicemailEnabled,
           contextMemoryEnabled: formData.contextMemoryEnabled,
-          vipTransfersEnabled: formData.vipTransfersEnabled
+          vipTransfersEnabled: formData.vipTransfersEnabled,
+          transcriptSummaryEnabled: formData.transcriptSummaryEnabled ?? false
         })
       });
 
