@@ -213,11 +213,12 @@ router.post('/status', validateTwilioWebhook, async (req, res) => {
 
 router.post('/tools/notify-engineer', validateToolRequest, async (req, res) => {
   try {
-    const { issue, urgency } = req.body;
+    const { issue, urgency = 'medium' } = req.body;
     const session = req.callSession;
 
     const result = await phoneSupportService.notifyPromptEngineer(
-      issue, 
+      issue,
+      urgency,
       session.userId, 
       session.userEmail, 
       req.body.callSid
@@ -279,6 +280,34 @@ router.post('/tools/create-ticket', validateToolRequest, async (req, res) => {
   } catch (error) {
     logError('PHONE_SUPPORT_ROUTES', `Tool create-ticket failed: ${error.message}`);
     res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+router.post('/tools/lookup-info', validateToolRequest, async (req, res) => {
+  try {
+    const { query } = req.body;
+
+    if (!query) {
+      return res.status(400).json({ success: false, error: 'Query is required' });
+    }
+
+    const PlatformKnowledgeService = (await import('../services/PlatformKnowledgeService.js')).default;
+    const result = await PlatformKnowledgeService.lookupPlatformInfo(query);
+
+    logInfo('PHONE_SUPPORT_ROUTES', `Platform info lookup completed`, { 
+      query: query.substring(0, 50), 
+      found: result.found 
+    });
+
+    res.json(result);
+  } catch (error) {
+    logError('PHONE_SUPPORT_ROUTES', `Tool lookup-info failed: ${error.message}`);
+    res.status(500).json({ 
+      success: false, 
+      found: false,
+      answer: "I'm having trouble accessing the knowledge base right now. Let me help you in another way.",
+      error: error.message 
+    });
   }
 });
 
@@ -382,6 +411,25 @@ function buildUltravoxConfig(userId, userEmail, organizationId, userContext) {
           httpMethod: 'POST'
         }
       }
+    },
+    {
+      temporaryTool: {
+        modelToolName: 'lookupPlatformInfo',
+        description: 'Search the Lojiq knowledge base to answer questions about the platform. Use this when the caller asks how to do something, wants to understand a feature, or needs help with platform functionality. This gives you instant access to documentation.',
+        dynamicParameters: [
+          { name: 'query', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'The question or topic to look up in the knowledge base' }, required: true },
+          { name: 'callSid', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string' }, required: true },
+          { name: 'toolSecret', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string' }, required: true }
+        ],
+        automaticParameters: [
+          { name: 'callSid', location: 'PARAMETER_LOCATION_BODY', value: callSid },
+          { name: 'toolSecret', location: 'PARAMETER_LOCATION_BODY', value: toolSecret }
+        ],
+        http: {
+          baseUrlPattern: `${baseUrl}/api/v1/support/phone-support/tools/lookup-info`,
+          httpMethod: 'POST'
+        }
+      }
     }
   ];
 
@@ -439,10 +487,11 @@ CONVERSATION PRINCIPLES
 5. **Action-Oriented** – Offer concrete solutions or next steps. If you can fix it, do it. If you can't, explain what will happen next.
 
 6. **Tool Usage** – You have tools to:
+   - Look up platform information in the knowledge base (use this first when they ask "how do I...")
    - Notify our prompt engineers about technical issues
    - Pause or resume their campaigns
    - Create support tickets for follow-up
-   - Use these when appropriate—don't be afraid to take action!
+   - Use these proactively—don't be afraid to take action!
 
 PLATFORM KNOWLEDGE (Use this to educate and assist)
 

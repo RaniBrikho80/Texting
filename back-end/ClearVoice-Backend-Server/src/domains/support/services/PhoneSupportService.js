@@ -223,31 +223,121 @@ class PhoneSupportService {
     }
   }
 
-  async notifyPromptEngineer(issue, userId, userEmail, callSid) {
+  async notifyPromptEngineer(issue, urgency, userId, userEmail, callSid) {
     try {
-      const { data: onShiftEngineers } = await supabaseAdmin
-        .from('users')
-        .select('id, email, full_name')
-        .eq('system_role', 'prompt_engineer')
-        .eq('on_shift', true);
+      const PromptEngineerShiftService = (await import('../../admin/services/PromptEngineerShiftService.js')).default;
+      
+      const engineer = await PromptEngineerShiftService.getNextAvailableEngineer();
 
-      if (!onShiftEngineers || onShiftEngineers.length === 0) {
-        logInfo('PHONE_SUPPORT', 'No on-shift prompt engineers found, using fallback');
+      if (!engineer) {
+        logInfo('PHONE_SUPPORT', 'No prompt engineers available, using fallback email');
+        await this.sendFallbackNotification(issue, urgency, userEmail, callSid);
         return { notified: false, fallbackUsed: true };
       }
-
-      const engineer = onShiftEngineers[0];
       
       logInfo('PHONE_SUPPORT', `Notifying prompt engineer about support issue`, {
         engineerId: engineer.id,
+        engineerEmail: engineer.email,
         issue: issue.substring(0, 100),
+        urgency,
         callSid
       });
+
+      await this.sendEngineerNotifications(engineer, issue, urgency, userEmail, callSid);
 
       return { notified: true, engineerId: engineer.id, engineerEmail: engineer.email };
     } catch (error) {
       logError('PHONE_SUPPORT', `Failed to notify prompt engineer: ${error.message}`);
       return { notified: false, error: error.message };
+    }
+  }
+
+  async sendEngineerNotifications(engineer, issue, urgency, userEmail, callSid) {
+    try {
+      const urgencyEmoji = urgency === 'high' ? '🚨' : urgency === 'medium' ? '⚠️' : '📞';
+      const shortIssue = issue.length > 200 ? issue.substring(0, 200) + '...' : issue;
+      
+      const smsMessage = `${urgencyEmoji} Support Escalation (${urgency.toUpperCase()})\n` +
+        `User: ${userEmail || 'Unknown'}\n` +
+        `Issue: ${shortIssue}\n` +
+        `Call ID: ${callSid?.substring(0, 10) || 'N/A'}...\n` +
+        `Check lojiq dashboard for details.`;
+
+      try {
+        const { smsDeliveryService } = await import('../../notifications/services/SMSDeliveryService.js');
+        
+        const { data: profile } = await supabaseAdmin
+          .from('profiles')
+          .select('phone_number')
+          .eq('id', engineer.id)
+          .single();
+
+        if (profile?.phone_number) {
+          await smsDeliveryService.sendNotificationSMS({
+            userId: engineer.id,
+            notificationType: 'support_escalation',
+            message: smsMessage,
+            phoneNumber: profile.phone_number
+          });
+          logInfo('PHONE_SUPPORT', `SMS notification sent to engineer ${engineer.email}`);
+        }
+      } catch (smsError) {
+        logError('PHONE_SUPPORT', `Failed to send SMS notification: ${smsError.message}`);
+      }
+
+      try {
+        const NotificationService = (await import('../../organizations/services/NotificationService.js')).default;
+        
+        const emailSubject = `${urgencyEmoji} Support Call Escalation - ${urgency.toUpperCase()} Priority`;
+        const emailBody = `
+          <h2>Support Call Escalation</h2>
+          <p><strong>Priority:</strong> ${urgency.toUpperCase()}</p>
+          <p><strong>User:</strong> ${userEmail || 'Unknown'}</p>
+          <p><strong>Call ID:</strong> ${callSid || 'N/A'}</p>
+          <h3>Issue Description:</h3>
+          <p>${issue}</p>
+          <p>Please check the lojiq dashboard for more details and to respond to this user.</p>
+        `;
+
+        await NotificationService.sendEmail({
+          to: engineer.email,
+          subject: emailSubject,
+          html: emailBody
+        });
+        logInfo('PHONE_SUPPORT', `Email notification sent to engineer ${engineer.email}`);
+      } catch (emailError) {
+        logError('PHONE_SUPPORT', `Failed to send email notification: ${emailError.message}`);
+      }
+
+    } catch (error) {
+      logError('PHONE_SUPPORT', `Error sending engineer notifications: ${error.message}`);
+    }
+  }
+
+  async sendFallbackNotification(issue, urgency, userEmail, callSid) {
+    try {
+      const NotificationService = (await import('../../organizations/services/NotificationService.js')).default;
+      const fallbackEmail = 'zoomvoice@clearvoice.ai';
+      
+      const emailSubject = `🚨 URGENT: Support Call Escalation - No Engineers On Shift`;
+      const emailBody = `
+        <h2>Support Call Escalation - No Engineers Available</h2>
+        <p><strong>Priority:</strong> ${urgency?.toUpperCase() || 'MEDIUM'}</p>
+        <p><strong>User:</strong> ${userEmail || 'Unknown'}</p>
+        <p><strong>Call ID:</strong> ${callSid || 'N/A'}</p>
+        <h3>Issue Description:</h3>
+        <p>${issue}</p>
+        <p><em>Note: No prompt engineers were on shift when this escalation occurred.</em></p>
+      `;
+
+      await NotificationService.sendEmail({
+        to: fallbackEmail,
+        subject: emailSubject,
+        html: emailBody
+      });
+      logInfo('PHONE_SUPPORT', `Fallback email sent to ${fallbackEmail}`);
+    } catch (error) {
+      logError('PHONE_SUPPORT', `Failed to send fallback notification: ${error.message}`);
     }
   }
 
