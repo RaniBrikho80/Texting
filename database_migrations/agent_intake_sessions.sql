@@ -22,23 +22,23 @@ CREATE INDEX IF NOT EXISTS idx_agent_intake_sessions_created ON agent_intake_ses
 -- Enable RLS
 ALTER TABLE agent_intake_sessions ENABLE ROW LEVEL SECURITY;
 
--- RLS Policies
+-- RLS Policies using user_roles table (the actual membership table in this system)
 CREATE POLICY "Users can view their organization's intake sessions"
   ON agent_intake_sessions FOR SELECT
   USING (organization_id IN (
-    SELECT organization_id FROM organization_members WHERE user_id = auth.uid()
+    SELECT organization_id FROM user_roles WHERE user_id = auth.uid()
   ));
 
 CREATE POLICY "Users can create intake sessions for their organization"
   ON agent_intake_sessions FOR INSERT
   WITH CHECK (organization_id IN (
-    SELECT organization_id FROM organization_members WHERE user_id = auth.uid()
+    SELECT organization_id FROM user_roles WHERE user_id = auth.uid()
   ));
 
 CREATE POLICY "Users can update their organization's intake sessions"
   ON agent_intake_sessions FOR UPDATE
   USING (organization_id IN (
-    SELECT organization_id FROM organization_members WHERE user_id = auth.uid()
+    SELECT organization_id FROM user_roles WHERE user_id = auth.uid()
   ));
 
 -- Service role bypass for backend
