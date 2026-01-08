@@ -808,6 +808,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                     industryDefaults={industryDefaults}
                     organization={organization}
                     onChange={updateFormData}
+                    onEnterPress={handleNext}
                   />
                 )}
 

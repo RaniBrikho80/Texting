@@ -1,4 +1,3 @@
-import React from 'react';
 import { motion } from 'framer-motion';
 import { User } from 'lucide-react';
 
@@ -32,11 +31,13 @@ interface PersonalityStepProps {
   industryDefaults: IndustryDefaults | null;
   organization: any;
   onChange: (updates: Partial<CreateReceptionistData>) => void;
+  onEnterPress?: () => void;
 }
 
 export function PersonalityStep({ 
   formData, 
-  onChange 
+  onChange,
+  onEnterPress
 }: PersonalityStepProps) {
 
   const containerVariants = {
@@ -94,6 +95,12 @@ export function PersonalityStep({
           type="text"
           value={formData.name}
           onChange={(e) => onChange({ name: e.target.value })}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && formData.name.trim() && onEnterPress) {
+              e.preventDefault();
+              onEnterPress();
+            }
+          }}
           placeholder="e.g., Sarah, Alex, Main Receptionist"
           className="w-full px-6 py-4 border-2 border-slate-600/50 rounded-xl 
                    focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500
