@@ -37,7 +37,8 @@ CREATE TABLE IF NOT EXISTS appointments (
     campaign_id UUID REFERENCES campaigns(id) ON DELETE SET NULL,
     
     -- Call context (for appointments created during a call)
-    source_call_id UUID REFERENCES calls(call_id) ON DELETE SET NULL,
+    -- Note: calls.id is BIGINT, not UUID
+    source_call_id BIGINT REFERENCES calls(id) ON DELETE SET NULL,
     
     -- Appointment details
     appointment_datetime TIMESTAMPTZ NOT NULL,
