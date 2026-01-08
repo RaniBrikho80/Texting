@@ -270,12 +270,12 @@ export function ConfigurationStep({
             )}
           </div>
 
-          {/* Route Management */}
+          {/* Contacts */}
           <div className="space-y-6">
             <div className="flex items-center justify-between">
               <div>
-                <h4 className="text-sm font-semibold text-slate-300">Call Route Management</h4>
-                <p className="text-xs text-slate-400 mt-1">Configure advanced routing rules and destinations</p>
+                <h4 className="text-sm font-semibold text-slate-300">Contacts</h4>
+                <p className="text-xs text-slate-400 mt-1">Manage your contact directory for call routing</p>
               </div>
               <motion.button
                 onClick={() => setShowPhoneBookModal(true)}
@@ -286,7 +286,7 @@ export function ConfigurationStep({
                          transition-all duration-200 shadow-lg hover:shadow-xl font-medium"
               >
                 <Route className="w-4 h-4" />
-                Manage Routes
+                Contact Book
               </motion.button>
             </div>
 
