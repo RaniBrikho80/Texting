@@ -1089,6 +1089,7 @@ import aiAgentsRouter from './src/domains/agents/services/ai-agents.js';
 import voiceRoutes from './src/routes/voice-routes.js';
 import aiSchedulerRouter from './src/domains/telephony/routes/ai-scheduler-routes.js';
 import calendarIntegrationRouter from './src/domains/telephony/routes/calendar-integration-routes.js';
+import appointmentRoutes from './src/domains/telephony/routes/appointment-routes.js';
 import documentCollectionRouter from './src/domains/document-collection/routes/document-request-routes.js';
 import organizationPromptsRouter from './src/domains/organizations/routes/organization-prompts.js';
 
@@ -1132,6 +1133,7 @@ app.use('/api/v1/ai-agents', aiAgentsRouter); // No auth middleware - /incoming 
 app.use('/api/v1', voiceRoutes); // Voice library routes
 app.use('/api/v1/ai-scheduler', aiSchedulerRouter);
 app.use('/api/v1/calendar-integration', calendarIntegrationRouter);
+app.use('/api/v1/appointments', appointmentRoutes); // Unified appointments system (inbound + outbound + manual)
 app.use('/api/v1/document-collection', documentCollectionRouter);
 app.use('/api/v1/salesforce/tools', salesforceToolRoutes); // Salesforce Ultravox tool endpoints (no auth - called by Ultravox)
 

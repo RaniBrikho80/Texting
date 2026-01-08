@@ -419,6 +419,234 @@ export const TOOL_LIBRARY = {
         }
       }
     }
+  },
+
+  checkAppointmentAvailability: {
+    id: 'checkAppointmentAvailability',
+    name: 'Check Appointment Availability',
+    category: 'appointments',
+    description: 'Check available appointment slots for scheduling',
+    ultravoxDefinition: {
+      temporaryTool: {
+        modelToolName: 'checkAppointmentAvailability',
+        description: 'Check available appointment times for a specific date. Use this when the caller wants to schedule an appointment and you need to find available slots. Ask the caller what date works for them, then call this tool to get available times.',
+        automaticParameters: [
+          {
+            name: "ultravoxCallId",
+            location: "PARAMETER_LOCATION_BODY",
+            knownValue: "KNOWN_PARAM_CALL_ID"
+          }
+        ],
+        dynamicParameters: [
+          {
+            name: 'date',
+            location: 'PARAMETER_LOCATION_QUERY',
+            schema: {
+              type: 'string',
+              description: 'The date to check availability for in YYYY-MM-DD format (e.g., "2026-01-15")'
+            },
+            required: true
+          },
+          {
+            name: 'duration_minutes',
+            location: 'PARAMETER_LOCATION_QUERY',
+            schema: {
+              type: 'integer',
+              description: 'Duration of the appointment in minutes (default: 30)',
+              default: 30
+            },
+            required: false
+          }
+        ],
+        http: {
+          baseUrlPattern: `${BASE_URL}/api/v1/appointments/ultravox/availability`,
+          httpMethod: 'GET'
+        }
+      }
+    }
+  },
+
+  bookAppointment: {
+    id: 'bookAppointment',
+    name: 'Book Appointment',
+    category: 'appointments',
+    description: 'Create an appointment booking for the caller',
+    ultravoxDefinition: {
+      temporaryTool: {
+        modelToolName: 'bookAppointment',
+        description: 'Book an appointment for the caller. Use this AFTER confirming the date, time, and caller details. Make sure you have: (1) the caller\'s name, (2) their contact phone or email, (3) the specific date and time they want. Always confirm these details before booking.',
+        automaticParameters: [
+          {
+            name: "ultravoxCallId",
+            location: "PARAMETER_LOCATION_BODY",
+            knownValue: "KNOWN_PARAM_CALL_ID"
+          }
+        ],
+        dynamicParameters: [
+          {
+            name: 'appointment_datetime',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'string',
+              description: 'The appointment date and time in ISO 8601 format (e.g., "2026-01-15T14:30:00-05:00")'
+            },
+            required: true
+          },
+          {
+            name: 'contact_name',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'string',
+              description: 'The full name of the person the appointment is for'
+            },
+            required: true
+          },
+          {
+            name: 'contact_phone',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'string',
+              description: 'Phone number for the appointment contact'
+            },
+            required: false
+          },
+          {
+            name: 'contact_email',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'string',
+              description: 'Email address for appointment confirmation'
+            },
+            required: false
+          },
+          {
+            name: 'purpose',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'string',
+              description: 'The purpose or reason for the appointment (e.g., "initial consultation", "follow-up meeting", "service appointment")'
+            },
+            required: false
+          },
+          {
+            name: 'notes',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'string',
+              description: 'Additional notes or context for the appointment'
+            },
+            required: false
+          },
+          {
+            name: 'duration_minutes',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'integer',
+              description: 'Duration of the appointment in minutes (default: 30)',
+              default: 30
+            },
+            required: false
+          },
+          {
+            name: 'fulfillment_mode',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'string',
+              enum: ['human_manual', 'ai_auto_call', 'human_live_transfer'],
+              description: 'How the appointment should be fulfilled: human_manual (calendar reminder only), ai_auto_call (AI will call at appointment time), human_live_transfer (AI calls and transfers to human)',
+              default: 'human_manual'
+            },
+            required: false
+          }
+        ],
+        http: {
+          baseUrlPattern: `${BASE_URL}/api/v1/appointments/ultravox/book`,
+          httpMethod: 'POST'
+        }
+      }
+    }
+  },
+
+  scheduleCallback: {
+    id: 'scheduleCallback',
+    name: 'Schedule Callback',
+    category: 'appointments',
+    description: 'Schedule a callback when someone requests to be called back at a specific time',
+    ultravoxDefinition: {
+      temporaryTool: {
+        modelToolName: 'scheduleCallback',
+        description: 'Schedule a callback when the person you are speaking with requests to be called back at a specific time. Use this during outbound calls when the lead says things like "call me back tomorrow at 2pm" or "can you call me next week?". Confirm the callback time and their name before using this tool.',
+        automaticParameters: [
+          {
+            name: "ultravoxCallId",
+            location: "PARAMETER_LOCATION_BODY",
+            knownValue: "KNOWN_PARAM_CALL_ID"
+          }
+        ],
+        dynamicParameters: [
+          {
+            name: 'appointment_datetime',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'string',
+              description: 'The callback date and time in ISO 8601 format (e.g., "2026-01-15T14:30:00-05:00")'
+            },
+            required: true
+          },
+          {
+            name: 'contact_name',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'string',
+              description: 'The name of the person requesting the callback'
+            },
+            required: true
+          },
+          {
+            name: 'contact_phone',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'string',
+              description: 'Phone number to call back (usually the current call number)'
+            },
+            required: false
+          },
+          {
+            name: 'purpose',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'string',
+              description: 'Why they want a callback - summarize the context of the conversation'
+            },
+            required: false
+          },
+          {
+            name: 'notes',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'string',
+              description: 'Notes from the conversation to help the next call'
+            },
+            required: false
+          },
+          {
+            name: 'fulfillment_mode',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'string',
+              enum: ['ai_auto_call', 'human_manual', 'human_live_transfer'],
+              description: 'How to handle the callback: ai_auto_call (AI calls them back automatically), human_manual (reminder only for human to call), human_live_transfer (AI calls and transfers to human)',
+              default: 'ai_auto_call'
+            },
+            required: false
+          }
+        ],
+        http: {
+          baseUrlPattern: `${BASE_URL}/api/v1/appointments/ultravox/book`,
+          httpMethod: 'POST'
+        }
+      }
+    }
   }
 };
 
