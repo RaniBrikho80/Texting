@@ -859,7 +859,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                   <div className="h-full max-w-4xl mx-auto">
                     <AIConsultationStep
                       receptionistName={formData.name}
-                      agentType="receptionist"
+                      agentType={agentType}
                       onComplete={(extractedData) => {
                         console.log('[Wizard] AI Consultation complete:', extractedData);
                         handleNext();
