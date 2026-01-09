@@ -160,6 +160,9 @@ import legalRoutes from './src/domains/legal/routes/legal-routes.js';
 import { requireTermsAcceptance } from './src/domains/legal/middleware/legalGateMiddleware.js';
 import { initializeSupportSocket } from './src/domains/support/services/support-socket-handler.js';
 import { startAIFallbackMonitoring } from './src/domains/support/services/ai-fallback-service.js';
+import staffNotificationRoutes from './src/domains/notifications/routes/staff-notification-routes.js';
+import { initializeStaffNotificationSocket } from './src/domains/notifications/services/staff-notification-socket-handler.js';
+import staffNotificationService from './src/domains/notifications/services/StaffNotificationService.js';
 const { VoiceResponse } = twilio.twiml;
 
 // Debug mode configuration
@@ -1172,6 +1175,7 @@ app.use('/api/v1/dev', authenticateToken, developerRoutes);
 // Support Chat Routes
 app.use('/api/v1/support', authenticateToken, supportRoutes);
 app.use('/api/v1/support/phone-support', phoneSupportRoutes);
+app.use('/api/v1/staff-notifications', staffNotificationRoutes);
 
 // Authentication Test Endpoint for Debugging
 app.get('/api/v1/test/auth', async (req, res) => {
@@ -11045,6 +11049,11 @@ console.log('[Server] Socket.IO server initialized for chat');
 // Initialize Support Chat Socket Handler
 initializeSupportSocket(io);
 console.log('[Server] Support chat socket handler initialized');
+
+// Initialize Staff Notification Socket
+initializeStaffNotificationSocket(io);
+staffNotificationService.setSocketIO(io);
+console.log('[Server] Staff notification socket handler initialized');
 
 // Start AI Fallback Monitoring for Support Chat
 startAIFallbackMonitoring();
