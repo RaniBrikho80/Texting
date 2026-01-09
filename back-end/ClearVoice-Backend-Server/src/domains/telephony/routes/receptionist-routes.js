@@ -134,6 +134,8 @@ router.post('/', authenticateToken, checkReceptionistRequirements, async (req, r
             voice_id, // Support both camelCase and snake_case
             timezone,
             businessHours,
+            businessHoursGrid, // Grid-based business hours (7x32 array)
+            receptionistOperationHoursGrid, // Grid-based AI receptionist operation hours (7x32 array)
             phoneNumber,
             emergencyKeywords,
             emergencyTransferNumber,
@@ -256,6 +258,8 @@ router.post('/', authenticateToken, checkReceptionistRequirements, async (req, r
             voiceId: normalizedVoiceId,
             timezone,
             businessHours,
+            businessHoursGrid,
+            receptionistOperationHoursGrid,
             phoneNumber,
             emergencyKeywords,
             emergencyTransferNumber,

@@ -205,6 +205,8 @@ class ReceptionistService {
                 voiceId,
                 timezone = 'America/New_York',
                 businessHours,
+                businessHoursGrid = null, // Grid-based business hours (7x32 array)
+                receptionistOperationHoursGrid = null, // Grid-based AI operation hours (7x32 array)
                 phoneNumber: rawPhoneNumber,
                 emergencyKeywords = ['emergency', 'urgent', '911'],
                 emergencyTransferNumber = null,
@@ -463,6 +465,8 @@ class ReceptionistService {
                 voice_id: voiceId,
                 voice_persona: voicePersona,
                 business_hours: businessHours,
+                business_hours_grid: businessHoursGrid, // Grid-based business hours (7x32 array)
+                receptionist_operation_hours: receptionistOperationHoursGrid, // Grid-based AI operation hours (7x32 array)
                 timezone: timezone,
                 primary_greeting: `Thank you for calling ${businessName || 'our office'}. This is ${agentName}. How may I help you today?`,
                 after_hours_action: afterHoursAction,
@@ -660,6 +664,8 @@ class ReceptionistService {
                 businessName,
                 voiceId,
                 businessHours,
+                businessHoursGrid,
+                receptionistOperationHoursGrid,
                 timezone,
                 customPrompt,
                 emergencyKeywords,
@@ -679,6 +685,8 @@ class ReceptionistService {
             if (businessName !== undefined) configUpdates.business_name = businessName;
             if (voiceId !== undefined) configUpdates.voice_id = voiceId;
             if (businessHours !== undefined) configUpdates.business_hours = businessHours;
+            if (businessHoursGrid !== undefined) configUpdates.business_hours_grid = businessHoursGrid;
+            if (receptionistOperationHoursGrid !== undefined) configUpdates.receptionist_operation_hours = receptionistOperationHoursGrid;
             if (timezone !== undefined) configUpdates.timezone = timezone;
             if (customPrompt !== undefined) configUpdates.custom_prompt = customPrompt;
             if (emergencyKeywords !== undefined) configUpdates.emergency_keywords = emergencyKeywords;

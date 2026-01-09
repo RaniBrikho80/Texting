@@ -1,7 +1,15 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Settings, Clock, MessageSquare, Phone, Route, Zap, Star, Edit2, X } from 'lucide-react';
+import { Settings, MessageSquare, Phone, Route, Zap, Star, Edit2, X, Copy, Building2, Headphones } from 'lucide-react';
 import { PhoneBookModal } from './PhoneBookModal';
+import { 
+  TimeGridSelector, 
+  convertLegacyBusinessHours, 
+  convertGridToLegacyBusinessHours,
+  createDefaultBusinessHoursGrid,
+  create24x7Grid,
+  createEmptyHoursGrid
+} from './TimeGridSelector';
 
 interface AfterHoursSettings {
   action: 'voicemail' | 'custom_message' | 'transfer' | 'ai_available';
@@ -25,6 +33,8 @@ interface CreateReceptionistData {
       closed: boolean;
     };
   };
+  businessHoursGrid?: boolean[][];
+  receptionistOperationHoursGrid?: boolean[][];
   afterHoursSettings?: AfterHoursSettings;
   useIndustryDefaults: boolean;
   phoneBookSummary?: { totalEntries: number; categories: number } | null;
@@ -54,6 +64,29 @@ export function ConfigurationStep({
     formData.afterHoursSettings || { action: 'voicemail' }
   );
   const [transcriptSummaryEnabled, setTranscriptSummaryEnabled] = useState(formData.transcriptSummaryEnabled ?? false);
+  
+  const [businessHoursGrid, setBusinessHoursGrid] = useState<boolean[][]>(() => {
+    if (formData.businessHoursGrid && formData.businessHoursGrid.length === 7) {
+      return formData.businessHoursGrid;
+    }
+    if (formData.businessHours) {
+      return convertLegacyBusinessHours(formData.businessHours);
+    }
+    return createDefaultBusinessHoursGrid();
+  });
+
+  const [receptionistHoursGrid, setReceptionistHoursGrid] = useState<boolean[][]>(() => {
+    if (formData.receptionistOperationHoursGrid && formData.receptionistOperationHoursGrid.length === 7) {
+      return formData.receptionistOperationHoursGrid;
+    }
+    if (formData.businessHoursGrid && formData.businessHoursGrid.length === 7) {
+      return formData.businessHoursGrid.map(day => [...day]);
+    }
+    if (formData.businessHours) {
+      return convertLegacyBusinessHours(formData.businessHours);
+    }
+    return createDefaultBusinessHoursGrid();
+  });
 
   const handleVipTransfersToggle = (enabled: boolean) => {
     setVipTransfersEnabled(enabled);
@@ -69,22 +102,62 @@ export function ConfigurationStep({
     setShowPhoneBookModal(false);
   };
 
-  const businessHours = formData.businessHours || {
-    monday: { open: '09:00', close: '17:00', closed: false },
-    tuesday: { open: '09:00', close: '17:00', closed: false },
-    wednesday: { open: '09:00', close: '17:00', closed: false },
-    thursday: { open: '09:00', close: '17:00', closed: false },
-    friday: { open: '09:00', close: '17:00', closed: false },
-    saturday: { closed: true },
-    sunday: { closed: true }
+  const handleBusinessHoursGridChange = (newGrid: boolean[][]) => {
+    setBusinessHoursGrid(newGrid);
+    const legacyFormat = convertGridToLegacyBusinessHours(newGrid);
+    onChange({ 
+      businessHours: legacyFormat,
+      businessHoursGrid: newGrid
+    });
   };
 
-  const updateBusinessHours = (day: string, updates: Partial<{ open: string; close: string; closed: boolean }>) => {
-    const newBusinessHours = {
-      ...businessHours,
-      [day]: { ...businessHours[day], ...updates }
-    };
-    onChange({ businessHours: newBusinessHours });
+  const handleReceptionistHoursGridChange = (newGrid: boolean[][]) => {
+    setReceptionistHoursGrid(newGrid);
+    onChange({ 
+      receptionistOperationHoursGrid: newGrid
+    });
+  };
+
+  const applyBusinessHoursPreset = (preset: 'weekdays' | '24x7' | 'clear') => {
+    let newGrid: boolean[][];
+    switch (preset) {
+      case 'weekdays':
+        newGrid = createDefaultBusinessHoursGrid();
+        break;
+      case '24x7':
+        newGrid = create24x7Grid();
+        break;
+      case 'clear':
+        newGrid = createEmptyHoursGrid();
+        break;
+      default:
+        return;
+    }
+    setBusinessHoursGrid(newGrid);
+    const legacyFormat = convertGridToLegacyBusinessHours(newGrid);
+    onChange({ businessHours: legacyFormat, businessHoursGrid: newGrid });
+  };
+
+  const applyReceptionistHoursPreset = (preset: 'match' | 'weekdays' | '24x7' | 'clear') => {
+    let newGrid: boolean[][];
+    switch (preset) {
+      case 'match':
+        newGrid = businessHoursGrid.map(day => [...day]);
+        break;
+      case 'weekdays':
+        newGrid = createDefaultBusinessHoursGrid();
+        break;
+      case '24x7':
+        newGrid = create24x7Grid();
+        break;
+      case 'clear':
+        newGrid = createEmptyHoursGrid();
+        break;
+      default:
+        return;
+    }
+    setReceptionistHoursGrid(newGrid);
+    onChange({ receptionistOperationHoursGrid: newGrid });
   };
 
   const handleVoicemailToggle = (enabled: boolean) => {
@@ -326,56 +399,99 @@ export function ConfigurationStep({
         <div className="flex items-center gap-3 mb-6">
           <div className="w-10 h-10 bg-gradient-to-br from-emerald-500/20 to-teal-500/20 
                        rounded-xl flex items-center justify-center border border-emerald-400/30">
-            <Clock className="w-5 h-5 text-emerald-400" />
+            <Building2 className="w-5 h-5 text-emerald-400" />
           </div>
-          <h3 className="text-lg font-bold text-white">Business Hours</h3>
+          <div>
+            <h3 className="text-lg font-bold text-white">Business Hours</h3>
+            <p className="text-xs text-slate-400">When your business is open to the public</p>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {Object.entries(businessHours).map(([day, dayHours]) => (
-            <motion.div
-              key={day}
-              variants={itemVariants}
-              className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/30"
-            >
-              <div className="flex items-center gap-3">
-                <input
-                  type="checkbox"
-                  checked={!dayHours.closed}
-                  onChange={(e) => updateBusinessHours(day, { closed: !e.target.checked })}
-                  className="w-4 h-4 text-blue-600 bg-slate-600 border-slate-500 rounded focus:ring-blue-500"
-                />
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-slate-300 capitalize">
-                    {day}
-                  </span>
-                  <span className={`text-xs font-bold uppercase tracking-wide ${
-                    !dayHours.closed ? 'text-emerald-400' : 'text-red-400'
-                  }`}>
-                    {!dayHours.closed ? 'OPEN' : 'CLOSED'}
-                  </span>
-                </div>
-              </div>
-              {!dayHours.closed && (
-                <div className="flex items-center gap-2">
-                  <input
-                    type="time"
-                    value={dayHours.open || '09:00'}
-                    onChange={(e) => updateBusinessHours(day, { open: e.target.value })}
-                    className="text-xs bg-slate-600/50 border border-slate-500/50 rounded-lg px-2 py-1 text-slate-300"
-                  />
-                  <span className="text-slate-400 text-xs">to</span>
-                  <input
-                    type="time"
-                    value={dayHours.close || '17:00'}
-                    onChange={(e) => updateBusinessHours(day, { close: e.target.value })}
-                    className="text-xs bg-slate-600/50 border border-slate-500/50 rounded-lg px-2 py-1 text-slate-300"
-                  />
-                </div>
-              )}
-            </motion.div>
-          ))}
+        <div className="flex flex-wrap gap-2 mb-4">
+          <button
+            type="button"
+            onClick={() => applyBusinessHoursPreset('weekdays')}
+            className="px-3 py-1.5 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
+          >
+            Weekdays 9-5
+          </button>
+          <button
+            type="button"
+            onClick={() => applyBusinessHoursPreset('24x7')}
+            className="px-3 py-1.5 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
+          >
+            24/7
+          </button>
+          <button
+            type="button"
+            onClick={() => applyBusinessHoursPreset('clear')}
+            className="px-3 py-1.5 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
+          >
+            Clear All
+          </button>
         </div>
+
+        <TimeGridSelector
+          value={businessHoursGrid}
+          onChange={handleBusinessHoursGridChange}
+          description="Click and drag to select when your business is open"
+        />
+      </motion.div>
+
+      {/* Receptionist Operation Hours Section */}
+      <motion.div 
+        variants={itemVariants}
+        className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 
+                 shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
+      >
+        <div className="flex items-center gap-3 mb-6">
+          <div className="w-10 h-10 bg-gradient-to-br from-blue-500/20 to-cyan-500/20 
+                       rounded-xl flex items-center justify-center border border-blue-400/30">
+            <Headphones className="w-5 h-5 text-blue-400" />
+          </div>
+          <div className="flex-1">
+            <h3 className="text-lg font-bold text-white">AI Receptionist Hours</h3>
+            <p className="text-xs text-slate-400">When the AI receptionist will answer calls (After-Hours behavior applies outside these times)</p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2 mb-4">
+          <button
+            type="button"
+            onClick={() => applyReceptionistHoursPreset('match')}
+            className="px-3 py-1.5 text-xs font-medium bg-blue-600/30 hover:bg-blue-600/50 text-blue-300 rounded-lg border border-blue-500/50 transition-colors flex items-center gap-1.5"
+          >
+            <Copy className="w-3 h-3" />
+            Match Business Hours
+          </button>
+          <button
+            type="button"
+            onClick={() => applyReceptionistHoursPreset('weekdays')}
+            className="px-3 py-1.5 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
+          >
+            Weekdays 9-5
+          </button>
+          <button
+            type="button"
+            onClick={() => applyReceptionistHoursPreset('24x7')}
+            className="px-3 py-1.5 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
+          >
+            24/7
+          </button>
+          <button
+            type="button"
+            onClick={() => applyReceptionistHoursPreset('clear')}
+            className="px-3 py-1.5 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
+          >
+            Clear All
+          </button>
+        </div>
+
+        <TimeGridSelector
+          value={receptionistHoursGrid}
+          onChange={handleReceptionistHoursGridChange}
+          description="Click and drag to select when the AI receptionist should be active"
+        />
 
         {/* After-Hours Settings */}
         <div className="mt-6 pt-6 border-t border-slate-600/50">
@@ -387,13 +503,13 @@ export function ConfigurationStep({
             <h4 className="text-md font-semibold text-white">After-Hours Behavior</h4>
           </div>
           <p className="text-sm text-slate-400 mb-4">
-            Configure how your receptionist handles calls outside business hours
+            Configure how calls are handled outside AI Receptionist hours
           </p>
 
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-2">
-                When someone calls after hours:
+                When someone calls outside receptionist hours:
               </label>
               <select
                 value={afterHoursSettings.action}
@@ -427,7 +543,7 @@ export function ConfigurationStep({
                   rows={3}
                 />
                 <p className="text-xs text-slate-500">
-                  This message will be read to callers when they call outside business hours
+                  This message will be read to callers when they call outside receptionist hours
                 </p>
               </motion.div>
             )}
