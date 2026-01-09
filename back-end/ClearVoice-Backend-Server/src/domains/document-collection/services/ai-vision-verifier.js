@@ -167,7 +167,7 @@ Be strict but fair. Protect against fraud while not being overly harsh on minor 
     }
 
     const body = JSON.stringify({
-      model: "anthropic/claude-sonnet-4-5-20250514",
+      model: "openai/gpt-4o",
       messages: [
         {
           role: "user",
