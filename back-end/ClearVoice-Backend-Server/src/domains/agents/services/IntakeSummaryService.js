@@ -130,16 +130,32 @@ class IntakeSummaryService {
     };
   }
 
-  async getAgentIntakeSummary(receptionistConfigId) {
+  async getAgentIntakeSummary(idOrAgentId) {
     try {
-      // Look up by receptionist_configs primary key (id), not the Ultravox agent_id
-      const { data: config, error: configError } = await supabase
+      // Try both lookup methods: first by receptionist config ID (primary key), then by agent_id (Ultravox ID)
+      // This handles both ReceptionistManager (passes config ID) and ReceptionistManagement (passes agent_id)
+      
+      // First try: lookup by receptionist_configs primary key (id)
+      let { data: config, error: configError } = await supabase
         .from('receptionist_configs')
         .select('intake_session_id')
-        .eq('id', receptionistConfigId)
+        .eq('id', idOrAgentId)
         .single();
 
+      // Second try: if first lookup failed, try by agent_id (Ultravox ID)
       if (configError || !config?.intake_session_id) {
+        const { data: configByAgentId, error: agentIdError } = await supabase
+          .from('receptionist_configs')
+          .select('intake_session_id')
+          .eq('agent_id', idOrAgentId)
+          .single();
+        
+        if (!agentIdError && configByAgentId?.intake_session_id) {
+          config = configByAgentId;
+        }
+      }
+
+      if (!config?.intake_session_id) {
         return { success: true, data: null, message: 'No intake session linked' };
       }
 
