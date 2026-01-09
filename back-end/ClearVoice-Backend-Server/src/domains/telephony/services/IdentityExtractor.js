@@ -3,7 +3,7 @@ import { logInfo, logError, logWarn, logDebug } from '../../../../logger.js';
 
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
 const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
-const IDENTITY_EXTRACTION_MODEL = 'anthropic/claude-sonnet-4-5-20250514';
+const IDENTITY_EXTRACTION_MODEL = 'google/gemini-3-flash-preview';
 
 class IdentityExtractor {
     static async extractIdentity(originalPrompt, options = {}) {

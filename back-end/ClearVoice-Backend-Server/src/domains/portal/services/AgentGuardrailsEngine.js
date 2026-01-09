@@ -184,7 +184,7 @@ export default class AgentGuardrailsEngine {
   static async aiPromptInjectionDetection(message) {
     try {
       const response = await openai.chat.completions.create({
-        model: 'anthropic/claude-sonnet-4-5-20250514',
+        model: 'google/gemini-3-flash-preview',
         messages: [
           {
             role: 'system',

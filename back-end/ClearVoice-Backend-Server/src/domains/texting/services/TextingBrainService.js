@@ -13,7 +13,7 @@ const openai = new OpenAI({
 class TextingBrainService {
     constructor() {
         this.openai = openai;
-        this.model = 'anthropic/claude-sonnet-4-5-20250514';
+        this.model = 'google/gemini-3-flash-preview';
     }
 
     async generateOutboundSMS({

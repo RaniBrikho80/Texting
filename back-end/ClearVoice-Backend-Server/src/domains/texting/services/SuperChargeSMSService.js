@@ -230,7 +230,7 @@ Output only the personalized SMS message:`;
                     'X-Title': 'lojiq AI SuperCharge SMS'
                 },
                 body: JSON.stringify({
-                    model: 'anthropic/claude-sonnet-4-5-20250514',
+                    model: 'google/gemini-3-flash-preview',
                     messages: [
                         { role: 'system', content: systemPrompt },
                         { role: 'user', content: userPrompt }
@@ -315,7 +315,7 @@ Output only the SMS message:`;
                     'X-Title': 'lojiq AI SuperCharge SMS'
                 },
                 body: JSON.stringify({
-                    model: 'anthropic/claude-sonnet-4-5-20250514',
+                    model: 'google/gemini-3-flash-preview',
                     messages: [
                         { role: 'system', content: systemPrompt },
                         { role: 'user', content: userPrompt }

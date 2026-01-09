@@ -81,7 +81,7 @@ class ChatbotFactory {
             description,
             systemPrompt,
             allowAnonymous = false,
-            defaultModel = 'anthropic/claude-sonnet-4-5-20250514',
+            defaultModel = 'google/gemini-3-flash-preview',
             defaultTemperature = 0.7,
             tools = [],
             metadata = {}

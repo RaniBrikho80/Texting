@@ -35,7 +35,7 @@ export class ConversationMemoryExtractor {
       const systemPrompt = this.buildExtractionPrompt(agentType, previousMemory);
       
       const response = await openai.chat.completions.create({
-        model: 'anthropic/claude-sonnet-4-5-20250514',
+        model: 'google/gemini-3-flash-preview',
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: `Analyze this conversation transcript:\n\n${transcript}` }
@@ -272,7 +272,7 @@ Pay attention to:
   static async quickSentimentAnalysis(transcript) {
     try {
       const response = await openai.chat.completions.create({
-        model: 'anthropic/claude-sonnet-4-5-20250514',
+        model: 'google/gemini-3-flash-preview',
         messages: [
           { 
             role: 'system', 
