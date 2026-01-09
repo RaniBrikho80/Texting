@@ -122,8 +122,8 @@ router.post('/message', authenticateToken, async (req, res) => {
       sendSSE({
         type: 'complete',
         content: result.response,
-        is_complete: result.isComplete,
-        summary: result.extractedData
+        isComplete: result.isComplete,
+        extractedData: result.extractedData
       });
 
       sendSSE({ type: 'done' });
