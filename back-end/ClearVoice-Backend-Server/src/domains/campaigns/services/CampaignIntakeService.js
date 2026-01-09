@@ -140,7 +140,7 @@ class CampaignIntakeService {
     return new Promise((resolve, reject) => {
       openRouterService.createChatCompletionStream({
         messages,
-        model: 'google/gemini-3-pro-preview',
+        model: 'anthropic/claude-sonnet-4-5-20250514',
         temperature: 0.7,
         onChunk: (chunk) => {
           if (chunk.type === 'content') {

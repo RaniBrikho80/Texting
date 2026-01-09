@@ -394,7 +394,7 @@ Please generate comprehensive escalation rules that would catch this scenario re
 
             logger.error('[EscalationToolExecutor] Sending request to OpenRouter', {
                 promptLength: userPrompt.length,
-                model: "openai/gpt-5",
+                model: "anthropic/claude-sonnet-4-5-20250514",
                 sessionId: context.sessionId
             });
 
@@ -404,7 +404,7 @@ Please generate comprehensive escalation rules that would catch this scenario re
             ];
 
             const response = await openRouterService.createChatCompletion(messages, {
-                model: "openai/gpt-5",
+                model: "anthropic/claude-sonnet-4-5-20250514",
                 temperature: 0.3,
                 maxTokens: 800
             });

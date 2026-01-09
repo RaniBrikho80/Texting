@@ -41,7 +41,7 @@ class ChatbotFactory {
             description: 'Collects leads for ClearVoice sign-ups',
             systemPrompt: LEAD_COLLECTION_PROMPT,
             allowAnonymous: true,
-            defaultModel: 'google/gemini-2.0-flash-exp',
+            defaultModel: 'anthropic/claude-sonnet-4-5-20250514',
             defaultTemperature: 0.7,
             tools: ['create_account', 'lookup_company', 'search_knowledge_base', 'validate_email'],
             metadata: {
@@ -58,7 +58,7 @@ class ChatbotFactory {
             description: 'Helps users create smart escalation rules for AI receptionists',
             systemPrompt: ESCALATION_PHRASE_PROMPT,
             allowAnonymous: true,
-            defaultModel: 'openai/gpt-5',
+            defaultModel: 'anthropic/claude-sonnet-4-5-20250514',
             defaultTemperature: 0.7,
             tools: ['generate_escalation_rules', 'validate_escalation_rules', 'save_escalation_rules'],
             metadata: {
@@ -81,7 +81,7 @@ class ChatbotFactory {
             description,
             systemPrompt,
             allowAnonymous = false,
-            defaultModel = 'google/gemini-2.0-flash-exp',
+            defaultModel = 'anthropic/claude-sonnet-4-5-20250514',
             defaultTemperature = 0.7,
             tools = [],
             metadata = {}

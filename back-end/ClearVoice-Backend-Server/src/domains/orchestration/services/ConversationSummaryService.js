@@ -29,7 +29,7 @@ async function callOpenRouter(messages, options = {}) {
     const response = await axios.post(
       `${OPENROUTER_BASE_URL}/chat/completions`,
       {
-        model: options.model || 'google/gemini-2.0-flash-exp',
+        model: options.model || 'anthropic/claude-sonnet-4-5-20250514',
         messages,
         temperature: options.temperature || 0.3,
         max_tokens: options.max_tokens || 1000,
@@ -275,7 +275,7 @@ Generate a summary with critical information extraction.`;
       { role: 'system', content: systemPrompt },
       { role: 'user', content: userPrompt }
     ], {
-      model: 'google/gemini-2.0-flash-exp',
+      model: 'anthropic/claude-sonnet-4-5-20250514',
       temperature: 0.3,
       max_tokens: 1000,
       response_format: { type: 'json_object' }

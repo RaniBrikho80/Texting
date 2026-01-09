@@ -99,7 +99,7 @@ async function refineCallPurposeLLM(originalPurpose) {
   }
 
   // Use a more capable model if available via OpenRouter, otherwise fallback
-  const model = OPENROUTER_API_KEY ? 'openai/gpt-4o' : 'gpt-3.5-turbo'; // Example model selection
+  const model = OPENROUTER_API_KEY ? 'anthropic/claude-sonnet-4-5-20250514' : 'gpt-3.5-turbo'; // Using Claude Sonnet 4.5
   console.log(`Using model ${model} for purpose refinement.`);
 
   const systemMessage = 'You are an AI assistant helping a mortgage company schedule follow-up calls. Your task is to refine the user-provided "Purpose of Call" into a concise, clear, and actionable instruction for the AI Voice Agent who will make the call. The refined purpose should guide the AI voice agent on the specific goal for that particular call, while still aligning with its overall persona (skilled, professional Mortgage Advisor). Keep it brief (1-2 sentences). Focus on the core objective. Respond ONLY with the refined purpose text.';

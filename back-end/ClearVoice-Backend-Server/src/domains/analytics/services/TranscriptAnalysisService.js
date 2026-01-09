@@ -187,7 +187,7 @@ Respond with a JSON object:
         }
 
         const body = JSON.stringify({
-            model: "google/gemini-2.5-flash",
+            model: "anthropic/claude-sonnet-4-5-20250514",
             messages,
             max_tokens: 500,
             temperature: 0.3

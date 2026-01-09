@@ -60,7 +60,7 @@ export async function analyzeCampaignTranscript(transcript, campaignType = 'mort
   ];
 
   const body = JSON.stringify({
-    model: "openai/gpt-4o-mini",
+    model: "anthropic/claude-sonnet-4-5-20250514",
     messages,
     max_tokens: 300,
     temperature: 0.1

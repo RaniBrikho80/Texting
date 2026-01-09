@@ -150,7 +150,7 @@ ${campaignScript}
   ];
 
   const body = JSON.stringify({
-    model: "openai/gpt-4o-mini",
+    model: "anthropic/claude-sonnet-4-5-20250514",
     messages,
     max_tokens: 800,
     temperature: 0.3
@@ -356,7 +356,7 @@ ${extractionFields.length > 0 ? `- customFields: object with extracted values fo
   ];
 
   const body = JSON.stringify({
-    model: "openai/gpt-4o-mini",
+    model: "anthropic/claude-sonnet-4-5-20250514",
     messages,
     max_tokens: 500,
     temperature: 0.2

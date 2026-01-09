@@ -218,7 +218,7 @@ export default class MemoryWriteBackService {
   static async generateConversationSummary(transcript, channel) {
     try {
       const response = await openai.chat.completions.create({
-        model: 'google/gemini-2.0-flash-exp:free',
+        model: 'anthropic/claude-sonnet-4-5-20250514',
         messages: [
           {
             role: 'system',
@@ -263,7 +263,7 @@ Keep it concise (2-3 paragraphs max).`
   static async extractStructuredMemory(transcript, summary) {
     try {
       const response = await openai.chat.completions.create({
-        model: 'google/gemini-2.0-flash-exp:free',
+        model: 'anthropic/claude-sonnet-4-5-20250514',
         messages: [
           {
             role: 'system',
