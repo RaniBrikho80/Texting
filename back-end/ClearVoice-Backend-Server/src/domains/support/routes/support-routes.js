@@ -130,6 +130,276 @@ router.post('/tickets', authenticateToken, async (req, res) => {
   }
 });
 
+// Get ticket statistics for staff dashboard
+router.get('/tickets/stats', authenticateToken, requireMasterAdmin, async (req, res) => {
+  try {
+    const organizationId = req.headers['x-organization-id'];
+
+    const countByStatus = async (status) => {
+      let query = supabaseServiceRole
+        .from('support_tickets')
+        .select('*', { count: 'exact', head: true });
+      
+      if (organizationId && organizationId !== 'all') {
+        query = query.eq('organization_id', organizationId);
+      }
+      
+      if (status) {
+        query = query.eq('status', status);
+      }
+      
+      const { count, error } = await query;
+      if (error) throw error;
+      return count || 0;
+    };
+
+    const [total, open, assigned, ai_handled, resolved, closed] = await Promise.all([
+      countByStatus(null),
+      countByStatus('open'),
+      countByStatus('assigned'),
+      countByStatus('ai_handled'),
+      countByStatus('resolved'),
+      countByStatus('closed')
+    ]);
+
+    res.json({ stats: { total, open, assigned, ai_handled, resolved, closed } });
+  } catch (error) {
+    console.error('[SupportRoutes] Error in GET /tickets/stats:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Assign ticket to staff member
+router.patch('/tickets/:ticketId/assign', authenticateToken, requireMasterAdmin, async (req, res) => {
+  try {
+    const { ticketId } = req.params;
+    const { assigned_to } = req.body;
+    const organizationId = req.headers['x-organization-id'];
+
+    const { data: ticket, error } = await supabaseServiceRole
+      .from('support_tickets')
+      .update({
+        assigned_to,
+        assigned_at: new Date().toISOString(),
+        status: assigned_to ? 'assigned' : 'open'
+      })
+      .eq('id', ticketId)
+      .select()
+      .single();
+
+    if (error) {
+      console.error('[SupportRoutes] Error assigning ticket:', error);
+      return res.status(500).json({ error: 'Failed to assign ticket' });
+    }
+
+    if (global.io && organizationId) {
+      global.io.to(`org:${organizationId}`).emit('support:ticket_updated', ticket);
+    }
+
+    res.json({ ticket });
+  } catch (error) {
+    console.error('[SupportRoutes] Error in PATCH /tickets/:ticketId/assign:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Bulk update tickets
+router.post('/tickets/bulk-update', authenticateToken, requireMasterAdmin, async (req, res) => {
+  try {
+    const { ticketIds, updates } = req.body;
+
+    if (!ticketIds || !Array.isArray(ticketIds) || ticketIds.length === 0) {
+      return res.status(400).json({ error: 'Ticket IDs required' });
+    }
+
+    const { data: tickets, error } = await supabaseServiceRole
+      .from('support_tickets')
+      .update(updates)
+      .in('id', ticketIds)
+      .select();
+
+    if (error) {
+      console.error('[SupportRoutes] Error bulk updating tickets:', error);
+      return res.status(500).json({ error: 'Failed to update tickets' });
+    }
+
+    res.json({ tickets, updated: tickets?.length || 0 });
+  } catch (error) {
+    console.error('[SupportRoutes] Error in POST /tickets/bulk-update:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Get internal notes for a ticket
+router.get('/tickets/:ticketId/notes', authenticateToken, requireMasterAdmin, async (req, res) => {
+  try {
+    const { ticketId } = req.params;
+
+    const { data: notes, error } = await supabaseServiceRole
+      .from('support_ticket_notes')
+      .select('*')
+      .eq('ticket_id', ticketId)
+      .order('created_at', { ascending: false });
+
+    if (error && error.code !== 'PGRST116') {
+      console.error('[SupportRoutes] Error fetching notes:', error);
+      return res.status(500).json({ error: 'Failed to fetch notes' });
+    }
+
+    res.json({ notes: notes || [] });
+  } catch (error) {
+    console.error('[SupportRoutes] Error in GET /tickets/:ticketId/notes:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Add internal note to ticket
+router.post('/tickets/:ticketId/notes', authenticateToken, requireMasterAdmin, async (req, res) => {
+  try {
+    const { ticketId } = req.params;
+    const { note_text } = req.body;
+    const userId = req.user.id;
+
+    if (!note_text?.trim()) {
+      return res.status(400).json({ error: 'Note text required' });
+    }
+
+    const { data: note, error } = await supabaseServiceRole
+      .from('support_ticket_notes')
+      .insert({
+        ticket_id: ticketId,
+        staff_id: userId,
+        staff_email: req.user.email,
+        note_text: note_text.trim()
+      })
+      .select()
+      .single();
+
+    if (error) {
+      console.error('[SupportRoutes] Error creating note:', error);
+      return res.status(500).json({ error: 'Failed to create note' });
+    }
+
+    res.json({ note });
+  } catch (error) {
+    console.error('[SupportRoutes] Error in POST /tickets/:ticketId/notes:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Get canned responses
+router.get('/canned-responses', authenticateToken, requireMasterAdmin, async (req, res) => {
+  try {
+    const { data: responses, error } = await supabaseServiceRole
+      .from('support_canned_responses')
+      .select('*')
+      .order('title', { ascending: true });
+
+    if (error && error.code !== 'PGRST116') {
+      console.error('[SupportRoutes] Error fetching canned responses:', error);
+      return res.status(500).json({ error: 'Failed to fetch canned responses' });
+    }
+
+    res.json({ responses: responses || [] });
+  } catch (error) {
+    console.error('[SupportRoutes] Error in GET /canned-responses:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Create canned response
+router.post('/canned-responses', authenticateToken, requireMasterAdmin, async (req, res) => {
+  try {
+    const { title, body, category } = req.body;
+    const userId = req.user.id;
+
+    if (!title?.trim() || !body?.trim()) {
+      return res.status(400).json({ error: 'Title and body required' });
+    }
+
+    const { data: response, error } = await supabaseServiceRole
+      .from('support_canned_responses')
+      .insert({
+        title: title.trim(),
+        body: body.trim(),
+        category: category || 'general',
+        created_by: userId
+      })
+      .select()
+      .single();
+
+    if (error) {
+      console.error('[SupportRoutes] Error creating canned response:', error);
+      return res.status(500).json({ error: 'Failed to create canned response' });
+    }
+
+    res.json({ response });
+  } catch (error) {
+    console.error('[SupportRoutes] Error in POST /canned-responses:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Delete canned response
+router.delete('/canned-responses/:id', authenticateToken, requireMasterAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const { error } = await supabaseServiceRole
+      .from('support_canned_responses')
+      .delete()
+      .eq('id', id);
+
+    if (error) {
+      console.error('[SupportRoutes] Error deleting canned response:', error);
+      return res.status(500).json({ error: 'Failed to delete canned response' });
+    }
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('[SupportRoutes] Error in DELETE /canned-responses/:id:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Get staff members for assignment dropdown
+router.get('/staff', authenticateToken, requireMasterAdmin, async (req, res) => {
+  try {
+    const { data: masterAdmins, error: maError } = await supabaseServiceRole
+      .from('master_admins')
+      .select('user_id, email');
+
+    const { data: promptEngineers, error: peError } = await supabaseServiceRole
+      .from('prompt_engineers')
+      .select('user_id, email');
+
+    if (maError || peError) {
+      console.error('[SupportRoutes] Error fetching staff:', maError || peError);
+      return res.status(500).json({ error: 'Failed to fetch staff' });
+    }
+
+    const staffMap = new Map();
+    
+    (masterAdmins || []).forEach(m => {
+      if (m.user_id && m.email) {
+        staffMap.set(m.user_id, { id: m.user_id, email: m.email, name: m.email.split('@')[0] });
+      }
+    });
+    
+    (promptEngineers || []).forEach(p => {
+      if (p.user_id && p.email && !staffMap.has(p.user_id)) {
+        staffMap.set(p.user_id, { id: p.user_id, email: p.email, name: p.email.split('@')[0] });
+      }
+    });
+
+    const staff = Array.from(staffMap.values());
+    res.json({ staff });
+  } catch (error) {
+    console.error('[SupportRoutes] Error in GET /staff:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 // Get tickets for organization (or all organizations if no header provided)
 // SECURITY: Only master admins can view tickets (Staff Support Portal)
 router.get('/tickets', authenticateToken, requireMasterAdmin, async (req, res) => {
