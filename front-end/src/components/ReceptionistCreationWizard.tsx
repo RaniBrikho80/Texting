@@ -153,11 +153,8 @@ export function ReceptionistCreationWizard({
     onEnded: () => setPlayingVoiceId(null),
   });
 
-  // Handle voice play toggle
+  // Handle voice play toggle - uses Ultravox voice preview API
   const handlePlayToggle = (voice: Voice) => {
-    const voiceAsset = getVoiceAsset(voice.voice_id);
-    if (!voiceAsset) return;
-
     if (playingVoiceId === voice.id && voicePlayer.isPlaying) {
       voicePlayer.pause();
       setPlayingVoiceId(null);
@@ -166,7 +163,8 @@ export function ReceptionistCreationWizard({
         voicePlayer.stop();
       }
       setPlayingVoiceId(voice.id);
-      voicePlayer.play(voiceAsset.audioSampleUrl);
+      // Use the Ultravox voice preview API
+      voicePlayer.playVoicePreview(voice.voice_id);
     }
   };
 
