@@ -45,7 +45,7 @@ export function NotificationBell() {
           <Bell className={`w-5 h-5 transition-colors ${
             hasUnread 
               ? 'text-amber-400' 
-              : 'text-slate-300 group-hover:text-purple-400'
+              : 'text-slate-300 group-hover:text-slate-100'
           }`} />
         </motion.div>
         
