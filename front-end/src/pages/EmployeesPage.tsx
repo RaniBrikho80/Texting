@@ -4,7 +4,7 @@ import {
   Users2, Plus, ChevronDown, ChevronRight, Phone, MessageSquare, 
   Eye, Bot, UserCircle, Activity, CheckCircle2, Clock, Briefcase
 } from 'lucide-react';
-import { DashboardNav } from '../components/DashboardNav';
+import { DashboardLayout } from '../components/DashboardLayout';
 import { useOrganization } from '../lib/context';
 
 interface EmployeeRole {
@@ -133,10 +133,8 @@ export function EmployeesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
-      <DashboardNav />
-      
-      <main className="lg:ml-80 pt-20 lg:pt-8 px-4 sm:px-6 lg:px-8 py-8">
+    <DashboardLayout>
+      <div className="min-h-screen p-4 sm:p-6 lg:p-8">
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-3xl font-bold text-white flex items-center gap-3">
@@ -262,8 +260,8 @@ export function EmployeesPage() {
             organizationId={organization?.id || ''}
           />
         )}
-      </main>
-    </div>
+      </div>
+    </DashboardLayout>
   );
 }
 
