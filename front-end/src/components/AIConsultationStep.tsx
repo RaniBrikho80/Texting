@@ -179,6 +179,10 @@ export function AIConsultationStep({
       }]);
       setStreamingContent('');
       setIsTyping(false);
+      
+      setTimeout(() => {
+        inputRef.current?.focus();
+      }, 50);
 
     } catch (error) {
       console.error('Error sending message:', error);
@@ -188,6 +192,10 @@ export function AIConsultationStep({
         content: "I apologize, but I encountered an issue. Let's continue - could you tell me more about your business?",
         timestamp: new Date().toISOString()
       }]);
+      
+      setTimeout(() => {
+        inputRef.current?.focus();
+      }, 50);
     }
   }, [inputValue, isTyping, sessionId, agentType, organization?.id]);
 
