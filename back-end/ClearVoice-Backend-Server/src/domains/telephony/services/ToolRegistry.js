@@ -780,7 +780,9 @@ export const DEFAULT_TOOL_IDS = [
   'initiateTransfer',
   'doNotCallListAdd',
   'transferToVoicemail',
-  'submitIntakeToSalesforce'
+  'submitIntakeToSalesforce',
+  'checkAvailability',
+  'bookAppointment'
 ];
 
 /**
