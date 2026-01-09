@@ -34,6 +34,30 @@ export const VOICE_ASSETS: Record<string, VoiceAsset> = {
     audioSampleUrl: "/assets/voices/deborah-sample.mp3",
     thumbnailUrl: "/assets/voices/deborah-thumb.jpg",
   },
+  brittney: {
+    voiceId: "brittney",
+    videoUrl: "",
+    audioSampleUrl: "/assets/voices/brittney-sample.mp3",
+    thumbnailUrl: "",
+  },
+  josh: {
+    voiceId: "josh",
+    videoUrl: "",
+    audioSampleUrl: "/assets/voices/josh-sample.mp3",
+    thumbnailUrl: "",
+  },
+  lauren: {
+    voiceId: "lauren",
+    videoUrl: "",
+    audioSampleUrl: "/assets/voices/lauren-sample.mp3",
+    thumbnailUrl: "",
+  },
+  michael: {
+    voiceId: "michael",
+    videoUrl: "",
+    audioSampleUrl: "/assets/voices/michael-sample.mp3",
+    thumbnailUrl: "",
+  },
 };
 
 export const getVoiceAsset = (voiceId: string): VoiceAsset | undefined => {

@@ -28,6 +28,10 @@ const VOICE_GRADIENTS = {
   sophia: 'from-purple-500 to-purple-700',
   ashley: 'from-pink-500 to-pink-700',
   deborah: 'from-violet-500 to-violet-700',
+  brittney: 'from-rose-500 to-rose-700',
+  josh: 'from-cyan-500 to-cyan-700',
+  lauren: 'from-amber-500 to-amber-700',
+  michael: 'from-emerald-500 to-emerald-700',
 };
 
 const VOICE_COLORS = {
@@ -35,6 +39,10 @@ const VOICE_COLORS = {
   sophia: { bg: 'bg-purple-500/20', border: 'border-purple-500/50', text: 'text-purple-400', waveform: 'bg-purple-400' },
   ashley: { bg: 'bg-pink-500/20', border: 'border-pink-500/50', text: 'text-pink-400', waveform: 'bg-pink-400' },
   deborah: { bg: 'bg-violet-500/20', border: 'border-violet-500/50', text: 'text-violet-400', waveform: 'bg-violet-400' },
+  brittney: { bg: 'bg-rose-500/20', border: 'border-rose-500/50', text: 'text-rose-400', waveform: 'bg-rose-400' },
+  josh: { bg: 'bg-cyan-500/20', border: 'border-cyan-500/50', text: 'text-cyan-400', waveform: 'bg-cyan-400' },
+  lauren: { bg: 'bg-amber-500/20', border: 'border-amber-500/50', text: 'text-amber-400', waveform: 'bg-amber-400' },
+  michael: { bg: 'bg-emerald-500/20', border: 'border-emerald-500/50', text: 'text-emerald-400', waveform: 'bg-emerald-400' },
 };
 
 export const VoiceCard: React.FC<VoiceCardProps> = ({
