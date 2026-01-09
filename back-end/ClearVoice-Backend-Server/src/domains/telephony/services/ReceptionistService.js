@@ -224,7 +224,8 @@ class ReceptionistService {
                 contextMemoryEnabled = true,
                 vipTransfersEnabled = false,
                 transcriptSummaryEnabled = false,
-                enableCallRecording = true
+                enableCallRecording = true,
+                agentType = 'receptionist'
             } = data;
             
             // Check if creating from library agent
@@ -408,8 +409,8 @@ class ReceptionistService {
             const agentData = {
                 organization_id: organizationId,
                 agent_name: agentName,
-                agent_type: 'receptionist',
-                agent_role: 'RECEPTIONIST', // Use uppercase for consistency with validation
+                agent_type: agentType, // 'receptionist' or 'custom'
+                agent_role: agentType === 'custom' ? 'CUSTOM_AGENT' : 'RECEPTIONIST', // Use appropriate role
                 phone_number: phoneNumber || 'TBD', // Now contains actual phone number string, not UUID
                 voice_persona: voiceId || libraryAgent?.voice_id, // Store voice_id in voice_persona field
                 orchestration_enabled: false,
@@ -491,7 +492,8 @@ class ReceptionistService {
                 context_memory_enabled: contextMemoryEnabled,
                 vip_transfers_enabled: vipTransfersEnabled,
                 transcript_summary_enabled: transcriptSummaryEnabled,
-                enable_call_recording: enableCallRecording
+                enable_call_recording: enableCallRecording,
+                agent_type: agentType
             };
             
             // Add phone_number_id if phoneNumberId is available

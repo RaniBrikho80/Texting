@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { useOrganization } from '../lib/context';
 import axios from '../lib/axiosConfig';
-import { AgentIntakeChatModal } from './AgentIntakeChatModal';
+import { ReceptionistCreationWizard } from './ReceptionistCreationWizard';
 
 interface CustomAgent {
   id: string;
@@ -36,7 +36,7 @@ export function CustomAgentsTab() {
   const { organization } = useOrganization();
   const [customAgents, setCustomAgents] = useState<CustomAgent[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showIntakeChat, setShowIntakeChat] = useState(false);
+  const [showWizard, setShowWizard] = useState(false);
   const [mousePosition, setMousePosition] = useState({ x: 50, y: 50 });
 
   useEffect(() => {
@@ -80,12 +80,12 @@ export function CustomAgentsTab() {
     }
   };
 
-  const handleStartIntake = () => {
-    setShowIntakeChat(true);
+  const handleStartWizard = () => {
+    setShowWizard(true);
   };
 
-  const handleIntakeComplete = (_intakeData: any) => {
-    setShowIntakeChat(false);
+  const handleWizardSuccess = (_agent: any) => {
+    setShowWizard(false);
     fetchCustomAgents();
   };
 
@@ -191,12 +191,12 @@ export function CustomAgentsTab() {
 
               <div className="flex flex-wrap gap-3">
                 <motion.button
-                  onClick={handleStartIntake}
+                  onClick={handleStartWizard}
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  className="group flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-amber-500 to-orange-600 
-                           hover:from-amber-400 hover:to-orange-500 text-white rounded-xl font-bold text-lg
-                           shadow-lg shadow-amber-500/25 hover:shadow-amber-500/40 transition-all duration-300"
+                  className="group flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-emerald-500 to-green-600 
+                           hover:from-emerald-400 hover:to-green-500 text-white rounded-xl font-bold text-lg
+                           shadow-lg shadow-emerald-500/25 hover:shadow-emerald-500/40 transition-all duration-300"
                 >
                   <Plus className="w-5 h-5" />
                   Create Custom Agent
@@ -346,11 +346,11 @@ export function CustomAgentsTab() {
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 0.6 + index * 0.1 }}
                 className="flex items-center gap-3 p-4 bg-slate-700/30 rounded-xl border border-slate-600/30
-                         hover:border-amber-500/30 hover:bg-slate-700/50 transition-all duration-200 cursor-pointer"
-                onClick={handleStartIntake}
+                         hover:border-emerald-500/30 hover:bg-slate-700/50 transition-all duration-200 cursor-pointer"
+                onClick={handleStartWizard}
               >
-                <div className="w-10 h-10 bg-amber-500/10 rounded-lg flex items-center justify-center">
-                  <useCase.icon className="w-5 h-5 text-amber-400" />
+                <div className="w-10 h-10 bg-emerald-500/10 rounded-lg flex items-center justify-center">
+                  <useCase.icon className="w-5 h-5 text-emerald-400" />
                 </div>
                 <div>
                   <p className="text-white font-medium text-sm">{useCase.name}</p>
@@ -371,12 +371,12 @@ export function CustomAgentsTab() {
               Ready to create an AI agent that truly understands your business?
             </p>
             <motion.button
-              onClick={handleStartIntake}
+              onClick={handleStartWizard}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
-              className="inline-flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-amber-500 to-orange-600 
-                       text-white rounded-xl font-semibold shadow-lg shadow-amber-500/25 
-                       hover:shadow-amber-500/40 transition-all duration-300"
+              className="inline-flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-emerald-500 to-green-600 
+                       text-white rounded-xl font-semibold shadow-lg shadow-emerald-500/25 
+                       hover:shadow-emerald-500/40 transition-all duration-300"
             >
               <Sparkles className="w-5 h-5" />
               Start Building Your Custom Agent
@@ -385,13 +385,14 @@ export function CustomAgentsTab() {
         </motion.div>
       </div>
 
-      {/* Intake Chat Modal */}
+      {/* Custom Agent Creation Wizard */}
       <AnimatePresence>
-        {showIntakeChat && (
-          <AgentIntakeChatModal
+        {showWizard && organization && (
+          <ReceptionistCreationWizard
+            organization={organization}
             agentType="custom"
-            onClose={() => setShowIntakeChat(false)}
-            onComplete={handleIntakeComplete}
+            onClose={() => setShowWizard(false)}
+            onSuccess={handleWizardSuccess}
           />
         )}
       </AnimatePresence>

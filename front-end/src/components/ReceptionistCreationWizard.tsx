@@ -110,14 +110,17 @@ interface ReceptionistCreationWizardProps {
   editingReceptionist?: any;
   onClose: () => void;
   onSuccess: (receptionist: any) => void;
+  agentType?: 'receptionist' | 'custom';
 }
 
 export function ReceptionistCreationWizard({ 
   organization, 
   editingReceptionist,
   onClose, 
-  onSuccess 
+  onSuccess,
+  agentType = 'receptionist'
 }: ReceptionistCreationWizardProps) {
+  const isCustomAgent = agentType === 'custom';
   const [currentStep, setCurrentStep] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [voices, setVoices] = useState<Voice[]>([]);
@@ -472,7 +475,8 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
           contextMemoryEnabled: formData.contextMemoryEnabled,
           vipTransfersEnabled: formData.vipTransfersEnabled,
           transcriptSummaryEnabled: formData.transcriptSummaryEnabled ?? false,
-          enableCallRecording: formData.enableCallRecording ?? true
+          enableCallRecording: formData.enableCallRecording ?? true,
+          agentType: agentType
         })
       });
 
@@ -603,43 +607,66 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
         style={{ margin: 0, padding: 0 }}
       >
         {/* Premium Header */}
-        <div className="border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm relative overflow-hidden flex-shrink-0 px-4 sm:px-6 m-0"
+        <div className={`border-b backdrop-blur-sm relative overflow-hidden flex-shrink-0 px-4 sm:px-6 m-0 ${
+          isCustomAgent 
+            ? 'border-emerald-500/30 bg-slate-800/30' 
+            : 'border-slate-700/50 bg-slate-800/30'
+        }`}
              style={{ margin: 0, paddingTop: '1.5rem', paddingBottom: '1.5rem' }}>
-            <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 via-indigo-600/10 to-purple-600/10 
-                           backdrop-blur-sm"></div>
+            {/* Premium green glow border for custom agents */}
+            {isCustomAgent && (
+              <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 via-green-400 to-emerald-500 opacity-80" />
+            )}
+            <div className={`absolute inset-0 backdrop-blur-sm ${
+              isCustomAgent
+                ? 'bg-gradient-to-br from-emerald-500/10 via-green-600/10 to-teal-600/10'
+                : 'bg-gradient-to-br from-blue-500/10 via-indigo-600/10 to-purple-600/10'
+            }`}></div>
             <div className="flex items-center justify-between relative z-10">
               <div className="flex items-center gap-4">
                 <motion.div 
                   initial={{ scale: 0, rotate: -180 }}
                   animate={{ scale: 1, rotate: 0 }}
                   transition={{ delay: 0.2, duration: 0.5, type: "spring", stiffness: 200, damping: 15 }}
-                  className="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-blue-500 via-indigo-600 to-purple-600 
-                           rounded-2xl sm:rounded-3xl flex items-center justify-center
-                           shadow-2xl shadow-blue-500/25 border border-blue-400/20"
+                  className={`w-12 h-12 sm:w-16 sm:h-16 rounded-2xl sm:rounded-3xl flex items-center justify-center border ${
+                    isCustomAgent
+                      ? 'bg-gradient-to-br from-emerald-500 via-green-600 to-teal-600 shadow-2xl shadow-emerald-500/25 border-emerald-400/20'
+                      : 'bg-gradient-to-br from-blue-500 via-indigo-600 to-purple-600 shadow-2xl shadow-blue-500/25 border-blue-400/20'
+                  }`}
                 >
-                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-blue-500 via-indigo-600 to-purple-600 
-                               rounded-lg sm:rounded-xl flex items-center justify-center">
+                  <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl flex items-center justify-center ${
+                    isCustomAgent
+                      ? 'bg-gradient-to-br from-emerald-500 via-green-600 to-teal-600'
+                      : 'bg-gradient-to-br from-blue-500 via-indigo-600 to-purple-600'
+                  }`}>
                     <Bot className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
                   </div>
                 </motion.div>
                 <div>
-                  <h2 className="text-xl sm:text-3xl font-bold mb-1 sm:mb-2 leading-tight"
-                    style={{
-                      background: `linear-gradient(135deg, 
-                        #ffffff 0%, 
-                        #e0e7ff 25%, 
-                        #c7d2fe 50%, 
-                        #a5b4fc 75%, 
-                        #8b5cf6 100%
-                      )`,
-                      WebkitBackgroundClip: 'text',
-                      WebkitTextFillColor: 'transparent',
-                      backgroundClip: 'text'
-                    }}
-                  >
-                    {editingReceptionist ? 'Edit' : 'Create'} AI Receptionist
-                  </h2>
-                  <p className="text-sm sm:text-base text-blue-100/80 font-light leading-relaxed hidden sm:block">
+                  <div className="flex items-center gap-3">
+                    <h2 className="text-xl sm:text-3xl font-bold mb-1 sm:mb-2 leading-tight"
+                      style={{
+                        background: isCustomAgent
+                          ? `linear-gradient(135deg, #ffffff 0%, #d1fae5 25%, #a7f3d0 50%, #6ee7b7 75%, #10b981 100%)`
+                          : `linear-gradient(135deg, #ffffff 0%, #e0e7ff 25%, #c7d2fe 50%, #a5b4fc 75%, #8b5cf6 100%)`,
+                        WebkitBackgroundClip: 'text',
+                        WebkitTextFillColor: 'transparent',
+                        backgroundClip: 'text'
+                      }}
+                    >
+                      {editingReceptionist ? 'Edit' : 'Create'} {isCustomAgent ? 'Custom Agent' : 'AI Receptionist'}
+                    </h2>
+                    {isCustomAgent && (
+                      <span className="flex items-center gap-1 px-2 py-1 bg-gradient-to-r from-emerald-500/20 to-green-500/20 
+                                     border border-emerald-500/30 rounded-full text-emerald-400 text-xs font-bold uppercase">
+                        <Sparkles className="w-3 h-3" />
+                        Pro
+                      </span>
+                    )}
+                  </div>
+                  <p className={`text-sm sm:text-base font-light leading-relaxed hidden sm:block ${
+                    isCustomAgent ? 'text-emerald-100/80' : 'text-blue-100/80'
+                  }`}>
                     {WIZARD_STEPS[currentStep].subtitle}
                   </p>
                 </div>
@@ -662,7 +689,9 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                       className={`relative z-10 w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center
                                 font-semibold text-xs sm:text-sm transition-all duration-300 ${
                         currentStep >= index
-                          ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg'
+                          ? isCustomAgent 
+                            ? 'bg-gradient-to-r from-emerald-500 to-green-600 text-white shadow-lg shadow-emerald-500/25'
+                            : 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg'
                           : 'bg-gray-200 text-gray-500'
                       }`}
                       whileHover={{ scale: 1.05 }}
@@ -683,7 +712,11 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                     {index < WIZARD_STEPS.length - 1 && (
                       <div className="flex-1 h-0.5 mx-1 sm:mx-2 bg-gray-200 rounded-full overflow-hidden">
                         <motion.div
-                          className="h-full bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full"
+                          className={`h-full rounded-full ${
+                            isCustomAgent 
+                              ? 'bg-gradient-to-r from-emerald-500 to-green-600'
+                              : 'bg-gradient-to-r from-indigo-500 to-purple-600'
+                          }`}
                           initial={{ width: '0%' }}
                           animate={{ 
                             width: currentStep > index ? '100%' : '0%' 
