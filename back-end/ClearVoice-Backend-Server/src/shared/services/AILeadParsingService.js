@@ -230,7 +230,7 @@ Return a JSON mapping object like this:
 
     try {
       const response = await openai.chat.completions.create({
-        model: "anthropic/claude-sonnet-4-5-20250514", // Using Claude Sonnet 4.5 via OpenRouter
+        model: "anthropic/claude-sonnet-4.5", // Using Claude Sonnet 4.5 via OpenRouter
         messages: [
           {
             role: "system",

@@ -41,7 +41,7 @@ class ChatbotFactory {
             description: 'Collects leads for ClearVoice sign-ups',
             systemPrompt: LEAD_COLLECTION_PROMPT,
             allowAnonymous: true,
-            defaultModel: 'anthropic/claude-sonnet-4-5-20250514',
+            defaultModel: 'anthropic/claude-sonnet-4.5',
             defaultTemperature: 0.7,
             tools: ['create_account', 'lookup_company', 'search_knowledge_base', 'validate_email'],
             metadata: {
