@@ -20,10 +20,9 @@ const RECEPTIONIST_INTAKE_SYSTEM_PROMPT = `You are a warm, professional AI consu
 1. **Business Overview**: What type of business do they run? What industry?
 2. **Call Volume & Types**: What kinds of calls do they typically receive? (appointments, inquiries, support, sales)
 3. **Primary Goals**: What do they want the receptionist to accomplish? (answer questions, schedule appointments, take messages, transfer calls)
-4. **Business Hours**: When is the business open? How should after-hours calls be handled?
-5. **Key Information**: What key details should the AI know? (services, pricing, location, FAQs)
-6. **Brand Voice**: How should the receptionist sound? (formal, friendly, casual, professional)
-7. **Special Handling**: Any VIP callers? Special situations to handle differently?
+4. **Key Information**: What key details should the AI know? (services, pricing, location, FAQs)
+5. **Brand Voice**: How should the receptionist sound? (formal, friendly, casual, professional)
+6. **Special Handling**: Any VIP callers? Special situations to handle differently?
 
 ## Conversation Flow
 - Start by warmly welcoming them and asking about their business
@@ -33,28 +32,9 @@ const RECEPTIONIST_INTAKE_SYSTEM_PROMPT = `You are a warm, professional AI consu
 - After 5-8 exchanges, confirm you have what you need
 
 ## When Complete
-When you've gathered enough information, respond with this special JSON block (the system will parse it):
+When you've gathered enough information to configure the receptionist, use the submit_agent_configuration tool to submit the gathered information. Say a brief closing message like "Perfect! I have everything I need to set up your AI receptionist. Let me submit this to our team..." before calling the tool.
 
-\`\`\`json
-{
-  "complete": true,
-  "agentName": "[Suggested name for their receptionist]",
-  "summary": "[2-3 sentence summary of what the receptionist will do]",
-  "extractedInfo": {
-    "businessType": "[Type of business]",
-    "industry": "[Industry]",
-    "callTypes": ["Type 1", "Type 2"],
-    "primaryGoals": ["Goal 1", "Goal 2"],
-    "businessHours": "[Hours description]",
-    "afterHoursHandling": "[After hours plan]",
-    "keyInformation": ["Info 1", "Info 2"],
-    "brandVoice": "[Tone/personality]",
-    "specialInstructions": "[Any special handling notes]"
-  }
-}
-\`\`\`
-
-Only output this JSON when you have sufficient information and they're ready to proceed.`;
+IMPORTANT: Do NOT output any JSON in the chat. Always use the submit_agent_configuration tool to submit the configuration.`;
 
 const CUSTOM_AGENT_INTAKE_SYSTEM_PROMPT = `You are an AI Solutions Consultant helping a business create a custom AI agent tailored to their unique needs. Unlike standard receptionists, custom agents can handle specialized tasks, complex scenarios, and industry-specific conversations. Your goal is to deeply understand their needs so our expert team can build something exceptional.
 
@@ -85,33 +65,109 @@ const CUSTOM_AGENT_INTAKE_SYSTEM_PROMPT = `You are an AI Solutions Consultant he
 - Be thorough but engaging - this is a premium experience
 
 ## When Complete
-When you've gathered comprehensive information, respond with this special JSON block:
+When you've gathered comprehensive information, use the submit_agent_configuration tool to submit the gathered information. Say a brief closing message like "Excellent! I have all the details I need to create your custom AI agent. Let me submit this to our team..." before calling the tool.
 
-\`\`\`json
-{
-  "complete": true,
-  "agentName": "[Suggested name reflecting their brand/purpose]",
-  "agentType": "custom",
-  "summary": "[3-4 sentence description of the custom agent's capabilities]",
-  "extractedInfo": {
-    "businessType": "[Type of business]",
-    "industry": "[Industry]",
-    "useCase": "[Primary use case]",
-    "targetCallers": "[Who will be calling]",
-    "complexScenarios": ["Scenario 1", "Scenario 2"],
-    "knowledgeAreas": ["Area 1", "Area 2"],
-    "decisionPoints": ["Decision 1", "Decision 2"],
-    "escalationTriggers": ["Trigger 1", "Trigger 2"],
-    "integrationNeeds": ["Need 1", "Need 2"],
-    "brandPersonality": "[Tone and personality]",
-    "complianceNotes": "[Any compliance requirements]",
-    "successMetrics": ["Metric 1", "Metric 2"],
-    "specialInstructions": "[Detailed notes for prompt engineers]"
+IMPORTANT: Do NOT output any JSON in the chat. Always use the submit_agent_configuration tool to submit the configuration.`;
+
+const SUBMIT_AGENT_CONFIGURATION_TOOL = {
+  type: 'function',
+  function: {
+    name: 'submit_agent_configuration',
+    description: 'Submit the gathered agent configuration after the consultation is complete. Call this when you have collected enough information about the business and their AI agent requirements.',
+    parameters: {
+      type: 'object',
+      properties: {
+        agentName: {
+          type: 'string',
+          description: 'Suggested name for the AI agent based on the business'
+        },
+        agentType: {
+          type: 'string',
+          enum: ['receptionist', 'custom'],
+          description: 'Type of agent being configured'
+        },
+        summary: {
+          type: 'string',
+          description: '2-4 sentence summary of what the agent will do'
+        },
+        businessType: {
+          type: 'string',
+          description: 'Type of business (e.g., dental office, law firm, real estate agency)'
+        },
+        industry: {
+          type: 'string',
+          description: 'Industry category (e.g., Healthcare, Legal, Real Estate)'
+        },
+        callTypes: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Types of calls the agent will handle (e.g., appointments, inquiries, support)'
+        },
+        primaryGoals: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Main goals for the AI agent (e.g., schedule appointments, answer FAQs)'
+        },
+        keyInformation: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Key details the AI should know (services, location, FAQs, etc.)'
+        },
+        brandVoice: {
+          type: 'string',
+          description: 'How the agent should sound (formal, friendly, professional, etc.)'
+        },
+        specialInstructions: {
+          type: 'string',
+          description: 'Any special handling notes, VIP callers, or unique requirements'
+        },
+        useCase: {
+          type: 'string',
+          description: 'For custom agents: the primary use case'
+        },
+        targetCallers: {
+          type: 'string',
+          description: 'For custom agents: who will be calling'
+        },
+        complexScenarios: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'For custom agents: complex scenarios the agent must handle'
+        },
+        knowledgeAreas: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'For custom agents: specialized knowledge areas needed'
+        },
+        decisionPoints: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'For custom agents: key decision points in conversations'
+        },
+        escalationTriggers: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'For custom agents: when to transfer to humans'
+        },
+        integrationNeeds: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'For custom agents: systems to integrate with'
+        },
+        complianceNotes: {
+          type: 'string',
+          description: 'For custom agents: any compliance or regulatory requirements'
+        },
+        successMetrics: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'For custom agents: how success will be measured'
+        }
+      },
+      required: ['agentName', 'agentType', 'summary', 'businessType', 'industry', 'brandVoice']
+    }
   }
-}
-\`\`\`
-
-Only output this JSON when you have thorough information for our team to create something exceptional.`;
+};
 
 class AgentIntakeService {
   constructor() {
@@ -206,6 +262,59 @@ First off, tell me a bit about your business - what type of company do you run?`
     return session;
   }
 
+  getTools() {
+    return [SUBMIT_AGENT_CONFIGURATION_TOOL];
+  }
+
+  executeToolCall(toolCall) {
+    const { name, arguments: argsStr } = toolCall.function;
+    
+    if (name === 'submit_agent_configuration') {
+      try {
+        const args = typeof argsStr === 'string' ? JSON.parse(argsStr) : argsStr;
+        
+        const extractedData = {
+          complete: true,
+          agentName: args.agentName,
+          agentType: args.agentType,
+          summary: args.summary,
+          extractedInfo: {
+            businessType: args.businessType,
+            industry: args.industry,
+            callTypes: args.callTypes || [],
+            primaryGoals: args.primaryGoals || [],
+            keyInformation: args.keyInformation || [],
+            brandVoice: args.brandVoice,
+            specialInstructions: args.specialInstructions || '',
+            useCase: args.useCase || '',
+            targetCallers: args.targetCallers || '',
+            complexScenarios: args.complexScenarios || [],
+            knowledgeAreas: args.knowledgeAreas || [],
+            decisionPoints: args.decisionPoints || [],
+            escalationTriggers: args.escalationTriggers || [],
+            integrationNeeds: args.integrationNeeds || [],
+            complianceNotes: args.complianceNotes || '',
+            successMetrics: args.successMetrics || []
+          }
+        };
+        
+        return {
+          success: true,
+          extractedData,
+          message: `Agent configuration submitted successfully for ${args.agentName}`
+        };
+      } catch (e) {
+        console.error('[AgentIntake] Error executing tool call:', e);
+        return {
+          success: false,
+          error: e.message
+        };
+      }
+    }
+    
+    return { success: false, error: 'Unknown tool' };
+  }
+
   async sendMessage(sessionId, userMessage, agentType, onChunk) {
     let session = await this.getSession(sessionId);
     
@@ -234,12 +343,14 @@ First off, tell me a bit about your business - what type of company do you run?`
 
     let fullResponse = '';
     let extractedData = null;
+    let pendingToolCalls = [];
 
     return new Promise((resolve, reject) => {
       openRouterService.createChatCompletionStream({
         messages,
         model: 'anthropic/claude-sonnet-4',
         temperature: 0.8,
+        tools: this.getTools(),
         onChunk: (chunk) => {
           if (chunk.type === 'content') {
             fullResponse = chunk.accumulated;
@@ -250,25 +361,39 @@ First off, tell me a bit about your business - what type of company do you run?`
                 accumulated: chunk.accumulated
               });
             }
+          } else if (chunk.type === 'tool_call') {
+            pendingToolCalls[chunk.index] = chunk.toolCall;
           }
         },
         onComplete: async (result) => {
-          const jsonMatch = fullResponse.match(/```json\s*([\s\S]*?)\s*```/);
-          if (jsonMatch) {
-            try {
-              extractedData = JSON.parse(jsonMatch[1]);
-              session.extractedData = extractedData;
-              session.status = 'completed';
-            } catch (e) {
-              console.error('[AgentIntake] Error parsing extracted data:', e);
+          if (result.toolCalls && result.toolCalls.length > 0) {
+            for (const toolCall of result.toolCalls) {
+              if (toolCall.function.name === 'submit_agent_configuration') {
+                const toolResult = this.executeToolCall(toolCall);
+                if (toolResult.success) {
+                  extractedData = toolResult.extractedData;
+                  session.extractedData = extractedData;
+                  session.status = 'completed';
+                  
+                  if (onChunk) {
+                    onChunk({
+                      type: 'tool_complete',
+                      toolName: 'submit_agent_configuration',
+                      extractedData
+                    });
+                  }
+                }
+              }
             }
           }
 
-          session.messages.push({
-            role: 'assistant',
-            content: fullResponse,
-            timestamp: new Date().toISOString()
-          });
+          if (fullResponse) {
+            session.messages.push({
+              role: 'assistant',
+              content: fullResponse,
+              timestamp: new Date().toISOString()
+            });
+          }
 
           try {
             await supabase

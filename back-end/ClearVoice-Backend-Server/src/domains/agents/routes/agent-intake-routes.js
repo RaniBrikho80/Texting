@@ -111,20 +111,31 @@ router.post('/message', authenticateToken, async (req, res) => {
         message,
         agent_type,
         (chunk) => {
-          sendSSE({
-            type: 'content',
-            content: chunk.content,
-            accumulated: chunk.accumulated
-          });
+          if (chunk.type === 'content') {
+            sendSSE({
+              type: 'content',
+              content: chunk.content,
+              accumulated: chunk.accumulated
+            });
+          } else if (chunk.type === 'tool_complete') {
+            sendSSE({
+              type: 'complete',
+              content: '',
+              isComplete: true,
+              extractedData: chunk.extractedData
+            });
+          }
         }
       );
 
-      sendSSE({
-        type: 'complete',
-        content: result.response,
-        isComplete: result.isComplete,
-        extractedData: result.extractedData
-      });
+      if (!result.isComplete) {
+        sendSSE({
+          type: 'complete',
+          content: result.response,
+          isComplete: result.isComplete,
+          extractedData: result.extractedData
+        });
+      }
 
       sendSSE({ type: 'done' });
       res.write('data: [DONE]\n\n');
