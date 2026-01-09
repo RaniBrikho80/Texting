@@ -3,41 +3,59 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Sparkles,
   Bot,
-  Zap,
-  Crown,
-  ArrowRight,
-  CheckCircle2,
-  Users,
-  Headphones,
-  MessageSquare,
-  Shield,
-  TrendingUp,
-  Star,
+  Phone,
   Plus,
   Loader2,
-  RefreshCcw
+  RefreshCcw,
+  Crown,
+  Clock,
+  TrendingUp,
+  Settings,
+  BarChart3,
+  Edit2,
+  Trash2,
+  AlertCircle
 } from 'lucide-react';
 import { useOrganization } from '../lib/context';
+import { useAuth } from '../lib/auth';
 import axios from '../lib/axiosConfig';
 import { ReceptionistCreationWizard } from './ReceptionistCreationWizard';
+import { ReceptionistConfigurationModal } from './ReceptionistConfigurationModal';
+import { ReceptionistAnalytics } from './ReceptionistAnalytics';
+import { ConfigureAgentModal } from './ConfigureAgentModal';
 
 interface CustomAgent {
   id: string;
   name: string;
   agent_type: string;
-  status: string;
+  status: 'active' | 'inactive';
   configuration_status: string;
   created_at: string;
   total_calls: number;
+  calls_today: number;
+  avg_duration: number;
   phone_number?: string;
+  voice_id?: string;
+  agent_configured?: boolean;
+  library_agent_id?: string;
 }
 
 export function CustomAgentsTab() {
   const { organization } = useOrganization();
+  const { systemRole, isOrganizationAdmin } = useAuth();
   const [customAgents, setCustomAgents] = useState<CustomAgent[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [showWizard, setShowWizard] = useState(false);
-  const [mousePosition, setMousePosition] = useState({ x: 50, y: 50 });
+  const [editingAgent, setEditingAgent] = useState<CustomAgent | null>(null);
+  const [configuringAgent, setConfiguringAgent] = useState<CustomAgent | null>(null);
+  const [analyticsAgent, setAnalyticsAgent] = useState<CustomAgent | null>(null);
+  const [showAnalytics, setShowAnalytics] = useState(false);
+  const [showConfigureModal, setShowConfigureModal] = useState(false);
+  const [agentToConfig, setAgentToConfig] = useState<CustomAgent | null>(null);
+  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+
+  const canConfigureAgent = systemRole === 'master_admin' || systemRole === 'prompt_engineer' || isOrganizationAdmin;
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
@@ -61,6 +79,7 @@ export function CustomAgentsTab() {
     
     try {
       setLoading(true);
+      setError(null);
       const token = localStorage.getItem('jwt_token');
       const response = await axios.get('/api/v1/ai-agents', {
         params: { agent_type: 'custom' },
@@ -73,326 +92,560 @@ export function CustomAgentsTab() {
       if (response.data.status === 'success') {
         setCustomAgents(response.data.agents || []);
       }
-    } catch (error) {
-      console.error('Error fetching custom agents:', error);
+    } catch (err) {
+      console.error('Error fetching custom agents:', err);
+      setError('Failed to load custom agents');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleStartWizard = () => {
-    setShowWizard(true);
-  };
+  const handleDeleteAgent = async (agentId: string) => {
+    const agent = customAgents.find(a => a.id === agentId);
+    if (!agent || !organization?.id) return;
 
-  const handleWizardSuccess = (_agent: any) => {
-    setShowWizard(false);
-    fetchCustomAgents();
-  };
-
-  const benefits = [
-    {
-      icon: Bot,
-      title: 'Specialized Training',
-      description: 'AI trained specifically for your industry and use case',
-      gradient: 'from-violet-500 to-purple-600'
-    },
-    {
-      icon: MessageSquare,
-      title: 'Custom Personality',
-      description: 'Unique voice and conversation style that matches your brand',
-      gradient: 'from-blue-500 to-cyan-600'
-    },
-    {
-      icon: Shield,
-      title: 'Advanced Scenarios',
-      description: 'Handle complex situations with intelligent escalation',
-      gradient: 'from-emerald-500 to-teal-600'
-    },
-    {
-      icon: TrendingUp,
-      title: 'Continuous Optimization',
-      description: 'Our team fine-tunes your agent based on real call data',
-      gradient: 'from-amber-500 to-orange-600'
+    if (!confirm(`Are you sure you want to delete "${agent.name}"? This action cannot be undone.`)) {
+      return;
     }
-  ];
 
-  const useCases = [
-    { name: 'Customer Service', icon: Headphones, description: 'Handle support inquiries with empathy' },
-    { name: 'Technical Support', icon: Zap, description: 'Guide users through complex troubleshooting' },
-    { name: 'Appointment Booking', icon: Users, description: 'Smart scheduling with calendar integration' },
-    { name: 'Order Processing', icon: CheckCircle2, description: 'Take orders and answer product questions' }
-  ];
+    try {
+      const token = localStorage.getItem('jwt_token');
+      await axios.delete(`/api/v1/ai-agents/${agentId}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'X-Organization-ID': organization.id
+        }
+      });
+      setCustomAgents(prev => prev.filter(a => a.id !== agentId));
+    } catch (err) {
+      console.error('Error deleting agent:', err);
+      setError('Failed to delete agent');
+    }
+  };
+
+  const formatPhoneNumber = (phone: string) => {
+    if (!phone) return "N/A";
+    if (phone.startsWith("+1")) {
+      const number = phone.substring(2);
+      return `(${number.slice(0, 3)}) ${number.slice(3, 6)}-${number.slice(6)}`;
+    }
+    const cleaned = phone.replace(/\D/g, "");
+    if (cleaned.length === 10) {
+      return `(${cleaned.slice(0, 3)}) ${cleaned.slice(3, 6)}-${cleaned.slice(6)}`;
+    }
+    return phone;
+  };
+
+  const formatDuration = (seconds: number) => {
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = seconds % 60;
+    return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
+  };
+
+  const getConfigStatusBadge = (configStatus: string) => {
+    switch (configStatus) {
+      case 'approved':
+      case 'published':
+        return { text: 'Live', class: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' };
+      case 'pending_review':
+        return { text: 'In Review', class: 'bg-amber-500/20 text-amber-400 border-amber-500/30' };
+      default:
+        return { text: 'Draft', class: 'bg-slate-600/50 text-slate-400 border-slate-500/30' };
+    }
+  };
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 text-amber-500 animate-spin" />
+      <div
+        className="min-h-screen relative overflow-hidden"
+        style={{
+          background: `
+            radial-gradient(ellipse at 30% 20%, rgba(16, 185, 129, 0.15) 0%, transparent 50%),
+            linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%),
+            radial-gradient(ellipse at 70% 80%, rgba(5, 150, 105, 0.1) 0%, transparent 50%)
+          `
+        }}
+      >
+        <div className="absolute inset-0 overflow-hidden">
+          {Array.from({ length: 30 }).map((_, i) => (
+            <motion.div
+              key={i}
+              className="absolute w-2 h-2 bg-emerald-400/20 rounded-full"
+              style={{
+                left: `${Math.random() * 100}%`,
+                top: `${Math.random() * 100}%`,
+              }}
+              animate={{
+                y: [0, -30, 0],
+                opacity: [0.1, 0.6, 0.1],
+                scale: [1, 2, 1],
+              }}
+              transition={{
+                duration: 6 + Math.random() * 4,
+                repeat: Infinity,
+                delay: Math.random() * 8,
+                ease: "easeInOut",
+              }}
+            />
+          ))}
+        </div>
+        <div className="relative z-10 p-8 flex items-center justify-center min-h-[400px]">
+          <Loader2 className="w-8 h-8 text-emerald-500 animate-spin" />
+        </div>
       </div>
     );
   }
 
   return (
     <>
-      <div 
-        className="min-h-screen relative"
+      <div
+        className="min-h-screen relative overflow-hidden"
         style={{
-          background: `radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, rgba(245, 158, 11, 0.08) 0%, transparent 50%)`
+          background: `
+            radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, rgba(16, 185, 129, 0.15) 0%, transparent 50%),
+            linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%),
+            radial-gradient(ellipse at 70% 80%, rgba(5, 150, 105, 0.1) 0%, transparent 50%),
+            radial-gradient(ellipse at 20% 60%, rgba(16, 185, 129, 0.08) 0%, transparent 50%)
+          `
         }}
       >
-        {/* Hero Section - Always visible */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="bg-gradient-to-br from-slate-800/80 via-slate-800/60 to-amber-900/20 backdrop-blur-xl 
-                   rounded-3xl border border-amber-500/20 p-8 sm:p-12 mb-8 relative overflow-hidden"
-        >
-          {/* Animated gradient orbs */}
-          <motion.div
-            className="absolute -top-20 -right-20 w-80 h-80 rounded-full opacity-30 blur-3xl"
-            style={{ background: 'radial-gradient(circle, #f59e0b 0%, transparent 70%)' }}
-            animate={{ scale: [1, 1.2, 1], opacity: [0.2, 0.4, 0.2] }}
-            transition={{ duration: 6, repeat: Infinity }}
-          />
-          <motion.div
-            className="absolute -bottom-20 -left-20 w-60 h-60 rounded-full opacity-20 blur-3xl"
-            style={{ background: 'radial-gradient(circle, #ea580c 0%, transparent 70%)' }}
-            animate={{ scale: [1.2, 1, 1.2], opacity: [0.15, 0.3, 0.15] }}
-            transition={{ duration: 8, repeat: Infinity }}
-          />
+        {/* Floating particles background */}
+        <div className="absolute inset-0 overflow-hidden">
+          {Array.from({ length: 30 }).map((_, i) => (
+            <motion.div
+              key={i}
+              className="absolute w-2 h-2 bg-emerald-400/20 rounded-full"
+              style={{
+                left: `${Math.random() * 100}%`,
+                top: `${Math.random() * 100}%`,
+              }}
+              animate={{
+                y: [0, -30, 0],
+                opacity: [0.1, 0.6, 0.1],
+                scale: [1, 2, 1],
+              }}
+              transition={{
+                duration: 6 + Math.random() * 4,
+                repeat: Infinity,
+                delay: Math.random() * 8,
+                ease: "easeInOut",
+              }}
+            />
+          ))}
+        </div>
 
-          <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
-            <div className="flex-1">
-              <div className="flex items-center gap-3 mb-4">
+        {/* Ambient lighting effects */}
+        <motion.div
+          className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full opacity-20 blur-3xl"
+          style={{ background: `radial-gradient(circle, #10b981 0%, transparent 70%)` }}
+          animate={{ scale: [1, 1.2, 1], opacity: [0.1, 0.3, 0.1] }}
+          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+        />
+        <motion.div
+          className="absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full opacity-15 blur-3xl"
+          style={{ background: `radial-gradient(circle, #059669 0%, transparent 70%)` }}
+          animate={{ scale: [1.2, 1, 1.2], opacity: [0.15, 0.25, 0.15] }}
+          transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
+        />
+
+        <div className="relative z-10 space-y-4 sm:space-y-8 p-3 sm:p-8">
+          {/* Premium Header */}
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+            className="bg-slate-800/50 backdrop-blur-xl rounded-2xl sm:rounded-3xl border border-emerald-500/20 p-4 sm:p-8 
+                     shadow-[0_12px_40px_rgba(0,0,0,0.4)]
+                     hover:shadow-[0_16px_48px_rgba(16,185,129,0.2)]
+                     transition-all duration-300"
+          >
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 sm:mb-8 gap-4 sm:gap-0">
+              <div className="flex items-center gap-3 sm:gap-6">
                 <motion.div
-                  animate={{ rotate: [0, 5, -5, 0] }}
-                  transition={{ duration: 4, repeat: Infinity }}
-                  className="w-16 h-16 bg-gradient-to-br from-amber-500 to-orange-600 rounded-2xl 
-                           flex items-center justify-center shadow-lg shadow-amber-500/25"
+                  initial={{ scale: 0, rotate: -180 }}
+                  animate={{ scale: 1, rotate: 0 }}
+                  transition={{ delay: 0.2, duration: 0.5, type: "spring", stiffness: 200, damping: 15 }}
+                  className="relative"
                 >
-                  <Sparkles className="w-8 h-8 text-white" />
+                  <div className="w-14 h-14 sm:w-20 sm:h-20 bg-gradient-to-br from-emerald-500 to-green-600 
+                               rounded-2xl sm:rounded-3xl flex items-center justify-center 
+                               shadow-[0_12px_32px_rgba(16,185,129,0.25)]
+                               hover:shadow-[0_16px_40px_rgba(16,185,129,0.35)]
+                               transition-all duration-300"
+                  >
+                    <Sparkles className="w-7 h-7 sm:w-10 sm:h-10 text-white" />
+                  </div>
+                  {/* PRO badge on icon */}
+                  <div className="absolute -top-2 -right-2 flex items-center gap-0.5 px-2 py-0.5 
+                               bg-gradient-to-r from-amber-500 to-orange-500 rounded-full text-white text-[10px] font-bold">
+                    <Crown className="w-3 h-3" />
+                    PRO
+                  </div>
                 </motion.div>
                 <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-3xl sm:text-4xl font-bold text-white">Custom AI Agents</h2>
-                    <span className="flex items-center gap-1 px-2 py-1 bg-gradient-to-r from-amber-500/20 to-orange-500/20 
-                                   border border-amber-500/30 rounded-full text-amber-400 text-xs font-bold uppercase">
-                      <Crown className="w-3 h-3" />
-                      Pro
-                    </span>
-                  </div>
-                  <p className="text-amber-200/60 text-sm mt-1">Tailored AI experiences built for your unique needs</p>
+                  <motion.div
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.3, duration: 0.4 }}
+                    className="flex items-center gap-3"
+                  >
+                    <h1
+                      className="text-2xl sm:text-4xl font-bold mb-1 sm:mb-2 leading-tight"
+                      style={{
+                        background: `linear-gradient(135deg, 
+                          #ffffff 0%, 
+                          #d1fae5 25%, 
+                          #a7f3d0 50%, 
+                          #6ee7b7 75%, 
+                          #10b981 100%
+                        )`,
+                        WebkitBackgroundClip: "text",
+                        WebkitTextFillColor: "transparent",
+                        backgroundClip: "text",
+                      }}
+                    >
+                      Custom AI Agents
+                    </h1>
+                  </motion.div>
+                  <motion.p
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.4, duration: 0.4 }}
+                    className="text-sm sm:text-lg text-emerald-100/80 font-light leading-relaxed"
+                  >
+                    Tailored AI agents built for your unique business needs
+                  </motion.p>
                 </div>
               </div>
 
-              <p className="text-lg text-slate-300 mb-6 max-w-xl leading-relaxed">
-                Go beyond standard receptionists. Our team works with you to create <span className="text-amber-400 font-semibold">custom-trained AI agents</span> that 
-                understand your business inside and out, handling specialized conversations with the expertise of your best employees.
-              </p>
-
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-row items-center gap-2 sm:gap-6 w-full sm:w-auto">
                 <motion.button
-                  onClick={handleStartWizard}
-                  whileHover={{ scale: 1.02 }}
+                  onClick={() => { setEditingAgent(null); setShowWizard(true); }}
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: 0.5, duration: 0.3 }}
+                  whileHover={{ scale: 1.02, y: -2 }}
                   whileTap={{ scale: 0.98 }}
-                  className="group flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-emerald-500 to-green-600 
-                           hover:from-emerald-400 hover:to-green-500 text-white rounded-xl font-bold text-lg
-                           shadow-lg shadow-emerald-500/25 hover:shadow-emerald-500/40 transition-all duration-300"
+                  className="group relative flex items-center justify-center gap-2 sm:gap-3 px-4 sm:px-8 py-3 sm:py-4 
+                           bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500
+                           text-white rounded-xl sm:rounded-2xl
+                           shadow-lg hover:shadow-[0_12px_32px_rgba(16,185,129,0.4)] font-semibold sm:font-bold text-sm sm:text-lg 
+                           border border-emerald-500/20 overflow-hidden flex-1 sm:flex-initial transition-all duration-200"
                 >
-                  <Plus className="w-5 h-5" />
-                  Create Custom Agent
-                  <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/10 to-white/0 
+                               -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
+                  <div className="relative z-10 flex items-center gap-3">
+                    <Plus className="w-5 h-5 sm:w-6 sm:h-6" />
+                    <span className="hidden sm:inline">Create Custom Agent</span>
+                    <span className="sm:hidden">Create</span>
+                  </div>
                 </motion.button>
-                
-                {customAgents.length > 0 && (
-                  <motion.button
-                    onClick={fetchCustomAgents}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    className="flex items-center gap-2 px-6 py-4 bg-slate-700/50 hover:bg-slate-600/50 
-                             text-slate-300 hover:text-white border border-slate-600/50 rounded-xl font-medium
-                             transition-all duration-200"
-                  >
-                    <RefreshCcw className="w-4 h-4" />
-                    Refresh
-                  </motion.button>
-                )}
+
+                <motion.button
+                  onClick={fetchCustomAgents}
+                  disabled={loading}
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: 0.6, duration: 0.3 }}
+                  whileHover={{ scale: 1.02, y: -2 }}
+                  whileTap={{ scale: 0.98 }}
+                  className="flex items-center justify-center gap-1 sm:gap-2 px-3 sm:px-6 py-3 text-slate-300 bg-slate-700/50 
+                           hover:bg-slate-600/50 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
+                           rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
+                           backdrop-blur-sm font-semibold text-sm sm:text-base"
+                >
+                  <RefreshCcw className={`w-4 h-4 sm:w-5 sm:h-5 ${loading ? "animate-spin" : ""}`} />
+                  <span className="hidden sm:inline">Refresh</span>
+                </motion.button>
               </div>
             </div>
 
-            {/* Stats or testimonial */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.3 }}
-              className="bg-slate-900/50 backdrop-blur-sm rounded-2xl p-6 border border-amber-500/20 min-w-[280px]"
-            >
-              <div className="flex items-center gap-2 mb-4">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <Star key={star} className="w-5 h-5 text-amber-400 fill-amber-400" />
-                ))}
-              </div>
-              <p className="text-slate-300 text-sm italic mb-4">
-                "Our custom agent handles technical support calls better than most of our junior staff. 
-                The AI understands our product inside and out."
-              </p>
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-gradient-to-br from-amber-500 to-orange-600 rounded-full flex items-center justify-center">
-                  <span className="text-white font-bold text-sm">JM</span>
-                </div>
-                <div>
-                  <p className="text-white font-medium text-sm">James Mitchell</p>
-                  <p className="text-slate-400 text-xs">CTO, TechFlow Solutions</p>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        </motion.div>
-
-        {/* Existing Custom Agents List */}
-        {customAgents.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="mb-8"
-          >
-            <h3 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
-              <Bot className="w-5 h-5 text-amber-400" />
-              Your Custom Agents
-            </h3>
-            <div className="grid gap-4">
-              {customAgents.map((agent, index) => (
+            {/* Stats Cards */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6">
+              {[
+                {
+                  icon: Bot,
+                  label: "Active Agents",
+                  value: customAgents.filter(a => a.status === 'active').length.toString(),
+                  gradient: "from-emerald-500 to-green-600",
+                  glow: "shadow-[0_0_20px_rgba(16,185,129,0.5)]"
+                },
+                {
+                  icon: Phone,
+                  label: "Calls Today",
+                  value: customAgents.reduce((sum, a) => sum + (a.calls_today || 0), 0).toString(),
+                  gradient: "from-teal-500 to-cyan-600",
+                  glow: "shadow-[0_0_20px_rgba(20,184,166,0.5)]"
+                },
+                {
+                  icon: Clock,
+                  label: "Avg Duration",
+                  value: customAgents.length > 0 
+                    ? formatDuration(Math.round(customAgents.reduce((sum, a) => sum + (a.avg_duration || 0), 0) / customAgents.length))
+                    : "0:00",
+                  gradient: "from-green-500 to-emerald-600",
+                  glow: "shadow-[0_0_20px_rgba(34,197,94,0.5)]"
+                },
+                {
+                  icon: TrendingUp,
+                  label: "Total Calls",
+                  value: customAgents.reduce((sum, a) => sum + (a.total_calls || 0), 0).toLocaleString(),
+                  gradient: "from-lime-500 to-green-600",
+                  glow: "shadow-[0_0_20px_rgba(132,204,22,0.5)]"
+                }
+              ].map((stat, index) => (
                 <motion.div
-                  key={agent.id}
-                  initial={{ opacity: 0, y: 10 }}
+                  key={stat.label}
+                  initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.1 }}
-                  className="bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 p-6
-                           hover:border-amber-500/30 transition-all duration-300"
+                  transition={{ delay: 0.7 + index * 0.1, duration: 0.4 }}
+                  whileHover={{ scale: 1.02, y: -2 }}
+                  className="group bg-slate-700/30 backdrop-blur-sm rounded-xl sm:rounded-2xl p-3 sm:p-6 
+                           border border-slate-600/50 hover:border-emerald-500/50 
+                           transition-all duration-300 cursor-default"
                 >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl 
-                                    flex items-center justify-center">
-                        <Sparkles className="w-6 h-6 text-white" />
-                      </div>
-                      <div>
-                        <h4 className="text-white font-semibold">{agent.name}</h4>
-                        <p className="text-slate-400 text-sm">
-                          {agent.phone_number || 'No phone assigned'} • {agent.total_calls || 0} calls
-                        </p>
-                      </div>
+                  <div className="flex items-center gap-2 sm:gap-4">
+                    <div className={`w-10 h-10 sm:w-14 sm:h-14 bg-gradient-to-br ${stat.gradient} 
+                                  rounded-xl sm:rounded-2xl flex items-center justify-center 
+                                  group-hover:${stat.glow} transition-all duration-300`}>
+                      <stat.icon className="w-5 h-5 sm:w-7 sm:h-7 text-white" />
                     </div>
-                    <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                      agent.configuration_status === 'approved' 
-                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                        : agent.configuration_status === 'pending_review'
-                        ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                        : 'bg-slate-600/50 text-slate-400 border border-slate-500/30'
-                    }`}>
-                      {agent.configuration_status === 'approved' ? 'Live' : 
-                       agent.configuration_status === 'pending_review' ? 'In Review' : 'Draft'}
-                    </span>
+                    <div>
+                      <p className="text-xl sm:text-3xl font-bold text-white">{stat.value}</p>
+                      <p className="text-xs sm:text-sm text-slate-400 group-hover:text-emerald-300/80 transition-colors">
+                        {stat.label}
+                      </p>
+                    </div>
                   </div>
                 </motion.div>
               ))}
             </div>
           </motion.div>
-        )}
 
-        {/* Benefits Grid */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="mb-8"
-        >
-          <h3 className="text-xl font-bold text-white mb-6 text-center">Why Choose Custom Agents?</h3>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {benefits.map((benefit, index) => (
-              <motion.div
-                key={benefit.title}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.4 + index * 0.1 }}
-                whileHover={{ y: -5, scale: 1.02 }}
-                className="bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 p-6
-                         hover:border-amber-500/30 transition-all duration-300 group"
-              >
-                <div className={`w-12 h-12 bg-gradient-to-br ${benefit.gradient} rounded-xl 
-                              flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
-                  <benefit.icon className="w-6 h-6 text-white" />
-                </div>
-                <h4 className="text-white font-semibold mb-2">{benefit.title}</h4>
-                <p className="text-slate-400 text-sm">{benefit.description}</p>
-              </motion.div>
-            ))}
-          </div>
-        </motion.div>
-
-        {/* Use Cases */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5 }}
-          className="bg-slate-800/30 backdrop-blur-xl rounded-3xl border border-slate-700/50 p-8"
-        >
-          <h3 className="text-xl font-bold text-white mb-6 text-center">Popular Use Cases</h3>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {useCases.map((useCase, index) => (
-              <motion.div
-                key={useCase.name}
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.6 + index * 0.1 }}
-                className="flex items-center gap-3 p-4 bg-slate-700/30 rounded-xl border border-slate-600/30
-                         hover:border-emerald-500/30 hover:bg-slate-700/50 transition-all duration-200 cursor-pointer"
-                onClick={handleStartWizard}
-              >
-                <div className="w-10 h-10 bg-emerald-500/10 rounded-lg flex items-center justify-center">
-                  <useCase.icon className="w-5 h-5 text-emerald-400" />
-                </div>
-                <div>
-                  <p className="text-white font-medium text-sm">{useCase.name}</p>
-                  <p className="text-slate-400 text-xs">{useCase.description}</p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-
-          {/* Bottom CTA */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.8 }}
-            className="mt-8 text-center"
-          >
-            <p className="text-slate-400 mb-4">
-              Ready to create an AI agent that truly understands your business?
-            </p>
-            <motion.button
-              onClick={handleStartWizard}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className="inline-flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-emerald-500 to-green-600 
-                       text-white rounded-xl font-semibold shadow-lg shadow-emerald-500/25 
-                       hover:shadow-emerald-500/40 transition-all duration-300"
+          {/* Error Display */}
+          {error && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 flex items-center gap-3"
             >
-              <Sparkles className="w-5 h-5" />
-              Start Building Your Custom Agent
-            </motion.button>
-          </motion.div>
-        </motion.div>
+              <AlertCircle className="w-5 h-5 text-red-400" />
+              <span className="text-red-300">{error}</span>
+            </motion.div>
+          )}
+
+          {/* Agent Cards Grid */}
+          {customAgents.length > 0 ? (
+            <div className="grid gap-4 sm:gap-6">
+              {customAgents.map((agent, index) => {
+                const configBadge = getConfigStatusBadge(agent.configuration_status);
+                return (
+                  <motion.div
+                    key={agent.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: index * 0.1 }}
+                    whileHover={{ y: -2 }}
+                    className="group bg-slate-800/50 backdrop-blur-xl rounded-2xl sm:rounded-3xl 
+                             border border-slate-700/50 hover:border-emerald-500/30 
+                             p-4 sm:p-6 transition-all duration-300
+                             shadow-[0_8px_32px_rgba(0,0,0,0.3)]
+                             hover:shadow-[0_12px_40px_rgba(16,185,129,0.15)]"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      {/* Agent Info */}
+                      <div className="flex items-center gap-4">
+                        <div className="relative">
+                          <div className="w-14 h-14 sm:w-16 sm:h-16 bg-gradient-to-br from-emerald-500 to-green-600 
+                                        rounded-xl sm:rounded-2xl flex items-center justify-center
+                                        shadow-lg shadow-emerald-500/20">
+                            <Sparkles className="w-7 h-7 sm:w-8 sm:h-8 text-white" />
+                          </div>
+                          {agent.status === 'active' && (
+                            <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-emerald-500 rounded-full 
+                                          border-2 border-slate-800 animate-pulse" />
+                          )}
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2 mb-1">
+                            <h3 className="text-lg sm:text-xl font-bold text-white">{agent.name}</h3>
+                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium border ${configBadge.class}`}>
+                              {configBadge.text}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-4 text-sm text-slate-400">
+                            <span className="flex items-center gap-1">
+                              <Phone className="w-4 h-4" />
+                              {agent.phone_number ? formatPhoneNumber(agent.phone_number) : 'No phone assigned'}
+                            </span>
+                            <span className="hidden sm:flex items-center gap-1">
+                              <TrendingUp className="w-4 h-4" />
+                              {agent.total_calls || 0} total calls
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Action Buttons */}
+                      <div className="flex items-center gap-2 sm:gap-3">
+                        <motion.button
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={() => { setAnalyticsAgent(agent); setShowAnalytics(true); }}
+                          className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-emerald-500/10 hover:bg-emerald-500/20 
+                                   text-emerald-400 border border-emerald-500/30 rounded-lg sm:rounded-xl 
+                                   transition-all duration-200 text-sm font-medium"
+                        >
+                          <BarChart3 className="w-4 h-4" />
+                          <span className="hidden sm:inline">Analytics</span>
+                        </motion.button>
+
+                        <motion.button
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={() => setConfiguringAgent(agent)}
+                          className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-slate-600/50 hover:bg-slate-500/50 
+                                   text-slate-300 hover:text-white border border-slate-500/30 rounded-lg sm:rounded-xl 
+                                   transition-all duration-200 text-sm font-medium"
+                        >
+                          <Settings className="w-4 h-4" />
+                          <span className="hidden sm:inline">Configure</span>
+                        </motion.button>
+
+                        {canConfigureAgent && (
+                          <motion.button
+                            whileHover={{ scale: 1.05 }}
+                            whileTap={{ scale: 0.95 }}
+                            onClick={() => { setAgentToConfig(agent); setShowConfigureModal(true); }}
+                            className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-amber-500/10 hover:bg-amber-500/20 
+                                     text-amber-400 border border-amber-500/30 rounded-lg sm:rounded-xl 
+                                     transition-all duration-200 text-sm font-medium"
+                            title="Configure AI Agent"
+                          >
+                            <Edit2 className="w-4 h-4" />
+                            <span className="hidden sm:inline">Edit AI</span>
+                          </motion.button>
+                        )}
+
+                        <motion.button
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={() => handleDeleteAgent(agent.id)}
+                          className="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 
+                                   bg-red-500/10 hover:bg-red-500/20 text-red-400 
+                                   border border-red-500/30 rounded-lg sm:rounded-xl 
+                                   transition-all duration-200"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </motion.button>
+                      </div>
+                    </div>
+
+                    {/* Stats Row */}
+                    <div className="mt-4 pt-4 border-t border-slate-700/50 grid grid-cols-3 gap-4">
+                      <div className="text-center">
+                        <p className="text-xl sm:text-2xl font-bold text-white">{agent.calls_today || 0}</p>
+                        <p className="text-xs text-slate-400">Calls Today</p>
+                      </div>
+                      <div className="text-center">
+                        <p className="text-xl sm:text-2xl font-bold text-white">
+                          {formatDuration(agent.avg_duration || 0)}
+                        </p>
+                        <p className="text-xs text-slate-400">Avg Duration</p>
+                      </div>
+                      <div className="text-center">
+                        <p className="text-xl sm:text-2xl font-bold text-white">
+                          {agent.status === 'active' ? (
+                            <span className="text-emerald-400">Active</span>
+                          ) : (
+                            <span className="text-slate-400">Inactive</span>
+                          )}
+                        </p>
+                        <p className="text-xs text-slate-400">Status</p>
+                      </div>
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </div>
+          ) : (
+            /* Empty State */
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="bg-slate-800/30 backdrop-blur-xl rounded-3xl border border-slate-700/50 
+                       p-12 text-center"
+            >
+              <div className="w-20 h-20 bg-gradient-to-br from-emerald-500/20 to-green-500/20 
+                           rounded-3xl flex items-center justify-center mx-auto mb-6">
+                <Sparkles className="w-10 h-10 text-emerald-400" />
+              </div>
+              <h3 className="text-2xl font-bold text-white mb-3">No Custom Agents Yet</h3>
+              <p className="text-slate-400 mb-6 max-w-md mx-auto">
+                Create your first custom AI agent to handle specialized conversations 
+                tailored to your unique business needs.
+              </p>
+              <motion.button
+                onClick={() => setShowWizard(true)}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                className="inline-flex items-center gap-3 px-8 py-4 
+                         bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500
+                         text-white rounded-xl font-bold text-lg
+                         shadow-lg shadow-emerald-500/25 hover:shadow-emerald-500/40 
+                         transition-all duration-300"
+              >
+                <Plus className="w-5 h-5" />
+                Create Your First Custom Agent
+              </motion.button>
+            </motion.div>
+          )}
+        </div>
       </div>
 
-      {/* Custom Agent Creation Wizard */}
+      {/* Modals */}
       <AnimatePresence>
         {showWizard && organization && (
           <ReceptionistCreationWizard
             organization={organization}
+            editingReceptionist={editingAgent}
             agentType="custom"
-            onClose={() => setShowWizard(false)}
-            onSuccess={handleWizardSuccess}
+            onClose={() => { setShowWizard(false); setEditingAgent(null); }}
+            onSuccess={() => { setShowWizard(false); setEditingAgent(null); fetchCustomAgents(); }}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {configuringAgent && organization && (
+          <ReceptionistConfigurationModal
+            isOpen={true}
+            receptionist={configuringAgent as any}
+            onClose={() => setConfiguringAgent(null)}
+            onSuccess={() => { setConfiguringAgent(null); fetchCustomAgents(); }}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showAnalytics && analyticsAgent && (
+          <ReceptionistAnalytics
+            isOpen={true}
+            receptionistId={analyticsAgent.id}
+            receptionistName={analyticsAgent.name}
+            onClose={() => { setShowAnalytics(false); setAnalyticsAgent(null); }}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showConfigureModal && agentToConfig && (
+          <ConfigureAgentModal
+            isOpen={true}
+            campaign={agentToConfig as any}
+            entityType="receptionist"
+            onClose={() => { setShowConfigureModal(false); setAgentToConfig(null); }}
+            onSuccess={() => { setShowConfigureModal(false); setAgentToConfig(null); fetchCustomAgents(); }}
           />
         )}
       </AnimatePresence>
