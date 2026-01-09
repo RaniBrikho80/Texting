@@ -38,6 +38,9 @@ interface CustomAgent {
   voice_id?: string;
   agent_configured?: boolean;
   library_agent_id?: string;
+  receptionist_config_summary?: {
+    allow_delete?: boolean;
+  };
 }
 
 export function CustomAgentsTab() {
@@ -103,6 +106,12 @@ export function CustomAgentsTab() {
   const handleDeleteAgent = async (agentId: string) => {
     const agent = customAgents.find(a => a.id === agentId);
     if (!agent || !organization?.id) return;
+
+    // Check if deletion is allowed
+    if (agent.receptionist_config_summary?.allow_delete === false) {
+      setError('This agent is protected from deletion by an administrator.');
+      return;
+    }
 
     if (!confirm(`Are you sure you want to delete "${agent.name}"? This action cannot be undone.`)) {
       return;
@@ -528,13 +537,19 @@ export function CustomAgentsTab() {
                         )}
 
                         <motion.button
-                          whileHover={{ scale: 1.05 }}
-                          whileTap={{ scale: 0.95 }}
+                          whileHover={agent.receptionist_config_summary?.allow_delete !== false ? { scale: 1.05 } : undefined}
+                          whileTap={agent.receptionist_config_summary?.allow_delete !== false ? { scale: 0.95 } : undefined}
                           onClick={() => handleDeleteAgent(agent.id)}
-                          className="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 
-                                   bg-red-500/10 hover:bg-red-500/20 text-red-400 
-                                   border border-red-500/30 rounded-lg sm:rounded-xl 
-                                   transition-all duration-200"
+                          disabled={agent.receptionist_config_summary?.allow_delete === false}
+                          className={`flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 
+                                   border rounded-lg sm:rounded-xl transition-all duration-200 ${
+                                     agent.receptionist_config_summary?.allow_delete === false
+                                       ? 'bg-red-500/5 text-red-400/50 border-red-500/20 opacity-50 cursor-not-allowed'
+                                       : 'bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30'
+                                   }`}
+                          title={agent.receptionist_config_summary?.allow_delete === false 
+                            ? 'Deletion disabled by administrator' 
+                            : 'Delete this agent'}
                         >
                           <Trash2 className="w-4 h-4" />
                         </motion.button>

@@ -15,7 +15,9 @@ import {
   Building2,
   Sparkles,
   Code,
-  Wrench
+  Wrench,
+  Shield,
+  ShieldOff
 } from 'lucide-react';
 import { fetchWithAuth } from '../lib/fetchWithAuth';
 import { useNotifications } from './NotificationSystem';
@@ -82,6 +84,10 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
   const [showPublishConfirm, setShowPublishConfirm] = useState(false);
   const [showInjectedPrompt, setShowInjectedPrompt] = useState(false);
   
+  // Delete permission state (only for receptionists)
+  const [allowDelete, setAllowDelete] = useState(true);
+  const [allowDeleteLoading, setAllowDeleteLoading] = useState(false);
+  
   // Prompt data
   const [promptContent, setPromptContent] = useState('');
   const [originalPrompt, setOriginalPrompt] = useState<PromptData | null>(null);
@@ -116,8 +122,68 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
       loadTools();
       // Set initial configuration status
       setConfigurationStatus(campaign.configuration_status === 'published' ? 'published' : 'draft');
+      // Load delete permission for receptionists
+      if (isReceptionist) {
+        loadDeletePermission();
+      }
     }
   }, [isOpen, campaign?.id]);
+
+  // Load delete permission for receptionist
+  const loadDeletePermission = async () => {
+    if (!campaign || !isReceptionist) return;
+    
+    try {
+      const endpoint = `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/receptionists/${campaign.id}/delete-permission`;
+      const response = await fetchWithAuth(endpoint);
+      
+      if (response.ok) {
+        const data = await response.json();
+        setAllowDelete(data.allow_delete !== false);
+      }
+    } catch (err) {
+      console.error('Error loading delete permission:', err);
+    }
+  };
+
+  // Toggle delete permission for receptionist
+  const toggleDeletePermission = async () => {
+    if (!campaign || !isReceptionist) return;
+    
+    try {
+      setAllowDeleteLoading(true);
+      const newValue = !allowDelete;
+      
+      const endpoint = `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/receptionists/${campaign.id}/delete-permission`;
+      const response = await fetchWithAuth(endpoint, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ allow_delete: newValue })
+      });
+      
+      if (response.ok) {
+        setAllowDelete(newValue);
+        addNotification({
+          type: 'success',
+          title: 'Delete Permission Updated',
+          message: newValue 
+            ? 'This agent can now be deleted by users.' 
+            : 'This agent is now protected from deletion.'
+        });
+      } else {
+        throw new Error('Failed to update delete permission');
+      }
+    } catch (err) {
+      console.error('Error toggling delete permission:', err);
+      addNotification({
+        type: 'error',
+        title: 'Error',
+        message: 'Failed to update delete permission'
+      });
+    } finally {
+      setAllowDeleteLoading(false);
+    }
+  };
 
   // Update preview when content, variables, or injections setting changes
   useEffect(() => {
@@ -808,6 +874,54 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                             </button>
                           </div>
                         </div>
+
+                        {/* Allow Agent Deletion Control - Only for Receptionists */}
+                        {isReceptionist && (
+                          <div className="mb-4 p-3 bg-slate-800/50 border border-slate-700/50 rounded-lg">
+                            <div className="flex items-start justify-between gap-4">
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2 mb-1">
+                                  {allowDelete ? (
+                                    <ShieldOff className="w-4 h-4 text-amber-400" />
+                                  ) : (
+                                    <Shield className="w-4 h-4 text-emerald-400" />
+                                  )}
+                                  <label className="text-sm font-medium text-slate-200">
+                                    Allow Agent Deletion
+                                  </label>
+                                  {!allowDelete && (
+                                    <span className="px-2 py-0.5 text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded">
+                                      Protected
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-xs text-slate-400 leading-relaxed">
+                                  {allowDelete 
+                                    ? 'Users with delete permissions can remove this agent. Toggle off to protect this agent from accidental deletion.'
+                                    : 'This agent is protected from deletion. Only prompt engineers and master admins can toggle this setting.'}
+                                </p>
+                              </div>
+                              <button
+                                onClick={toggleDeletePermission}
+                                disabled={allowDeleteLoading}
+                                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 flex-shrink-0 ${
+                                  allowDeleteLoading ? 'opacity-50 cursor-not-allowed' : ''
+                                } ${
+                                  allowDelete
+                                    ? 'bg-amber-500'
+                                    : 'bg-emerald-500'
+                                }`}
+                                aria-label="Toggle delete permission"
+                              >
+                                <span
+                                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-200 ${
+                                    allowDelete ? 'translate-x-6' : 'translate-x-1'
+                                  }`}
+                                />
+                              </button>
+                            </div>
+                          </div>
+                        )}
                         
                         {/* Switchable Content Area */}
                         <div className="min-h-[500px]">

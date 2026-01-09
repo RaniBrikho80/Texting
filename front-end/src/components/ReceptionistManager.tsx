@@ -59,6 +59,7 @@ interface ReceptionistConfigSummary {
   formality_level?: number;
   voice_id?: string;
   transcript_summary_enabled?: boolean;
+  allow_delete?: boolean;
 }
 
 interface ReceptionistConfig {
@@ -382,6 +383,12 @@ export function ReceptionistManager() {
       (r) => r.id === receptionistId,
     );
     if (!receptionistToDelete) return;
+
+    // Check if deletion is allowed
+    if (receptionistToDelete.receptionist_config_summary?.allow_delete === false) {
+      setError('This receptionist is protected from deletion by an administrator.');
+      return;
+    }
 
     if (
       !confirm(
@@ -1260,10 +1267,18 @@ export function ReceptionistManager() {
 
                       <motion.button
                         onClick={() => handleDeleteReceptionist(receptionist.id)}
-                        disabled
-                        className="group flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-red-400/50 bg-red-500/10 
-                                 border border-red-400/30 rounded-lg sm:rounded-xl transition-all duration-200
-                                 shadow-lg text-xs sm:text-sm font-medium opacity-50 cursor-not-allowed"
+                        disabled={receptionist.receptionist_config_summary?.allow_delete === false}
+                        whileHover={receptionist.receptionist_config_summary?.allow_delete !== false ? { scale: 1.02, y: -1 } : undefined}
+                        whileTap={receptionist.receptionist_config_summary?.allow_delete !== false ? { scale: 0.98 } : undefined}
+                        className={`group flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 rounded-lg sm:rounded-xl transition-all duration-200
+                                 shadow-lg text-xs sm:text-sm font-medium ${
+                                   receptionist.receptionist_config_summary?.allow_delete === false
+                                     ? 'text-red-400/50 bg-red-500/10 border border-red-400/30 opacity-50 cursor-not-allowed'
+                                     : 'text-red-400 bg-red-500/20 hover:bg-red-500/30 border border-red-400/50'
+                                 }`}
+                        title={receptionist.receptionist_config_summary?.allow_delete === false 
+                          ? 'Deletion disabled by administrator' 
+                          : 'Delete this receptionist'}
                       >
                         <div>
                           <X className="w-4 h-4" />
