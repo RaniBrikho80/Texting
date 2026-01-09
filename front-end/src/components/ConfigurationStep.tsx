@@ -42,6 +42,7 @@ interface CreateReceptionistData {
   contextMemoryEnabled?: boolean;
   vipTransfersEnabled?: boolean;
   transcriptSummaryEnabled?: boolean;
+  enableCallRecording?: boolean;
 }
 
 interface ConfigurationStepProps {
@@ -64,6 +65,7 @@ export function ConfigurationStep({
     formData.afterHoursSettings || { action: 'voicemail' }
   );
   const [transcriptSummaryEnabled, setTranscriptSummaryEnabled] = useState(formData.transcriptSummaryEnabled ?? false);
+  const [enableCallRecording, setEnableCallRecording] = useState(formData.enableCallRecording ?? true);
   
   const [businessHoursGrid, setBusinessHoursGrid] = useState<boolean[][]>(() => {
     if (formData.businessHoursGrid && formData.businessHoursGrid.length === 7) {
@@ -609,12 +611,16 @@ export function ConfigurationStep({
           <div className="space-y-4">
             <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
               <div>
-                <label className="text-sm font-medium text-slate-300">Call Recording</label>
-                <p className="text-xs text-slate-400 mt-1">Record calls for quality and training purposes</p>
+                <label className="text-sm font-medium text-slate-300">Call Recording Access</label>
+                <p className="text-xs text-slate-400 mt-1">Enable access to call recordings in call history</p>
               </div>
               <input
                 type="checkbox"
-                defaultChecked
+                checked={enableCallRecording}
+                onChange={(e) => {
+                  setEnableCallRecording(e.target.checked);
+                  onChange({ enableCallRecording: e.target.checked });
+                }}
                 className="w-4 h-4 text-cyan-600 bg-slate-600 border-slate-500 rounded focus:ring-cyan-500"
               />
             </div>

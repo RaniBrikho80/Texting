@@ -7,7 +7,7 @@
 -- After-Hours behavior kicks in outside of receptionist operation hours
 
 -- Add receptionist_operation_hours column to receptionist_configs
--- This stores a 7x32 boolean grid (7 days, 32 half-hour slots from 6am-10pm)
+-- This stores a 7x32 boolean grid (7 days, 32 half-hour slots from 7am-11pm)
 ALTER TABLE receptionist_configs
 ADD COLUMN IF NOT EXISTS receptionist_operation_hours JSONB DEFAULT NULL;
 

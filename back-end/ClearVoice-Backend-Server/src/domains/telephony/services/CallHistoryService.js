@@ -632,6 +632,12 @@ class CallHistoryService {
                 return { success: false, error: 'No recording available for this call' };
             }
 
+            // Check if this call is from a receptionist with recording access disabled
+            const recordingAccessAllowed = await this._checkReceptionistRecordingAccess(call, organizationId);
+            if (!recordingAccessAllowed) {
+                return { success: false, error: 'Call recording access is disabled for this receptionist' };
+            }
+
             // Use recording service to get signed URL
             const recordingAccess = await this.recordingService.getCallRecording(
                 call.ultravox_call_id || call.call_sid,
@@ -657,6 +663,75 @@ class CallHistoryService {
         } catch (error) {
             logError('CallHistoryService', `Error getting call recording for ${callId}:`, error);
             return { success: false, error: error.message };
+        }
+    }
+
+    /**
+     * Check if recording access is allowed for a call based on receptionist config
+     * @param {Object} call - Call object with metadata
+     * @param {string} organizationId - Organization ID
+     * @returns {Promise<boolean>} - True if recording access is allowed
+     */
+    async _checkReceptionistRecordingAccess(call, organizationId) {
+        try {
+            // Extract agent_id from call metadata (this is the ai_agents.agent_id UUID)
+            const agentUuid = call.metadata?.ai_agent_id || call.ai_agent_id;
+            
+            if (!agentUuid) {
+                // No agent associated, allow recording access
+                return true;
+            }
+
+            // Check if this agent is a receptionist
+            // ai_agents table uses 'agent_id' as the UUID column (not 'id' which is serial)
+            const { data: agent, error: agentError } = await this.supabase
+                .from('ai_agents')
+                .select('id, agent_id, agent_type')
+                .eq('agent_id', agentUuid)
+                .eq('organization_id', organizationId)
+                .maybeSingle();
+
+            if (agentError) {
+                logWarn('CallHistoryService', `Error looking up agent for recording access check:`, agentError);
+                return true;
+            }
+
+            if (!agent) {
+                // Agent not found, allow access by default
+                return true;
+            }
+
+            // Only check receptionist configs for receptionist-type agents
+            if (agent.agent_type !== 'receptionist') {
+                return true;
+            }
+
+            // Look up the receptionist config for this agent
+            // receptionist_configs.agent_id stores the ai_agents.agent_id (UUID)
+            const { data: receptionistConfig, error: configError } = await this.supabase
+                .from('receptionist_configs')
+                .select('enable_call_recording')
+                .eq('agent_id', agent.agent_id)
+                .eq('organization_id', organizationId)
+                .maybeSingle();
+
+            if (configError) {
+                logWarn('CallHistoryService', `Error looking up receptionist config for recording access:`, configError);
+                return true;
+            }
+
+            if (!receptionistConfig) {
+                // Config not found, allow access by default
+                return true;
+            }
+
+            // Return the enable_call_recording setting (default to true if null)
+            return receptionistConfig.enable_call_recording !== false;
+
+        } catch (error) {
+            logWarn('CallHistoryService', `Error checking receptionist recording access:`, error);
+            // On error, allow access by default
+            return true;
         }
     }
 

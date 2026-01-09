@@ -62,6 +62,7 @@ interface CreateReceptionistData {
   contextMemoryEnabled?: boolean;
   vipTransfersEnabled?: boolean;
   transcriptSummaryEnabled?: boolean;
+  enableCallRecording?: boolean;
 }
 
 interface WizardStep {
@@ -208,7 +209,8 @@ export function ReceptionistCreationWizard({
     useIndustryDefaults: true,
     contextMemoryEnabled: editingReceptionist?.context_memory_enabled ?? true,
     vipTransfersEnabled: editingReceptionist?.vip_transfers_enabled ?? false,
-    transcriptSummaryEnabled: editingReceptionist?.receptionist_config_summary?.transcript_summary_enabled ?? false
+    transcriptSummaryEnabled: editingReceptionist?.receptionist_config_summary?.transcript_summary_enabled ?? false,
+    enableCallRecording: editingReceptionist?.receptionist_config_summary?.enable_call_recording ?? true
   });
 
   // Check balance requirements when wizard opens (skip check when editing)
@@ -469,7 +471,8 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
           voicemailEnabled: formData.transferSettings.voicemailEnabled,
           contextMemoryEnabled: formData.contextMemoryEnabled,
           vipTransfersEnabled: formData.vipTransfersEnabled,
-          transcriptSummaryEnabled: formData.transcriptSummaryEnabled ?? false
+          transcriptSummaryEnabled: formData.transcriptSummaryEnabled ?? false,
+          enableCallRecording: formData.enableCallRecording ?? true
         })
       });
 
