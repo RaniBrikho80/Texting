@@ -61,9 +61,8 @@ export function NotificationBell() {
           </motion.span>
         )}
 
-        <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 px-1.5 py-0.5 
-                       bg-emerald-500/90 text-white text-[8px] font-semibold rounded-sm
-                       shadow-sm">
+        <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 px-1 
+                       bg-emerald-500 text-white text-[6px] font-bold rounded-[2px] leading-none py-[2px]">
           Staff
         </span>
       </motion.button>
