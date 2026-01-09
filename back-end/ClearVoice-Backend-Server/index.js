@@ -1085,6 +1085,7 @@ import autodialerRoutes from './src/domains/campaigns/routes/autodialer-routes.j
 import campaignRoutes from './src/domains/campaigns/routes/campaign-routes.js';
 import campaignIntakeRoutes from './src/domains/campaigns/routes/campaign-intake-routes.js';
 import agentIntakeRoutes from './src/domains/agents/routes/agent-intake-routes.js';
+import intakeSummaryRoutes from './src/domains/agents/routes/intake-summary-routes.js';
 import aiAgentsRouter from './src/domains/agents/services/ai-agents.js';
 import voiceRoutes from './src/routes/voice-routes.js';
 import aiSchedulerRouter from './src/domains/telephony/routes/ai-scheduler-routes.js';
@@ -1129,6 +1130,7 @@ app.use('/api/v1/campaigns', authenticateToken, requireTermsAcceptance, campaign
 app.use('/api/v1/campaigns', authenticateToken, campaignTransfersRoutes); // Campaign transfer history routes
 app.use('/api/v1/campaign-intake', campaignIntakeRoutes); // AI Campaign Intake Chatbot
 app.use('/api/v1/agents/intake', agentIntakeRoutes); // AI Agent Intake Chatbot (Receptionist & Custom Agents)
+app.use('/api/v1/admin/intake-summary', authenticateToken, intakeSummaryRoutes); // AI Consultation Summary for Prompt Engineers
 app.use('/api/v1/ai-agents', aiAgentsRouter); // No auth middleware - /incoming endpoint is a Twilio webhook
 app.use('/api/v1', voiceRoutes); // Voice library routes
 app.use('/api/v1/ai-scheduler', aiSchedulerRouter);

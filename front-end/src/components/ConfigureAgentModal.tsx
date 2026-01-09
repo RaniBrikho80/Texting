@@ -17,12 +17,14 @@ import {
   Code,
   Wrench,
   Shield,
-  ShieldOff
+  ShieldOff,
+  MessageCircle
 } from 'lucide-react';
 import { fetchWithAuth } from '../lib/fetchWithAuth';
 import { useNotifications } from './NotificationSystem';
 import { VoiceSelect } from './VoiceSelect';
 import { PromptPreviewPanel } from './PromptPreviewPanel';
+import { AIBriefPanel } from './AIBriefPanel';
 
 interface Campaign {
   id: string;
@@ -79,7 +81,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'editor' | 'templates' | 'variables' | 'preview' | 'tools'>('editor');
+  const [activeTab, setActiveTab] = useState<'editor' | 'templates' | 'variables' | 'preview' | 'tools' | 'ai_brief'>('editor');
   const [configurationStatus, setConfigurationStatus] = useState<'draft' | 'published' | null>(null);
   const [showPublishConfirm, setShowPublishConfirm] = useState(false);
   const [showInjectedPrompt, setShowInjectedPrompt] = useState(false);
@@ -726,6 +728,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                 {/* Tab Navigation */}
                 <nav className="flex-1 overflow-y-auto p-3 space-y-1">
                   {[
+                    { id: 'ai_brief', label: 'AI Brief', icon: MessageCircle },
                     { id: 'editor', label: 'Editor', icon: FileText },
                     { id: 'templates', label: 'Templates', icon: Sparkles },
                     { id: 'variables', label: 'Variables', icon: Code },
@@ -786,6 +789,18 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
 
                 {/* Tab Content */}
                 <div className="flex-1 overflow-auto p-6">
+                  {activeTab === 'ai_brief' && (
+                    <motion.div
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                    >
+                      <AIBriefPanel 
+                        entityId={campaign.id} 
+                        entityType={isReceptionist ? 'agent' : 'campaign'} 
+                      />
+                    </motion.div>
+                  )}
+
                   {activeTab === 'editor' && (
                     <motion.div
                       initial={{ opacity: 0, x: -20 }}

@@ -184,7 +184,8 @@ class CampaignService {
                 auto_start_enabled: campaignData.auto_start_enabled || false,
                 voice_config: campaignData.voice_config || (libraryAgent ? libraryAgent.voice_config : null),
                 created_by: userId,
-                dial_rate: validatedDialRate
+                dial_rate: validatedDialRate,
+                intake_session_id: campaignData.intake_session_id || null
             };
 
             // If using library agent, set campaign to ready-for-testing state

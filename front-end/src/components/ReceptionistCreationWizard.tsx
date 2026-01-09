@@ -63,6 +63,7 @@ interface CreateReceptionistData {
   vipTransfersEnabled?: boolean;
   transcriptSummaryEnabled?: boolean;
   enableCallRecording?: boolean;
+  intakeSessionId?: string;
 }
 
 interface WizardStep {
@@ -474,7 +475,8 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
           vipTransfersEnabled: formData.vipTransfersEnabled,
           transcriptSummaryEnabled: formData.transcriptSummaryEnabled ?? false,
           enableCallRecording: formData.enableCallRecording ?? true,
-          agentType: agentType
+          agentType: agentType,
+          intakeSessionId: formData.intakeSessionId
         })
       });
 
@@ -858,8 +860,11 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                     <AIConsultationStep
                       receptionistName={formData.name}
                       agentType={agentType}
-                      onComplete={(extractedData) => {
-                        console.log('[Wizard] AI Consultation complete:', extractedData);
+                      onComplete={(extractedData, sessionId) => {
+                        console.log('[Wizard] AI Consultation complete:', extractedData, 'sessionId:', sessionId);
+                        if (sessionId) {
+                          updateFormData({ intakeSessionId: sessionId });
+                        }
                         handleNext();
                       }}
                       onSkip={() => {

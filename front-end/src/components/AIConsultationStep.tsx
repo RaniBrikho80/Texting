@@ -12,7 +12,7 @@ interface Message {
 interface AIConsultationStepProps {
   receptionistName: string;
   agentType?: 'receptionist' | 'custom';
-  onComplete: (extractedData: any) => void;
+  onComplete: (extractedData: any, sessionId: string | null) => void;
   onSkip?: () => void;
 }
 
@@ -207,7 +207,7 @@ export function AIConsultationStep({
   };
 
   const handleComplete = () => {
-    onComplete(extractedData);
+    onComplete(extractedData, sessionId);
   };
 
   const formatMessage = (content: string) => {

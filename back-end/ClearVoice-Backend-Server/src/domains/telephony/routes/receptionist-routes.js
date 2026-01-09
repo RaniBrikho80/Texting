@@ -152,7 +152,8 @@ router.post('/', authenticateToken, checkReceptionistRequirements, async (req, r
             contextMemoryEnabled,
             vipTransfersEnabled,
             agentType,
-            agent_type // Support both camelCase and snake_case
+            agent_type, // Support both camelCase and snake_case
+            intakeSessionId // AI Consultant session ID for linking
         } = req.body;
         
         // Normalize agentType to support both camelCase and snake_case
@@ -281,7 +282,8 @@ router.post('/', authenticateToken, checkReceptionistRequirements, async (req, r
             voicemailEnabled,
             contextMemoryEnabled,
             vipTransfersEnabled,
-            agentType: normalizedAgentType // Pass agent type for custom agents vs receptionists
+            agentType: normalizedAgentType, // Pass agent type for custom agents vs receptionists
+            intakeSessionId // AI Consultant session ID for linking
         });
         
         const duration = Date.now() - startTime;

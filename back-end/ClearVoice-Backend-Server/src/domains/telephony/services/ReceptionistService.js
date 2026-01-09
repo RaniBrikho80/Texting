@@ -225,7 +225,8 @@ class ReceptionistService {
                 vipTransfersEnabled = false,
                 transcriptSummaryEnabled = false,
                 enableCallRecording = true,
-                agentType = 'receptionist'
+                agentType = 'receptionist',
+                intakeSessionId = null // AI Consultant session ID for linking
             } = data;
             
             // Check if creating from library agent
@@ -493,7 +494,8 @@ class ReceptionistService {
                 vip_transfers_enabled: vipTransfersEnabled,
                 transcript_summary_enabled: transcriptSummaryEnabled,
                 enable_call_recording: enableCallRecording,
-                agent_type: agentType
+                agent_type: agentType,
+                intake_session_id: intakeSessionId // AI Consultant session ID for linking
             };
             
             // Add phone_number_id if phoneNumberId is available
