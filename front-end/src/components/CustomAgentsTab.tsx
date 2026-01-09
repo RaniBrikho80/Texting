@@ -24,6 +24,25 @@ import { ReceptionistConfigurationModal } from './ReceptionistConfigurationModal
 import { ReceptionistAnalytics } from './ReceptionistAnalytics';
 import { ConfigureAgentModal } from './ConfigureAgentModal';
 
+interface CustomAgentAPI {
+  agent_id: string;
+  agent_name: string;
+  agent_type: string;
+  status: 'active' | 'inactive';
+  configuration_status: string;
+  created_at: string;
+  total_calls: number;
+  calls_today: number;
+  avg_duration: number;
+  phone_number?: string;
+  voice_id?: string;
+  agent_configured?: boolean;
+  library_agent_id?: string;
+  receptionist_config_summary?: {
+    allow_delete?: boolean;
+  };
+}
+
 interface CustomAgent {
   id: string;
   name: string;
@@ -93,7 +112,23 @@ export function CustomAgentsTab() {
       });
       
       if (response.data.status === 'success') {
-        setCustomAgents(response.data.agents || []);
+        const mappedAgents: CustomAgent[] = (response.data.agents || []).map((agent: CustomAgentAPI) => ({
+          id: agent.agent_id,
+          name: agent.agent_name,
+          agent_type: agent.agent_type,
+          status: agent.status,
+          configuration_status: agent.configuration_status,
+          created_at: agent.created_at,
+          total_calls: agent.total_calls,
+          calls_today: agent.calls_today,
+          avg_duration: agent.avg_duration,
+          phone_number: agent.phone_number,
+          voice_id: agent.voice_id,
+          agent_configured: agent.agent_configured,
+          library_agent_id: agent.library_agent_id,
+          receptionist_config_summary: agent.receptionist_config_summary
+        }));
+        setCustomAgents(mappedAgents);
       }
     } catch (err) {
       console.error('Error fetching custom agents:', err);
