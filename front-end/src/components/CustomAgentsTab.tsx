@@ -654,10 +654,19 @@ export function CustomAgentsTab() {
       </AnimatePresence>
 
       <AnimatePresence>
-        {showConfigureModal && agentToConfig && (
+        {showConfigureModal && agentToConfig && organization && (
           <ConfigureAgentModal
             isOpen={true}
-            campaign={agentToConfig as any}
+            campaign={{
+              id: agentToConfig.id,
+              name: agentToConfig.name,
+              configuration_status: agentToConfig.configuration_status as 'draft' | 'published' | 'ready_for_review',
+              organization: {
+                id: organization.id,
+                name: organization.name,
+                industry: organization.industry || ''
+              }
+            }}
             entityType="receptionist"
             onClose={() => { setShowConfigureModal(false); setAgentToConfig(null); }}
             onSuccess={() => { setShowConfigureModal(false); setAgentToConfig(null); fetchCustomAgents(); }}
