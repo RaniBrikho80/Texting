@@ -1,7 +1,7 @@
 import { useState, useEffect, type CSSProperties } from 'react';
 import { DashboardLayout } from '../components/DashboardLayout';
-import { CalendarDays, Clock, Plus, ChevronDown, Loader2, Calendar, AlertCircle, Sparkles, Bot, Target, Phone, Mail, User, Zap, RefreshCcw, Grid3X3, List } from 'lucide-react';
-import { ScheduledCall } from '../types';
+import { CalendarDays, Clock, Plus, ChevronDown, Loader2, Calendar, AlertCircle, Sparkles, Bot, Target, Phone, Mail, User, Zap, RefreshCcw, Grid3X3, List, PhoneIncoming } from 'lucide-react';
+import { ScheduledCall, Appointment } from '../types';
 import { fetchWithAuth } from '../lib/fetchWithAuth';
 import { ScheduleCallModal } from '../components/ScheduleCallModal';
 import { formatPhoneNumber } from '../utils/format';
@@ -10,8 +10,26 @@ import { Calendar as BigCalendar, dateFnsLocalizer } from 'react-big-calendar';
 import { format, parse, startOfWeek, getDay } from 'date-fns';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 
+type UnifiedEvent = {
+  id: string;
+  title: string;
+  datetime: string;
+  type: 'scheduled_call' | 'appointment';
+  status: string;
+  contactName: string;
+  contactPhone?: string;
+  contactEmail?: string;
+  purpose?: string;
+  notes?: string;
+  source?: string;
+  fulfillmentMode?: string;
+  durationMinutes?: number;
+  original: ScheduledCall | Appointment;
+};
+
 export function Scheduler() {
   const [scheduledCalls, setScheduledCalls] = useState<ScheduledCall[]>([]);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [expandedCall, setExpandedCall] = useState<string | null>(null);
@@ -22,6 +40,7 @@ export function Scheduler() {
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
   const [calendarIntegrations, setCalendarIntegrations] = useState<any[]>([]);
   const [integrationsLoading, setIntegrationsLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState<'all' | 'scheduled_calls' | 'appointments'>('all');
 
   // Calendar setup with custom format functions
   const formatters = {
@@ -60,13 +79,61 @@ export function Scheduler() {
     locales: {},
   });
 
-  // Convert scheduled calls to calendar events
-  const calendarEvents = scheduledCalls.map(call => ({
-    id: call.scheduler_id,
-    title: `${call.lead_name} - ${call.purpose_of_call}`,
-    start: new Date(call.scheduled_utc),
-    end: new Date(new Date(call.scheduled_utc).getTime() + 60 * 60 * 1000), // 1 hour duration
-    resource: call,
+  const getUnifiedEvents = (): UnifiedEvent[] => {
+    const events: UnifiedEvent[] = [];
+
+    scheduledCalls.forEach(call => {
+      events.push({
+        id: call.scheduler_id,
+        title: call.lead_name,
+        datetime: call.scheduled_utc,
+        type: 'scheduled_call',
+        status: call.status,
+        contactName: call.lead_name,
+        contactPhone: call.lead_phone,
+        contactEmail: call.lead_email,
+        purpose: call.purpose_of_call,
+        notes: call.notes,
+        original: call
+      });
+    });
+
+    appointments.forEach(appt => {
+      events.push({
+        id: appt.id,
+        title: appt.contact_name,
+        datetime: appt.appointment_datetime,
+        type: 'appointment',
+        status: appt.status,
+        contactName: appt.contact_name,
+        contactPhone: appt.contact_phone,
+        contactEmail: appt.contact_email,
+        purpose: appt.purpose,
+        notes: appt.notes,
+        source: appt.source,
+        fulfillmentMode: appt.fulfillment_mode,
+        durationMinutes: appt.duration_minutes,
+        original: appt
+      });
+    });
+
+    events.sort((a, b) => new Date(a.datetime).getTime() - new Date(b.datetime).getTime());
+
+    if (activeTab === 'scheduled_calls') {
+      return events.filter(e => e.type === 'scheduled_call');
+    } else if (activeTab === 'appointments') {
+      return events.filter(e => e.type === 'appointment');
+    }
+    return events;
+  };
+
+  // Convert unified events to calendar events
+  const calendarEvents = getUnifiedEvents().map(event => ({
+    id: event.id,
+    title: `${event.contactName} - ${event.purpose || (event.type === 'appointment' ? 'Appointment' : 'Scheduled Call')}`,
+    start: new Date(event.datetime),
+    end: new Date(new Date(event.datetime).getTime() + (event.durationMinutes || 60) * 60 * 1000),
+    resource: event,
   }));
 
   // Mouse tracking for parallax effects
@@ -84,8 +151,24 @@ export function Scheduler() {
 
   useEffect(() => {
     fetchScheduledCalls();
+    fetchAppointments();
     fetchCalendarIntegrations();
   }, []);
+
+  const fetchAppointments = async () => {
+    try {
+      const orgId = localStorage.getItem('current_organization_id');
+      if (!orgId) return;
+
+      const response = await fetchWithAuth(`${import.meta.env.VITE_API_BASE_URL}/api/v1/appointments?organization_id=${orgId}`);
+      if (response.ok) {
+        const data = await response.json();
+        setAppointments(data.appointments || []);
+      }
+    } catch (error) {
+      console.error('Error fetching appointments:', error);
+    }
+  };
 
   const fetchCalendarIntegrations = async () => {
     try {
@@ -890,11 +973,62 @@ export function Scheduler() {
                     <CalendarDays className="w-6 h-6 text-purple-600" />
                   </div>
                   <div>
-                    <h2 className="text-2xl font-bold text-white tracking-tight">Scheduled Follow-ups</h2>
+                    <h2 className="text-2xl font-bold text-white tracking-tight">Scheduled Events</h2>
                     <p className="text-sm text-slate-400 mt-0.5 leading-relaxed">
-                      {scheduledCalls.length} call{scheduledCalls.length !== 1 ? 's' : ''} scheduled • AI-powered automation
+                      {scheduledCalls.length} scheduled call{scheduledCalls.length !== 1 ? 's' : ''} • {appointments.length} appointment{appointments.length !== 1 ? 's' : ''} • AI-powered automation
                     </p>
                   </div>
+                </div>
+
+                {/* Tab Selector */}
+                <div className="flex items-center bg-slate-700/50 rounded-xl p-1 border border-slate-600/50">
+                  <button
+                    onClick={() => setActiveTab('all')}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 font-medium text-sm ${
+                      activeTab === 'all'
+                        ? 'bg-indigo-600 text-white shadow-lg'
+                        : 'text-slate-300 hover:text-white hover:bg-slate-600/50'
+                    }`}
+                  >
+                    All
+                    <span className={`px-2 py-0.5 rounded-full text-xs ${
+                      activeTab === 'all' ? 'bg-indigo-500' : 'bg-slate-600'
+                    }`}>
+                      {scheduledCalls.length + appointments.length}
+                    </span>
+                  </button>
+                  <button
+                    onClick={() => setActiveTab('scheduled_calls')}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 font-medium text-sm ${
+                      activeTab === 'scheduled_calls'
+                        ? 'bg-indigo-600 text-white shadow-lg'
+                        : 'text-slate-300 hover:text-white hover:bg-slate-600/50'
+                    }`}
+                  >
+                    <Phone className="w-4 h-4" />
+                    Scheduled Calls
+                    <span className={`px-2 py-0.5 rounded-full text-xs ${
+                      activeTab === 'scheduled_calls' ? 'bg-indigo-500' : 'bg-slate-600'
+                    }`}>
+                      {scheduledCalls.length}
+                    </span>
+                  </button>
+                  <button
+                    onClick={() => setActiveTab('appointments')}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 font-medium text-sm ${
+                      activeTab === 'appointments'
+                        ? 'bg-indigo-600 text-white shadow-lg'
+                        : 'text-slate-300 hover:text-white hover:bg-slate-600/50'
+                    }`}
+                  >
+                    <PhoneIncoming className="w-4 h-4" />
+                    Appointments
+                    <span className={`px-2 py-0.5 rounded-full text-xs ${
+                      activeTab === 'appointments' ? 'bg-indigo-500' : 'bg-slate-600'
+                    }`}>
+                      {appointments.length}
+                    </span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -998,7 +1132,7 @@ export function Scheduler() {
                     />
                   </div>
                 </div>
-              ) : scheduledCalls.length === 0 ? (
+              ) : getUnifiedEvents().length === 0 ? (
                 <motion.div 
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
@@ -1021,9 +1155,9 @@ export function Scheduler() {
                   >
                     <Calendar className="w-12 h-12 text-slate-400" />
                   </motion.div>
-                  <h3 className="text-2xl font-bold text-white mb-3">No Follow-up Calls Scheduled</h3>
+                  <h3 className="text-2xl font-bold text-white mb-3">No Events Scheduled</h3>
                   <p className="text-slate-400 text-lg mb-8 max-w-md mx-auto leading-relaxed">
-                    Get started by scheduling your first AI-powered follow-up call to enhance customer engagement
+                    Get started by scheduling AI-powered follow-up calls or booking appointments via your AI receptionist
                   </p>
                   <motion.button
                     onClick={() => setShowModal(true)}
@@ -1041,9 +1175,9 @@ export function Scheduler() {
               ) : (
                 <div className="divide-y divide-slate-600/30">
                   <AnimatePresence>
-                    {scheduledCalls.map((call, index) => (
+                    {getUnifiedEvents().map((event, index) => (
                       <motion.div
-                        key={call.scheduler_id}
+                        key={event.id}
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
                         exit={{ opacity: 0, x: 20 }}
@@ -1053,7 +1187,7 @@ export function Scheduler() {
                         <motion.div 
                           className="p-8 cursor-pointer"
                           onClick={() => setExpandedCall(
-                            expandedCall === call.scheduler_id ? null : call.scheduler_id
+                            expandedCall === event.id ? null : event.id
                           )}
                           whileHover={{ scale: 1.01 }}
                           whileTap={{ scale: 0.99 }}
@@ -1061,28 +1195,51 @@ export function Scheduler() {
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-6">
                               <motion.div 
-                                className="w-16 h-16 bg-gradient-to-br from-indigo-500/20 to-purple-500/20 
-                                         rounded-2xl flex items-center justify-center shadow-sm border border-indigo-400/30"
+                                className={`w-16 h-16 rounded-2xl flex items-center justify-center shadow-sm border ${
+                                  event.type === 'appointment' 
+                                    ? 'bg-gradient-to-br from-emerald-500/20 to-teal-500/20 border-emerald-400/30'
+                                    : 'bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border-indigo-400/30'
+                                }`}
                                 whileHover={{ scale: 1.1, rotate: 5 }}
                               >
-                                <Bot className="w-8 h-8 text-indigo-400" />
+                                {event.type === 'appointment' ? (
+                                  <PhoneIncoming className="w-8 h-8 text-emerald-400" />
+                                ) : (
+                                  <Bot className="w-8 h-8 text-indigo-400" />
+                                )}
                               </motion.div>
                               <div>
-                                <h3 className="text-xl font-bold text-white mb-1">{call.lead_name}</h3>
+                                <div className="flex items-center gap-3 mb-1">
+                                  <h3 className="text-xl font-bold text-white">{event.contactName}</h3>
+                                  <span className={`px-2 py-0.5 rounded text-xs font-medium ${
+                                    event.type === 'appointment'
+                                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                                      : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'
+                                  }`}>
+                                    {event.type === 'appointment' ? 'Appointment' : 'Scheduled Call'}
+                                  </span>
+                                  {event.source === 'inbound_receptionist' && (
+                                    <span className="px-2 py-0.5 rounded text-xs font-medium bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                                      AI Receptionist
+                                    </span>
+                                  )}
+                                </div>
                                 <div className="flex items-center gap-4 text-slate-300">
-                                  <div className="flex items-center gap-2">
-                                    <Phone className="w-4 h-4" />
-                                    <span className="font-mono">{formatPhoneNumber(call.lead_phone)}</span>
-                                  </div>
-                                  {call.lead_email && (
+                                  {event.contactPhone && (
+                                    <div className="flex items-center gap-2">
+                                      <Phone className="w-4 h-4" />
+                                      <span className="font-mono">{formatPhoneNumber(event.contactPhone)}</span>
+                                    </div>
+                                  )}
+                                  {event.contactEmail && (
                                     <div className="flex items-center gap-2">
                                       <Mail className="w-4 h-4" />
-                                      <span>{call.lead_email}</span>
+                                      <span>{event.contactEmail}</span>
                                     </div>
                                   )}
                                 </div>
                                 <div className="mt-2 text-sm text-slate-400">
-                                  {call.refined_purpose_of_call || call.purpose_of_call}
+                                  {event.purpose || (event.type === 'appointment' ? 'Appointment booked via AI' : 'Scheduled follow-up call')}
                                 </div>
                               </div>
                             </div>
@@ -1090,14 +1247,21 @@ export function Scheduler() {
                             <div className="flex items-center gap-6">
                               <div className="text-right">
                                 <div className="text-lg font-bold text-white mb-1">
-                                  {formatDateTime(call.scheduled_utc)}
+                                  {formatDateTime(event.datetime)}
                                 </div>
-                                <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-sm font-semibold border ${getStatusColor(call.status)}`}>
-                                  {call.status.charAt(0).toUpperCase() + call.status.slice(1)}
-                                </span>
+                                <div className="flex items-center gap-2 justify-end">
+                                  {event.durationMinutes && (
+                                    <span className="text-xs text-slate-400">
+                                      {event.durationMinutes} min
+                                    </span>
+                                  )}
+                                  <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-sm font-semibold border ${getStatusColor(event.status)}`}>
+                                    {event.status.charAt(0).toUpperCase() + event.status.slice(1).replace('_', ' ')}
+                                  </span>
+                                </div>
                               </div>
                               <motion.div
-                                animate={{ rotate: expandedCall === call.scheduler_id ? 180 : 0 }}
+                                animate={{ rotate: expandedCall === event.id ? 180 : 0 }}
                                 transition={{ duration: 0.2 }}
                               >
                                 <ChevronDown className="w-6 h-6 text-slate-400" />
@@ -1108,7 +1272,7 @@ export function Scheduler() {
 
                         {/* Expanded Details */}
                         <AnimatePresence>
-                          {expandedCall === call.scheduler_id && (
+                          {expandedCall === event.id && (
                             <motion.div
                               initial={{ height: 0, opacity: 0 }}
                               animate={{ height: 'auto', opacity: 1 }}
@@ -1117,76 +1281,29 @@ export function Scheduler() {
                               className="border-t border-slate-600/50 bg-slate-700/30 overflow-hidden"
                             >
                               <div className="p-8 space-y-6">
-                                {/* AI Insights */}
-                                {call.insights && call.insights.length > 0 && (
-                                  <div>
-                                    <h4 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                                      <Zap className="w-5 h-5 text-cyan-400" />
-                                      AI Insights
-                                    </h4>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                      {call.insights.map((insight, idx) => (
-                                        <motion.div
-                                          key={idx}
-                                          initial={{ opacity: 0, y: 10 }}
-                                          animate={{ opacity: 1, y: 0 }}
-                                          transition={{ delay: idx * 0.1 }}
-                                          className="bg-slate-600/30 rounded-xl p-4 border border-slate-500/30"
-                                        >
-                                          <div className="flex items-center gap-2 mb-2">
-                                            <div className="w-6 h-6 bg-cyan-400/20 rounded-lg flex items-center justify-center">
-                                              <Bot className="w-4 h-4 text-cyan-400" />
-                                            </div>
-                                            <span className="font-semibold text-white">{insight.title}</span>
-                                          </div>
-                                          <p className="text-slate-300 text-sm">{insight.description}</p>
-                                          <div className="mt-2">
-                                            <div className="flex items-center justify-between text-xs">
-                                              <span className="text-slate-400">Confidence</span>
-                                              <span className="text-cyan-400 font-bold">{insight.confidence}%</span>
-                                            </div>
-                                            <div className="w-full bg-slate-600/50 rounded-full h-2 mt-1">
-                                              <motion.div 
-                                                className="bg-gradient-to-r from-cyan-400 to-blue-500 h-2 rounded-full"
-                                                initial={{ width: 0 }}
-                                                animate={{ width: `${insight.confidence}%` }}
-                                                transition={{ duration: 1, ease: "easeOut" }}
-                                              />
-                                            </div>
-                                          </div>
-                                        </motion.div>
-                                      ))}
-                                    </div>
-                                  </div>
-                                )}
+                                {/* Event Type Badge */}
+                                <div className="flex items-center gap-3">
+                                  <span className={`px-3 py-1.5 rounded-lg text-sm font-medium ${
+                                    event.type === 'appointment'
+                                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                                      : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'
+                                  }`}>
+                                    {event.type === 'appointment' ? 'Appointment' : 'Scheduled Call'}
+                                  </span>
+                                  {event.source && (
+                                    <span className="px-3 py-1.5 rounded-lg text-sm font-medium bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                                      Source: {event.source.replace(/_/g, ' ')}
+                                    </span>
+                                  )}
+                                  {event.fulfillmentMode && (
+                                    <span className="px-3 py-1.5 rounded-lg text-sm font-medium bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                                      {event.fulfillmentMode === 'ai_auto_call' ? 'AI Auto-Call' : 
+                                       event.fulfillmentMode === 'human_live_transfer' ? 'Live Transfer' : 'Manual'}
+                                    </span>
+                                  )}
+                                </div>
 
-                                {/* Preferred Times */}
-                                {call.preferredTimes && call.preferredTimes.length > 0 && (
-                                  <div>
-                                    <h4 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                                      <Clock className="w-5 h-5 text-amber-400" />
-                                      Optimal Call Times
-                                    </h4>
-                                    <div className="flex flex-wrap gap-3">
-                                      {call.preferredTimes.map((time, idx) => (
-                                        <motion.div
-                                          key={idx}
-                                          initial={{ opacity: 0, scale: 0.8 }}
-                                          animate={{ opacity: 1, scale: 1 }}
-                                          transition={{ delay: idx * 0.1 }}
-                                          className="bg-amber-500/20 border border-amber-400/50 rounded-xl px-4 py-2
-                                                   flex items-center gap-2"
-                                        >
-                                          <span className="text-amber-300 font-medium">{time.day}</span>
-                                          <div className="w-1 h-1 bg-amber-400 rounded-full" />
-                                          <span className="text-amber-400 text-sm font-bold">{time.score}% optimal</span>
-                                        </motion.div>
-                                      ))}
-                                    </div>
-                                  </div>
-                                )}
-
-                                {/* Call Details */}
+                                {/* Contact Details */}
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                   <div className="space-y-3">
                                     <h4 className="text-lg font-bold text-white flex items-center gap-2">
@@ -1195,13 +1312,19 @@ export function Scheduler() {
                                     </h4>
                                     <div className="bg-slate-600/30 rounded-xl p-4 border border-slate-500/30 space-y-2">
                                       <div className="flex justify-between">
-                                        <span className="text-slate-400">Phone:</span>
-                                        <span className="text-white font-mono">{formatPhoneNumber(call.lead_phone)}</span>
+                                        <span className="text-slate-400">Name:</span>
+                                        <span className="text-white font-medium">{event.contactName}</span>
                                       </div>
-                                      {call.lead_email && (
+                                      {event.contactPhone && (
+                                        <div className="flex justify-between">
+                                          <span className="text-slate-400">Phone:</span>
+                                          <span className="text-white font-mono">{formatPhoneNumber(event.contactPhone)}</span>
+                                        </div>
+                                      )}
+                                      {event.contactEmail && (
                                         <div className="flex justify-between">
                                           <span className="text-slate-400">Email:</span>
-                                          <span className="text-white">{call.lead_email}</span>
+                                          <span className="text-white">{event.contactEmail}</span>
                                         </div>
                                       )}
                                     </div>
@@ -1210,17 +1333,31 @@ export function Scheduler() {
                                   <div className="space-y-3">
                                     <h4 className="text-lg font-bold text-white flex items-center gap-2">
                                       <Target className="w-5 h-5 text-emerald-400" />
-                                      Call Settings
+                                      Event Details
                                     </h4>
                                     <div className="bg-slate-600/30 rounded-xl p-4 border border-slate-500/30 space-y-2">
                                       <div className="flex justify-between">
-                                        <span className="text-slate-400">AI Confidence:</span>
-                                        <span className="text-emerald-400 font-bold">{call.aiConfidence}%</span>
+                                        <span className="text-slate-400">Scheduled:</span>
+                                        <span className="text-white font-medium">{formatDateTime(event.datetime)}</span>
                                       </div>
-                                      <div className="flex justify-between">
-                                        <span className="text-slate-400">Purpose:</span>
-                                        <span className="text-white text-sm">{call.purpose}</span>
-                                      </div>
+                                      {event.durationMinutes && (
+                                        <div className="flex justify-between">
+                                          <span className="text-slate-400">Duration:</span>
+                                          <span className="text-white">{event.durationMinutes} minutes</span>
+                                        </div>
+                                      )}
+                                      {event.purpose && (
+                                        <div className="flex justify-between">
+                                          <span className="text-slate-400">Purpose:</span>
+                                          <span className="text-white text-sm">{event.purpose}</span>
+                                        </div>
+                                      )}
+                                      {event.notes && (
+                                        <div className="mt-3 pt-3 border-t border-slate-500/30">
+                                          <span className="text-slate-400 text-sm">Notes:</span>
+                                          <p className="text-white text-sm mt-1">{event.notes}</p>
+                                        </div>
+                                      )}
                                     </div>
                                   </div>
                                 </div>
