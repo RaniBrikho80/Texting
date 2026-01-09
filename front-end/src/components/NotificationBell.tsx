@@ -19,10 +19,7 @@ const bellShakeAnimation = {
 };
 
 export function NotificationBell() {
-  const { 
-    unreadCount, 
-    isConnected
-  } = useStaffNotifications();
+  const { unreadCount } = useStaffNotifications();
   const [isManagerOpen, setIsManagerOpen] = useState(false);
 
   const hasUnread = unreadCount > 0;
@@ -64,10 +61,11 @@ export function NotificationBell() {
           </motion.span>
         )}
 
-        {!isConnected && (
-          <span className="absolute bottom-0 right-0 w-2 h-2 bg-red-500 rounded-full animate-pulse" 
-                title="Disconnected - Reconnecting..." />
-        )}
+        <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 px-1.5 py-0.5 
+                       bg-emerald-500/90 text-white text-[8px] font-semibold rounded-sm
+                       shadow-sm">
+          Staff
+        </span>
       </motion.button>
 
       <StaffNotificationManager 
