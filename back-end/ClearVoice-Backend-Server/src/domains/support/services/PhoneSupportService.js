@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import twilio from 'twilio';
 import { logInfo, logError } from '../../../shared/logger.js';
+import staffNotificationService from '../../notifications/services/StaffNotificationService.js';
 
 const supabaseAdmin = createClient(
   process.env.SUPABASE_URL,
@@ -244,6 +245,17 @@ class PhoneSupportService {
       });
 
       await this.sendEngineerNotifications(engineer, issue, urgency, userEmail, callSid);
+
+      // Also send staff notification for visibility in the platform
+      staffNotificationService.notifyPromptEngineerRequest({
+        organizationId: null,
+        organizationName: 'Phone Support',
+        userId,
+        userName: userEmail,
+        userPhone: callSid,
+        issue,
+        urgency
+      }).catch(err => logError('PHONE_SUPPORT', `Staff notification failed: ${err.message}`));
 
       return { notified: true, engineerId: engineer.id, engineerEmail: engineer.email };
     } catch (error) {

@@ -6,6 +6,7 @@ import {
   sendNewTicketSMSNotification,
   sendNewMessageNotification
 } from '../services/notification-service.js';
+import staffNotificationService from '../../notifications/services/StaffNotificationService.js';
 
 const router = express.Router();
 
@@ -102,6 +103,25 @@ router.post('/tickets', authenticateToken, async (req, res) => {
       sendNewTicketEmailNotification(ticket, organizationId),
       sendNewTicketSMSNotification(ticket, organizationId)
     ]).catch(err => console.error('[SupportRoutes] Notification error:', err));
+
+    // Get organization name for staff notification
+    const { data: orgData } = await supabaseServiceRole
+      .from('organizations')
+      .select('name')
+      .eq('id', organizationId)
+      .single();
+
+    // Send staff notification (non-blocking)
+    staffNotificationService.notifySupportTicket({
+      ticketId: ticket.id,
+      organizationId,
+      organizationName: orgData?.name || 'Unknown Organization',
+      userId: userId,
+      userName,
+      userEmail,
+      subject: ticket.subject,
+      priority: ticket.priority
+    }).catch(err => console.error('[SupportRoutes] Staff notification error:', err));
 
     res.json({ ticket });
   } catch (error) {

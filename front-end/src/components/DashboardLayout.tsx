@@ -9,6 +9,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import SupportChatWidget from './SupportChatWidget';
 import { ThemeToggle } from './ThemeToggle';
 import { useTheme } from '../contexts/ThemeContext';
+import { NotificationBell } from './NotificationBell';
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, signOut, isAdmin } = useAuth();
@@ -336,7 +337,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
         {/* Sidebar Footer - Action Buttons */}
         <div className="flex-none p-3 border-t dashboard-sidebar-header backdrop-blur-sm space-y-2">
-          {/* Profile, Organizations and Theme Icons Section */}
+          {/* Profile, Organizations, Notifications and Theme Icons Section */}
           <div className="flex items-center justify-center gap-3 mb-3 pb-3 border-b border-slate-700/40">
             <motion.button
               onClick={() => navigate('/profile')}
@@ -360,6 +361,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 <Building2 className="w-5 h-5 text-slate-300 group-hover:text-emerald-400 transition-colors" />
               </motion.button>
             )}
+            {isAdmin && <NotificationBell />}
             <ThemeToggle />
           </div>
           
@@ -524,7 +526,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
               {/* Mobile Sidebar Footer */}
               <div className="flex-none p-4 border-t dashboard-sidebar-header backdrop-blur-sm space-y-2">
-                {/* Profile, Organizations and Theme Icons Section */}
+                {/* Profile, Organizations, Notifications and Theme Icons Section */}
                 <div className="flex items-center justify-center gap-3 mb-3 pb-3 border-b border-slate-700/40">
                   <motion.button
                     onClick={() => {
@@ -554,6 +556,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                       <Building2 className="w-5 h-5 text-slate-300 group-hover:text-emerald-400 transition-colors" />
                     </motion.button>
                   )}
+                  {isAdmin && <NotificationBell />}
                   <ThemeToggle />
                 </div>
                 

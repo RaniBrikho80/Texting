@@ -45,6 +45,7 @@ import { AgentLibrary } from "./pages/AgentLibrary.tsx";
 import { NotificationProvider } from "./components/NotificationSystem.tsx";
 import StaffSupportPortal from "./pages/StaffSupportPortal.tsx";
 import { ThemeProvider } from "./contexts/ThemeContext.tsx";
+import { StaffNotificationProvider } from "./contexts/StaffNotificationContext.tsx";
 import { TextingPage } from "./pages/TextingPage.tsx";
 import UserProfile from "./pages/UserProfile.tsx";
 
@@ -58,6 +59,7 @@ createRoot(document.getElementById("root")!).render(
         <AuthProvider>
           <OrganizationProvider>
             <NotificationProvider>
+              <StaffNotificationProvider>
               <AnimatePresence mode="wait" initial={false}>
                 <Routes>
                   <Route path="/login" element={<Login />} />
@@ -205,7 +207,8 @@ createRoot(document.getElementById("root")!).render(
                   />
                 </Routes>
               </AnimatePresence>
-            </NotificationProvider>
+              </StaffNotificationProvider>
+              </NotificationProvider>
           </OrganizationProvider>
         </AuthProvider>
       </Router>
