@@ -70,9 +70,6 @@ export const VoiceCard: React.FC<VoiceCardProps> = ({
     }
   }, [videoLoaded]);
 
-  const traits = voice.personality_traits?.traits || [];
-  const displayTraits = traits.slice(0, 3);
-
   return (
     <div
       className={`
@@ -117,49 +114,34 @@ export const VoiceCard: React.FC<VoiceCardProps> = ({
         </div>
       )}
 
-      <div className="relative h-full p-6 flex flex-col justify-between">
-        <div className="flex justify-between items-start">
-          <div className={`px-3 py-1.5 rounded-full 
+      <div className="relative h-full p-4 flex flex-col justify-between">
+        {/* Gender/Age badge - top left corner */}
+        <div className="flex justify-start">
+          <div className={`px-2.5 py-1 rounded-full 
                           ${voice.gender === 'male' ? 'bg-blue-500/90' : 'bg-pink-500/90'}
                           border ${colors.border} backdrop-blur-sm shadow-lg`}>
-            <span className="text-xs font-medium text-white uppercase tracking-wider">
+            <span className="text-[10px] font-semibold text-white uppercase tracking-wider">
               {voice.gender} • {voice.age}
             </span>
           </div>
         </div>
 
-        <div>
+        {/* Name and description - positioned at bottom */}
+        <div className="mt-auto">
           {isPlaying && (
-            <div className="mb-6 animate-fade-in">
+            <div className="mb-4 animate-fade-in">
               <VoiceWaveform isPlaying={isPlaying} color={colors.waveform} />
             </div>
           )}
 
-          <div className="space-y-3">
-            <h3 className="text-3xl font-bold text-white tracking-tight">
+          <div className="space-y-2">
+            <h3 className="text-2xl font-bold text-white tracking-tight">
               {voice.name}
             </h3>
             
-            <p className="text-sm text-slate-300 leading-relaxed line-clamp-2">
+            <p className="text-xs text-slate-200 leading-relaxed">
               {voice.description}
             </p>
-
-            {displayTraits.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {displayTraits.map((trait) => (
-                  <span
-                    key={trait}
-                    className={`
-                      px-2 py-1 rounded-full text-xs font-medium
-                      ${colors.bg} ${colors.text} border ${colors.border}
-                      backdrop-blur-sm uppercase tracking-wide
-                    `}
-                  >
-                    {trait}
-                  </span>
-                ))}
-              </div>
-            )}
           </div>
         </div>
       </div>
