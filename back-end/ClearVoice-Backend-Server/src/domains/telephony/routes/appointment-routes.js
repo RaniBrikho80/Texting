@@ -52,7 +52,7 @@ async function verifyOrganizationAccess(req, organizationId) {
 
 /**
  * Look up call context from Ultravox call ID
- * Returns organization_id, receptionist_config_id, campaign_id, and caller info
+ * Returns organization_id, receptionist_config_id, campaign_id, caller info, and organization timezone
  */
 async function getCallContext(ultravoxCallId) {
     if (!ultravoxCallId) return null;
@@ -69,12 +69,27 @@ async function getCallContext(ultravoxCallId) {
             return null;
         }
         
+        // Fetch organization timezone for proper appointment scheduling
+        let timezone = 'America/New_York'; // Default timezone
+        if (call.organization_id) {
+            const { data: org } = await supabase
+                .from('organizations')
+                .select('timezone')
+                .eq('id', call.organization_id)
+                .single();
+            
+            if (org?.timezone) {
+                timezone = org.timezone;
+            }
+        }
+        
         return {
             callId: call.call_id,
             organizationId: call.organization_id,
             receptionistConfigId: call.receptionist_config_id,
             campaignId: call.campaign_id,
-            callerPhone: call.caller_number || call.from_number
+            callerPhone: call.caller_number || call.from_number,
+            timezone
         };
     } catch (err) {
         logError('APPOINTMENT_ROUTES', 'Error looking up call context:', err);
@@ -486,8 +501,9 @@ router.post('/ultravox/book', optionalAuth, async (req, res) => {
         const campId = callContext.campaignId;
         const callIdResolved = callContext.callId;
         const callerPhone = contact_phone || callContext.callerPhone;
+        const orgTimezone = callContext.timezone || 'America/New_York';
 
-        logInfo('APPOINTMENT_ROUTES', `Ultravox booking request for org ${orgId} (verified from call context)`);
+        logInfo('APPOINTMENT_ROUTES', `Ultravox booking request for org ${orgId} (verified from call context, timezone: ${orgTimezone})`);
         logDebug('APPOINTMENT_ROUTES', `Call context: receptionist=${receptionistId}, campaign=${campId}`);
 
         if (!appointment_datetime) {
@@ -518,6 +534,7 @@ router.post('/ultravox/book', optionalAuth, async (req, res) => {
             sourceCallId: callIdResolved,
             appointmentDatetime: appointment_datetime,
             durationMinutes: duration_minutes || 30,
+            timezone: orgTimezone,
             contactName: contact_name,
             contactPhone: callerPhone,
             contactEmail: contact_email,
