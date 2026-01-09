@@ -150,7 +150,7 @@ ${campaignScript}
   ];
 
   const body = JSON.stringify({
-    model: "anthropic/claude-sonnet-4-5-20250514",
+    model: "google/gemini-3-flash-preview",
     messages,
     max_tokens: 800,
     temperature: 0.3
@@ -356,7 +356,7 @@ ${extractionFields.length > 0 ? `- customFields: object with extracted values fo
   ];
 
   const body = JSON.stringify({
-    model: "anthropic/claude-sonnet-4-5-20250514",
+    model: "google/gemini-3-flash-preview",
     messages,
     max_tokens: 500,
     temperature: 0.2

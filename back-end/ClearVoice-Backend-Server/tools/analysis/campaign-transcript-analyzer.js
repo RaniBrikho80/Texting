@@ -60,7 +60,7 @@ export async function analyzeCampaignTranscript(transcript, campaignType = 'mort
   ];
 
   const body = JSON.stringify({
-    model: "anthropic/claude-sonnet-4-5-20250514",
+    model: "google/gemini-3-flash-preview",
     messages,
     max_tokens: 300,
     temperature: 0.1
