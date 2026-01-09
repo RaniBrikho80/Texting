@@ -220,9 +220,9 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
           // No existing prompt - set defaults
           setPromptContent('');
           setTemplateVariables({
-            company_name: campaign.organization.name,
-            [isReceptionist ? 'receptionist_name' : 'campaign_name']: campaign.name,
-            industry: campaign.organization.industry
+            company_name: campaign?.organization?.name || '',
+            [isReceptionist ? 'receptionist_name' : 'campaign_name']: campaign?.name || '',
+            industry: campaign?.organization?.industry || ''
           });
         }
       }
@@ -370,7 +370,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
   };
 
   const loadIndustryTemplates = async () => {
-    if (!campaign?.organization.industry) return;
+    if (!campaign?.organization?.industry) return;
     
     try {
       setTemplatesLoading(true);
@@ -410,9 +410,9 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
       ...templateVariables,
       ...template.template_variables,
       // Keep campaign-specific variables
-      company_name: campaign?.organization.name || '',
+      company_name: campaign?.organization?.name || '',
       campaign_name: campaign?.name || '',
-      industry: campaign?.organization.industry || ''
+      industry: campaign?.organization?.industry || ''
     });
     setSelectedTemplate(template.id);
     setActiveTab('editor');
@@ -598,7 +598,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
           campaign: {
             id: campaign.id,
             name: campaign.name,
-            organization_name: campaign.organization.name
+            organization_name: campaign?.organization?.name || ''
           }
         });
         
@@ -983,7 +983,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                       {industryTemplates.length === 0 && !templatesLoading ? (
                         <div className="text-center py-12 text-slate-400">
                           <Sparkles className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                          <p>No templates available for {campaign.organization.industry}</p>
+                          <p>No templates available{campaign?.organization?.industry ? ` for ${campaign.organization.industry}` : ''}</p>
                         </div>
                       ) : (
                         <div className="grid gap-4">
