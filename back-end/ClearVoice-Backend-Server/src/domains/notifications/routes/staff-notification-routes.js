@@ -1,9 +1,11 @@
 import express from 'express';
 import { createClient } from '@supabase/supabase-js';
-import { authenticateToken, requirePromptEngineer } from '../../../shared/middleware/auth.js';
+import { authenticateToken, requirePromptEngineer, requireMasterAdmin } from '../../../shared/middleware/auth.js';
+import SMSDeliveryService from '../services/SMSDeliveryService.js';
 
 const router = express.Router();
 const supabaseAdmin = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
+const smsService = new SMSDeliveryService();
 
 router.get('/', authenticateToken, requirePromptEngineer, async (req, res) => {
   try {
@@ -123,6 +125,133 @@ router.delete('/clear-all', authenticateToken, requirePromptEngineer, async (req
   } catch (error) {
     console.error('[StaffNotifications] Error:', error);
     res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+router.post('/nudge', authenticateToken, requireMasterAdmin, async (req, res) => {
+  try {
+    const { staffId, notificationId, notificationTitle, notificationMessage } = req.body;
+    const senderEmail = req.user.email;
+
+    if (!staffId) {
+      return res.status(400).json({ error: 'Staff ID is required' });
+    }
+
+    const { data: masterAdmin } = await supabaseAdmin
+      .from('master_admins')
+      .select('user_id, email')
+      .eq('user_id', staffId)
+      .single();
+
+    const { data: promptEngineer } = await supabaseAdmin
+      .from('prompt_engineers')
+      .select('user_id, email')
+      .eq('user_id', staffId)
+      .single();
+
+    const staffMember = masterAdmin || promptEngineer;
+
+    if (!staffMember) {
+      return res.status(404).json({ error: 'Staff member not found' });
+    }
+
+    const { data: preferences } = await supabaseAdmin
+      .from('notification_preferences')
+      .select('sms_phone_number, delivery_method')
+      .eq('user_id', staffId)
+      .single();
+
+    const nudgeSubject = notificationTitle 
+      ? `Action Required: ${notificationTitle}`
+      : 'Action Required: Pending Staff Notification';
+
+    const nudgeBody = `
+Hi,
+
+You have a pending notification that requires your attention.
+
+${notificationTitle ? `Title: ${notificationTitle}` : ''}
+${notificationMessage ? `Details: ${notificationMessage}` : ''}
+
+Please log into the lojiq platform to review and take action.
+
+This nudge was sent by ${senderEmail}.
+
+- lojiq AI Team
+    `.trim();
+
+    let smsSent = false;
+    let emailSent = false;
+
+    if (preferences?.sms_phone_number && ['sms', 'both'].includes(preferences.delivery_method)) {
+      try {
+        const smsMessage = `[lojiq] Action required: ${notificationTitle || 'Pending notification'}. Please check the platform. Sent by ${senderEmail}`;
+        await smsService.sendSMS(preferences.sms_phone_number, smsMessage);
+        smsSent = true;
+        console.log(`[StaffNudge] SMS sent to ${staffMember.email}`);
+      } catch (smsError) {
+        console.error('[StaffNudge] SMS failed:', smsError);
+      }
+    }
+
+    if (staffMember.email && ['email', 'both'].includes(preferences?.delivery_method || 'email')) {
+      try {
+        const { data: emailResult, error: emailError } = await supabaseAdmin.functions.invoke('send-email', {
+          body: {
+            to: staffMember.email,
+            subject: nudgeSubject,
+            text: nudgeBody
+          }
+        });
+
+        if (!emailError) {
+          emailSent = true;
+          console.log(`[StaffNudge] Email sent to ${staffMember.email}`);
+        }
+      } catch (emailError) {
+        console.error('[StaffNudge] Email failed:', emailError);
+      }
+    }
+
+    if (!smsSent && !emailSent) {
+      try {
+        const { error: emailError } = await supabaseAdmin.functions.invoke('send-email', {
+          body: {
+            to: staffMember.email,
+            subject: nudgeSubject,
+            text: nudgeBody
+          }
+        });
+        emailSent = !emailError;
+      } catch (fallbackError) {
+        console.error('[StaffNudge] Fallback email failed:', fallbackError);
+      }
+    }
+
+    await supabaseAdmin.from('staff_notifications').insert({
+      notification_type: 'system_alert',
+      title: 'You were nudged!',
+      message: `${senderEmail} sent you a nudge about: ${notificationTitle || 'a pending notification'}`,
+      severity: 'warning',
+      target_user_id: staffId,
+      metadata: { 
+        originalNotificationId: notificationId,
+        nudgedBy: req.user.id,
+        nudgedByEmail: senderEmail
+      }
+    });
+
+    res.json({ 
+      success: true, 
+      smsSent, 
+      emailSent,
+      message: smsSent || emailSent 
+        ? 'Nudge sent successfully' 
+        : 'Nudge notification created (delivery methods unavailable)'
+    });
+  } catch (error) {
+    console.error('[StaffNudge] Error:', error);
+    res.status(500).json({ error: 'Failed to send nudge' });
   }
 });
 
