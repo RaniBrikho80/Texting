@@ -112,7 +112,7 @@ router.post('/message', authenticateToken, async (req, res) => {
         agent_type,
         (chunk) => {
           sendSSE({
-            type: 'chunk',
+            type: 'content',
             content: chunk.content,
             accumulated: chunk.accumulated
           });
