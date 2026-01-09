@@ -55,6 +55,7 @@ I prefer simple language and clear, concise explanations. I want iterative devel
 - **Master Admin Billing Overview:** Real-time financial KPIs dashboard for master admins, including weekly top-up revenue, monthly recurring revenue (MRR), and growth rate comparisons.
 - **AI Phone Support Agent:** 24/7 AI-powered phone support with callback functionality, campaign pause/resume tools, prompt engineer notification for technical issues, support ticket creation, and RAG-based platform knowledge base lookup. Secured with database-backed session tokens and Twilio webhook validation.
 - **Staff Support Portal Overhaul:** Redesigned internal support ticket management with stats dashboard, search, filters, bulk actions, staff assignment, internal notes, canned responses, and real-time updates via Socket.IO.
+- **Enhanced Staff Notification Bell:** Animated shake effect when pending notifications exist (bell continuously shakes and glows amber). Opens full-screen `StaffNotificationManager` modal with stats bar, filter dropdown, staff nudge functionality (select staff from dropdown, click notification, send nudge via SMS/email). Nudge endpoint: POST `/staff-notifications/nudge` secured with requireMasterAdmin.
 
 ### Feature Specifications
 - **Voice Campaigns:** AI-powered outbound, transcription, intent detection, warm transfers.
