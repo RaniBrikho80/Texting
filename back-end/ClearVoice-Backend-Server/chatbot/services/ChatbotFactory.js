@@ -58,7 +58,7 @@ class ChatbotFactory {
             description: 'Helps users create smart escalation rules for AI receptionists',
             systemPrompt: ESCALATION_PHRASE_PROMPT,
             allowAnonymous: true,
-            defaultModel: 'anthropic/claude-sonnet-4-5-20250514',
+            defaultModel: 'openai/gpt-5',
             defaultTemperature: 0.7,
             tools: ['generate_escalation_rules', 'validate_escalation_rules', 'save_escalation_rules'],
             metadata: {
