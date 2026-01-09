@@ -150,8 +150,13 @@ router.post('/', authenticateToken, checkReceptionistRequirements, async (req, r
             library_agent_id, // New: Create from library agent
             voicemailEnabled,
             contextMemoryEnabled,
-            vipTransfersEnabled
+            vipTransfersEnabled,
+            agentType,
+            agent_type // Support both camelCase and snake_case
         } = req.body;
+        
+        // Normalize agentType to support both camelCase and snake_case
+        const normalizedAgentType = agentType || agent_type || 'receptionist';
         
         // Handle both camelCase and snake_case for voiceId
         const normalizedVoiceId = voiceId || voice_id;
@@ -275,7 +280,8 @@ router.post('/', authenticateToken, checkReceptionistRequirements, async (req, r
             userId: req.user.id, // Pass user ID for audit trail
             voicemailEnabled,
             contextMemoryEnabled,
-            vipTransfersEnabled
+            vipTransfersEnabled,
+            agentType: normalizedAgentType // Pass agent type for custom agents vs receptionists
         });
         
         const duration = Date.now() - startTime;
