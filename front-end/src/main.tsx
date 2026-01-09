@@ -48,6 +48,7 @@ import { ThemeProvider } from "./contexts/ThemeContext.tsx";
 import { StaffNotificationProvider } from "./contexts/StaffNotificationContext.tsx";
 import { TextingPage } from "./pages/TextingPage.tsx";
 import UserProfile from "./pages/UserProfile.tsx";
+import { EmployeesPage } from "./pages/EmployeesPage.tsx";
 
 import "./index.css";
 import "./styles/design-system.css";
@@ -107,6 +108,7 @@ createRoot(document.getElementById("root")!).render(
                               element={<PotentialDeals />}
                             />
                             <Route path="/clients" element={<Clients />} />
+                            <Route path="/employees" element={<EmployeesPage />} />
                             <Route path="/scheduler" element={<Scheduler />} />
                             <Route
                               path="/document-collection"

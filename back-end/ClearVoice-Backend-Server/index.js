@@ -163,6 +163,7 @@ import { startAIFallbackMonitoring } from './src/domains/support/services/ai-fal
 import staffNotificationRoutes from './src/domains/notifications/routes/staff-notification-routes.js';
 import { initializeStaffNotificationSocket } from './src/domains/notifications/services/staff-notification-socket-handler.js';
 import staffNotificationService from './src/domains/notifications/services/StaffNotificationService.js';
+import employeeRoutes from './src/domains/employees/routes/employee-routes.js';
 const { VoiceResponse } = twilio.twiml;
 
 // Debug mode configuration
@@ -1176,6 +1177,9 @@ app.use('/api/v1/dev', authenticateToken, developerRoutes);
 app.use('/api/v1/support', authenticateToken, supportRoutes);
 app.use('/api/v1/support/phone-support', phoneSupportRoutes);
 app.use('/api/v1/staff-notifications', staffNotificationRoutes);
+
+// AI Employees (Workforce Management)
+app.use('/api/v1/employees', employeeRoutes);
 
 // Authentication Test Endpoint for Debugging
 app.get('/api/v1/test/auth', async (req, res) => {
