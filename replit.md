@@ -33,6 +33,7 @@ I prefer simple language and clear, concise explanations. I want iterative devel
 - **Master Admin Dashboards:** Real-time financial KPIs (Weekly Top-Up Revenue, Monthly Recurring Revenue) and a Master Admin interface for setting organization-specific CPS limits with audit history.
 - **Inbound Agents Interface:** Redesigned inbound page with two tabs: AI Receptionists and Custom Agents. Custom Agents feature enhanced prompt engineering and an AI-powered intake chat for requirements gathering.
 - **Unified Appointment Booking System:** Comprehensive appointment management for AI agents and manual scheduling with various source types and fulfillment modes. Includes external calendar sync capabilities.
+- **AI Brief System:** Links AI Consultant sessions to agents and campaigns via `intake_session_id`. Displays formatted consultation summaries in the Configure Agent modal "AI Brief" tab. IntakeSummaryService normalizes extracted data into structured sections (Business Profile, Call Handling, Brand Voice, etc.) for prompt engineers to review. Pending migration: `database_migrations/20260109_intake_session_linking.sql` must be executed manually in Supabase.
 
 ### Feature Specifications
 - **Voice Campaigns:** AI-powered outbound, transcription, intent detection, warm transfers.
