@@ -338,9 +338,7 @@ function buildUltravoxConfig(userId, userEmail, organizationId, userContext) {
         description: 'Notify a prompt engineer about an issue that requires their attention. Use when the caller has a technical issue with their AI agent prompts, voice configuration, or needs expert help with campaign setup.',
         dynamicParameters: [
           { name: 'issue', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'Description of the issue that needs prompt engineer attention' }, required: true },
-          { name: 'urgency', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', enum: ['low', 'medium', 'high'], description: 'How urgent is this issue' }, required: false },
-          { name: 'callSid', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string' }, required: true },
-          { name: 'toolSecret', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string' }, required: true }
+          { name: 'urgency', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', enum: ['low', 'medium', 'high'], description: 'How urgent is this issue' }, required: false }
         ],
         automaticParameters: [
           { name: 'callSid', location: 'PARAMETER_LOCATION_BODY', value: callSid },
@@ -358,9 +356,7 @@ function buildUltravoxConfig(userId, userEmail, organizationId, userContext) {
         description: 'Pause an active campaign for the caller. Use when they are experiencing issues with their campaign and want to stop it temporarily.',
         dynamicParameters: [
           { name: 'campaignId', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'The ID of the campaign to pause' }, required: true },
-          { name: 'reason', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'Reason for pausing the campaign' }, required: true },
-          { name: 'callSid', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string' }, required: true },
-          { name: 'toolSecret', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string' }, required: true }
+          { name: 'reason', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'Reason for pausing the campaign' }, required: true }
         ],
         automaticParameters: [
           { name: 'callSid', location: 'PARAMETER_LOCATION_BODY', value: callSid },
@@ -377,9 +373,7 @@ function buildUltravoxConfig(userId, userEmail, organizationId, userContext) {
         modelToolName: 'resumeCampaign',
         description: 'Resume a paused campaign. Use when the caller wants to restart a campaign they previously paused.',
         dynamicParameters: [
-          { name: 'campaignId', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'The ID of the campaign to resume' }, required: true },
-          { name: 'callSid', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string' }, required: true },
-          { name: 'toolSecret', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string' }, required: true }
+          { name: 'campaignId', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'The ID of the campaign to resume' }, required: true }
         ],
         automaticParameters: [
           { name: 'callSid', location: 'PARAMETER_LOCATION_BODY', value: callSid },
@@ -398,9 +392,7 @@ function buildUltravoxConfig(userId, userEmail, organizationId, userContext) {
         dynamicParameters: [
           { name: 'subject', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'Brief subject line for the ticket' }, required: true },
           { name: 'description', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'Detailed description of the issue' }, required: true },
-          { name: 'priority', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', enum: ['low', 'medium', 'high', 'urgent'], description: 'Priority level of the ticket' }, required: false },
-          { name: 'callSid', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string' }, required: true },
-          { name: 'toolSecret', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string' }, required: true }
+          { name: 'priority', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', enum: ['low', 'medium', 'high', 'urgent'], description: 'Priority level of the ticket' }, required: false }
         ],
         automaticParameters: [
           { name: 'callSid', location: 'PARAMETER_LOCATION_BODY', value: callSid },
@@ -417,9 +409,7 @@ function buildUltravoxConfig(userId, userEmail, organizationId, userContext) {
         modelToolName: 'lookupPlatformInfo',
         description: 'Search the Lojiq knowledge base to answer questions about the platform. Use this when the caller asks how to do something, wants to understand a feature, or needs help with platform functionality. This gives you instant access to documentation.',
         dynamicParameters: [
-          { name: 'query', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'The question or topic to look up in the knowledge base' }, required: true },
-          { name: 'callSid', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string' }, required: true },
-          { name: 'toolSecret', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string' }, required: true }
+          { name: 'query', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'The question or topic to look up in the knowledge base' }, required: true }
         ],
         automaticParameters: [
           { name: 'callSid', location: 'PARAMETER_LOCATION_BODY', value: callSid },
@@ -435,7 +425,7 @@ function buildUltravoxConfig(userId, userEmail, organizationId, userContext) {
 
   return {
     systemPrompt,
-    selectedTools: { tools },
+    selectedTools: tools,
     context: JSON.stringify({
       userId,
       userEmail,
