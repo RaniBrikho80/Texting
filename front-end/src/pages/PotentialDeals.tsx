@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useOrganization } from '../lib/context';
-import { Timer, CheckCircle2, XCircle, Play, Pause, Volume2, MessageSquare, ChevronDown, ChevronUp, Loader2, Bot, Sparkles, Archive, X, Mail, Save, Phone, PhoneCall, Trash2 } from 'lucide-react';
+import { Timer, CheckCircle2, XCircle, Play, Pause, Volume2, MessageSquare, ChevronDown, ChevronUp, Loader2, Bot, Sparkles, Archive, X, Mail, Save, Phone, PhoneCall, Trash2, Download } from 'lucide-react';
 import { io, Socket } from 'socket.io-client';
 import { formatPhoneNumber, formatDuration } from '../utils/format';
 import { DashboardLayout } from '../components/DashboardLayout';
@@ -111,6 +111,9 @@ export function PotentialDeals() {
   const [savedNotificationEmail, setSavedNotificationEmail] = useState<string>('');
   const [notificationSettingsLoading, setNotificationSettingsLoading] = useState(false);
   const [notificationSaveSuccess, setNotificationSaveSuccess] = useState(false);
+  
+  // Export state
+  const [exportLoading, setExportLoading] = useState(false);
   
   // Socket.io for real-time updates
   const socketRef = useRef<Socket | null>(null);
@@ -555,6 +558,56 @@ export function PotentialDeals() {
     }
   };
 
+  // Export deals to CSV
+  const handleExportDeals = async () => {
+    if (!organization?.id) return;
+    
+    try {
+      setExportLoading(true);
+      const token = localStorage.getItem('jwt_token');
+      
+      // Build query params based on current view
+      const params = new URLSearchParams();
+      if (showArchives) {
+        params.append('include_archived', 'true');
+        params.append('include_discarded', 'true');
+      }
+      
+      const response = await fetch(
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/potential_deals/export?${params.toString()}`,
+        {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'X-Organization-ID': organization.id
+          }
+        }
+      );
+      
+      if (!response.ok) {
+        throw new Error('Failed to export deals');
+      }
+      
+      // Get the blob and create download link
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `potential_deals_export_${new Date().toISOString().split('T')[0]}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      
+      setSuccessMessage('Deals exported successfully!');
+      setTimeout(() => setSuccessMessage(null), 5000);
+    } catch (err) {
+      console.error('Failed to export deals:', err);
+      setError('Failed to export deals');
+    } finally {
+      setExportLoading(false);
+    }
+  };
+
   // Load notification settings when modal opens
   useEffect(() => {
     if (showNotificationSettings) {
@@ -830,6 +883,28 @@ export function PotentialDeals() {
                 </div>
                 
                 <div className="flex items-center gap-2">
+                  {/* Export Button */}
+                  <motion.button
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={handleExportDeals}
+                    disabled={exportLoading || deals.length === 0}
+                    className={`p-3 rounded-xl transition-all duration-300 ${
+                      exportLoading 
+                        ? 'bg-blue-500/20 border border-blue-400/50 text-blue-300 cursor-wait' 
+                        : deals.length === 0
+                          ? 'bg-slate-800/30 border border-slate-700/30 text-slate-500 cursor-not-allowed'
+                          : 'bg-slate-800/50 border border-slate-700/50 text-slate-400 hover:text-white hover:bg-blue-600/30 hover:border-blue-500/50'
+                    }`}
+                    title={deals.length === 0 ? 'No deals to export' : 'Export deals to CSV'}
+                  >
+                    {exportLoading ? (
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                    ) : (
+                      <Download className="w-5 h-5" />
+                    )}
+                  </motion.button>
+
                   {/* Notification Settings Button (Admin only) */}
                   {isAdmin && (
                     <motion.button
