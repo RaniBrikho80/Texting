@@ -77,7 +77,13 @@ interface ReceptionistConfig {
   calls_today: number;
   avg_duration: number;
   total_calls: number;
-  business_hours?: object;
+  business_hours?: { [key: string]: { open?: string; close?: string; closed: boolean } };
+  business_hours_grid?: boolean[][];
+  receptionist_operation_hours?: boolean[][];
+  after_hours_action?: string;
+  after_hours_message?: string;
+  after_hours_transfer_number?: string;
+  timezone?: string;
   voice?: Voice;
   configuration_status?: 'draft' | 'pending_review' | 'published' | 'approved';
   agent_configured?: boolean;
@@ -309,7 +315,7 @@ export function ReceptionistManager() {
           calls_today: agent.calls_today ?? 0,
           avg_duration: agent.avg_duration ?? null,
           total_calls: agent.total_calls ?? 0,
-          business_hours: agent.business_hours || {
+          business_hours: agent.receptionist_config_summary?.business_hours || agent.business_hours || {
             monday: { open: "09:00", close: "17:00", closed: false },
             tuesday: { open: "09:00", close: "17:00", closed: false },
             wednesday: { open: "09:00", close: "17:00", closed: false },
@@ -318,6 +324,12 @@ export function ReceptionistManager() {
             saturday: { closed: true },
             sunday: { closed: true },
           },
+          business_hours_grid: agent.receptionist_config_summary?.business_hours_grid,
+          receptionist_operation_hours: agent.receptionist_config_summary?.receptionist_operation_hours,
+          after_hours_action: agent.receptionist_config_summary?.after_hours_action,
+          after_hours_message: agent.receptionist_config_summary?.after_hours_message,
+          after_hours_transfer_number: agent.receptionist_config_summary?.after_hours_transfer_number,
+          timezone: agent.receptionist_config_summary?.timezone,
           voice: agent.voice || {
             id: (agent.agent_id || agent.id) + "_voice",
             voice_id: agent.voice_persona || agent.voice_id || "default_voice",

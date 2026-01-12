@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Settings, Save, Loader2, AlertCircle, CheckCircle2, Phone, User, Mic, Route, Zap, Star, Bot, Trash2, Users, BookOpen, Edit2, Mail } from 'lucide-react';
+import { X, Settings, Save, Loader2, AlertCircle, CheckCircle2, Phone, User, Mic, Route, Zap, Star, Bot, Trash2, Users, BookOpen, Edit2, Mail, Clock } from 'lucide-react';
 import { useOrganization } from '../lib/context';
 import VIPNumbersManager from './VIPNumbersManager';
 import { PhoneBookModal } from './PhoneBookModal';
@@ -9,6 +9,7 @@ import { VoiceSelectionModal } from './voice/VoiceSelectionModal';
 import type { Voice as VoiceSelectionVoice } from './voice/VoiceCard';
 import { getVoiceAsset } from '../config/voiceAssets';
 import { EmailIntakeTab } from './EmailIntakeTab';
+import { HoursScheduleTab } from './HoursScheduleTab';
 
 interface Voice {
   id: string;
@@ -48,7 +49,13 @@ interface ReceptionistConfig {
   calls_today: number;
   avg_duration: number;
   total_calls: number;
-  business_hours?: object;
+  business_hours?: { [key: string]: { open?: string; close?: string; closed: boolean } };
+  business_hours_grid?: boolean[][];
+  receptionist_operation_hours?: boolean[][];
+  after_hours_action?: string;
+  after_hours_message?: string;
+  after_hours_transfer_number?: string;
+  timezone?: string;
   voice?: Voice;
   receptionist_config_summary?: ReceptionistConfigSummary;
 }
@@ -79,7 +86,7 @@ export function ReceptionistConfigurationModal({
   const [transferTimeout, setTransferTimeout] = useState(30);
   const [smartRoutingEnabled, setSmartRoutingEnabled] = useState(true);
   const [callRecordingEnabled, setCallRecordingEnabled] = useState(true);
-  const [activeTab, setActiveTab] = useState<'general' | 'features' | 'routing' | 'vip' | 'voicemail' | 'email-intake'>('general');
+  const [activeTab, setActiveTab] = useState<'general' | 'features' | 'routing' | 'hours' | 'vip' | 'voicemail' | 'email-intake'>('general');
   const [showPhoneBookModal, setShowPhoneBookModal] = useState(false);
   const [phoneBookData, setPhoneBookData] = useState<{ totalEntries: number; categories: number; entries: any[] } | null>(null);
   const [showVoiceLibrary, setShowVoiceLibrary] = useState(false);
@@ -283,6 +290,54 @@ export function ReceptionistConfigurationModal({
     }
   };
 
+  const handleHoursSave = async (hoursData: {
+    businessHours: { [key: string]: { open?: string; close?: string; closed: boolean } };
+    businessHoursGrid: boolean[][];
+    operationHoursGrid: boolean[][];
+    afterHoursAction?: string;
+    afterHoursMessage?: string;
+    afterHoursTransferNumber?: string;
+  }) => {
+    try {
+      const token = localStorage.getItem('jwt_token');
+      if (!token || !organization?.id) {
+        throw new Error('Authentication required');
+      }
+
+      const response = await fetch(
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/telephony/receptionists/${receptionist.receptionist_config_summary?.id || receptionist.id}`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'X-Organization-ID': organization.id,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            business_hours: hoursData.businessHours,
+            business_hours_grid: hoursData.businessHoursGrid,
+            receptionist_operation_hours: hoursData.operationHoursGrid,
+            after_hours_action: hoursData.afterHoursAction,
+            after_hours_message: hoursData.afterHoursMessage,
+            after_hours_transfer_number: hoursData.afterHoursTransferNumber
+          })
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to update hours');
+      }
+
+      setSuccess(true);
+      setTimeout(() => setSuccess(false), 2000);
+    } catch (error) {
+      console.error('Error updating hours:', error);
+      setError(error instanceof Error ? error.message : 'Failed to update hours');
+      throw error;
+    }
+  };
+
   const handleVoiceChange = async (voice: VoiceSelectionVoice) => {
     try {
       const token = localStorage.getItem('jwt_token');
@@ -325,6 +380,7 @@ export function ReceptionistConfigurationModal({
     { id: 'general', label: 'General', icon: User },
     { id: 'features', label: 'Features', icon: Star },
     { id: 'routing', label: 'Routing', icon: Route },
+    { id: 'hours', label: 'Hours', icon: Clock },
     { id: 'vip', label: 'VIP Numbers', icon: Users },
     { id: 'email-intake', label: 'Email Intake', icon: Mail }
   ];
@@ -804,6 +860,21 @@ export function ReceptionistConfigurationModal({
                     </div>
                   </div>
                 </div>
+              )}
+
+              {activeTab === 'hours' && (
+                <HoursScheduleTab
+                  agentId={receptionist.id}
+                  organizationId={organization?.id || ''}
+                  businessHours={receptionist.business_hours}
+                  businessHoursGrid={receptionist.business_hours_grid}
+                  operationHoursGrid={receptionist.receptionist_operation_hours}
+                  afterHoursAction={receptionist.after_hours_action}
+                  afterHoursMessage={receptionist.after_hours_message}
+                  afterHoursTransferNumber={receptionist.after_hours_transfer_number}
+                  timezone={receptionist.timezone}
+                  onSave={handleHoursSave}
+                />
               )}
 
               {activeTab === 'vip' && (

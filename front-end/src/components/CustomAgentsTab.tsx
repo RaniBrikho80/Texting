@@ -43,7 +43,15 @@ interface CustomAgentAPI {
   agent_configured?: boolean;
   library_agent_id?: string;
   receptionist_config_summary?: {
+    id?: string;
     allow_delete?: boolean;
+    business_hours?: { [key: string]: { open?: string; close?: string; closed: boolean } };
+    business_hours_grid?: boolean[][];
+    receptionist_operation_hours?: boolean[][];
+    after_hours_action?: string;
+    after_hours_message?: string;
+    after_hours_transfer_number?: string;
+    timezone?: string;
   };
 }
 
@@ -61,8 +69,23 @@ interface CustomAgent {
   voice_id?: string;
   agent_configured?: boolean;
   library_agent_id?: string;
+  business_hours?: { [key: string]: { open?: string; close?: string; closed: boolean } };
+  business_hours_grid?: boolean[][];
+  receptionist_operation_hours?: boolean[][];
+  after_hours_action?: string;
+  after_hours_message?: string;
+  after_hours_transfer_number?: string;
+  timezone?: string;
   receptionist_config_summary?: {
+    id?: string;
     allow_delete?: boolean;
+    business_hours?: { [key: string]: { open?: string; close?: string; closed: boolean } };
+    business_hours_grid?: boolean[][];
+    receptionist_operation_hours?: boolean[][];
+    after_hours_action?: string;
+    after_hours_message?: string;
+    after_hours_transfer_number?: string;
+    timezone?: string;
   };
 }
 
@@ -132,6 +155,13 @@ export function CustomAgentsTab() {
           voice_id: agent.voice_id,
           agent_configured: agent.agent_configured,
           library_agent_id: agent.library_agent_id,
+          business_hours: agent.receptionist_config_summary?.business_hours,
+          business_hours_grid: agent.receptionist_config_summary?.business_hours_grid,
+          receptionist_operation_hours: agent.receptionist_config_summary?.receptionist_operation_hours,
+          after_hours_action: agent.receptionist_config_summary?.after_hours_action,
+          after_hours_message: agent.receptionist_config_summary?.after_hours_message,
+          after_hours_transfer_number: agent.receptionist_config_summary?.after_hours_transfer_number,
+          timezone: agent.receptionist_config_summary?.timezone,
           receptionist_config_summary: agent.receptionist_config_summary
         }));
         setCustomAgents(mappedAgents);
