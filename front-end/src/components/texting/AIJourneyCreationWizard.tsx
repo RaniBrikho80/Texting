@@ -83,7 +83,7 @@ export function AIJourneyCreationWizard({ onClose, onSuccess }: AIJourneyCreatio
   const canProceed = useMemo(() => {
     switch (currentStep) {
       case 1:
-        return formData.name.trim().length > 0 && formData.goal.trim().length > 10;
+        return formData.name.trim().length > 0 && formData.goal.trim().length >= 3;
       case 2:
         return formData.brandVoice && formData.industry.trim().length > 0;
       case 3:
