@@ -38,7 +38,7 @@ I prefer simple language and clear, concise explanations. I want iterative devel
 ### Feature Specifications
 - **Voice Campaigns:** AI-powered outbound, transcription, intent detection, warm transfers.
 - **SMS Texting:** AI text generation/classification, DNC, A2P 10DLC, drip campaigns, auto-call triggers.
-- **AI Receptionist:** Inbound handling, time-based routing, voicemail.
+- **AI Receptionist:** Inbound handling, time-based routing, voicemail with comprehensive management (settings panel, notification email customization, bulk operations, CSV/ZIP export with audio).
 - **Analytics:** Call transcripts, campaign performance, deal detection.
 - **Organizations:** RBAC, user management, industry templates.
 
