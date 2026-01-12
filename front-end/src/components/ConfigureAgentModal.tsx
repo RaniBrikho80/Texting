@@ -18,13 +18,15 @@ import {
   Wrench,
   Shield,
   ShieldOff,
-  MessageCircle
+  MessageCircle,
+  Voicemail
 } from 'lucide-react';
 import { fetchWithAuth } from '../lib/fetchWithAuth';
 import { useNotifications } from './NotificationSystem';
 import { VoiceSelect } from './VoiceSelect';
 import { PromptPreviewPanel } from './PromptPreviewPanel';
 import { AIBriefPanel } from './AIBriefPanel';
+import VoicemailTab from './VoicemailTab';
 
 interface Campaign {
   id: string;
@@ -81,7 +83,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'editor' | 'templates' | 'variables' | 'preview' | 'tools' | 'ai_brief'>('editor');
+  const [activeTab, setActiveTab] = useState<'editor' | 'templates' | 'variables' | 'preview' | 'tools' | 'ai_brief' | 'voicemail'>('editor');
   const [configurationStatus, setConfigurationStatus] = useState<'draft' | 'published' | null>(null);
   const [showPublishConfirm, setShowPublishConfirm] = useState(false);
   const [showInjectedPrompt, setShowInjectedPrompt] = useState(false);
@@ -733,7 +735,8 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                     { id: 'templates', label: 'Templates', icon: Sparkles },
                     { id: 'variables', label: 'Variables', icon: Code },
                     { id: 'tools', label: 'Tools', icon: Wrench },
-                    { id: 'preview', label: 'Preview', icon: Eye }
+                    { id: 'preview', label: 'Preview', icon: Eye },
+                    ...(isReceptionist ? [{ id: 'voicemail', label: 'Voicemails', icon: Voicemail }] : [])
                   ].map(({ id, label, icon: Icon }) => (
                     <motion.button
                       key={id}
@@ -1253,6 +1256,25 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                           )}
                         </div>
                       </div>
+                    </motion.div>
+                  )}
+
+                  {activeTab === 'voicemail' && isReceptionist && (
+                    <motion.div
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      className="space-y-4"
+                    >
+                      <div className="flex items-center justify-between mb-4">
+                        <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+                          <Voicemail className="w-5 h-5 text-orange-400" />
+                          Voicemails
+                        </h3>
+                      </div>
+                      <VoicemailTab 
+                        organizationId={campaign.organization.id}
+                        receptionistConfigId={campaign.id}
+                      />
                     </motion.div>
                   )}
                 </div>
