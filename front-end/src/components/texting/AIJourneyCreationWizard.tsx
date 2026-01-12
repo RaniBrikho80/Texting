@@ -313,6 +313,10 @@ export function AIJourneyCreationWizard({ onClose, onSuccess }: AIJourneyCreatio
 
   const handlePrevStep = () => {
     if (currentStep > 1) {
+      if (currentStep === 4) {
+        setPreviewMessages([]);
+        setPreviewLoading(false);
+      }
       setCurrentStep(currentStep - 1);
     }
   };
