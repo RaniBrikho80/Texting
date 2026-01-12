@@ -254,6 +254,7 @@ router.get('/',
     query('endDate').optional().isISO8601(),
     query('callerNumber').optional().isMobilePhone(),
     query('searchTerm').optional().isLength({ min: 1, max: 100 }),
+    query('agentId').optional().isUUID(),
     query('page').optional().isInt({ min: 1 }),
     query('limit').optional().isInt({ min: 1, max: 100 }),
     query('sortBy').optional().isIn(['created_at', 'updated_at', 'priority', 'caller_name']),
@@ -269,7 +270,8 @@ router.get('/',
         endDate: req.query.endDate,
         callerNumber: req.query.callerNumber,
         priority: req.query.priority,
-        searchTerm: req.query.searchTerm
+        searchTerm: req.query.searchTerm,
+        agentId: req.query.agentId
       };
 
       const pagination = {

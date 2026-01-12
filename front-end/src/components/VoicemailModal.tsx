@@ -53,7 +53,14 @@ export function VoicemailModal({ isOpen, onClose, receptionist, showAllAgents = 
       setError(null);
       const token = localStorage.getItem('jwt_token');
 
-      const response = await fetch(`/api/v1/voicemails?limit=50&sortOrder=desc`, {
+      // Build URL with agentId filter for specific agent filtering
+      let url = `/api/v1/voicemails?limit=50&sortOrder=desc`;
+      const useAgentIdFilter = !showAllAgents && receptionist?.id;
+      if (useAgentIdFilter) {
+        url += `&agentId=${receptionist.id}`;
+      }
+
+      const response = await fetch(url, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organization.id
@@ -67,18 +74,9 @@ export function VoicemailModal({ isOpen, onClose, receptionist, showAllAgents = 
       const data = await response.json();
       
       if (data.success) {
-        let voicemailsList = data.data || [];
-        
-        // Only filter by receptionist if not showing all agents and receptionist has a phone number
-        if (!showAllAgents && receptionist?.phone_number) {
-          const cleanPhoneNumber = receptionist.phone_number.replace(/\D/g, '');
-          voicemailsList = voicemailsList.filter((vm: VoicemailRecord) => {
-            const vmPhone = vm.destination_phone?.replace(/\D/g, '') || '';
-            return vmPhone === cleanPhoneNumber || vmPhone.endsWith(cleanPhoneNumber) || cleanPhoneNumber.endsWith(vmPhone);
-          });
-        }
-        
-        setVoicemails(voicemailsList);
+        // Backend already filters by agentId when provided
+        // No additional filtering needed when agentId filter was used
+        setVoicemails(data.data || []);
       } else {
         throw new Error(data.error || 'Failed to fetch voicemails');
       }
