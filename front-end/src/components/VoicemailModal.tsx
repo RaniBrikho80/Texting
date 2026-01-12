@@ -13,7 +13,8 @@ interface ReceptionistConfig {
 interface VoicemailModalProps {
   isOpen: boolean;
   onClose: () => void;
-  receptionist: ReceptionistConfig;
+  receptionist?: ReceptionistConfig;
+  showAllAgents?: boolean;
 }
 
 interface VoicemailRecord {
@@ -28,7 +29,7 @@ interface VoicemailRecord {
   priority?: 'low' | 'normal' | 'high' | 'urgent';
 }
 
-export function VoicemailModal({ isOpen, onClose, receptionist }: VoicemailModalProps) {
+export function VoicemailModal({ isOpen, onClose, receptionist, showAllAgents = false }: VoicemailModalProps) {
   const { organization } = useOrganization();
   const [voicemails, setVoicemails] = useState<VoicemailRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -38,13 +39,14 @@ export function VoicemailModal({ isOpen, onClose, receptionist }: VoicemailModal
   const [selectedVoicemails, setSelectedVoicemails] = useState<Set<string>>(new Set());
 
   useEffect(() => {
-    if (isOpen && receptionist.id) {
+    if (isOpen && (showAllAgents || receptionist?.id)) {
       fetchVoicemails();
     }
-  }, [isOpen, receptionist.id]);
+  }, [isOpen, receptionist?.id, showAllAgents]);
 
   const fetchVoicemails = async () => {
-    if (!organization?.id || !receptionist.id) return;
+    if (!organization?.id) return;
+    if (!showAllAgents && !receptionist?.id) return;
 
     try {
       setLoading(true);
@@ -65,19 +67,18 @@ export function VoicemailModal({ isOpen, onClose, receptionist }: VoicemailModal
       const data = await response.json();
       
       if (data.success) {
-        // Filter voicemails by receptionist phone number if available
-        let voicemails = data.data || [];
+        let voicemailsList = data.data || [];
         
-        // If the receptionist has a phone number, filter voicemails for this number
-        if (receptionist.phone_number) {
+        // Only filter by receptionist if not showing all agents and receptionist has a phone number
+        if (!showAllAgents && receptionist?.phone_number) {
           const cleanPhoneNumber = receptionist.phone_number.replace(/\D/g, '');
-          voicemails = voicemails.filter(vm => {
+          voicemailsList = voicemailsList.filter((vm: VoicemailRecord) => {
             const vmPhone = vm.destination_phone?.replace(/\D/g, '') || '';
             return vmPhone === cleanPhoneNumber || vmPhone.endsWith(cleanPhoneNumber) || cleanPhoneNumber.endsWith(vmPhone);
           });
         }
         
-        setVoicemails(voicemails);
+        setVoicemails(voicemailsList);
       } else {
         throw new Error(data.error || 'Failed to fetch voicemails');
       }
@@ -252,10 +253,10 @@ export function VoicemailModal({ isOpen, onClose, receptionist }: VoicemailModal
               </motion.div>
               <div>
                 <h2 className="text-lg sm:text-2xl font-bold text-white">
-                  Voicemails for {receptionist.name}
+                  {showAllAgents ? 'All Voicemails' : `Voicemails for ${receptionist?.name || ''}`}
                 </h2>
                 <p className="text-sm text-slate-400 mt-1">
-                  {formatPhoneNumber(receptionist.phone_number || '')}
+                  {showAllAgents ? 'Voicemails from all AI agents' : formatPhoneNumber(receptionist?.phone_number || '')}
                 </p>
               </div>
             </div>

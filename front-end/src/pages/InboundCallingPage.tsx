@@ -4,13 +4,15 @@ import { DashboardLayout } from '../components/DashboardLayout';
 import { AIReceptionists } from '../components/AIReceptionists';
 import { CustomAgentsTab } from '../components/CustomAgentsTab';
 import { FirstTimeSetupTutorial } from '../components/subscription/FirstTimeSetupTutorial';
-import { Headphones, Sparkles, Bot, Crown } from 'lucide-react';
+import { VoicemailModal } from '../components/VoicemailModal';
+import { Headphones, Sparkles, Bot, Crown, Voicemail } from 'lucide-react';
 
 type TabType = 'receptionists' | 'custom-agents';
 
 export function InboundCallingPage() {
   const [showTutorial, setShowTutorial] = useState(false);
   const [activeTab, setActiveTab] = useState<TabType>('receptionists');
+  const [showAllVoicemails, setShowAllVoicemails] = useState(false);
   
   useEffect(() => {
     const isFirstTime = localStorage.getItem('lojiq_first_time_setup') === 'true';
@@ -127,48 +129,63 @@ export function InboundCallingPage() {
               </div>
             </div>
 
-            {/* Tab Buttons */}
-            <div className="flex gap-2 p-1.5 bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 w-fit">
-              {tabs.map((tab) => (
-                <motion.button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className={`relative flex items-center gap-2 px-4 sm:px-6 py-3 rounded-xl font-medium transition-all duration-300 ${
-                    activeTab === tab.id
-                      ? 'text-white shadow-lg'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  {/* Active background */}
-                  {activeTab === tab.id && (
-                    <motion.div
-                      layoutId="activeTabBg"
-                      className={`absolute inset-0 bg-gradient-to-r ${tab.gradient} rounded-xl`}
-                      transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                    />
-                  )}
-                  
-                  <span className="relative z-10 flex items-center gap-2">
-                    <tab.icon className="w-4 h-4 sm:w-5 sm:h-5" />
-                    <span className="hidden sm:inline">{tab.label}</span>
-                    <span className="sm:hidden">{tab.id === 'receptionists' ? 'Receptionist' : 'Custom'}</span>
-                    
-                    {/* Premium badge */}
-                    {tab.isPremium && (
-                      <span className={`flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                        activeTab === tab.id 
-                          ? 'bg-white/20 text-white' 
-                          : 'bg-gradient-to-r from-amber-500/20 to-orange-500/20 text-amber-400 border border-amber-500/30'
-                      }`}>
-                        <Crown className="w-2.5 h-2.5" />
-                        Pro
-                      </span>
+            {/* Tab Buttons with Voicemail Access */}
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex gap-2 p-1.5 bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 w-fit">
+                {tabs.map((tab) => (
+                  <motion.button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    className={`relative flex items-center gap-2 px-4 sm:px-6 py-3 rounded-xl font-medium transition-all duration-300 ${
+                      activeTab === tab.id
+                        ? 'text-white shadow-lg'
+                        : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {/* Active background */}
+                    {activeTab === tab.id && (
+                      <motion.div
+                        layoutId="activeTabBg"
+                        className={`absolute inset-0 bg-gradient-to-r ${tab.gradient} rounded-xl`}
+                        transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                      />
                     )}
-                  </span>
-                </motion.button>
-              ))}
+                    
+                    <span className="relative z-10 flex items-center gap-2">
+                      <tab.icon className="w-4 h-4 sm:w-5 sm:h-5" />
+                      <span className="hidden sm:inline">{tab.label}</span>
+                      <span className="sm:hidden">{tab.id === 'receptionists' ? 'Receptionist' : 'Custom'}</span>
+                      
+                      {/* Premium badge */}
+                      {tab.isPremium && (
+                        <span className={`flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                          activeTab === tab.id 
+                            ? 'bg-white/20 text-white' 
+                            : 'bg-gradient-to-r from-amber-500/20 to-orange-500/20 text-amber-400 border border-amber-500/30'
+                        }`}>
+                          <Crown className="w-2.5 h-2.5" />
+                          Pro
+                        </span>
+                      )}
+                    </span>
+                  </motion.button>
+                ))}
+              </div>
+
+              {/* Unified Voicemail Access Button */}
+              <motion.button
+                onClick={() => setShowAllVoicemails(true)}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className="w-10 h-10 sm:w-11 sm:h-11 bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 
+                         flex items-center justify-center text-slate-400 hover:text-purple-400 hover:border-purple-500/50
+                         transition-all duration-200 group"
+                title="View all voicemails"
+              >
+                <Voicemail className="w-5 h-5 group-hover:scale-110 transition-transform" />
+              </motion.button>
             </div>
           </motion.div>
 
@@ -203,6 +220,17 @@ export function InboundCallingPage() {
       {showTutorial && (
         <FirstTimeSetupTutorial onClose={() => setShowTutorial(false)} />
       )}
+
+      {/* Unified Voicemail Modal - Shows all voicemails across all agents */}
+      <AnimatePresence>
+        {showAllVoicemails && (
+          <VoicemailModal
+            isOpen={showAllVoicemails}
+            onClose={() => setShowAllVoicemails(false)}
+            showAllAgents={true}
+          />
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }
