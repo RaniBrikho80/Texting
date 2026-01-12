@@ -48,6 +48,7 @@ interface CustomAgentAPI {
     business_hours?: { [key: string]: { open?: string; close?: string; closed: boolean } };
     business_hours_grid?: boolean[][];
     receptionist_operation_hours?: boolean[][];
+    behavior_schedule?: string[][];
     after_hours_action?: string;
     after_hours_message?: string;
     after_hours_transfer_number?: string;
@@ -72,6 +73,7 @@ interface CustomAgent {
   business_hours?: { [key: string]: { open?: string; close?: string; closed: boolean } };
   business_hours_grid?: boolean[][];
   receptionist_operation_hours?: boolean[][];
+  behavior_schedule?: string[][];
   after_hours_action?: string;
   after_hours_message?: string;
   after_hours_transfer_number?: string;
@@ -82,6 +84,7 @@ interface CustomAgent {
     business_hours?: { [key: string]: { open?: string; close?: string; closed: boolean } };
     business_hours_grid?: boolean[][];
     receptionist_operation_hours?: boolean[][];
+    behavior_schedule?: string[][];
     after_hours_action?: string;
     after_hours_message?: string;
     after_hours_transfer_number?: string;
@@ -158,6 +161,7 @@ export function CustomAgentsTab() {
           business_hours: agent.receptionist_config_summary?.business_hours,
           business_hours_grid: agent.receptionist_config_summary?.business_hours_grid,
           receptionist_operation_hours: agent.receptionist_config_summary?.receptionist_operation_hours,
+          behavior_schedule: agent.receptionist_config_summary?.behavior_schedule,
           after_hours_action: agent.receptionist_config_summary?.after_hours_action,
           after_hours_message: agent.receptionist_config_summary?.after_hours_message,
           after_hours_transfer_number: agent.receptionist_config_summary?.after_hours_transfer_number,

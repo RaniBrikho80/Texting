@@ -54,6 +54,7 @@ interface CreateReceptionistData {
   };
   businessHoursGrid?: boolean[][];
   receptionistOperationHoursGrid?: boolean[][];
+  behaviorSchedule?: string[][];
   afterHoursSettings?: AfterHoursSettings;
   useIndustryDefaults: boolean;
   selectedPhoneNumber?: string;
@@ -467,6 +468,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
           businessHours: formData.businessHours,
           businessHoursGrid: formData.businessHoursGrid,
           receptionistOperationHoursGrid: formData.receptionistOperationHoursGrid,
+          behavior_schedule: formData.behaviorSchedule,
           afterHoursAction: formData.afterHoursSettings?.action || 'voicemail',
           afterHoursMessage: formData.afterHoursSettings?.customMessage,
           afterHoursTransferNumber: formData.afterHoursSettings?.transferNumber,

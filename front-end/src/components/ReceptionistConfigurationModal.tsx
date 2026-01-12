@@ -10,6 +10,7 @@ import type { Voice as VoiceSelectionVoice } from './voice/VoiceCard';
 import { getVoiceAsset } from '../config/voiceAssets';
 import { EmailIntakeTab } from './EmailIntakeTab';
 import { HoursScheduleTab } from './HoursScheduleTab';
+import type { BehaviorMode } from './TimeGridSelector';
 
 interface Voice {
   id: string;
@@ -52,6 +53,7 @@ interface ReceptionistConfig {
   business_hours?: { [key: string]: { open?: string; close?: string; closed: boolean } };
   business_hours_grid?: boolean[][];
   receptionist_operation_hours?: boolean[][];
+  behavior_schedule?: BehaviorMode[][];
   after_hours_action?: string;
   after_hours_message?: string;
   after_hours_transfer_number?: string;
@@ -294,6 +296,7 @@ export function ReceptionistConfigurationModal({
     businessHours: { [key: string]: { open?: string; close?: string; closed: boolean } };
     businessHoursGrid: boolean[][];
     operationHoursGrid: boolean[][];
+    behaviorSchedule: string[][];
     afterHoursAction?: string;
     afterHoursMessage?: string;
     afterHoursTransferNumber?: string;
@@ -317,6 +320,7 @@ export function ReceptionistConfigurationModal({
             business_hours: hoursData.businessHours,
             business_hours_grid: hoursData.businessHoursGrid,
             receptionist_operation_hours: hoursData.operationHoursGrid,
+            behavior_schedule: hoursData.behaviorSchedule,
             after_hours_action: hoursData.afterHoursAction,
             after_hours_message: hoursData.afterHoursMessage,
             after_hours_transfer_number: hoursData.afterHoursTransferNumber
@@ -869,6 +873,7 @@ export function ReceptionistConfigurationModal({
                   businessHours={receptionist.business_hours}
                   businessHoursGrid={receptionist.business_hours_grid}
                   operationHoursGrid={receptionist.receptionist_operation_hours}
+                  behaviorSchedule={receptionist.behavior_schedule}
                   afterHoursAction={receptionist.after_hours_action}
                   afterHoursMessage={receptionist.after_hours_message}
                   afterHoursTransferNumber={receptionist.after_hours_transfer_number}

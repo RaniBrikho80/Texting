@@ -672,6 +672,7 @@ class ReceptionistService {
                 businessHours,
                 businessHoursGrid,
                 receptionistOperationHoursGrid,
+                behaviorSchedule,
                 timezone,
                 customPrompt,
                 emergencyKeywords,
@@ -683,25 +684,41 @@ class ReceptionistService {
                 formalityLevel,
                 smallTalkMode,
                 transcriptSummaryEnabled,
-                enableCallRecording
+                enableCallRecording,
+                // Also support snake_case keys from frontend
+                business_hours,
+                business_hours_grid,
+                receptionist_operation_hours,
+                behavior_schedule,
+                after_hours_action,
+                after_hours_message,
+                after_hours_transfer_number
             } = updates;
 
-            // Build update object
+            // Build update object (support both camelCase and snake_case inputs)
             const configUpdates = {};
             if (agentName !== undefined) configUpdates.receptionist_name = agentName;
             if (businessName !== undefined) configUpdates.business_name = businessName;
             if (voiceId !== undefined) configUpdates.voice_id = voiceId;
             if (businessHours !== undefined) configUpdates.business_hours = businessHours;
+            if (business_hours !== undefined) configUpdates.business_hours = business_hours;
             if (businessHoursGrid !== undefined) configUpdates.business_hours_grid = businessHoursGrid;
+            if (business_hours_grid !== undefined) configUpdates.business_hours_grid = business_hours_grid;
             if (receptionistOperationHoursGrid !== undefined) configUpdates.receptionist_operation_hours = receptionistOperationHoursGrid;
+            if (receptionist_operation_hours !== undefined) configUpdates.receptionist_operation_hours = receptionist_operation_hours;
+            if (behaviorSchedule !== undefined) configUpdates.behavior_schedule = behaviorSchedule;
+            if (behavior_schedule !== undefined) configUpdates.behavior_schedule = behavior_schedule;
             if (timezone !== undefined) configUpdates.timezone = timezone;
             if (customPrompt !== undefined) configUpdates.custom_prompt = customPrompt;
             if (emergencyKeywords !== undefined) configUpdates.emergency_keywords = emergencyKeywords;
             if (emergencyTransferNumber !== undefined) configUpdates.emergency_transfer_number = emergencyTransferNumber;
             if (voicePersona !== undefined) configUpdates.voice_persona = voicePersona;
             if (afterHoursAction !== undefined) configUpdates.after_hours_action = afterHoursAction;
+            if (after_hours_action !== undefined) configUpdates.after_hours_action = after_hours_action;
             if (afterHoursMessage !== undefined) configUpdates.after_hours_message = afterHoursMessage;
+            if (after_hours_message !== undefined) configUpdates.after_hours_message = after_hours_message;
             if (afterHoursTransferNumber !== undefined) configUpdates.after_hours_transfer_number = afterHoursTransferNumber;
+            if (after_hours_transfer_number !== undefined) configUpdates.after_hours_transfer_number = after_hours_transfer_number;
             if (formalityLevel !== undefined) configUpdates.formality_level = formalityLevel;
             if (smallTalkMode !== undefined) configUpdates.small_talk_mode = smallTalkMode;
             if (transcriptSummaryEnabled !== undefined) configUpdates.transcript_summary_enabled = transcriptSummaryEnabled;

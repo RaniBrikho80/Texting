@@ -563,6 +563,7 @@ router.get('/', authenticateToken, requirePermission('ai_agents:view'), async (r
           business_hours,
           business_hours_grid,
           receptionist_operation_hours,
+          behavior_schedule,
           after_hours_action,
           after_hours_message,
           after_hours_transfer_number,

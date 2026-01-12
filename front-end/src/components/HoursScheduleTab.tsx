@@ -7,7 +7,13 @@ import {
   convertGridToLegacyBusinessHours,
   createDefaultBusinessHoursGrid,
   create24x7Grid,
-  createEmptyHoursGrid
+  createEmptyHoursGrid,
+  BehaviorMode,
+  createDefaultBehaviorGrid,
+  create24x7BehaviorGrid,
+  createEmptyBehaviorSchedule,
+  convertBooleanGridToBehaviorGrid,
+  convertBehaviorGridToBooleanGrid
 } from './TimeGridSelector';
 
 interface AfterHoursSettings {
@@ -23,6 +29,7 @@ interface HoursScheduleTabProps {
   businessHours?: { [key: string]: { open?: string; close?: string; closed: boolean } };
   businessHoursGrid?: boolean[][];
   operationHoursGrid?: boolean[][];
+  behaviorSchedule?: BehaviorMode[][];
   afterHoursAction?: string;
   afterHoursMessage?: string;
   afterHoursTransferNumber?: string;
@@ -31,6 +38,7 @@ interface HoursScheduleTabProps {
     businessHours: { [key: string]: { open?: string; close?: string; closed: boolean } };
     businessHoursGrid: boolean[][];
     operationHoursGrid: boolean[][];
+    behaviorSchedule: BehaviorMode[][];
     afterHoursAction?: string;
     afterHoursMessage?: string;
     afterHoursTransferNumber?: string;
@@ -39,11 +47,10 @@ interface HoursScheduleTabProps {
 }
 
 export function HoursScheduleTab({
-  agentId,
-  organizationId,
   businessHours,
   businessHoursGrid: initialBusinessHoursGrid,
   operationHoursGrid: initialOperationHoursGrid,
+  behaviorSchedule: initialBehaviorSchedule,
   afterHoursAction: initialAfterHoursAction,
   afterHoursMessage: initialAfterHoursMessage,
   afterHoursTransferNumber: initialAfterHoursTransferNumber,
@@ -53,6 +60,7 @@ export function HoursScheduleTab({
 }: HoursScheduleTabProps) {
   const [saving, setSaving] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
+  const [selectedBehavior, setSelectedBehavior] = useState<BehaviorMode>('active');
 
   const [businessHoursGridState, setBusinessHoursGridState] = useState<boolean[][]>(() => {
     if (initialBusinessHoursGrid && initialBusinessHoursGrid.length === 7) {
@@ -64,17 +72,20 @@ export function HoursScheduleTab({
     return createDefaultBusinessHoursGrid();
   });
 
-  const [operationHoursGridState, setOperationHoursGridState] = useState<boolean[][]>(() => {
+  const [behaviorScheduleState, setBehaviorScheduleState] = useState<BehaviorMode[][]>(() => {
+    if (initialBehaviorSchedule && initialBehaviorSchedule.length === 7) {
+      return initialBehaviorSchedule;
+    }
     if (initialOperationHoursGrid && initialOperationHoursGrid.length === 7) {
-      return initialOperationHoursGrid;
+      return convertBooleanGridToBehaviorGrid(initialOperationHoursGrid);
     }
     if (initialBusinessHoursGrid && initialBusinessHoursGrid.length === 7) {
-      return initialBusinessHoursGrid.map(day => [...day]);
+      return convertBooleanGridToBehaviorGrid(initialBusinessHoursGrid);
     }
     if (businessHours) {
-      return convertLegacyBusinessHours(businessHours);
+      return convertBooleanGridToBehaviorGrid(convertLegacyBusinessHours(businessHours));
     }
-    return createDefaultBusinessHoursGrid();
+    return createDefaultBehaviorGrid();
   });
 
   const [afterHoursSettings, setAfterHoursSettings] = useState<AfterHoursSettings>({
@@ -90,19 +101,25 @@ export function HoursScheduleTab({
   }, [initialBusinessHoursGrid]);
 
   useEffect(() => {
-    if (initialOperationHoursGrid && initialOperationHoursGrid.length === 7) {
-      setOperationHoursGridState(initialOperationHoursGrid);
+    if (initialBehaviorSchedule && initialBehaviorSchedule.length === 7) {
+      setBehaviorScheduleState(initialBehaviorSchedule);
+    } else if (initialOperationHoursGrid && initialOperationHoursGrid.length === 7) {
+      setBehaviorScheduleState(convertBooleanGridToBehaviorGrid(initialOperationHoursGrid));
     }
-  }, [initialOperationHoursGrid]);
+  }, [initialBehaviorSchedule, initialOperationHoursGrid]);
 
-  const handleBusinessHoursGridChange = (newGrid: boolean[][]) => {
-    setBusinessHoursGridState(newGrid);
-    setHasChanges(true);
+  const handleBusinessHoursGridChange = (newGrid: boolean[][] | BehaviorMode[][]) => {
+    if (typeof newGrid[0]?.[0] === 'boolean') {
+      setBusinessHoursGridState(newGrid as boolean[][]);
+      setHasChanges(true);
+    }
   };
 
-  const handleOperationHoursGridChange = (newGrid: boolean[][]) => {
-    setOperationHoursGridState(newGrid);
-    setHasChanges(true);
+  const handleBehaviorScheduleChange = (newGrid: boolean[][] | BehaviorMode[][]) => {
+    if (typeof newGrid[0]?.[0] === 'string') {
+      setBehaviorScheduleState(newGrid as BehaviorMode[][]);
+      setHasChanges(true);
+    }
   };
 
   const applyBusinessHoursPreset = (preset: 'weekdays' | '24x7' | 'clear') => {
@@ -124,25 +141,25 @@ export function HoursScheduleTab({
     setHasChanges(true);
   };
 
-  const applyOperationHoursPreset = (preset: 'match' | 'weekdays' | '24x7' | 'clear') => {
-    let newGrid: boolean[][];
+  const applyBehaviorSchedulePreset = (preset: 'match' | 'weekdays' | '24x7' | 'clear') => {
+    let newGrid: BehaviorMode[][];
     switch (preset) {
       case 'match':
-        newGrid = businessHoursGridState.map(day => [...day]);
+        newGrid = convertBooleanGridToBehaviorGrid(businessHoursGridState);
         break;
       case 'weekdays':
-        newGrid = createDefaultBusinessHoursGrid();
+        newGrid = createDefaultBehaviorGrid();
         break;
       case '24x7':
-        newGrid = create24x7Grid();
+        newGrid = create24x7BehaviorGrid();
         break;
       case 'clear':
-        newGrid = createEmptyHoursGrid();
+        newGrid = createEmptyBehaviorSchedule();
         break;
       default:
         return;
     }
-    setOperationHoursGridState(newGrid);
+    setBehaviorScheduleState(newGrid);
     setHasChanges(true);
   };
 
@@ -155,10 +172,12 @@ export function HoursScheduleTab({
     setSaving(true);
     try {
       const legacyFormat = convertGridToLegacyBusinessHours(businessHoursGridState);
+      const operationHoursGrid = convertBehaviorGridToBooleanGrid(behaviorScheduleState);
       await onSave({
         businessHours: legacyFormat,
         businessHoursGrid: businessHoursGridState,
-        operationHoursGrid: operationHoursGridState,
+        operationHoursGrid: operationHoursGrid,
+        behaviorSchedule: behaviorScheduleState,
         afterHoursAction: afterHoursSettings.action,
         afterHoursMessage: afterHoursSettings.action === 'custom_message' 
           ? afterHoursSettings.customMessage 
@@ -234,7 +253,7 @@ export function HoursScheduleTab({
         />
       </motion.div>
 
-      {/* AI Agent Operation Hours Section */}
+      {/* AI Agent Behavior Schedule Section */}
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -248,15 +267,15 @@ export function HoursScheduleTab({
             <Headphones className="w-5 h-5 text-blue-400" />
           </div>
           <div className="flex-1">
-            <h3 className="text-lg font-bold text-white">AI Agent Operation Hours</h3>
-            <p className="text-xs text-slate-400">When the AI agent will answer calls (After-Hours behavior applies outside these times)</p>
+            <h3 className="text-lg font-bold text-white">AI Agent Behavior Schedule</h3>
+            <p className="text-xs text-slate-400">Select a behavior from the legend, then paint it onto the schedule</p>
           </div>
         </div>
 
         <div className="flex flex-wrap gap-2 mb-4">
           <button
             type="button"
-            onClick={() => applyOperationHoursPreset('match')}
+            onClick={() => applyBehaviorSchedulePreset('match')}
             className="px-3 py-1.5 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors flex items-center gap-1.5"
           >
             <Copy className="w-3 h-3" />
@@ -264,21 +283,21 @@ export function HoursScheduleTab({
           </button>
           <button
             type="button"
-            onClick={() => applyOperationHoursPreset('weekdays')}
+            onClick={() => applyBehaviorSchedulePreset('weekdays')}
             className="px-3 py-1.5 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
           >
             Weekdays 9-5
           </button>
           <button
             type="button"
-            onClick={() => applyOperationHoursPreset('24x7')}
+            onClick={() => applyBehaviorSchedulePreset('24x7')}
             className="px-3 py-1.5 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
           >
             24/7
           </button>
           <button
             type="button"
-            onClick={() => applyOperationHoursPreset('clear')}
+            onClick={() => applyBehaviorSchedulePreset('clear')}
             className="px-3 py-1.5 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
           >
             Clear All
@@ -286,28 +305,32 @@ export function HoursScheduleTab({
         </div>
 
         <TimeGridSelector
-          value={operationHoursGridState}
-          onChange={handleOperationHoursGridChange}
-          description="Click and drag to select when the AI agent should be active"
+          value={behaviorScheduleState}
+          onChange={handleBehaviorScheduleChange}
+          description="Select a behavior from the legend above, then click and drag to paint it onto the schedule"
+          multiBehaviorMode={true}
+          selectedBehavior={selectedBehavior}
+          onBehaviorChange={setSelectedBehavior}
+          legendPosition="top-right"
         />
 
-        {/* After-Hours Settings */}
+        {/* After-Hours Settings - applies to 'inactive' slots */}
         <div className="mt-6 pt-6 border-t border-slate-600/50">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-8 h-8 bg-gradient-to-br from-orange-500/20 to-red-500/20 
                          rounded-lg flex items-center justify-center border border-orange-400/30">
               <Phone className="w-4 h-4 text-orange-400" />
             </div>
-            <h4 className="text-md font-semibold text-white">After-Hours Behavior</h4>
+            <h4 className="text-md font-semibold text-white">Default After-Hours Behavior</h4>
           </div>
           <p className="text-sm text-slate-400 mb-4">
-            Configure how calls are handled outside AI Agent operation hours
+            This behavior is used for time slots marked as "After-Hours Behavior" (gray) in the schedule above
           </p>
 
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-2">
-                When someone calls outside operation hours:
+                When someone calls during "After-Hours" slots:
               </label>
               <select
                 value={afterHoursSettings.action}
@@ -319,7 +342,7 @@ export function HoursScheduleTab({
                 <option value="voicemail">Send to Voicemail</option>
                 <option value="custom_message">Play Custom Message</option>
                 <option value="transfer">Transfer to Another Number</option>
-                <option value="ai_available">AI Available 24/7 (No Restrictions)</option>
+                <option value="ai_available">AI Available (Same as Active)</option>
               </select>
             </div>
 
@@ -335,7 +358,7 @@ export function HoursScheduleTab({
                   <span className="text-sm font-medium text-slate-300">Voicemail Settings</span>
                 </div>
                 <p className="text-xs text-slate-400">
-                  Callers will be sent to voicemail to leave a message when calling outside operation hours.
+                  Callers will be sent to voicemail to leave a message during "After-Hours" slots.
                 </p>
               </motion.div>
             )}
@@ -358,7 +381,7 @@ export function HoursScheduleTab({
                   rows={3}
                 />
                 <p className="text-xs text-slate-500">
-                  This message will be read to callers when they call outside operation hours
+                  This message will be read to callers during "After-Hours" time slots
                 </p>
               </motion.div>
             )}
@@ -381,7 +404,7 @@ export function HoursScheduleTab({
                   className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-slate-200 placeholder-slate-500 focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500/50"
                 />
                 <p className="text-xs text-slate-500">
-                  After-hours calls will be transferred to this number (e.g., answering service or on-call staff)
+                  Calls during "After-Hours" slots will be transferred to this number
                 </p>
               </motion.div>
             )}
@@ -395,10 +418,10 @@ export function HoursScheduleTab({
               >
                 <div className="flex items-center gap-2 text-emerald-400">
                   <Zap className="w-4 h-4" />
-                  <span className="text-sm font-medium">24/7 AI Availability</span>
+                  <span className="text-sm font-medium">AI Available</span>
                 </div>
                 <p className="text-xs text-slate-400 mt-2">
-                  Your AI agent will answer calls at any time, day or night, with full capabilities.
+                  "After-Hours" slots will behave the same as "AI Active" - your AI agent will answer calls normally.
                 </p>
               </motion.div>
             )}
