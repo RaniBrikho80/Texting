@@ -9,6 +9,7 @@ import { PersonalityStep } from './PersonalityStep';
 import { PhoneNumberStep } from './PhoneNumberStep';
 import { ConfigurationStep } from './ConfigurationStep';
 import { AIConsultationStep } from './AIConsultationStep';
+import type { BehaviorMode } from './TimeGridSelector';
 
 interface Voice {
   id: string;
@@ -54,7 +55,7 @@ interface CreateReceptionistData {
   };
   businessHoursGrid?: boolean[][];
   receptionistOperationHoursGrid?: boolean[][];
-  behaviorSchedule?: string[][];
+  behaviorSchedule?: BehaviorMode[][];
   afterHoursSettings?: AfterHoursSettings;
   useIndustryDefaults: boolean;
   selectedPhoneNumber?: string;

@@ -8,7 +8,13 @@ import {
   convertGridToLegacyBusinessHours,
   createDefaultBusinessHoursGrid,
   create24x7Grid,
-  createEmptyHoursGrid
+  createEmptyHoursGrid,
+  BehaviorMode,
+  createDefaultBehaviorGrid,
+  create24x7BehaviorGrid,
+  createEmptyBehaviorSchedule,
+  convertBooleanGridToBehaviorGrid,
+  convertBehaviorGridToBooleanGrid
 } from './TimeGridSelector';
 
 interface AfterHoursSettings {
@@ -43,6 +49,7 @@ interface CreateReceptionistData {
   };
   businessHoursGrid?: boolean[][];
   receptionistOperationHoursGrid?: boolean[][];
+  behaviorSchedule?: BehaviorMode[][];
   afterHoursSettings?: AfterHoursSettings;
   notificationSettings?: NotificationSettings;
   useIndustryDefaults: boolean;
@@ -89,7 +96,7 @@ export function ConfigurationStep({
     return createDefaultBusinessHoursGrid();
   });
 
-  const [receptionistHoursGrid, setReceptionistHoursGrid] = useState<boolean[][]>(() => {
+  const [_receptionistHoursGrid, setReceptionistHoursGrid] = useState<boolean[][]>(() => {
     if (formData.receptionistOperationHoursGrid && formData.receptionistOperationHoursGrid.length === 7) {
       return formData.receptionistOperationHoursGrid;
     }
@@ -101,6 +108,21 @@ export function ConfigurationStep({
     }
     return createDefaultBusinessHoursGrid();
   });
+
+  const [behaviorSchedule, setBehaviorSchedule] = useState<BehaviorMode[][]>(() => {
+    if (formData.behaviorSchedule && formData.behaviorSchedule.length === 7) {
+      return formData.behaviorSchedule;
+    }
+    if (formData.receptionistOperationHoursGrid && formData.receptionistOperationHoursGrid.length === 7) {
+      return convertBooleanGridToBehaviorGrid(formData.receptionistOperationHoursGrid);
+    }
+    if (formData.businessHoursGrid && formData.businessHoursGrid.length === 7) {
+      return convertBooleanGridToBehaviorGrid(formData.businessHoursGrid);
+    }
+    return createDefaultBehaviorGrid();
+  });
+
+  const [selectedBehavior, setSelectedBehavior] = useState<BehaviorMode>('active');
 
   const handleVipTransfersToggle = (enabled: boolean) => {
     setVipTransfersEnabled(enabled);
@@ -116,19 +138,13 @@ export function ConfigurationStep({
     setShowPhoneBookModal(false);
   };
 
-  const handleBusinessHoursGridChange = (newGrid: boolean[][]) => {
-    setBusinessHoursGrid(newGrid);
-    const legacyFormat = convertGridToLegacyBusinessHours(newGrid);
+  const handleBusinessHoursGridChange = (newGrid: boolean[][] | BehaviorMode[][]) => {
+    const booleanGrid = newGrid as boolean[][];
+    setBusinessHoursGrid(booleanGrid);
+    const legacyFormat = convertGridToLegacyBusinessHours(booleanGrid);
     onChange({ 
       businessHours: legacyFormat,
-      businessHoursGrid: newGrid
-    });
-  };
-
-  const handleReceptionistHoursGridChange = (newGrid: boolean[][]) => {
-    setReceptionistHoursGrid(newGrid);
-    onChange({ 
-      receptionistOperationHoursGrid: newGrid
+      businessHoursGrid: booleanGrid
     });
   };
 
@@ -152,26 +168,42 @@ export function ConfigurationStep({
     onChange({ businessHours: legacyFormat, businessHoursGrid: newGrid });
   };
 
-  const applyReceptionistHoursPreset = (preset: 'match' | 'weekdays' | '24x7' | 'clear') => {
-    let newGrid: boolean[][];
+  const handleBehaviorScheduleChange = (newGrid: boolean[][] | BehaviorMode[][]) => {
+    const behaviorGrid = newGrid as BehaviorMode[][];
+    setBehaviorSchedule(behaviorGrid);
+    const operationHoursGrid = convertBehaviorGridToBooleanGrid(behaviorGrid);
+    setReceptionistHoursGrid(operationHoursGrid);
+    onChange({ 
+      behaviorSchedule: behaviorGrid,
+      receptionistOperationHoursGrid: operationHoursGrid
+    });
+  };
+
+  const applyBehaviorSchedulePreset = (preset: 'match' | 'weekdays' | '24x7' | 'clear') => {
+    let newGrid: BehaviorMode[][];
     switch (preset) {
       case 'match':
-        newGrid = businessHoursGrid.map(day => [...day]);
+        newGrid = convertBooleanGridToBehaviorGrid(businessHoursGrid);
         break;
       case 'weekdays':
-        newGrid = createDefaultBusinessHoursGrid();
+        newGrid = createDefaultBehaviorGrid();
         break;
       case '24x7':
-        newGrid = create24x7Grid();
+        newGrid = create24x7BehaviorGrid();
         break;
       case 'clear':
-        newGrid = createEmptyHoursGrid();
+        newGrid = createEmptyBehaviorSchedule();
         break;
       default:
         return;
     }
-    setReceptionistHoursGrid(newGrid);
-    onChange({ receptionistOperationHoursGrid: newGrid });
+    setBehaviorSchedule(newGrid);
+    const operationHoursGrid = convertBehaviorGridToBooleanGrid(newGrid);
+    setReceptionistHoursGrid(operationHoursGrid);
+    onChange({ 
+      behaviorSchedule: newGrid,
+      receptionistOperationHoursGrid: operationHoursGrid
+    });
   };
 
   const handleVoicemailToggle = (enabled: boolean) => {
@@ -458,7 +490,7 @@ export function ConfigurationStep({
         />
       </motion.div>
 
-      {/* Receptionist Operation Hours Section */}
+      {/* AI Agent Behavior Schedule Section */}
       <motion.div 
         variants={itemVariants}
         className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 
@@ -470,15 +502,15 @@ export function ConfigurationStep({
             <Headphones className="w-5 h-5 text-blue-400" />
           </div>
           <div className="flex-1">
-            <h3 className="text-lg font-bold text-white">AI Receptionist Hours</h3>
-            <p className="text-xs text-slate-400">When the AI receptionist will answer calls (After-Hours behavior applies outside these times)</p>
+            <h3 className="text-lg font-bold text-white">AI Agent Behavior Schedule</h3>
+            <p className="text-xs text-slate-400">Select a behavior from the legend, then paint it onto the schedule</p>
           </div>
         </div>
 
         <div className="flex flex-wrap gap-2 mb-4">
           <button
             type="button"
-            onClick={() => applyReceptionistHoursPreset('match')}
+            onClick={() => applyBehaviorSchedulePreset('match')}
             className="px-3 py-1.5 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors flex items-center gap-1.5"
           >
             <Copy className="w-3 h-3" />
@@ -486,21 +518,21 @@ export function ConfigurationStep({
           </button>
           <button
             type="button"
-            onClick={() => applyReceptionistHoursPreset('weekdays')}
+            onClick={() => applyBehaviorSchedulePreset('weekdays')}
             className="px-3 py-1.5 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
           >
             Weekdays 9-5
           </button>
           <button
             type="button"
-            onClick={() => applyReceptionistHoursPreset('24x7')}
+            onClick={() => applyBehaviorSchedulePreset('24x7')}
             className="px-3 py-1.5 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
           >
             24/7
           </button>
           <button
             type="button"
-            onClick={() => applyReceptionistHoursPreset('clear')}
+            onClick={() => applyBehaviorSchedulePreset('clear')}
             className="px-3 py-1.5 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
           >
             Clear All
@@ -508,28 +540,32 @@ export function ConfigurationStep({
         </div>
 
         <TimeGridSelector
-          value={receptionistHoursGrid}
-          onChange={handleReceptionistHoursGridChange}
-          description="Click and drag to select when the AI receptionist should be active"
+          value={behaviorSchedule}
+          onChange={handleBehaviorScheduleChange}
+          description="Select a behavior from the legend above, then click and drag to paint it onto the schedule"
+          multiBehaviorMode={true}
+          selectedBehavior={selectedBehavior}
+          onBehaviorChange={setSelectedBehavior}
+          legendPosition="top-right"
         />
 
-        {/* After-Hours Settings */}
+        {/* After-Hours Settings - applies to 'inactive' slots */}
         <div className="mt-6 pt-6 border-t border-slate-600/50">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-8 h-8 bg-gradient-to-br from-orange-500/20 to-red-500/20 
                          rounded-lg flex items-center justify-center border border-orange-400/30">
               <Phone className="w-4 h-4 text-orange-400" />
             </div>
-            <h4 className="text-md font-semibold text-white">After-Hours Behavior</h4>
+            <h4 className="text-md font-semibold text-white">Default After-Hours Behavior</h4>
           </div>
           <p className="text-sm text-slate-400 mb-4">
-            Configure how calls are handled outside AI Receptionist hours
+            This behavior is used for time slots marked as "After-Hours Behavior" (gray) in the schedule above
           </p>
 
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-2">
-                When someone calls outside receptionist hours:
+                When someone calls during "After-Hours" slots:
               </label>
               <select
                 value={afterHoursSettings.action}
