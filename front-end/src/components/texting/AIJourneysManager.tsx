@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Search, MoreVertical, Play, Pause, Trash2, Edit3, Eye } from 'lucide-react';
+import { AIJourneyCreationWizard, type JourneyFormData } from './AIJourneyCreationWizard';
 
 interface AIJourney {
   id: string;
@@ -254,82 +255,16 @@ export function AIJourneysManager() {
         </div>
       )}
 
-      {/* Create Journey Modal Placeholder */}
+      {/* Create Journey Wizard */}
       <AnimatePresence>
         {isCreating && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-            onClick={() => setIsCreating(false)}
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="bg-slate-900 border border-slate-700/50 rounded-2xl p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <h2 className="text-2xl font-bold text-white mb-2">Create AI Journey</h2>
-              <p className="text-slate-400 mb-6">
-                Describe what you want to achieve, and our AI will create personalized conversations.
-              </p>
-
-              {/* Journey Goal */}
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">
-                    Journey Name
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g., Mortgage Lead Follow-up"
-                    className="w-full px-4 py-3 bg-slate-800/50 border border-slate-700/50 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-orange-500/50 transition-all"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">
-                    What's your goal?
-                  </label>
-                  <textarea
-                    rows={4}
-                    placeholder="Describe what you want this journey to accomplish. For example: 'Follow up with leads who filled out our mortgage application. The goal is to schedule a call with our loan officer. Be friendly and professional, mention our competitive rates.'"
-                    className="w-full px-4 py-3 bg-slate-800/50 border border-slate-700/50 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-orange-500/50 transition-all resize-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">
-                    Brand Voice
-                  </label>
-                  <select className="w-full px-4 py-3 bg-slate-800/50 border border-slate-700/50 rounded-xl text-white focus:outline-none focus:border-orange-500/50 transition-all">
-                    <option value="professional">Professional</option>
-                    <option value="friendly">Friendly</option>
-                    <option value="casual">Casual</option>
-                    <option value="formal">Formal</option>
-                  </select>
-                </div>
-
-                <div className="pt-4 flex gap-3 justify-end">
-                  <button
-                    onClick={() => setIsCreating(false)}
-                    className="px-5 py-2.5 text-slate-400 hover:text-white transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <motion.button
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    className="px-6 py-2.5 bg-gradient-to-r from-orange-500 to-amber-500 text-white font-medium rounded-xl shadow-lg shadow-orange-500/25 hover:shadow-orange-500/40 transition-all"
-                  >
-                    Continue to Steps
-                  </motion.button>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
+          <AIJourneyCreationWizard
+            onClose={() => setIsCreating(false)}
+            onSuccess={(journey: JourneyFormData) => {
+              console.log('[AIJourneys] Journey created:', journey);
+              setIsCreating(false);
+            }}
+          />
         )}
       </AnimatePresence>
     </div>
