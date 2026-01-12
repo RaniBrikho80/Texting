@@ -8,7 +8,7 @@ import { AIJourneysManager } from '../components/texting/AIJourneysManager';
 import { TextingConversationsPanel } from '../components/texting/TextingConversationsPanel';
 import { A2PComplianceWizard } from '../components/texting/A2PComplianceWizard';
 import { DNCManagementPanel } from '../components/texting/DNCManagementPanel';
-import { SMSScheduledCampaignsManager } from '../components/texting/SMSScheduledCampaignsManager';
+import { CampaignDeliveryControlCenter } from '../components/texting/CampaignDeliveryControlCenter';
 import { SMSAnalyticsDashboard } from '../components/texting/SMSAnalyticsDashboard';
 
 type Tab = 'campaigns' | 'schedule' | 'conversations' | 'analytics' | 'settings';
@@ -280,7 +280,7 @@ export function TextingPage() {
                   {campaignSubTab === 'ai-journeys' && <AIJourneysManager />}
                 </div>
               )}
-              {activeTab === 'schedule' && <SMSScheduledCampaignsManager />}
+              {activeTab === 'schedule' && <CampaignDeliveryControlCenter />}
               {activeTab === 'conversations' && <TextingConversationsPanel />}
               {activeTab === 'analytics' && <SMSAnalyticsDashboard />}
               {activeTab === 'settings' && (

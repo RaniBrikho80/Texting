@@ -330,4 +330,75 @@ export const textingApi = {
       return response.data;
     },
   },
+
+  dispatch: {
+    getDashboard: async (): Promise<any> => {
+      const response = await axios.get(`${TEXTING_BASE_URL}/dispatch/dashboard`);
+      return response.data;
+    },
+
+    getConfigs: async (): Promise<any[]> => {
+      const response = await axios.get(`${TEXTING_BASE_URL}/dispatch/configs`);
+      return response.data;
+    },
+
+    getConfig: async (id: string): Promise<any> => {
+      const response = await axios.get(`${TEXTING_BASE_URL}/dispatch/configs/${id}`);
+      return response.data;
+    },
+
+    createConfig: async (data: any): Promise<any> => {
+      const response = await axios.post(`${TEXTING_BASE_URL}/dispatch/configs`, data);
+      return response.data;
+    },
+
+    updateConfig: async (id: string, data: any): Promise<any> => {
+      const response = await axios.patch(`${TEXTING_BASE_URL}/dispatch/configs/${id}`, data);
+      return response.data;
+    },
+
+    pauseConfig: async (id: string, reason?: string): Promise<any> => {
+      const response = await axios.post(`${TEXTING_BASE_URL}/dispatch/configs/${id}/pause`, { reason });
+      return response.data;
+    },
+
+    resumeConfig: async (id: string): Promise<any> => {
+      const response = await axios.post(`${TEXTING_BASE_URL}/dispatch/configs/${id}/resume`);
+      return response.data;
+    },
+
+    getQueueStats: async (configId?: string): Promise<any> => {
+      const response = await axios.get(`${TEXTING_BASE_URL}/dispatch/queue/stats`, {
+        params: configId ? { configId } : undefined
+      });
+      return response.data;
+    },
+
+    getQueueMessages: async (configId?: string, limit?: number): Promise<any[]> => {
+      const response = await axios.get(`${TEXTING_BASE_URL}/dispatch/queue/messages`, {
+        params: { configId, limit }
+      });
+      return response.data;
+    },
+
+    getDIDUtilization: async (): Promise<any[]> => {
+      const response = await axios.get(`${TEXTING_BASE_URL}/dispatch/dids/utilization`);
+      return response.data;
+    },
+
+    calculateDIDRequirements: async (messagesPerHour: number, providerLimits?: any): Promise<any> => {
+      const response = await axios.post(`${TEXTING_BASE_URL}/dispatch/dids/calculate`, {
+        messagesPerHour,
+        providerLimits
+      });
+      return response.data;
+    },
+
+    getActivityHeatmap: async (days?: number): Promise<any[]> => {
+      const response = await axios.get(`${TEXTING_BASE_URL}/dispatch/activity/heatmap`, {
+        params: { days }
+      });
+      return response.data;
+    },
+  },
 };
