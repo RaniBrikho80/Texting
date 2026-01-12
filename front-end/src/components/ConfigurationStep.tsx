@@ -461,7 +461,7 @@ export function ConfigurationStep({
           <button
             type="button"
             onClick={() => applyReceptionistHoursPreset('match')}
-            className="px-3 py-1.5 text-xs font-medium bg-blue-600/30 hover:bg-blue-600/50 text-blue-300 rounded-lg border border-blue-500/50 transition-colors flex items-center gap-1.5"
+            className="px-3 py-1.5 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors flex items-center gap-1.5"
           >
             <Copy className="w-3 h-3" />
             Match Business Hours
