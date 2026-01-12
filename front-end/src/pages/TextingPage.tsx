@@ -218,30 +218,6 @@ export function TextingPage() {
                   {/* Campaigns Sub-tabs - Creative Styling */}
                   <div className="flex gap-4">
                     <motion.button
-                      onClick={() => navigate('/texting/campaigns')}
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                      className={`relative px-6 py-3 rounded-xl font-medium text-sm transition-all duration-300 overflow-hidden ${
-                        campaignSubTab === 'drip'
-                          ? 'bg-gradient-to-r from-slate-700 to-slate-600 text-white shadow-lg'
-                          : 'bg-slate-800/50 text-slate-400 hover:text-white hover:bg-slate-700/50'
-                      }`}
-                    >
-                      {campaignSubTab === 'drip' && (
-                        <motion.div
-                          layoutId="campaignTab"
-                          className="absolute inset-0 bg-gradient-to-r from-slate-600/50 to-slate-500/50 rounded-xl"
-                          transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-                        />
-                      )}
-                      <span className="relative z-10 flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-slate-400"></span>
-                        Drip Campaigns
-                      </span>
-                      <span className="relative z-10 block text-xs text-slate-500 mt-0.5">Template-based sequences</span>
-                    </motion.button>
-
-                    <motion.button
                       onClick={() => navigate('/texting/campaigns/ai-journeys')}
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
@@ -272,6 +248,30 @@ export function TextingPage() {
                         )}
                       </span>
                       <span className="relative z-10 block text-xs text-slate-500 mt-0.5">AI-powered conversations</span>
+                    </motion.button>
+
+                    <motion.button
+                      onClick={() => navigate('/texting/campaigns/drip')}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      className={`relative px-6 py-3 rounded-xl font-medium text-sm transition-all duration-300 overflow-hidden ${
+                        campaignSubTab === 'drip'
+                          ? 'bg-gradient-to-r from-slate-700 to-slate-600 text-white shadow-lg'
+                          : 'bg-slate-800/50 text-slate-400 hover:text-white hover:bg-slate-700/50'
+                      }`}
+                    >
+                      {campaignSubTab === 'drip' && (
+                        <motion.div
+                          layoutId="campaignTab"
+                          className="absolute inset-0 bg-gradient-to-r from-slate-600/50 to-slate-500/50 rounded-xl"
+                          transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
+                        />
+                      )}
+                      <span className="relative z-10 flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-slate-400"></span>
+                        Drip Campaigns
+                      </span>
+                      <span className="relative z-10 block text-xs text-slate-500 mt-0.5">Template-based sequences</span>
                     </motion.button>
                   </div>
 
