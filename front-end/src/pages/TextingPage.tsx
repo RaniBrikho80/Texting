@@ -1,10 +1,10 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { MessageSquare, Zap, Settings, Shield, Sparkles, Calendar, BarChart3, ClipboardCheck } from 'lucide-react';
+import { Shield, ClipboardCheck } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { DashboardLayout } from '../components/DashboardLayout';
 import { DripCampaignsManager } from '../components/texting/DripCampaignsManager';
-import { SuperChargedVoiceCampaigns } from '../components/texting/SuperChargedVoiceCampaigns';
+import { AIJourneysManager } from '../components/texting/AIJourneysManager';
 import { TextingConversationsPanel } from '../components/texting/TextingConversationsPanel';
 import { A2PComplianceWizard } from '../components/texting/A2PComplianceWizard';
 import { DNCManagementPanel } from '../components/texting/DNCManagementPanel';
@@ -12,7 +12,7 @@ import { SMSScheduledCampaignsManager } from '../components/texting/SMSScheduled
 import { SMSAnalyticsDashboard } from '../components/texting/SMSAnalyticsDashboard';
 
 type Tab = 'campaigns' | 'schedule' | 'conversations' | 'analytics' | 'settings';
-type CampaignSubTab = 'supercharged' | 'drip';
+type CampaignSubTab = 'drip' | 'ai-journeys';
 type SettingsSubTab = 'compliance' | 'dnc';
 
 export function TextingPage() {
@@ -28,8 +28,8 @@ export function TextingPage() {
       setActiveTab('schedule');
     } else if (path.includes('/texting/campaigns')) {
       setActiveTab('campaigns');
-      if (path.includes('/texting/campaigns/supercharged')) {
-        setCampaignSubTab('supercharged');
+      if (path.includes('/texting/campaigns/ai-journeys')) {
+        setCampaignSubTab('ai-journeys');
       } else {
         setCampaignSubTab('drip');
       }
@@ -162,55 +162,50 @@ export function TextingPage() {
                   onClick={() => navigate('/texting/campaigns')}
                   className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                     activeTab === 'campaigns'
-                      ? 'border-blue-400 text-blue-400'
+                      ? 'border-orange-400 text-orange-400'
                       : 'border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-600'
                   }`}
                 >
-                  <Zap className="w-4 h-4 inline mr-2" />
                   Campaigns
                 </button>
                 <button
                   onClick={() => navigate('/texting/schedule')}
                   className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                     activeTab === 'schedule'
-                      ? 'border-blue-400 text-blue-400'
+                      ? 'border-orange-400 text-orange-400'
                       : 'border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-600'
                   }`}
                 >
-                  <Calendar className="w-4 h-4 inline mr-2" />
                   Schedule
                 </button>
                 <button
                   onClick={() => navigate('/texting/conversations')}
                   className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                     activeTab === 'conversations'
-                      ? 'border-blue-400 text-blue-400'
+                      ? 'border-orange-400 text-orange-400'
                       : 'border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-600'
                   }`}
                 >
-                  <MessageSquare className="w-4 h-4 inline mr-2" />
                   Conversations
                 </button>
                 <button
                   onClick={() => navigate('/texting/analytics')}
                   className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                     activeTab === 'analytics'
-                      ? 'border-blue-400 text-blue-400'
+                      ? 'border-orange-400 text-orange-400'
                       : 'border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-600'
                   }`}
                 >
-                  <BarChart3 className="w-4 h-4 inline mr-2" />
                   Analytics
                 </button>
                 <button
                   onClick={() => navigate('/texting/settings')}
                   className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                     activeTab === 'settings'
-                      ? 'border-blue-400 text-blue-400'
+                      ? 'border-orange-400 text-orange-400'
                       : 'border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-600'
                   }`}
                 >
-                  <Settings className="w-4 h-4 inline mr-2" />
                   Settings
                 </button>
               </nav>
@@ -220,37 +215,69 @@ export function TextingPage() {
             <div>
               {activeTab === 'campaigns' && (
                 <div className="space-y-6">
-                  {/* Campaigns Sub-tabs */}
-                  <div className="border-b border-slate-700/40">
-                    <nav className="flex space-x-6">
-                      <button
-                        onClick={() => navigate('/texting/campaigns')}
-                        className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors ${
-                          campaignSubTab === 'drip'
-                            ? 'border-purple-400 text-purple-400'
-                            : 'border-transparent text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        <Zap className="w-4 h-4 inline mr-2" />
+                  {/* Campaigns Sub-tabs - Creative Styling */}
+                  <div className="flex gap-4">
+                    <motion.button
+                      onClick={() => navigate('/texting/campaigns')}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      className={`relative px-6 py-3 rounded-xl font-medium text-sm transition-all duration-300 overflow-hidden ${
+                        campaignSubTab === 'drip'
+                          ? 'bg-gradient-to-r from-slate-700 to-slate-600 text-white shadow-lg'
+                          : 'bg-slate-800/50 text-slate-400 hover:text-white hover:bg-slate-700/50'
+                      }`}
+                    >
+                      {campaignSubTab === 'drip' && (
+                        <motion.div
+                          layoutId="campaignTab"
+                          className="absolute inset-0 bg-gradient-to-r from-slate-600/50 to-slate-500/50 rounded-xl"
+                          transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
+                        />
+                      )}
+                      <span className="relative z-10 flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-slate-400"></span>
                         Drip Campaigns
-                      </button>
-                      <button
-                        onClick={() => navigate('/texting/campaigns/supercharged')}
-                        className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors ${
-                          campaignSubTab === 'supercharged'
-                            ? 'border-purple-400 text-purple-400'
-                            : 'border-transparent text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        <Sparkles className="w-4 h-4 inline mr-2" />
-                        SuperCharged Voice Campaigns
-                      </button>
-                    </nav>
+                      </span>
+                      <span className="relative z-10 block text-xs text-slate-500 mt-0.5">Template-based sequences</span>
+                    </motion.button>
+
+                    <motion.button
+                      onClick={() => navigate('/texting/campaigns/ai-journeys')}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      className={`relative px-6 py-3 rounded-xl font-medium text-sm transition-all duration-300 overflow-hidden ${
+                        campaignSubTab === 'ai-journeys'
+                          ? 'bg-gradient-to-r from-orange-600 to-amber-500 text-white shadow-lg shadow-orange-500/25'
+                          : 'bg-slate-800/50 text-slate-400 hover:text-white hover:bg-slate-700/50'
+                      }`}
+                    >
+                      {campaignSubTab === 'ai-journeys' && (
+                        <motion.div
+                          layoutId="campaignTab"
+                          className="absolute inset-0 bg-gradient-to-r from-orange-500/20 to-amber-500/20 rounded-xl"
+                          transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
+                        />
+                      )}
+                      <span className="relative z-10 flex items-center gap-2">
+                        <motion.span 
+                          className="w-2 h-2 rounded-full bg-orange-400"
+                          animate={campaignSubTab === 'ai-journeys' ? { 
+                            boxShadow: ['0 0 0 0 rgba(251, 146, 60, 0)', '0 0 8px 2px rgba(251, 146, 60, 0.6)', '0 0 0 0 rgba(251, 146, 60, 0)']
+                          } : {}}
+                          transition={{ duration: 2, repeat: Infinity }}
+                        />
+                        AI Journeys
+                        {campaignSubTab !== 'ai-journeys' && (
+                          <span className="px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-orange-500/20 text-orange-400 rounded">New</span>
+                        )}
+                      </span>
+                      <span className="relative z-10 block text-xs text-slate-500 mt-0.5">AI-powered conversations</span>
+                    </motion.button>
                   </div>
 
                   {/* Campaigns Content */}
-                  {campaignSubTab === 'supercharged' && <SuperChargedVoiceCampaigns />}
                   {campaignSubTab === 'drip' && <DripCampaignsManager />}
+                  {campaignSubTab === 'ai-journeys' && <AIJourneysManager />}
                 </div>
               )}
               {activeTab === 'schedule' && <SMSScheduledCampaignsManager />}

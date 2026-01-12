@@ -149,7 +149,7 @@ createRoot(document.getElementById("root")!).render(
                               element={<TextingPage />}
                             />
                             <Route
-                              path="/texting/campaigns/supercharged"
+                              path="/texting/campaigns/ai-journeys"
                               element={<TextingPage />}
                             />
                             <Route
