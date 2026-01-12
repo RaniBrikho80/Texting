@@ -1,7 +1,8 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Search, MoreVertical, Play, Pause, Trash2, Edit3, Eye } from 'lucide-react';
 import { AIJourneyCreationWizard, type JourneyFormData } from './AIJourneyCreationWizard';
+import { useNotifications } from '../NotificationSystem';
 
 interface AIJourney {
   id: string;
@@ -16,9 +17,35 @@ interface AIJourney {
 }
 
 export function AIJourneysManager() {
-  const [journeys] = useState<AIJourney[]>([]);
+  const [journeys, setJourneys] = useState<AIJourney[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [isCreating, setIsCreating] = useState(false);
+  const { addNotification } = useNotifications();
+
+  const handleJourneyCreated = useCallback(async (journey: JourneyFormData) => {
+    const newJourneyId = crypto.randomUUID();
+    
+    setJourneys(prev => [...prev, {
+      id: newJourneyId,
+      name: journey.name,
+      goal: journey.goal,
+      status: 'draft',
+      stepsCount: journey.steps.length,
+      leadsEnrolled: 0,
+      messagesDelivered: 0,
+      responseRate: 0,
+      createdAt: new Date().toISOString()
+    }]);
+    
+    addNotification({
+      type: 'success',
+      title: 'Journey Created',
+      message: `${journey.name} is ready. Dispatch config will be created when you activate.`,
+      duration: 4000
+    });
+    
+    setIsCreating(false);
+  }, [addNotification]);
 
   const filteredJourneys = useMemo(() => {
     if (!searchQuery) return journeys;
@@ -260,10 +287,7 @@ export function AIJourneysManager() {
         {isCreating && (
           <AIJourneyCreationWizard
             onClose={() => setIsCreating(false)}
-            onSuccess={(journey: JourneyFormData) => {
-              console.log('[AIJourneys] Journey created:', journey);
-              setIsCreating(false);
-            }}
+            onSuccess={handleJourneyCreated}
           />
         )}
       </AnimatePresence>

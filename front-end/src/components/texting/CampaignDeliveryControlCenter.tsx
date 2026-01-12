@@ -17,10 +17,33 @@ import {
   Send,
   RefreshCw,
   BarChart3,
-  Gauge
+  Gauge,
+  X,
+  Sliders,
+  Calendar,
+  Globe
 } from 'lucide-react';
 import { textingApi } from '../../services/texting/textingApi';
 import { useNotifications } from '../NotificationSystem';
+
+const TIMEZONES = [
+  { value: 'America/New_York', label: 'Eastern Time (ET)' },
+  { value: 'America/Chicago', label: 'Central Time (CT)' },
+  { value: 'America/Denver', label: 'Mountain Time (MT)' },
+  { value: 'America/Los_Angeles', label: 'Pacific Time (PT)' },
+  { value: 'America/Phoenix', label: 'Arizona (No DST)' },
+  { value: 'UTC', label: 'UTC' }
+];
+
+const DAYS_OF_WEEK = [
+  { value: 'monday', label: 'Mon' },
+  { value: 'tuesday', label: 'Tue' },
+  { value: 'wednesday', label: 'Wed' },
+  { value: 'thursday', label: 'Thu' },
+  { value: 'friday', label: 'Fri' },
+  { value: 'saturday', label: 'Sat' },
+  { value: 'sunday', label: 'Sun' }
+];
 
 interface DashboardData {
   campaigns: { total: number; active: number; paused: number };
@@ -170,7 +193,7 @@ function QueueColumn({
   );
 }
 
-function CampaignCard({ config, onPause, onResume }: { config: any; onPause: (id: string) => void; onResume: (id: string) => void }) {
+function CampaignCard({ config, onPause, onResume, onSettings }: { config: any; onPause: (id: string) => void; onResume: (id: string) => void; onSettings: (config: any) => void }) {
   const progress = config.total_messages > 0 
     ? ((config.messages_sent || 0) / config.total_messages) * 100 
     : 0;
@@ -235,18 +258,28 @@ function CampaignCard({ config, onPause, onResume }: { config: any; onPause: (id
           <Clock className="w-3 h-3" />
           <span>{config.messages_per_hour || 0}/hr</span>
           <span className="text-slate-600">|</span>
-          <span>{config.send_window_start} - {config.send_window_end}</span>
+          <span>{config.send_window_start?.slice(0, 5)} - {config.send_window_end?.slice(0, 5)}</span>
         </div>
-        <button
-          onClick={() => config.is_paused ? onResume(config.id) : onPause(config.id)}
-          className={`p-2 rounded-lg transition-colors ${
-            config.is_paused 
-              ? 'bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30' 
-              : 'bg-amber-600/20 text-amber-400 hover:bg-amber-600/30'
-          }`}
-        >
-          {config.is_paused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => onSettings(config)}
+            className="p-2 rounded-lg bg-slate-700/50 text-slate-400 hover:bg-slate-700 hover:text-white transition-colors"
+            title="Throttle Settings"
+          >
+            <Sliders className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => config.is_paused ? onResume(config.id) : onPause(config.id)}
+            className={`p-2 rounded-lg transition-colors ${
+              config.is_paused 
+                ? 'bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30' 
+                : 'bg-amber-600/20 text-amber-400 hover:bg-amber-600/30'
+            }`}
+            title={config.is_paused ? 'Resume' : 'Pause'}
+          >
+            {config.is_paused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
+          </button>
+        </div>
       </div>
     </motion.div>
   );
@@ -354,11 +387,250 @@ function SparklineChart({ data, color = '#f97316' }: { data: number[]; color?: s
   );
 }
 
+function ThrottleControlPanel({ 
+  config, 
+  onClose, 
+  onSave 
+}: { 
+  config: any; 
+  onClose: () => void; 
+  onSave: (updates: any) => void;
+}) {
+  const [settings, setSettings] = useState({
+    messagesPerMinute: config.messages_per_minute || 10,
+    messagesPerHour: config.messages_per_hour || 500,
+    maxDailyMessages: config.max_daily_messages || 5000,
+    timezone: config.timezone || 'America/New_York',
+    sendWindowStart: config.send_window_start?.slice(0, 5) || '09:00',
+    sendWindowEnd: config.send_window_end?.slice(0, 5) || '17:00',
+    sendDays: config.send_days || ['monday', 'tuesday', 'wednesday', 'thursday', 'friday']
+  });
+  const [saving, setSaving] = useState(false);
+
+  const isValidWindow = () => {
+    if (!settings.sendWindowStart || !settings.sendWindowEnd) return false;
+    return settings.sendWindowStart < settings.sendWindowEnd;
+  };
+
+  const handleSave = async () => {
+    if (!isValidWindow()) {
+      return;
+    }
+    if (settings.sendDays.length === 0) {
+      return;
+    }
+    setSaving(true);
+    await onSave(settings);
+    setSaving(false);
+  };
+
+  const toggleDay = (day: string) => {
+    setSettings(prev => ({
+      ...prev,
+      sendDays: prev.sendDays.includes(day)
+        ? prev.sendDays.filter((d: string) => d !== day)
+        : [...prev.sendDays, day]
+    }));
+  };
+
+  return (
+    <motion.div
+      className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={onClose}
+    >
+      <motion.div
+        className="bg-slate-900 rounded-2xl border border-slate-700 w-full max-w-lg overflow-hidden"
+        initial={{ scale: 0.95, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        exit={{ scale: 0.95, opacity: 0 }}
+        onClick={e => e.stopPropagation()}
+      >
+        <div className="px-6 py-4 border-b border-slate-700 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center">
+              <Sliders className="w-5 h-5 text-white" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-white">Throttle Settings</h3>
+              <p className="text-xs text-slate-400">{config.campaign_name}</p>
+            </div>
+          </div>
+          <button onClick={onClose} className="p-2 hover:bg-slate-800 rounded-lg transition-colors">
+            <X className="w-5 h-5 text-slate-400" />
+          </button>
+        </div>
+
+        <div className="p-6 space-y-6 max-h-[60vh] overflow-y-auto">
+          <div>
+            <label className="block text-sm font-medium text-slate-300 mb-3 flex items-center gap-2">
+              <Gauge className="w-4 h-4 text-orange-500" />
+              Rate Limits
+            </label>
+            <div className="space-y-4">
+              <div>
+                <div className="flex justify-between text-sm mb-2">
+                  <span className="text-slate-400">Messages per Minute</span>
+                  <span className="text-white font-medium">{settings.messagesPerMinute}</span>
+                </div>
+                <input
+                  type="range"
+                  min="1"
+                  max="60"
+                  value={settings.messagesPerMinute}
+                  onChange={e => setSettings(s => ({ ...s, messagesPerMinute: parseInt(e.target.value) }))}
+                  className="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-orange-500"
+                />
+                <div className="flex justify-between text-xs text-slate-500 mt-1">
+                  <span>1</span>
+                  <span>60</span>
+                </div>
+              </div>
+              
+              <div>
+                <div className="flex justify-between text-sm mb-2">
+                  <span className="text-slate-400">Messages per Hour</span>
+                  <span className="text-white font-medium">{settings.messagesPerHour.toLocaleString()}</span>
+                </div>
+                <input
+                  type="range"
+                  min="50"
+                  max="3600"
+                  step="50"
+                  value={settings.messagesPerHour}
+                  onChange={e => setSettings(s => ({ ...s, messagesPerHour: parseInt(e.target.value) }))}
+                  className="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-orange-500"
+                />
+                <div className="flex justify-between text-xs text-slate-500 mt-1">
+                  <span>50</span>
+                  <span>3,600</span>
+                </div>
+              </div>
+              
+              <div>
+                <div className="flex justify-between text-sm mb-2">
+                  <span className="text-slate-400">Max Daily Messages</span>
+                  <span className="text-white font-medium">{settings.maxDailyMessages.toLocaleString()}</span>
+                </div>
+                <input
+                  type="range"
+                  min="100"
+                  max="50000"
+                  step="100"
+                  value={settings.maxDailyMessages}
+                  onChange={e => setSettings(s => ({ ...s, maxDailyMessages: parseInt(e.target.value) }))}
+                  className="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-orange-500"
+                />
+                <div className="flex justify-between text-xs text-slate-500 mt-1">
+                  <span>100</span>
+                  <span>50,000</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-4 border-t border-slate-700/50">
+            <label className="block text-sm font-medium text-slate-300 mb-3 flex items-center gap-2">
+              <Clock className="w-4 h-4 text-orange-500" />
+              Send Window
+            </label>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <span className="block text-xs text-slate-500 mb-1">Start Time</span>
+                <input
+                  type="time"
+                  value={settings.sendWindowStart}
+                  onChange={e => setSettings(s => ({ ...s, sendWindowStart: e.target.value }))}
+                  className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white focus:border-orange-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <span className="block text-xs text-slate-500 mb-1">End Time</span>
+                <input
+                  type="time"
+                  value={settings.sendWindowEnd}
+                  onChange={e => setSettings(s => ({ ...s, sendWindowEnd: e.target.value }))}
+                  className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white focus:border-orange-500 focus:outline-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-4 border-t border-slate-700/50">
+            <label className="block text-sm font-medium text-slate-300 mb-3 flex items-center gap-2">
+              <Globe className="w-4 h-4 text-orange-500" />
+              Timezone
+            </label>
+            <select
+              value={settings.timezone}
+              onChange={e => setSettings(s => ({ ...s, timezone: e.target.value }))}
+              className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white focus:border-orange-500 focus:outline-none"
+            >
+              {TIMEZONES.map(tz => (
+                <option key={tz.value} value={tz.value}>{tz.label}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="pt-4 border-t border-slate-700/50">
+            <label className="block text-sm font-medium text-slate-300 mb-3 flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-orange-500" />
+              Active Days
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {DAYS_OF_WEEK.map(day => (
+                <button
+                  key={day.value}
+                  onClick={() => toggleDay(day.value)}
+                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    settings.sendDays.includes(day.value)
+                      ? 'bg-orange-600 text-white'
+                      : 'bg-slate-800 text-slate-400 hover:bg-slate-700'
+                  }`}
+                >
+                  {day.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="px-6 py-4 border-t border-slate-700">
+          {(!isValidWindow() || settings.sendDays.length === 0) && (
+            <div className="text-xs text-red-400 mb-3 text-right">
+              {!isValidWindow() && 'End time must be after start time. '}
+              {settings.sendDays.length === 0 && 'Select at least one active day.'}
+            </div>
+          )}
+          <div className="flex justify-end gap-3">
+            <button
+              onClick={onClose}
+              className="px-4 py-2 text-slate-400 hover:text-white transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleSave}
+              disabled={saving || !isValidWindow() || settings.sendDays.length === 0}
+              className="px-6 py-2 bg-gradient-to-r from-orange-500 to-amber-600 text-white rounded-lg font-medium hover:from-orange-600 hover:to-amber-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {saving ? 'Saving...' : 'Save Changes'}
+            </button>
+          </div>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
 export function CampaignDeliveryControlCenter() {
   const [dashboard, setDashboard] = useState<DashboardData>(EMPTY_DASHBOARD);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [selectedConfig, setSelectedConfig] = useState<any>(null);
   const { addNotification } = useNotifications();
 
   const loadDashboard = useCallback(async () => {
@@ -422,6 +694,33 @@ export function CampaignDeliveryControlCenter() {
         type: 'error',
         title: 'Resume Failed',
         message: err.response?.data?.error || 'Failed to resume campaign',
+        duration: 5000
+      });
+    }
+  };
+
+  const handleSaveSettings = async (updates: any) => {
+    if (!selectedConfig) return;
+    try {
+      const payload = {
+        ...updates,
+        sendWindowStart: updates.sendWindowStart.length === 5 ? `${updates.sendWindowStart}:00` : updates.sendWindowStart,
+        sendWindowEnd: updates.sendWindowEnd.length === 5 ? `${updates.sendWindowEnd}:00` : updates.sendWindowEnd
+      };
+      await textingApi.dispatch.updateConfig(selectedConfig.id, payload);
+      addNotification({
+        type: 'success',
+        title: 'Settings Updated',
+        message: 'Throttle settings have been saved',
+        duration: 3000
+      });
+      setSelectedConfig(null);
+      loadDashboard();
+    } catch (err: any) {
+      addNotification({
+        type: 'error',
+        title: 'Update Failed',
+        message: err.response?.data?.error || 'Failed to save settings',
         duration: 5000
       });
     }
@@ -664,6 +963,7 @@ export function CampaignDeliveryControlCenter() {
                     config={config} 
                     onPause={handlePause}
                     onResume={handleResume}
+                    onSettings={setSelectedConfig}
                   />
                 </motion.div>
               ))}
@@ -671,6 +971,16 @@ export function CampaignDeliveryControlCenter() {
           </div>
         )}
       </div>
+
+      <AnimatePresence>
+        {selectedConfig && (
+          <ThrottleControlPanel
+            config={selectedConfig}
+            onClose={() => setSelectedConfig(null)}
+            onSave={handleSaveSettings}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
