@@ -94,17 +94,17 @@ const allNavItems = [
     isParent: true,
     children: [
       {
-        path: '/texting/campaigns',
-        label: 'Campaigns',
-        icon: Zap,
-        description: 'Automated text sequences',
-        featureKey: null
-      },
-      {
         path: '/texting/conversations',
         label: 'Conversations',
         icon: MessageSquare,
         description: 'View and reply to texts',
+        featureKey: null
+      },
+      {
+        path: '/texting/campaigns',
+        label: 'Campaigns',
+        icon: Zap,
+        description: 'Automated text sequences',
         featureKey: null
       },
       {
