@@ -12,9 +12,11 @@ import {
   TrendingUp,
   Settings,
   BarChart3,
-  Edit2,
   Trash2,
-  AlertCircle
+  AlertCircle,
+  Voicemail,
+  History,
+  Wrench
 } from 'lucide-react';
 import { useOrganization } from '../lib/context';
 import { useAuth } from '../lib/auth';
@@ -23,6 +25,8 @@ import { ReceptionistCreationWizard } from './ReceptionistCreationWizard';
 import { ReceptionistConfigurationModal } from './ReceptionistConfigurationModal';
 import { ReceptionistAnalytics } from './ReceptionistAnalytics';
 import { ConfigureAgentModal } from './ConfigureAgentModal';
+import { VoicemailModal } from './VoicemailModal';
+import { ReceptionistCallHistoryModal } from './ReceptionistCallHistoryModal';
 
 interface CustomAgentAPI {
   agent_id: string;
@@ -76,6 +80,8 @@ export function CustomAgentsTab() {
   const [showConfigureModal, setShowConfigureModal] = useState(false);
   const [agentToConfig, setAgentToConfig] = useState<CustomAgent | null>(null);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  const [voicemailAgent, setVoicemailAgent] = useState<CustomAgent | null>(null);
+  const [callHistoryAgent, setCallHistoryAgent] = useState<CustomAgent | null>(null);
 
   const canConfigureAgent = systemRole === 'master_admin' || systemRole === 'prompt_engineer' || isOrganizationAdmin;
 
@@ -531,18 +537,21 @@ export function CustomAgentsTab() {
                       </div>
 
                       {/* Action Buttons */}
-                      <div className="flex items-center gap-2 sm:gap-3">
-                        <motion.button
-                          whileHover={{ scale: 1.05 }}
-                          whileTap={{ scale: 0.95 }}
-                          onClick={() => { setAnalyticsAgent(agent); setShowAnalytics(true); }}
-                          className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-emerald-500/10 hover:bg-emerald-500/20 
-                                   text-emerald-400 border border-emerald-500/30 rounded-lg sm:rounded-xl 
-                                   transition-all duration-200 text-sm font-medium"
-                        >
-                          <BarChart3 className="w-4 h-4" />
-                          <span className="hidden sm:inline">Analytics</span>
-                        </motion.button>
+                      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                        {canConfigureAgent && (
+                          <motion.button
+                            whileHover={{ scale: 1.05 }}
+                            whileTap={{ scale: 0.95 }}
+                            onClick={() => { setAgentToConfig(agent); setShowConfigureModal(true); }}
+                            className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-purple-500/10 hover:bg-purple-500/20 
+                                     text-purple-400 border border-purple-500/30 rounded-lg sm:rounded-xl 
+                                     transition-all duration-200 text-sm font-medium"
+                            title="Configure AI Agent Prompt"
+                          >
+                            <Wrench className="w-4 h-4" />
+                            <span className="hidden sm:inline">Agent Config</span>
+                          </motion.button>
+                        )}
 
                         <motion.button
                           whileHover={{ scale: 1.05 }}
@@ -556,20 +565,41 @@ export function CustomAgentsTab() {
                           <span className="hidden sm:inline">Configure</span>
                         </motion.button>
 
-                        {canConfigureAgent && (
-                          <motion.button
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.95 }}
-                            onClick={() => { setAgentToConfig(agent); setShowConfigureModal(true); }}
-                            className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-amber-500/10 hover:bg-amber-500/20 
-                                     text-amber-400 border border-amber-500/30 rounded-lg sm:rounded-xl 
-                                     transition-all duration-200 text-sm font-medium"
-                            title="Configure AI Agent"
-                          >
-                            <Edit2 className="w-4 h-4" />
-                            <span className="hidden sm:inline">Edit AI</span>
-                          </motion.button>
-                        )}
+                        <motion.button
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={() => setCallHistoryAgent(agent)}
+                          className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-cyan-500/10 hover:bg-cyan-500/20 
+                                   text-cyan-400 border border-cyan-500/30 rounded-lg sm:rounded-xl 
+                                   transition-all duration-200 text-sm font-medium"
+                        >
+                          <History className="w-4 h-4" />
+                          <span className="hidden sm:inline">Call History</span>
+                        </motion.button>
+
+                        <motion.button
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={() => setVoicemailAgent(agent)}
+                          className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-pink-500/10 hover:bg-pink-500/20 
+                                   text-pink-400 border border-pink-500/30 rounded-lg sm:rounded-xl 
+                                   transition-all duration-200 text-sm font-medium"
+                        >
+                          <Voicemail className="w-4 h-4" />
+                          <span className="hidden sm:inline">Voicemail</span>
+                        </motion.button>
+
+                        <motion.button
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={() => { setAnalyticsAgent(agent); setShowAnalytics(true); }}
+                          className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-emerald-500/10 hover:bg-emerald-500/20 
+                                   text-emerald-400 border border-emerald-500/30 rounded-lg sm:rounded-xl 
+                                   transition-all duration-200 text-sm font-medium"
+                        >
+                          <BarChart3 className="w-4 h-4" />
+                          <span className="hidden sm:inline">Analytics</span>
+                        </motion.button>
 
                         <motion.button
                           whileHover={agent.receptionist_config_summary?.allow_delete !== false ? { scale: 1.05 } : undefined}
@@ -604,14 +634,8 @@ export function CustomAgentsTab() {
                         <p className="text-xs text-slate-400">Avg Duration</p>
                       </div>
                       <div className="text-center">
-                        <p className="text-xl sm:text-2xl font-bold text-white">
-                          {agent.status === 'active' ? (
-                            <span className="text-emerald-400">Active</span>
-                          ) : (
-                            <span className="text-slate-400">Inactive</span>
-                          )}
-                        </p>
-                        <p className="text-xs text-slate-400">Status</p>
+                        <p className="text-xl sm:text-2xl font-bold text-pink-400">{agent.total_calls || 0}</p>
+                        <p className="text-xs text-slate-400">Total Calls</p>
                       </div>
                     </div>
                   </motion.div>
@@ -705,6 +729,31 @@ export function CustomAgentsTab() {
             entityType="receptionist"
             onClose={() => { setShowConfigureModal(false); setAgentToConfig(null); }}
             onSuccess={() => { setShowConfigureModal(false); setAgentToConfig(null); fetchCustomAgents(); }}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {voicemailAgent && (
+          <VoicemailModal
+            isOpen={true}
+            onClose={() => setVoicemailAgent(null)}
+            receptionist={{
+              id: voicemailAgent.id,
+              name: voicemailAgent.name,
+              phone_number: voicemailAgent.phone_number
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {callHistoryAgent && (
+          <ReceptionistCallHistoryModal
+            isOpen={true}
+            onClose={() => setCallHistoryAgent(null)}
+            receptionistId={callHistoryAgent.id}
+            receptionistName={callHistoryAgent.name}
           />
         )}
       </AnimatePresence>
