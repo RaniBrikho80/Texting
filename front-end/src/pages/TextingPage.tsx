@@ -19,7 +19,7 @@ export function TextingPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<Tab>('campaigns');
-  const [campaignSubTab, setCampaignSubTab] = useState<CampaignSubTab>('drip');
+  const [campaignSubTab, setCampaignSubTab] = useState<CampaignSubTab>('ai-journeys');
   const [settingsSubTab, setSettingsSubTab] = useState<SettingsSubTab>('compliance');
 
   useEffect(() => {
@@ -28,10 +28,10 @@ export function TextingPage() {
       setActiveTab('schedule');
     } else if (path.includes('/texting/campaigns')) {
       setActiveTab('campaigns');
-      if (path.includes('/texting/campaigns/ai-journeys')) {
-        setCampaignSubTab('ai-journeys');
-      } else {
+      if (path.includes('/texting/campaigns/drip')) {
         setCampaignSubTab('drip');
+      } else {
+        setCampaignSubTab('ai-journeys');
       }
     } else if (path.includes('/texting/conversations')) {
       setActiveTab('conversations');
