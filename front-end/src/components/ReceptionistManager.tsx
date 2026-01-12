@@ -1381,50 +1381,24 @@ export function ReceptionistManager() {
                       </div>
                     </div>
 
-                    {/* Total Calls */}
-                    <div className="text-center p-2 sm:p-4 bg-slate-700/30 rounded-lg sm:rounded-xl border border-slate-600/30">
+                    {/* Voicemails Button */}
+                    <motion.button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setVoicemailReceptionist(receptionist);
+                        setShowVoicemail(true);
+                      }}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      className="text-center p-2 sm:p-4 bg-gradient-to-br from-orange-500/20 to-red-500/20 rounded-lg sm:rounded-xl border border-orange-500/30 hover:border-orange-400/50 transition-all duration-300 cursor-pointer group"
+                    >
                       <div className="text-lg sm:text-2xl font-bold mb-1">
-                        {receptionist.total_calls ? (
-                          <motion.span
-                            className="text-blue-400"
-                            key={receptionist.total_calls}
-                            initial={{ scale: 1.1, opacity: 0.8 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            transition={{ duration: 0.3, ease: "easeOut" }}
-                          >
-                            {receptionist.total_calls.toLocaleString()}
-                          </motion.span>
-                        ) : (
-                          <motion.div
-                            className="text-amber-400 flex items-center justify-center gap-1"
-                            animate={{ opacity: [0.6, 1, 0.6] }}
-                            transition={{
-                              duration: 2,
-                              repeat: Infinity,
-                              ease: "easeInOut",
-                            }}
-                            title="Call counting begins when receptionist is deployed and handling calls"
-                          >
-                            <span className="text-xs sm:text-lg">Awaiting</span>
-                            <motion.div
-                              animate={{
-                                scale: [1, 1.3, 1],
-                                opacity: [0.5, 1, 0.5],
-                              }}
-                              transition={{
-                                duration: 1.5,
-                                repeat: Infinity,
-                                ease: "easeInOut",
-                              }}
-                              className="w-2 h-2 bg-amber-400 rounded-full"
-                            />
-                          </motion.div>
-                        )}
+                        <Voicemail className="w-5 h-5 sm:w-6 sm:h-6 text-orange-400 mx-auto group-hover:text-orange-300 transition-colors" />
                       </div>
-                      <div className="text-xs sm:text-sm font-medium text-slate-300">
-                        Total Calls
+                      <div className="text-xs sm:text-sm font-medium text-orange-300 group-hover:text-orange-200 transition-colors">
+                        Voicemails
                       </div>
-                    </div>
+                    </motion.button>
                   </div>
 
                   {/* Inline Workflow Section - Only show if receptionist is NOT yet approved/live */}
