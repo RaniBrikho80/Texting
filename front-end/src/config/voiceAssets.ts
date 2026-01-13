@@ -30,31 +30,35 @@ export const VOICE_ASSETS: Record<string, VoiceAsset> = {
   deborah: {
     voiceId: "deborah",
     videoUrl:
-      "https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/videos/AI_Mortgage_LO_Agent.mp4",
+      "https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/videos/female_agent_2_video.mp4",
     audioSampleUrl: "/assets/voices/deborah-sample.mp3",
     thumbnailUrl: "/assets/voices/deborah-thumb.jpg",
   },
   brittney: {
     voiceId: "brittney",
-    videoUrl: "",
+    videoUrl:
+      "https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/videos/AI_Mortgage_LO_Agent.mp4",
     audioSampleUrl: "/assets/voices/brittney-sample.mp3",
     thumbnailUrl: "",
   },
   josh: {
     voiceId: "josh",
-    videoUrl: "",
+    videoUrl:
+      "https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/videos/male_agent_1_video.mp4",
     audioSampleUrl: "/assets/voices/josh-sample.mp3",
     thumbnailUrl: "",
   },
   lauren: {
     voiceId: "lauren",
-    videoUrl: "",
+    videoUrl:
+      "https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/videos/female_agent_1_video.mp4",
     audioSampleUrl: "/assets/voices/lauren-sample.mp3",
     thumbnailUrl: "",
   },
   michael: {
     voiceId: "michael",
-    videoUrl: "",
+    videoUrl:
+      "https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/videos/male_agent_2_video.mp4",
     audioSampleUrl: "/assets/voices/michael-sample.mp3",
     thumbnailUrl: "",
   },
