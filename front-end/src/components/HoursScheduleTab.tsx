@@ -252,6 +252,7 @@ export function HoursScheduleTab({
           <TimeGridSelector
             value={businessHoursGridState}
             onChange={handleBusinessHoursGridChange}
+            label=""
             showLegend={false}
           />
         </motion.div>
@@ -311,6 +312,7 @@ export function HoursScheduleTab({
           <TimeGridSelector
             value={behaviorScheduleState}
             onChange={handleBehaviorScheduleChange}
+            label=""
             multiBehaviorMode={true}
             selectedBehavior={selectedBehavior}
             onBehaviorChange={setSelectedBehavior}
