@@ -340,7 +340,7 @@ export function TimeGridSelector({
                       <motion.div
                         key={dayIndex}
                         className={`
-                          h-4 cursor-pointer transition-colors duration-75
+                          h-3 cursor-pointer transition-colors duration-75
                           ${isHourBoundary ? 'border-b border-slate-600/50' : ''}
                           ${previewBg} ${!isInPreview ? colors.hover : ''}
                           ${ringClass}
