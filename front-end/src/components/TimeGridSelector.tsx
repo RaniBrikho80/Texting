@@ -208,50 +208,6 @@ export function TimeGridSelector({
     return `${hour.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
   };
 
-  const getSelectedRangeForDay = (dayIndex: number): string => {
-    if (isBooleanMode && booleanGrid) {
-      const daySlots = booleanGrid[dayIndex];
-      const selectedIndices = daySlots
-        .map((selected, idx) => selected ? idx : -1)
-        .filter(idx => idx !== -1);
-
-      if (selectedIndices.length === 0) return 'Closed';
-
-      const ranges: string[] = [];
-      let rangeStart = selectedIndices[0];
-      let rangeEnd = selectedIndices[0];
-
-      for (let i = 1; i <= selectedIndices.length; i++) {
-        if (i < selectedIndices.length && selectedIndices[i] === rangeEnd + 1) {
-          rangeEnd = selectedIndices[i];
-        } else {
-          const startTime = getSlotTime(rangeStart);
-          const endTime = getSlotTime(rangeEnd + 1);
-          ranges.push(`${startTime}-${endTime}`);
-          if (i < selectedIndices.length) {
-            rangeStart = selectedIndices[i];
-            rangeEnd = selectedIndices[i];
-          }
-        }
-      }
-
-      return ranges.join(', ');
-    } else if (behaviorGrid) {
-      const daySlots = behaviorGrid[dayIndex];
-      const activeIndices = daySlots
-        .map((behavior, idx) => behavior !== 'inactive' ? idx : -1)
-        .filter(idx => idx !== -1);
-
-      if (activeIndices.length === 0) return 'Closed';
-      if (activeIndices.length === totalSlots) return 'All Day';
-
-      const startTime = getSlotTime(activeIndices[0]);
-      const endTime = getSlotTime(activeIndices[activeIndices.length - 1] + 1);
-      return `${startTime}-${endTime}`;
-    }
-    return 'Closed';
-  };
-
   const getSlotColor = (dayIndex: number, slotIndex: number): { bg: string; hover: string } => {
     if (isBooleanMode && booleanGrid) {
       const selected = booleanGrid[dayIndex][slotIndex];
@@ -264,11 +220,6 @@ export function TimeGridSelector({
     }
     return { bg: BEHAVIOR_COLORS.inactive.bg, hover: BEHAVIOR_COLORS.inactive.hover };
   };
-
-  const hourMarkers = [];
-  for (let h = startHour; h <= endHour; h += 2) {
-    hourMarkers.push(h);
-  }
 
   const LegendContent = () => (
     <div className={`flex flex-wrap items-center gap-3 text-xs text-slate-400 ${legendPosition === 'top-right' ? 'justify-end' : ''}`}>
@@ -332,80 +283,82 @@ export function TimeGridSelector({
       </div>
 
       <div className="bg-slate-700/30 rounded-xl p-4 border border-slate-600/50">
-        <div className="flex">
-          <div className="w-16 flex-shrink-0" />
-          <div className="flex-1 relative">
-            <div className="flex justify-between text-xs text-slate-400 mb-2 px-0.5">
-              {hourMarkers.map((hour) => (
-                <span key={hour} className="w-8 text-center">{formatHour(hour)}</span>
-              ))}
-            </div>
+        {/* Header row with day names */}
+        <div className="flex mb-2">
+          <div className="w-14 flex-shrink-0" />
+          <div className="flex-1 grid grid-cols-7 gap-px">
+            {DAYS.map((day) => (
+              <div key={day} className="text-center">
+                <span className="text-xs font-medium text-slate-300">{day}</span>
+              </div>
+            ))}
           </div>
         </div>
 
+        {/* Grid with time slots as rows, days as columns */}
         <div 
           ref={gridRef}
-          className="space-y-1"
+          className="space-y-px"
         >
-          {DAYS.map((day, dayIndex) => (
-            <div key={day} className="flex items-center gap-2">
-              <div className="w-14 flex-shrink-0">
-                <span className="text-xs font-medium text-slate-300">{day}</span>
-              </div>
+          {Array.from({ length: totalSlots }).map((_, slotIndex) => {
+            const isHourBoundary = slotIndex % slotsPerHour === 0;
+            const hour = startHour + Math.floor(slotIndex / slotsPerHour);
+            
+            return (
+              <div key={slotIndex} className="flex items-center">
+                {/* Hour label - only show on hour boundaries */}
+                <div className="w-14 flex-shrink-0 pr-2 text-right">
+                  {isHourBoundary && (
+                    <span className="text-xs text-slate-400">{formatHour(hour)}</span>
+                  )}
+                </div>
 
-              <div className="flex-1 flex gap-px">
-                {(isBooleanMode ? booleanGrid?.[dayIndex] : behaviorGrid?.[dayIndex])?.map((_, slotIndex) => {
-                  const key = getSlotKey(dayIndex, slotIndex);
-                  const isInPreview = previewSelection.has(key);
-                  const colors = getSlotColor(dayIndex, slotIndex);
-                  
-                  let previewBg = colors.bg;
-                  let ringClass = '';
-                  
-                  if (isInPreview) {
-                    if (dragMode === 'paint') {
-                      previewBg = multiBehaviorMode 
-                        ? BEHAVIOR_COLORS[selectedBehavior].bg 
-                        : BEHAVIOR_COLORS.active.bg;
-                      ringClass = `ring-1 ${multiBehaviorMode ? BEHAVIOR_COLORS[selectedBehavior].ring : 'ring-emerald-400'}`;
-                    } else {
-                      previewBg = 'bg-red-500/30';
-                      ringClass = 'ring-1 ring-red-400';
+                {/* Day cells for this time slot */}
+                <div className="flex-1 grid grid-cols-7 gap-px">
+                  {DAYS.map((_, dayIndex) => {
+                    const key = getSlotKey(dayIndex, slotIndex);
+                    const isInPreview = previewSelection.has(key);
+                    const colors = getSlotColor(dayIndex, slotIndex);
+                    
+                    let previewBg = colors.bg;
+                    let ringClass = '';
+                    
+                    if (isInPreview) {
+                      if (dragMode === 'paint') {
+                        previewBg = multiBehaviorMode 
+                          ? BEHAVIOR_COLORS[selectedBehavior].bg 
+                          : BEHAVIOR_COLORS.active.bg;
+                        ringClass = `ring-1 ${multiBehaviorMode ? BEHAVIOR_COLORS[selectedBehavior].ring : 'ring-emerald-400'}`;
+                      } else {
+                        previewBg = 'bg-red-500/30';
+                        ringClass = 'ring-1 ring-red-400';
+                      }
                     }
-                  }
 
-                  const isHourBoundary = slotIndex % slotsPerHour === 0;
-                  const gridLength = isBooleanMode ? booleanGrid?.[dayIndex]?.length : behaviorGrid?.[dayIndex]?.length;
-
-                  return (
-                    <motion.div
-                      key={slotIndex}
-                      className={`
-                        h-6 flex-1 cursor-pointer transition-colors duration-75
-                        ${isHourBoundary ? 'border-l border-slate-600/50' : ''}
-                        ${previewBg} ${!isInPreview ? colors.hover : ''}
-                        ${ringClass}
-                        ${slotIndex === 0 ? 'rounded-l' : ''}
-                        ${slotIndex === (gridLength ?? 0) - 1 ? 'rounded-r' : ''}
-                      `}
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        handleMouseDown(dayIndex, slotIndex);
-                      }}
-                      onMouseEnter={() => handleMouseEnter(dayIndex, slotIndex)}
-                      title={`${FULL_DAYS[dayIndex]} ${getSlotTime(slotIndex)}${multiBehaviorMode && behaviorGrid ? ` - ${BEHAVIOR_COLORS[behaviorGrid[dayIndex][slotIndex]].label}` : ''}`}
-                    />
-                  );
-                })}
+                    return (
+                      <motion.div
+                        key={dayIndex}
+                        className={`
+                          h-5 cursor-pointer transition-colors duration-75
+                          ${isHourBoundary ? 'border-t border-slate-600/50' : ''}
+                          ${previewBg} ${!isInPreview ? colors.hover : ''}
+                          ${ringClass}
+                          ${slotIndex === 0 ? 'rounded-t' : ''}
+                          ${slotIndex === totalSlots - 1 ? 'rounded-b' : ''}
+                        `}
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          handleMouseDown(dayIndex, slotIndex);
+                        }}
+                        onMouseEnter={() => handleMouseEnter(dayIndex, slotIndex)}
+                        title={`${FULL_DAYS[dayIndex]} ${getSlotTime(slotIndex)}${multiBehaviorMode && behaviorGrid ? ` - ${BEHAVIOR_COLORS[behaviorGrid[dayIndex][slotIndex]].label}` : ''}`}
+                      />
+                    );
+                  })}
+                </div>
               </div>
-
-              <div className="w-24 flex-shrink-0 text-right">
-                <span className="text-xs text-slate-400">
-                  {getSelectedRangeForDay(dayIndex)}
-                </span>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         <div className="mt-4 pt-3 border-t border-slate-600/50 flex items-center justify-between">

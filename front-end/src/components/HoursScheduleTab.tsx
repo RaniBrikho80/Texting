@@ -204,130 +204,140 @@ export function HoursScheduleTab({
 
   return (
     <div className="space-y-6 p-1">
-      {/* Business Hours Section */}
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 
-                 shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
-      >
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 bg-gradient-to-br from-emerald-500/20 to-teal-500/20 
-                       rounded-xl flex items-center justify-center border border-emerald-400/30">
-            <Building2 className="w-5 h-5 text-emerald-400" />
-          </div>
-          <div>
-            <h3 className="text-lg font-bold text-white">Business Hours</h3>
-            <p className="text-xs text-slate-400">When your business is open to the public</p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap gap-2 mb-4">
-          <button
-            type="button"
-            onClick={() => applyBusinessHoursPreset('weekdays')}
-            className="px-3 py-1.5 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
-          >
-            Weekdays 9-5
-          </button>
-          <button
-            type="button"
-            onClick={() => applyBusinessHoursPreset('24x7')}
-            className="px-3 py-1.5 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
-          >
-            24/7
-          </button>
-          <button
-            type="button"
-            onClick={() => applyBusinessHoursPreset('clear')}
-            className="px-3 py-1.5 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
-          >
-            Clear All
-          </button>
-        </div>
-
-        <TimeGridSelector
-          value={businessHoursGridState}
-          onChange={handleBusinessHoursGridChange}
-          description="Click and drag to select when your business is open"
-        />
-      </motion.div>
-
-      {/* AI Agent Behavior Schedule Section */}
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-        className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 
-                 shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
-      >
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 bg-gradient-to-br from-blue-500/20 to-cyan-500/20 
-                       rounded-xl flex items-center justify-center border border-blue-400/30">
-            <Headphones className="w-5 h-5 text-blue-400" />
-          </div>
-          <div className="flex-1">
-            <h3 className="text-lg font-bold text-white">AI Agent Behavior Schedule</h3>
-            <p className="text-xs text-slate-400">Select a behavior from the legend, then paint it onto the schedule</p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap gap-2 mb-4">
-          <button
-            type="button"
-            onClick={() => applyBehaviorSchedulePreset('match')}
-            className="px-3 py-1.5 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors flex items-center gap-1.5"
-          >
-            <Copy className="w-3 h-3" />
-            Match Business Hours
-          </button>
-          <button
-            type="button"
-            onClick={() => applyBehaviorSchedulePreset('weekdays')}
-            className="px-3 py-1.5 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
-          >
-            Weekdays 9-5
-          </button>
-          <button
-            type="button"
-            onClick={() => applyBehaviorSchedulePreset('24x7')}
-            className="px-3 py-1.5 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
-          >
-            24/7
-          </button>
-          <button
-            type="button"
-            onClick={() => applyBehaviorSchedulePreset('clear')}
-            className="px-3 py-1.5 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
-          >
-            Clear All
-          </button>
-        </div>
-
-        <TimeGridSelector
-          value={behaviorScheduleState}
-          onChange={handleBehaviorScheduleChange}
-          description="Select a behavior from the legend above, then click and drag to paint it onto the schedule"
-          multiBehaviorMode={true}
-          selectedBehavior={selectedBehavior}
-          onBehaviorChange={setSelectedBehavior}
-          legendPosition="top-right"
-        />
-
-        {/* After-Hours Settings - applies to 'inactive' slots */}
-        <div className="mt-6 pt-6 border-t border-slate-600/50">
+      {/* Side-by-side Schedule Grids */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Business Hours Section */}
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-5 border border-slate-700/50 
+                   shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
+        >
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-8 h-8 bg-gradient-to-br from-orange-500/20 to-red-500/20 
-                         rounded-lg flex items-center justify-center border border-orange-400/30">
-              <Phone className="w-4 h-4 text-orange-400" />
+            <div className="w-9 h-9 bg-gradient-to-br from-emerald-500/20 to-teal-500/20 
+                         rounded-xl flex items-center justify-center border border-emerald-400/30">
+              <Building2 className="w-4 h-4 text-emerald-400" />
             </div>
-            <h4 className="text-md font-semibold text-white">Default After-Hours Behavior</h4>
+            <div>
+              <h3 className="text-base font-bold text-white">Business Hours</h3>
+              <p className="text-xs text-slate-400">When your business is open</p>
+            </div>
           </div>
-          <p className="text-sm text-slate-400 mb-4">
-            This behavior is used for time slots marked as "After-Hours Behavior" (gray) in the schedule above
-          </p>
 
-          <div className="space-y-4">
+          <div className="flex flex-wrap gap-1.5 mb-3">
+            <button
+              type="button"
+              onClick={() => applyBusinessHoursPreset('weekdays')}
+              className="px-2.5 py-1 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
+            >
+              9-5
+            </button>
+            <button
+              type="button"
+              onClick={() => applyBusinessHoursPreset('24x7')}
+              className="px-2.5 py-1 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
+            >
+              24/7
+            </button>
+            <button
+              type="button"
+              onClick={() => applyBusinessHoursPreset('clear')}
+              className="px-2.5 py-1 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
+            >
+              Clear
+            </button>
+          </div>
+
+          <TimeGridSelector
+            value={businessHoursGridState}
+            onChange={handleBusinessHoursGridChange}
+            description="Click and drag to select hours"
+            showLegend={false}
+          />
+        </motion.div>
+
+        {/* AI Agent Behavior Schedule Section */}
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+          className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-5 border border-slate-700/50 
+                   shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
+        >
+          <div className="flex items-center gap-3 mb-4">
+            <div className="w-9 h-9 bg-gradient-to-br from-blue-500/20 to-cyan-500/20 
+                         rounded-xl flex items-center justify-center border border-blue-400/30">
+              <Headphones className="w-4 h-4 text-blue-400" />
+            </div>
+            <div className="flex-1">
+              <h3 className="text-base font-bold text-white">AI Agent Schedule</h3>
+              <p className="text-xs text-slate-400">Paint behaviors onto schedule</p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5 mb-3">
+            <button
+              type="button"
+              onClick={() => applyBehaviorSchedulePreset('match')}
+              className="px-2.5 py-1 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors flex items-center gap-1"
+            >
+              <Copy className="w-3 h-3" />
+              Match
+            </button>
+            <button
+              type="button"
+              onClick={() => applyBehaviorSchedulePreset('weekdays')}
+              className="px-2.5 py-1 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
+            >
+              9-5
+            </button>
+            <button
+              type="button"
+              onClick={() => applyBehaviorSchedulePreset('24x7')}
+              className="px-2.5 py-1 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
+            >
+              24/7
+            </button>
+            <button
+              type="button"
+              onClick={() => applyBehaviorSchedulePreset('clear')}
+              className="px-2.5 py-1 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
+            >
+              Clear
+            </button>
+          </div>
+
+          <TimeGridSelector
+            value={behaviorScheduleState}
+            onChange={handleBehaviorScheduleChange}
+            multiBehaviorMode={true}
+            selectedBehavior={selectedBehavior}
+            onBehaviorChange={setSelectedBehavior}
+            legendPosition="bottom"
+          />
+        </motion.div>
+      </div>
+
+      {/* After-Hours Settings - applies to 'inactive' slots */}
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.15 }}
+        className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 
+                 shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
+      >
+        <div className="flex items-center gap-3 mb-4">
+          <div className="w-8 h-8 bg-gradient-to-br from-orange-500/20 to-red-500/20 
+                       rounded-lg flex items-center justify-center border border-orange-400/30">
+            <Phone className="w-4 h-4 text-orange-400" />
+          </div>
+          <h4 className="text-md font-semibold text-white">Default After-Hours Behavior</h4>
+        </div>
+        <p className="text-sm text-slate-400 mb-4">
+          This behavior is used for time slots marked as "After-Hours Behavior" (gray) in the schedule above
+        </p>
+
+        <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-2">
                 When someone calls during "After-Hours" slots:
@@ -425,7 +435,6 @@ export function HoursScheduleTab({
                 </p>
               </motion.div>
             )}
-          </div>
         </div>
       </motion.div>
 
