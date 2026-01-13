@@ -295,12 +295,13 @@ export function TimeGridSelector({
           </div>
         </div>
 
-        {/* Grid with time slots as rows, days as columns */}
+        {/* Grid with time slots as rows (inverted: late times at top, early at bottom), days as columns */}
         <div 
           ref={gridRef}
           className="space-y-px"
         >
-          {Array.from({ length: totalSlots }).map((_, slotIndex) => {
+          {Array.from({ length: totalSlots }).map((_, reverseIndex) => {
+            const slotIndex = totalSlots - 1 - reverseIndex;
             const isHourBoundary = slotIndex % slotsPerHour === 0;
             const hour = startHour + Math.floor(slotIndex / slotsPerHour);
             
@@ -340,11 +341,11 @@ export function TimeGridSelector({
                         key={dayIndex}
                         className={`
                           h-4 cursor-pointer transition-colors duration-75
-                          ${isHourBoundary ? 'border-t border-slate-600/50' : ''}
+                          ${isHourBoundary ? 'border-b border-slate-600/50' : ''}
                           ${previewBg} ${!isInPreview ? colors.hover : ''}
                           ${ringClass}
-                          ${slotIndex === 0 ? 'rounded-t' : ''}
-                          ${slotIndex === totalSlots - 1 ? 'rounded-b' : ''}
+                          ${reverseIndex === 0 ? 'rounded-t' : ''}
+                          ${reverseIndex === totalSlots - 1 ? 'rounded-b' : ''}
                         `}
                         onMouseDown={(e) => {
                           e.preventDefault();
@@ -359,6 +360,18 @@ export function TimeGridSelector({
               </div>
             );
           })}
+        </div>
+
+        {/* Footer row with day names */}
+        <div className="flex mt-1.5 min-w-0">
+          <div className="w-10 flex-shrink-0" />
+          <div className="flex-1 grid grid-cols-7 gap-px min-w-0">
+            {DAYS.map((day) => (
+              <div key={`footer-${day}`} className="text-center">
+                <span className="text-xs font-medium text-slate-300">{day}</span>
+              </div>
+            ))}
+          </div>
         </div>
 
         <div className="mt-3 pt-2 border-t border-slate-600/50 flex items-center justify-between">
