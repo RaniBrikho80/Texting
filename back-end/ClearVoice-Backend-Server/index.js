@@ -113,7 +113,7 @@ import portalTaskRoutes from './src/domains/portal/routes/portal-task-routes.js'
 import portalTemplateRoutes from './src/domains/portal/routes/portal-template-routes.js';
 import portalCRMRoutes from './src/domains/portal/routes/portal-crm-routes.js';
 import { default as authModule } from './src/domains/auth/index.js';
-import { conversationRoutes, a2pRoutes, dripCampaignRoutes, inboundSmsWebhook, smsStatusWebhook, DripCampaignSchedulerService } from './src/domains/texting/index.js';
+import { conversationRoutes, a2pRoutes, dripCampaignRoutes, scheduledCampaignRoutes, analyticsRoutes as smsAnalyticsRoutes, telnyxWebhookRoutes, dispatchRoutes, inboundSmsWebhook, smsStatusWebhook, DripCampaignSchedulerService, MessageQueueWorkerService, TextingSocketService } from './src/domains/texting/index.js';
 import orchestrationSmsWebhook from './src/domains/orchestration/webhooks/sms-inbound.js';
 import orchestrationMemoryRoutes from './src/domains/orchestration/routes/memory.js';
 import orchestrationEscalationRoutes from './src/domains/orchestration/routes/escalation.js';
@@ -1325,6 +1325,13 @@ app.use('/api/v1/texting/a2p', authenticateToken, a2pRoutes);
 // Add drip campaign routes
 app.use('/api/v1/texting/drip-campaigns', authenticateToken, dripCampaignRoutes);
 
+// Add scheduled SMS campaign routes
+app.use('/api/v1/texting/scheduled-campaigns', authenticateToken, scheduledCampaignRoutes);
+app.use('/api/v1/texting/dispatch', dispatchRoutes);
+
+// Add SMS analytics routes
+app.use('/api/v1/texting', authenticateToken, smsAnalyticsRoutes);
+
 // Remove duplicate payment route (keeping the one above)
 
 
@@ -1360,6 +1367,9 @@ app.use('/api/v1/ultravox/webhooks', ultravoxWebhookRoutes);
 // Add Twilio SMS webhook routes (no auth - uses signature verification)
 app.use('/webhooks/twilio/sms', inboundSmsWebhook);
 app.use('/webhooks/twilio/sms/status', smsStatusWebhook);
+
+// Add Telnyx SMS webhook routes (no auth - uses signature verification)
+app.use('/webhooks/telnyx/sms', telnyxWebhookRoutes);
 
 // Add orchestration SMS webhook (no auth - uses signature verification)
 app.use('/api/v1/orchestration/webhooks/sms', orchestrationSmsWebhook);
@@ -10992,6 +11002,10 @@ import provisioningJobManager from './src/domains/telephony/services/Provisionin
 provisioningJobManager.setSocketIO(io);
 console.log('[Server] Provisioning Job Manager Socket.io initialized');
 
+// Initialize Texting Socket Service for real-time SMS updates
+TextingSocketService.initialize(io);
+console.log('[Server] Texting Socket Service initialized');
+
 // Socket.IO authentication middleware
 io.use(async (socket, next) => {
     try {
@@ -11427,6 +11441,19 @@ async function startServer() {
                 }
             } else {
                 console.log('[Server] ⏸️  Drip Campaign Scheduler SKIPPED (development mode)');
+            }
+
+            // Message Queue Worker - DISABLED in development (sends queued SMS)
+            if (!isDevelopmentMode) {
+                try {
+                    MessageQueueWorkerService.start();
+                    console.log('[Server] ✅ Message Queue Worker started successfully (polls every 30 seconds)');
+                    global.messageQueueWorker = MessageQueueWorkerService;
+                } catch (queueWorkerError) {
+                    console.error('[Server] Warning: Message Queue Worker failed to start:', queueWorkerError.message);
+                }
+            } else {
+                console.log('[Server] ⏸️  Message Queue Worker SKIPPED (development mode)');
             }
 
             // SMS Inactivity Monitor - DISABLED in development (triggers outbound SMS)

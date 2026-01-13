@@ -379,4 +379,107 @@ router.get('/stats', authenticateToken, async (req, res) => {
     }
 });
 
+router.post('/messages/send', authenticateToken, async (req, res) => {
+    try {
+        const organizationId = req.user?.organization_id;
+        const { conversationId, message, toPhone, campaignId, priority = 5 } = req.body;
+
+        if (!message || message.trim().length === 0) {
+            return res.status(400).json({
+                success: false,
+                error: 'Message text is required'
+            });
+        }
+
+        if (message.length > 1600) {
+            return res.status(400).json({
+                success: false,
+                error: 'Message exceeds maximum length of 1600 characters'
+            });
+        }
+
+        let conversation;
+        const conversationService = new ConversationService();
+
+        if (conversationId) {
+            const { data: conv } = await ConversationService.supabase
+                .from('texting_conversations')
+                .select('*, campaigns(messaging_service_sid, organization_phone)')
+                .eq('id', conversationId)
+                .eq('organization_id', organizationId)
+                .single();
+
+            if (!conv) {
+                return res.status(404).json({
+                    success: false,
+                    error: 'Conversation not found'
+                });
+            }
+            conversation = conv;
+        } else if (toPhone) {
+            conversation = await conversationService.getOrCreateConversation(
+                organizationId,
+                campaignId || null,
+                toPhone
+            );
+        } else {
+            return res.status(400).json({
+                success: false,
+                error: 'Either conversationId or toPhone is required'
+            });
+        }
+
+        const isDNC = await DNCService.checkDNC(organizationId, conversation.external_phone);
+        if (isDNC) {
+            return res.status(403).json({
+                success: false,
+                error: 'Cannot send message - phone number is on do-not-contact list'
+            });
+        }
+
+        const result = await MessageQueueService.enqueueMessage(
+            organizationId,
+            conversation.id,
+            message.trim(),
+            {
+                priority: Math.min(Math.max(priority, 1), 10),
+                source: 'manual_send',
+                campaign_id: campaignId || null,
+                user_id: req.user?.id
+            }
+        );
+
+        if (!result.success) {
+            return res.status(500).json({
+                success: false,
+                error: 'Failed to enqueue message: ' + result.error
+            });
+        }
+
+        logInfo('ConversationRoutes', 'Message enqueued for sending', {
+            conversationId: conversation.id,
+            queueId: result.queueId,
+            userId: req.user?.id
+        });
+
+        res.json({
+            success: true,
+            message: 'Message enqueued for sending',
+            conversationId: conversation.id,
+            queueId: result.queueId,
+            status: 'queued'
+        });
+
+    } catch (error) {
+        logError('ConversationRoutes', 'Failed to enqueue message', {
+            error: error.message
+        });
+
+        res.status(500).json({
+            success: false,
+            error: error.message
+        });
+    }
+});
+
 export default router;

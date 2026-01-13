@@ -495,6 +495,250 @@ class DripCampaignService {
         }
     }
 
+    async activateDripCampaign(campaignId, organizationId, activatedBy) {
+        try {
+            logInfo('DripCampaign', 'Activating drip campaign', { campaignId });
+
+            const campaign = await this._getCampaign(campaignId, organizationId);
+
+            if (campaign.status !== 'approved' && campaign.status !== 'paused') {
+                throw new Error(`Campaign must be approved or paused to activate. Current status: ${campaign.status}`);
+            }
+
+            const { data: updated, error } = await supabase
+                .from('texting_drip_campaigns')
+                .update({
+                    status: 'active',
+                    activated_at: new Date().toISOString(),
+                    activated_by: activatedBy
+                })
+                .eq('id', campaignId)
+                .eq('organization_id', organizationId)
+                .select()
+                .single();
+
+            if (error) {
+                throw new Error(`Database error: ${error.message}`);
+            }
+
+            logInfo('DripCampaign', 'Campaign activated', { campaignId });
+
+            return { success: true, campaign: updated };
+
+        } catch (error) {
+            logError('DripCampaign', 'Failed to activate campaign', {
+                error: error.message,
+                campaignId
+            });
+            throw error;
+        }
+    }
+
+    async pauseDripCampaign(campaignId, organizationId, pausedBy) {
+        try {
+            logInfo('DripCampaign', 'Pausing drip campaign', { campaignId });
+
+            const campaign = await this._getCampaign(campaignId, organizationId);
+
+            if (campaign.status !== 'active') {
+                throw new Error(`Campaign must be active to pause. Current status: ${campaign.status}`);
+            }
+
+            const { data: updated, error } = await supabase
+                .from('texting_drip_campaigns')
+                .update({
+                    status: 'paused',
+                    paused_at: new Date().toISOString(),
+                    paused_by: pausedBy
+                })
+                .eq('id', campaignId)
+                .eq('organization_id', organizationId)
+                .select()
+                .single();
+
+            if (error) {
+                throw new Error(`Database error: ${error.message}`);
+            }
+
+            logInfo('DripCampaign', 'Campaign paused', { campaignId });
+
+            return { success: true, campaign: updated };
+
+        } catch (error) {
+            logError('DripCampaign', 'Failed to pause campaign', {
+                error: error.message,
+                campaignId
+            });
+            throw error;
+        }
+    }
+
+    async submitForApproval(campaignId, organizationId, submittedBy) {
+        try {
+            logInfo('DripCampaign', 'Submitting campaign for approval', { campaignId });
+
+            const campaign = await this._getCampaign(campaignId, organizationId);
+
+            if (campaign.status !== 'draft' && campaign.status !== 'rejected') {
+                throw new Error(`Campaign must be in draft or rejected status to submit. Current status: ${campaign.status}`);
+            }
+
+            const { data: steps } = await supabase
+                .from('texting_drip_steps')
+                .select('*')
+                .eq('drip_campaign_id', campaignId);
+
+            if (!steps || steps.length === 0) {
+                throw new Error('Campaign must have at least one step before submitting');
+            }
+
+            const { data: updated, error } = await supabase
+                .from('texting_drip_campaigns')
+                .update({
+                    status: 'pending_approval',
+                    submitted_at: new Date().toISOString(),
+                    submitted_by: submittedBy
+                })
+                .eq('id', campaignId)
+                .eq('organization_id', organizationId)
+                .select()
+                .single();
+
+            if (error) {
+                throw new Error(`Database error: ${error.message}`);
+            }
+
+            logInfo('DripCampaign', 'Campaign submitted for approval', { campaignId });
+
+            return { success: true, campaign: updated };
+
+        } catch (error) {
+            logError('DripCampaign', 'Failed to submit campaign for approval', {
+                error: error.message,
+                campaignId
+            });
+            throw error;
+        }
+    }
+
+    async getEnrollments(campaignId, organizationId) {
+        try {
+            const campaign = await this._getCampaign(campaignId, organizationId);
+
+            const { data: enrollments, error } = await supabase
+                .from('texting_drip_enrollments')
+                .select('*, conversation:texting_conversations(*)')
+                .eq('drip_campaign_id', campaignId)
+                .order('created_at', { ascending: false });
+
+            if (error) {
+                throw new Error(`Database error: ${error.message}`);
+            }
+
+            return {
+                success: true,
+                enrollments: enrollments || []
+            };
+
+        } catch (error) {
+            logError('DripCampaign', 'Failed to get enrollments', {
+                error: error.message,
+                campaignId
+            });
+            throw error;
+        }
+    }
+
+    async deleteDripCampaign(campaignId, organizationId) {
+        try {
+            logInfo('DripCampaign', 'Deleting drip campaign', { campaignId });
+
+            const campaign = await this._getCampaign(campaignId, organizationId);
+
+            if (campaign.status === 'active') {
+                throw new Error('Cannot delete an active campaign. Pause it first.');
+            }
+
+            await supabase
+                .from('texting_drip_enrollments')
+                .delete()
+                .eq('drip_campaign_id', campaignId);
+
+            await supabase
+                .from('texting_drip_steps')
+                .delete()
+                .eq('drip_campaign_id', campaignId);
+
+            const { error } = await supabase
+                .from('texting_drip_campaigns')
+                .delete()
+                .eq('id', campaignId)
+                .eq('organization_id', organizationId);
+
+            if (error) {
+                throw new Error(`Database error: ${error.message}`);
+            }
+
+            logInfo('DripCampaign', 'Campaign deleted', { campaignId });
+
+            return { success: true };
+
+        } catch (error) {
+            logError('DripCampaign', 'Failed to delete campaign', {
+                error: error.message,
+                campaignId
+            });
+            throw error;
+        }
+    }
+
+    async stopEnrollment(enrollmentId, organizationId, reason = 'manual') {
+        try {
+            logInfo('DripCampaign', 'Stopping enrollment', { enrollmentId });
+
+            const { data: enrollment, error: fetchError } = await supabase
+                .from('texting_drip_enrollments')
+                .select('*, campaign:texting_drip_campaigns(organization_id)')
+                .eq('id', enrollmentId)
+                .single();
+
+            if (fetchError || !enrollment) {
+                throw new Error('Enrollment not found');
+            }
+
+            if (enrollment.campaign?.organization_id !== organizationId) {
+                throw new Error('Enrollment not found or access denied');
+            }
+
+            const { data: updated, error } = await supabase
+                .from('texting_drip_enrollments')
+                .update({
+                    status: 'stopped',
+                    stop_reason: reason,
+                    next_step_id: null,
+                    next_fire_at: null
+                })
+                .eq('id', enrollmentId)
+                .select()
+                .single();
+
+            if (error) {
+                throw new Error(`Database error: ${error.message}`);
+            }
+
+            logInfo('DripCampaign', 'Enrollment stopped', { enrollmentId, reason });
+
+            return { success: true, enrollment: updated };
+
+        } catch (error) {
+            logError('DripCampaign', 'Failed to stop enrollment', {
+                error: error.message,
+                enrollmentId
+            });
+            throw error;
+        }
+    }
+
     async _getCampaign(campaignId, organizationId) {
         const { data: campaign, error } = await supabase
             .from('texting_drip_campaigns')

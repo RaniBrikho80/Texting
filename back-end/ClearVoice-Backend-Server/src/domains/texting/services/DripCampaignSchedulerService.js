@@ -4,6 +4,7 @@ import DripCampaignService from './DripCampaignService.js';
 import twilioMessaging from './TwilioMessagingService.js';
 import DNCService from './DNCService.js';
 import ConversationService from './ConversationService.js';
+import TextingBrainService from './TextingBrainService.js';
 
 const supabase = createClient(
     process.env.SUPABASE_URL,
@@ -125,7 +126,7 @@ class DripCampaignSchedulerService {
             // Fetch conversation
             const { data: conversation, error: convError } = await supabase
                 .from('texting_conversations')
-                .select('id, lead_id, phone_number, organization_id')
+                .select('id, lead_id, external_phone, organization_id, persona, metadata')
                 .eq('id', enrollment.conversation_id)
                 .single();
 
@@ -138,14 +139,14 @@ class DripCampaignSchedulerService {
             }
 
             // Check DNC
-            const isDNC = await DNCService.isPhoneNumberOnDNC(
+            const isDNC = await DNCService.isOnDNC(
                 conversation.organization_id,
-                conversation.phone_number
+                conversation.external_phone
             );
 
             if (isDNC) {
                 logInfo('DripScheduler', 'Phone on DNC, stopping enrollment', {
-                    phone: conversation.phone_number
+                    phone: conversation.external_phone
                 });
                 await this.stopEnrollment(enrollment.id, 'dnc_added');
                 return;
@@ -194,19 +195,53 @@ class DripCampaignSchedulerService {
                 }
             }
 
-            // Send the message
-            const messageText = step.message_template;
+            // Get conversation history for AI context
+            const { data: previousMessages } = await supabase
+                .from('texting_messages')
+                .select('direction, body, created_at')
+                .eq('conversation_id', conversation.id)
+                .order('created_at', { ascending: true })
+                .limit(10);
 
-            const result = await twilioMessaging.sendMessage({
-                organizationId: campaign.organization_id,
-                to: conversation.phone_number,
-                body: messageText,
-                messagingServiceSid: campaign.messaging_service_sid,
-                metadata: {
-                    dripCampaignId: campaign.id,
-                    enrollmentId: enrollment.id,
-                    stepId: step.id
+            const conversationHistory = previousMessages || [];
+            const isFirstMessage = conversationHistory.length === 0;
+
+            // Generate AI-personalized message or use template
+            let messageText;
+            
+            if (step.use_ai_generation) {
+                try {
+                    messageText = await TextingBrainService.generateOutboundSMS({
+                        industryPersona: campaign.industry_persona || 'a friendly sales representative',
+                        campaignContext: {
+                            orgName: conversation.metadata?.orgName || 'our company',
+                            brandName: conversation.metadata?.brandName,
+                            leadName: conversation.metadata?.leadName || 'there'
+                        },
+                        conversationHistory,
+                        isFirstMessage
+                    });
+                } catch (aiError) {
+                    logWarn('DripScheduler', 'AI generation failed, using template fallback', {
+                        stepId: step.id,
+                        error: aiError.message
+                    });
+                    messageText = step.message_template;
                 }
+            } else {
+                messageText = step.message_template;
+            }
+
+            // Apply variable substitution to template
+            if (messageText === step.message_template && conversation.metadata) {
+                messageText = this._substituteVariables(messageText, conversation.metadata);
+            }
+
+            const result = await twilioMessaging.sendSMS({
+                organizationId: campaign.organization_id,
+                toPhone: conversation.external_phone,
+                body: messageText,
+                messagingServiceSid: campaign.messaging_service_sid
             });
 
             if (!result.success) {
@@ -214,17 +249,13 @@ class DripCampaignSchedulerService {
             }
 
             // Record message in conversation
-            await ConversationService.addMessage({
-                conversationId: conversation.id,
-                direction: 'outbound',
-                body: messageText,
-                twilioMessageSid: result.messageSid,
-                status: 'sent',
-                metadata: {
-                    dripCampaignId: campaign.id,
-                    enrollmentId: enrollment.id,
-                    stepId: step.id
-                }
+            const conversationService = new ConversationService();
+            await conversationService.addMessage(conversation.id, 'outbound', messageText, {
+                twilioSid: result.messageSid,
+                deliveryStatus: result.status,
+                dripCampaignId: campaign.id,
+                enrollmentId: enrollment.id,
+                stepId: step.id
             });
 
             // Advance to next step
@@ -354,6 +385,27 @@ class DripCampaignSchedulerService {
                 reason
             });
         }
+    }
+
+    _substituteVariables(template, metadata) {
+        let result = template;
+        
+        const variables = {
+            '{{leadName}}': metadata.leadName || 'there',
+            '{{firstName}}': metadata.firstName || metadata.leadName || 'there',
+            '{{lastName}}': metadata.lastName || '',
+            '{{orgName}}': metadata.orgName || 'our company',
+            '{{brandName}}': metadata.brandName || metadata.orgName || 'our company',
+            '{{companyName}}': metadata.companyName || metadata.orgName || '',
+            '{{productName}}': metadata.productName || '',
+            '{{agentName}}': metadata.agentName || 'your representative'
+        };
+
+        for (const [key, value] of Object.entries(variables)) {
+            result = result.replace(new RegExp(key.replace(/[{}]/g, '\\$&'), 'gi'), value);
+        }
+
+        return result.trim();
     }
 }
 

@@ -7,7 +7,6 @@ import { useNotifications } from '../NotificationSystem';
 interface DripCampaignCreationWizardProps {
   onClose: () => void;
   onSuccess: () => void;
-  voiceCampaigns: Array<{ id: string; name: string }>;
 }
 
 interface Step {
@@ -19,7 +18,6 @@ interface Step {
 export function DripCampaignCreationWizard({
   onClose,
   onSuccess,
-  voiceCampaigns,
 }: DripCampaignCreationWizardProps) {
   const { addNotification } = useNotifications();
   const [currentTab, setCurrentTab] = useState<'details' | 'steps'>('details');
@@ -30,9 +28,6 @@ export function DripCampaignCreationWizard({
     name: '',
     description: '',
     industry_persona: 'professional',
-    entry_point: 'standalone',
-    linked_campaign_id: undefined,
-    estimated_monthly_volume: 1000,
     steps: [
       { message_template: '', delay_minutes: 0, send_only_if_no_reply: false },
     ],
@@ -194,64 +189,6 @@ export function DripCampaignCreationWizard({
                 </select>
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">
-                  Entry Point
-                </label>
-                <div className="space-y-2">
-                  <label className="flex items-center">
-                    <input
-                      type="radio"
-                      checked={formData.entry_point === 'standalone'}
-                      onChange={() => setFormData({ ...formData, entry_point: 'standalone', linked_campaign_id: undefined })}
-                      className="mr-2"
-                    />
-                    <span className="text-sm text-slate-300">Standalone Campaign</span>
-                  </label>
-                  <label className="flex items-center">
-                    <input
-                      type="radio"
-                      checked={formData.entry_point === 'voice_followup'}
-                      onChange={() => setFormData({ ...formData, entry_point: 'voice_followup' })}
-                      className="mr-2"
-                    />
-                    <span className="text-sm text-slate-300">Voice Call Follow-up</span>
-                  </label>
-                </div>
-              </div>
-
-              {formData.entry_point === 'voice_followup' && (
-                <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">
-                    Linked Voice Campaign
-                  </label>
-                  <select
-                    value={formData.linked_campaign_id || ''}
-                    onChange={(e) => setFormData({ ...formData, linked_campaign_id: e.target.value || undefined })}
-                    className="w-full px-4 py-2 bg-slate-800/60 border border-slate-700/40 rounded-lg text-white placeholder-slate-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  >
-                    <option value="">Select a campaign...</option>
-                    {voiceCampaigns.map((campaign) => (
-                      <option key={campaign.id} value={campaign.id}>
-                        {campaign.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">
-                  Estimated Monthly Volume
-                </label>
-                <input
-                  type="number"
-                  value={formData.estimated_monthly_volume}
-                  onChange={(e) => setFormData({ ...formData, estimated_monthly_volume: parseInt(e.target.value) })}
-                  min="0"
-                  className="w-full px-4 py-2 bg-slate-800/60 border border-slate-700/40 rounded-lg text-white placeholder-slate-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
-              </div>
             </div>
           )}
 

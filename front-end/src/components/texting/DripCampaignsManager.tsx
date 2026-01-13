@@ -13,7 +13,6 @@ export function DripCampaignsManager() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showCreationWizard, setShowCreationWizard] = useState(false);
-  const [voiceCampaigns] = useState<Array<{ id: string; name: string }>>([]);
   const { addNotification } = useNotifications();
   
   // Confirmation modal state
@@ -273,13 +272,6 @@ export function DripCampaignsManager() {
                   </div>
 
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-slate-400">Entry Point</span>
-                    <span className="font-medium text-white">
-                      {campaign.entry_point === 'voice_followup' ? 'Voice Follow-up' : 'Standalone'}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between text-sm">
                     <span className="text-slate-400">Persona</span>
                     <span className="font-medium text-white capitalize">{campaign.industry_persona}</span>
                   </div>
@@ -355,7 +347,6 @@ export function DripCampaignsManager() {
         <DripCampaignCreationWizard
           onClose={() => setShowCreationWizard(false)}
           onSuccess={loadCampaigns}
-          voiceCampaigns={voiceCampaigns}
         />
       )}
 
