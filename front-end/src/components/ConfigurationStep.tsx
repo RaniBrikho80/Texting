@@ -612,7 +612,7 @@ export function ConfigurationStep({
               className="space-y-4 p-4 bg-slate-700/30 rounded-xl border border-slate-600/50"
             >
               <div className="flex items-center gap-2 mb-2">
-                <Voicemail className="w-4 h-4 text-orange-400" />
+                <Voicemail className="w-4 h-4 text-purple-400" />
                 <span className="text-sm font-medium text-slate-300">Voicemail Settings</span>
                 <span className="text-xs text-slate-500 ml-2">(for purple time slots)</span>
               </div>
