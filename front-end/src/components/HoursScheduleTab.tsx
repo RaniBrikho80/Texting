@@ -379,9 +379,9 @@ export function HoursScheduleTab({
               className="space-y-4 p-4 bg-slate-700/30 rounded-xl border border-slate-600/50"
             >
               <div className="flex items-center gap-2 mb-2">
-                <Voicemail className="w-4 h-4 text-purple-400" />
+                <Voicemail className="w-4 h-4 text-amber-400" />
                 <span className="text-sm font-medium text-slate-300">Voicemail Settings</span>
-                <span className="text-xs text-slate-500 ml-2">(for purple time slots)</span>
+                <span className="text-xs text-slate-500 ml-2">(for amber time slots)</span>
               </div>
               <p className="text-xs text-slate-400">
                 Callers will be sent to voicemail to leave a message during voicemail time slots.
@@ -397,9 +397,9 @@ export function HoursScheduleTab({
               className="space-y-2 p-4 bg-slate-700/30 rounded-xl border border-slate-600/50"
             >
               <div className="flex items-center gap-2 mb-2">
-                <MessageSquare className="w-4 h-4 text-amber-400" />
+                <MessageSquare className="w-4 h-4 text-purple-400" />
                 <span className="text-sm font-medium text-slate-300">Custom Message Settings</span>
-                <span className="text-xs text-slate-500 ml-2">(for amber time slots)</span>
+                <span className="text-xs text-slate-500 ml-2">(for purple time slots)</span>
               </div>
               <label className="block text-sm font-medium text-slate-300">
                 Custom Message
@@ -425,9 +425,9 @@ export function HoursScheduleTab({
               className="space-y-2 p-4 bg-slate-700/30 rounded-xl border border-slate-600/50"
             >
               <div className="flex items-center gap-2 mb-2">
-                <Phone className="w-4 h-4 text-rose-400" />
+                <Phone className="w-4 h-4 text-cyan-400" />
                 <span className="text-sm font-medium text-slate-300">Transfer Settings</span>
-                <span className="text-xs text-slate-500 ml-2">(for rose time slots)</span>
+                <span className="text-xs text-slate-500 ml-2">(for cyan time slots)</span>
               </div>
               <label className="block text-sm font-medium text-slate-300">
                 Transfer Number
