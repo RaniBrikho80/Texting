@@ -126,19 +126,20 @@ class SuperChargeSMSService {
             });
 
             // Get or create conversation
-            const conversation = await ConversationService.getOrCreateConversation(
+            const conversationService = new ConversationService();
+            const conversation = await conversationService.getOrCreateConversation(
                 organization_id,
-                phoneNumber,
-                campaign_id
+                campaign_id,
+                phoneNumber
             );
 
-            // Send the SMS
-            const messageSent = await MessageQueueService.sendMessage(
-                conversation.id,
+            // Enqueue the SMS for sending
+            const messageSent = await MessageQueueService.enqueueMessage(
                 organization_id,
-                phoneNumber,
+                conversation.id,
                 smsMessage,
                 {
+                    priority: 8,
                     source: 'supercharge_voicemail',
                     call_id: callId,
                     campaign_id: campaign_id,

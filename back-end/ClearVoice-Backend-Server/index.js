@@ -113,7 +113,7 @@ import portalTaskRoutes from './src/domains/portal/routes/portal-task-routes.js'
 import portalTemplateRoutes from './src/domains/portal/routes/portal-template-routes.js';
 import portalCRMRoutes from './src/domains/portal/routes/portal-crm-routes.js';
 import { default as authModule } from './src/domains/auth/index.js';
-import { conversationRoutes, a2pRoutes, dripCampaignRoutes, inboundSmsWebhook, smsStatusWebhook, DripCampaignSchedulerService } from './src/domains/texting/index.js';
+import { conversationRoutes, a2pRoutes, dripCampaignRoutes, scheduledCampaignRoutes, analyticsRoutes as smsAnalyticsRoutes, telnyxWebhookRoutes, dispatchRoutes, inboundSmsWebhook, smsStatusWebhook, DripCampaignSchedulerService, MessageQueueWorkerService, TextingSocketService } from './src/domains/texting/index.js';
 import orchestrationSmsWebhook from './src/domains/orchestration/webhooks/sms-inbound.js';
 import orchestrationMemoryRoutes from './src/domains/orchestration/routes/memory.js';
 import orchestrationEscalationRoutes from './src/domains/orchestration/routes/escalation.js';
@@ -146,6 +146,7 @@ import adminReceptionistsRouter from './src/domains/admin/routes/receptionists-r
 import toolsRouter from './src/domains/admin/routes/tools-routes.js';
 import userRolesRouter from './src/domains/admin/routes/user-roles-routes.js';
 import supportRoutes from './src/domains/support/routes/support-routes.js';
+import phoneSupportRoutes from './src/domains/support/routes/phone-support-routes.js';
 import salesforceToolRoutes from './src/domains/integrations/routes/salesforce-tool-routes.js';
 import salesforceAdminRoutes from './src/domains/integrations/routes/salesforce-admin-routes.js';
 import salesforceIntakeRoutes from './src/domains/integrations/routes/salesforce-intake-routes.js';
@@ -159,6 +160,10 @@ import legalRoutes from './src/domains/legal/routes/legal-routes.js';
 import { requireTermsAcceptance } from './src/domains/legal/middleware/legalGateMiddleware.js';
 import { initializeSupportSocket } from './src/domains/support/services/support-socket-handler.js';
 import { startAIFallbackMonitoring } from './src/domains/support/services/ai-fallback-service.js';
+import staffNotificationRoutes from './src/domains/notifications/routes/staff-notification-routes.js';
+import { initializeStaffNotificationSocket } from './src/domains/notifications/services/staff-notification-socket-handler.js';
+import staffNotificationService from './src/domains/notifications/services/StaffNotificationService.js';
+import employeeRoutes from './src/domains/employees/routes/employee-routes.js';
 const { VoiceResponse } = twilio.twiml;
 
 // Debug mode configuration
@@ -1178,6 +1183,11 @@ app.use('/api/v1/dev', authenticateToken, developerRoutes);
 
 // Support Chat Routes
 app.use('/api/v1/support', authenticateToken, supportRoutes);
+app.use('/api/v1/support/phone-support', phoneSupportRoutes);
+app.use('/api/v1/staff-notifications', staffNotificationRoutes);
+
+// AI Employees (Workforce Management)
+app.use('/api/v1/employees', employeeRoutes);
 
 // Authentication Test Endpoint for Debugging
 app.get('/api/v1/test/auth', async (req, res) => {
@@ -1323,6 +1333,13 @@ app.use('/api/v1/texting/a2p', authenticateToken, a2pRoutes);
 // Add drip campaign routes
 app.use('/api/v1/texting/drip-campaigns', authenticateToken, dripCampaignRoutes);
 
+// Add scheduled SMS campaign routes
+app.use('/api/v1/texting/scheduled-campaigns', authenticateToken, scheduledCampaignRoutes);
+app.use('/api/v1/texting/dispatch', dispatchRoutes);
+
+// Add SMS analytics routes
+app.use('/api/v1/texting', authenticateToken, smsAnalyticsRoutes);
+
 // Remove duplicate payment route (keeping the one above)
 
 
@@ -1358,6 +1375,9 @@ app.use('/api/v1/ultravox/webhooks', ultravoxWebhookRoutes);
 // Add Twilio SMS webhook routes (no auth - uses signature verification)
 app.use('/webhooks/twilio/sms', inboundSmsWebhook);
 app.use('/webhooks/twilio/sms/status', smsStatusWebhook);
+
+// Add Telnyx SMS webhook routes (no auth - uses signature verification)
+app.use('/webhooks/telnyx/sms', telnyxWebhookRoutes);
 
 // Add orchestration SMS webhook (no auth - uses signature verification)
 app.use('/api/v1/orchestration/webhooks/sms', orchestrationSmsWebhook);
@@ -9948,6 +9968,160 @@ app.get('/api/v1/potential_deals/:deal_id/recording', authenticateToken, async (
     }
 });
 
+// GET /api/v1/potential_deals/export - Export potential deals to CSV
+app.get('/api/v1/potential_deals/export', authenticateToken, async (req, res) => {
+    console.log('\n=== Potential Deals Export Request ===');
+    
+    try {
+        const organization_id = req.headers['x-organization-id'];
+        if (!organization_id) {
+            return res.status(400).json({ error: "Missing organization_id header" });
+        }
+
+        // Extract filter parameters
+        const { 
+            start_date, 
+            end_date, 
+            campaign_id,
+            include_archived = 'false',
+            include_discarded = 'false'
+        } = req.query;
+
+        console.log('[Export] Building query with params:', {
+            organization_id,
+            start_date,
+            end_date,
+            campaign_id,
+            include_archived,
+            include_discarded
+        });
+
+        // Build the query
+        let query = supabaseServiceRole
+            .from('potential_deals')
+            .select('*')
+            .eq('organization_id', organization_id)
+            .order('call_datetime', { ascending: false });
+
+        // Apply filters
+        if (include_archived !== 'true') {
+            query = query.is('archived_at', null);
+        }
+
+        if (include_discarded !== 'true') {
+            query = query.eq('discarded', false);
+        }
+
+        if (start_date) {
+            query = query.gte('call_datetime', start_date);
+        }
+
+        if (end_date) {
+            query = query.lte('call_datetime', end_date);
+        }
+
+        if (campaign_id) {
+            query = query.eq('campaign_id', campaign_id);
+        }
+
+        const { data: deals, error } = await query;
+
+        if (error) {
+            console.error('[Export] Error fetching deals:', error);
+            return res.status(500).json({ error: "Failed to fetch deals for export" });
+        }
+
+        console.log(`[Export] Found ${deals?.length || 0} deals to export`);
+
+        if (!deals || deals.length === 0) {
+            // Return empty CSV with message
+            res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+            res.setHeader('Content-Disposition', `attachment; filename="potential_deals_export_${new Date().toISOString().split('T')[0]}.csv"`);
+            return res.send('\ufeffNo deals found to export');
+        }
+
+        // Helper to escape CSV fields
+        const escapeCSV = (value) => {
+            if (value === null || value === undefined) return '';
+            // Handle objects and arrays
+            if (typeof value === 'object') {
+                if (Array.isArray(value)) {
+                    // Check if array contains primitives (strings/numbers) or objects
+                    if (value.length > 0 && typeof value[0] === 'object') {
+                        // Array of objects - serialize as JSON to preserve structure
+                        value = JSON.stringify(value);
+                    } else {
+                        // Array of primitives (e.g., transcript lines) - join with newlines for readability
+                        value = value.join('\n');
+                    }
+                } else {
+                    // Stringify objects
+                    value = JSON.stringify(value);
+                }
+            }
+            const str = String(value);
+            // If contains comma, newline, or quote, wrap in quotes and escape inner quotes
+            if (str.includes(',') || str.includes('\n') || str.includes('"') || str.includes('\r')) {
+                return '"' + str.replace(/"/g, '""') + '"';
+            }
+            return str;
+        };
+
+        // Dynamic approach: get all column names from the first deal
+        // This ensures we export ALL fields from the database without hardcoding
+        const allColumns = Object.keys(deals[0]);
+        
+        // Add computed columns at the end
+        const computedColumns = ['computed_status', 'recording_url'];
+        const headers = [...allColumns, ...computedColumns];
+
+        // Generate recording URL base
+        const baseUrl = process.env.API_BASE_URL || process.env.VITE_API_BASE_URL || '';
+
+        // Build CSV rows dynamically with all fields
+        const rows = deals.map(deal => {
+            // Compute derived status
+            let computedStatus = 'Available';
+            if (deal.archived_at) computedStatus = 'Archived';
+            else if (deal.discarded) computedStatus = 'Discarded';
+            else if (deal.assigned_to) computedStatus = 'Assigned';
+            else if (deal.claimed_by) computedStatus = 'Claimed';
+            else if (deal.contacted && deal.interested === true) computedStatus = 'Converted';
+            else if (deal.contacted) computedStatus = 'Contacted';
+
+            // Generate recording URL if ultravox_call_id exists
+            const recordingUrl = deal.ultravox_call_id 
+                ? `${baseUrl}/api/v1/potential_deals/${deal.ultravox_call_id}/recording`
+                : '';
+
+            // Map all columns dynamically
+            const rowValues = allColumns.map(col => escapeCSV(deal[col]));
+            
+            // Add computed columns
+            rowValues.push(escapeCSV(computedStatus));
+            rowValues.push(escapeCSV(recordingUrl));
+
+            return rowValues.join(',');
+        });
+
+        // Combine headers and rows
+        const csv = [headers.join(','), ...rows].join('\n');
+
+        // Set response headers for CSV download
+        const filename = `potential_deals_export_${new Date().toISOString().split('T')[0]}.csv`;
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+        
+        // Add BOM for Excel UTF-8 compatibility
+        res.send('\ufeff' + csv);
+
+        console.log(`[Export] Successfully exported ${deals.length} deals to CSV`);
+    } catch (err) {
+        console.error('[Export] Error exporting potential deals:', err);
+        return res.status(500).json({ error: "Failed to export potential deals" });
+    }
+});
+
 // Add agent status endpoint
 app.get('/api/v1/agent-status', async (req, res) => {
     const { organization_id } = req.query;
@@ -10836,6 +11010,10 @@ import provisioningJobManager from './src/domains/telephony/services/Provisionin
 provisioningJobManager.setSocketIO(io);
 console.log('[Server] Provisioning Job Manager Socket.io initialized');
 
+// Initialize Texting Socket Service for real-time SMS updates
+TextingSocketService.initialize(io);
+console.log('[Server] Texting Socket Service initialized');
+
 // Socket.IO authentication middleware
 io.use(async (socket, next) => {
     try {
@@ -11052,6 +11230,11 @@ console.log('[Server] Socket.IO server initialized for chat');
 initializeSupportSocket(io);
 console.log('[Server] Support chat socket handler initialized');
 
+// Initialize Staff Notification Socket
+initializeStaffNotificationSocket(io);
+staffNotificationService.setSocketIO(io);
+console.log('[Server] Staff notification socket handler initialized');
+
 // Start AI Fallback Monitoring for Support Chat
 startAIFallbackMonitoring();
 console.log('[Server] AI fallback monitoring started');
@@ -11266,6 +11449,19 @@ async function startServer() {
                 }
             } else {
                 console.log('[Server] ⏸️  Drip Campaign Scheduler SKIPPED (development mode)');
+            }
+
+            // Message Queue Worker - DISABLED in development (sends queued SMS)
+            if (!isDevelopmentMode) {
+                try {
+                    MessageQueueWorkerService.start();
+                    console.log('[Server] ✅ Message Queue Worker started successfully (polls every 30 seconds)');
+                    global.messageQueueWorker = MessageQueueWorkerService;
+                } catch (queueWorkerError) {
+                    console.error('[Server] Warning: Message Queue Worker failed to start:', queueWorkerError.message);
+                }
+            } else {
+                console.log('[Server] ⏸️  Message Queue Worker SKIPPED (development mode)');
             }
 
             // SMS Inactivity Monitor - DISABLED in development (triggers outbound SMS)

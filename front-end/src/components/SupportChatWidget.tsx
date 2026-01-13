@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageCircle, X, Send, Minimize2, User, Bot, XCircle } from 'lucide-react';
+import { MessageCircle, X, Send, Minimize2, User, Bot, XCircle, Phone, Headphones } from 'lucide-react';
 import { io, Socket } from 'socket.io-client';
 import { useAuth } from '../lib/auth';
 import { useOrganization } from '../lib/context';
 import { useTheme } from '../contexts/ThemeContext';
 import ReopenTicketModal from './ReopenTicketModal';
+import PhoneSupportModal from './PhoneSupportModal';
 
 interface Message {
   id: string;
@@ -36,6 +37,8 @@ const SupportChatWidget: React.FC = () => {
   const [showReopenModal, setShowReopenModal] = useState(false);
   const [closedTicket, setClosedTicket] = useState<Ticket | null>(null);
   const [isReceptionistModalOpen, setIsReceptionistModalOpen] = useState(false);
+  const [showPhoneSupportModal, setShowPhoneSupportModal] = useState(false);
+  const [showSupportOptions, setShowSupportOptions] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const socketRef = useRef<Socket | null>(null);
   const { user } = useAuth();
@@ -427,6 +430,58 @@ const SupportChatWidget: React.FC = () => {
         allowReopen={closedTicket?.allow_reopen ?? true}
       />
 
+      {/* Phone Support Modal */}
+      <PhoneSupportModal
+        isOpen={showPhoneSupportModal}
+        onClose={() => setShowPhoneSupportModal(false)}
+      />
+
+      {/* Support Options Popup */}
+      <AnimatePresence>
+        {showSupportOptions && !isOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: 10, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 10, scale: 0.95 }}
+            className="fixed bottom-24 right-6 z-50 bg-white dark:bg-slate-800 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 p-2 min-w-[200px]"
+          >
+            <div className="text-xs text-slate-500 dark:text-slate-400 px-3 py-2 font-medium">
+              How would you like help?
+            </div>
+            <button
+              onClick={() => {
+                setShowSupportOptions(false);
+                handleOpen();
+              }}
+              className="w-full flex items-center gap-3 px-3 py-3 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors text-left"
+            >
+              <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-full flex items-center justify-center">
+                <MessageCircle className="w-5 h-5 text-white" />
+              </div>
+              <div>
+                <div className="font-medium text-slate-800 dark:text-white">Live Chat</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">Chat with support</div>
+              </div>
+            </button>
+            <button
+              onClick={() => {
+                setShowSupportOptions(false);
+                setShowPhoneSupportModal(true);
+              }}
+              className="w-full flex items-center gap-3 px-3 py-3 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors text-left"
+            >
+              <div className="w-10 h-10 bg-gradient-to-br from-orange-500 to-amber-500 rounded-full flex items-center justify-center">
+                <Phone className="w-5 h-5 text-white" />
+              </div>
+              <div>
+                <div className="font-medium text-slate-800 dark:text-white">Call Me</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">AI calls you in seconds</div>
+              </div>
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Chat Widget Button */}
       <AnimatePresence>
         {!isOpen && (
@@ -436,13 +491,13 @@ const SupportChatWidget: React.FC = () => {
             exit={{ scale: 0, opacity: 0 }}
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
-            onClick={handleOpen}
+            onClick={() => setShowSupportOptions(!showSupportOptions)}
             className={`fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center text-white
                      ${theme === 'dark' 
                        ? 'bg-gradient-to-br from-purple-600 to-indigo-600 hover:shadow-purple-500/50' 
                        : 'bg-gradient-to-br from-purple-500 to-pink-600 hover:shadow-purple-400/50'}`}
           >
-            <MessageCircle className="w-6 h-6" />
+            <Headphones className="w-6 h-6" />
             {unreadCount > 0 && (
               <motion.div
                 initial={{ scale: 0 }}

@@ -45,8 +45,10 @@ import { AgentLibrary } from "./pages/AgentLibrary.tsx";
 import { NotificationProvider } from "./components/NotificationSystem.tsx";
 import StaffSupportPortal from "./pages/StaffSupportPortal.tsx";
 import { ThemeProvider } from "./contexts/ThemeContext.tsx";
+import { StaffNotificationProvider } from "./contexts/StaffNotificationContext.tsx";
 import { TextingPage } from "./pages/TextingPage.tsx";
 import UserProfile from "./pages/UserProfile.tsx";
+import { EmployeesPage } from "./pages/EmployeesPage.tsx";
 
 import "./index.css";
 import "./styles/design-system.css";
@@ -58,6 +60,7 @@ createRoot(document.getElementById("root")!).render(
         <AuthProvider>
           <OrganizationProvider>
             <NotificationProvider>
+              <StaffNotificationProvider>
               <AnimatePresence mode="wait" initial={false}>
                 <Routes>
                   <Route path="/login" element={<Login />} />
@@ -105,6 +108,7 @@ createRoot(document.getElementById("root")!).render(
                               element={<PotentialDeals />}
                             />
                             <Route path="/clients" element={<Clients />} />
+                            <Route path="/employees" element={<EmployeesPage />} />
                             <Route path="/scheduler" element={<Scheduler />} />
                             <Route
                               path="/document-collection"
@@ -149,15 +153,27 @@ createRoot(document.getElementById("root")!).render(
                               element={<TextingPage />}
                             />
                             <Route
+                              path="/texting/campaigns/ai-journeys"
+                              element={<TextingPage />}
+                            />
+                            <Route
                               path="/texting/conversations"
                               element={<TextingPage />}
                             />
                             <Route
-                              path="/texting/dnc"
+                              path="/texting/schedule"
                               element={<TextingPage />}
                             />
                             <Route
                               path="/texting/settings"
+                              element={<TextingPage />}
+                            />
+                            <Route
+                              path="/texting/settings/dnc"
+                              element={<TextingPage />}
+                            />
+                            <Route
+                              path="/texting/analytics"
                               element={<TextingPage />}
                             />
                             <Route
@@ -205,7 +221,8 @@ createRoot(document.getElementById("root")!).render(
                   />
                 </Routes>
               </AnimatePresence>
-            </NotificationProvider>
+              </StaffNotificationProvider>
+              </NotificationProvider>
           </OrganizationProvider>
         </AuthProvider>
       </Router>

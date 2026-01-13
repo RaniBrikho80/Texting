@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { MessageSquare, Send, Phone, User, AlertCircle, Filter, Search, ChevronDown, X, CheckCircle, XCircle, Ban } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { textingApi } from '../../services/texting/textingApi';
@@ -6,6 +6,7 @@ import type { TextingConversation, TextingMessage } from '../../types/texting/co
 import { format } from 'date-fns';
 import { useNotifications } from '../NotificationSystem';
 import { ThreadListSkeleton, MessageDetailSkeleton } from '../ui/TextingSkeletons';
+import { useTextingSocket, mapSocketMessageToLocal, mapSocketConversationToLocal, type SocketTextingMessage, type SocketTextingConversation } from '../../hooks/useTextingSocket';
 
 export function TextingConversationsPanel() {
   const { addNotification } = useNotifications();
@@ -22,6 +23,75 @@ export function TextingConversationsPanel() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [classificationFilter, setClassificationFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
+
+  const handleNewMessage = useCallback((conversationId: string, socketMessage: SocketTextingMessage) => {
+    const mappedMessage = mapSocketMessageToLocal(socketMessage);
+    
+    if (selectedConversation?.id === conversationId) {
+      setMessages(prev => {
+        const exists = prev.some(m => m.id === mappedMessage.id);
+        if (exists) return prev;
+        const updated = [...prev, mappedMessage as unknown as TextingMessage];
+        return updated.sort((a, b) => 
+          new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+        );
+      });
+    }
+    
+    setConversations(prev => prev.map(conv => 
+      conv.id === conversationId 
+        ? { ...conv, last_message_at: mappedMessage.created_at }
+        : conv
+    ));
+
+    if (socketMessage.direction === 'inbound') {
+      addNotification({
+        type: 'info',
+        title: 'New Message',
+        message: `New SMS from ${socketMessage.fromPhone}`,
+        duration: 5000
+      });
+    }
+  }, [selectedConversation?.id, addNotification]);
+
+  const handleConversationUpdated = useCallback((socketConv: SocketTextingConversation) => {
+    const mappedConv = mapSocketConversationToLocal(socketConv);
+    
+    setConversations(prev => prev.map(conv => 
+      conv.id === mappedConv.id 
+        ? { 
+            ...conv, 
+            status: mappedConv.status as TextingConversation['status'],
+            classification: mappedConv.classification as TextingConversation['classification'],
+            last_message_at: mappedConv.last_message_at,
+            updated_at: mappedConv.updated_at
+          }
+        : conv
+    ));
+  }, []);
+
+  const handleNewConversation = useCallback((socketConv: SocketTextingConversation) => {
+    const mappedConv = mapSocketConversationToLocal(socketConv);
+    
+    setConversations(prev => {
+      const exists = prev.some(c => c.id === mappedConv.id);
+      if (exists) return prev;
+      return [mappedConv as unknown as TextingConversation, ...prev];
+    });
+
+    addNotification({
+      type: 'info',
+      title: 'New Conversation',
+      message: `New conversation started with ${socketConv.contactPhone}`,
+      duration: 5000
+    });
+  }, [addNotification]);
+
+  const { isConnected } = useTextingSocket({
+    onNewMessage: handleNewMessage,
+    onConversationUpdated: handleConversationUpdated,
+    onNewConversation: handleNewConversation
+  });
 
   useEffect(() => {
     loadConversations();
@@ -204,7 +274,49 @@ export function TextingConversationsPanel() {
   }
 
   return (
-    <div className="h-[calc(100vh-12rem)] grid grid-cols-1 xl:grid-cols-[280px_360px_1fr] lg:grid-cols-[280px_1fr] gap-4">
+    <div className="space-y-4">
+      {/* Premium Header */}
+      <motion.div
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="bg-gradient-to-r from-slate-900/80 via-blue-900/20 to-slate-900/80 backdrop-blur-xl rounded-xl border border-blue-500/20 p-4"
+      >
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-gradient-to-br from-blue-500/30 to-indigo-500/30 rounded-xl flex items-center justify-center border border-blue-500/30">
+              <MessageSquare className="w-5 h-5 text-blue-400" />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold text-white">SMS Conversations</h2>
+              <p className="text-xs text-slate-400">Manage and respond to lead messages</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-4">
+            {/* Real-time Connection Status */}
+            <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full border ${
+              isConnected 
+                ? 'bg-emerald-500/10 border-emerald-500/30' 
+                : 'bg-slate-700/30 border-slate-600/30'
+            }`}>
+              <span className={`w-2 h-2 rounded-full ${
+                isConnected 
+                  ? 'bg-emerald-400 animate-pulse shadow-lg shadow-emerald-500/50' 
+                  : 'bg-slate-500'
+              }`} />
+              <span className={`text-xs font-medium ${isConnected ? 'text-emerald-300' : 'text-slate-400'}`}>
+                {isConnected ? 'Live' : 'Offline'}
+              </span>
+            </div>
+            {/* Conversation Count */}
+            <div className="text-right">
+              <p className="text-2xl font-bold text-white">{filteredConversations.length}</p>
+              <p className="text-xs text-slate-400">{activeFilterCount > 0 ? 'Filtered' : 'Total'}</p>
+            </div>
+          </div>
+        </div>
+      </motion.div>
+
+      <div className="h-[calc(100vh-16rem)] grid grid-cols-1 xl:grid-cols-[280px_360px_1fr] lg:grid-cols-[280px_1fr] gap-4">
       {/* Pane 1: Filters Sidebar */}
       <motion.div 
         initial={{ opacity: 0, x: -20 }}
@@ -323,13 +435,27 @@ export function TextingConversationsPanel() {
           </div>
         </div>
 
-        {/* Filter Stats */}
-        <div className="bg-gradient-to-br from-blue-500/10 to-purple-500/10 backdrop-blur-xl rounded-xl border border-blue-500/20 p-4">
-          <div className="text-center">
-            <p className="text-3xl font-bold text-white mb-1">{filteredConversations.length}</p>
-            <p className="text-sm text-slate-400">
-              {activeFilterCount > 0 ? 'Filtered' : 'Total'} Conversations
-            </p>
+        {/* Quick Stats */}
+        <div className="bg-gradient-to-br from-blue-500/10 to-indigo-500/10 backdrop-blur-xl rounded-xl border border-blue-500/20 p-4">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-slate-400">Active</span>
+              <span className="text-sm font-semibold text-green-400">
+                {conversations.filter(c => c.status === 'active').length}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-slate-400">Interested</span>
+              <span className="text-sm font-semibold text-blue-400">
+                {conversations.filter(c => c.status === 'interested').length}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-slate-400">Stopped</span>
+              <span className="text-sm font-semibold text-red-400">
+                {conversations.filter(c => c.status === 'stopped' || c.status === 'dnc').length}
+              </span>
+            </div>
           </div>
         </div>
       </motion.div>
@@ -346,6 +472,9 @@ export function TextingConversationsPanel() {
         {/* Thread List Header */}
         <div className="p-4 border-b border-slate-700/40 bg-slate-800/40">
           <h2 className="text-lg font-semibold text-white mb-3 flex items-center gap-2">
+            {isConnected && (
+              <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" title="Live updates enabled" />
+            )}
             <MessageSquare className="w-5 h-5 text-blue-400" />
             Conversations
           </h2>
@@ -388,15 +517,20 @@ export function TextingConversationsPanel() {
                 <motion.button
                   key={conversation.id}
                   onClick={() => setSelectedConversation(conversation)}
-                  whileHover={{ scale: 1.01 }}
-                  className={`w-full p-4 text-left transition-all ${
+                  whileHover={{ x: 4 }}
+                  whileTap={{ scale: 0.99 }}
+                  className={`w-full p-4 text-left transition-all duration-200 ${
                     selectedConversation?.id === conversation.id 
-                      ? 'bg-blue-500/10 border-l-4 border-blue-400' 
-                      : 'hover:bg-slate-800/40 border-l-4 border-transparent'
+                      ? 'bg-gradient-to-r from-blue-500/15 to-transparent border-l-4 border-blue-400 shadow-lg shadow-blue-500/5' 
+                      : 'hover:bg-slate-800/60 border-l-4 border-transparent hover:border-slate-600'
                   }`}
                 >
                   <div className="flex items-start gap-3">
-                    <div className="w-12 h-12 bg-gradient-to-br from-blue-500/20 to-purple-500/20 rounded-full flex items-center justify-center flex-shrink-0 border border-blue-500/30">
+                    <div className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 border transition-all ${
+                      selectedConversation?.id === conversation.id
+                        ? 'bg-gradient-to-br from-blue-500/30 to-indigo-500/30 border-blue-400/50'
+                        : 'bg-gradient-to-br from-blue-500/20 to-purple-500/20 border-blue-500/30'
+                    }`}>
                       <User className="w-6 h-6 text-blue-300" />
                     </div>
                     <div className="flex-1 min-w-0">
@@ -606,6 +740,7 @@ export function TextingConversationsPanel() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

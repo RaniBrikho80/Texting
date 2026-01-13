@@ -73,8 +73,18 @@ REMEMBER:
         extractedIdentity
     }) {
         const identity = extractedIdentity || {};
-        const personaName = identity.personaName || campaign?.agent?.name || 'AI Assistant';
         const companyName = identity.companyContext || campaign?.company_name || campaign?.name || 'the company';
+        
+        // Determine persona name with smart fallback
+        // Priority: extracted identity name > campaign agent name > company's AI Assistant
+        let personaName = identity.personaName || campaign?.agent?.name || null;
+        
+        // If we only have the default 'AI Assistant' or nothing, use company-branded version
+        if (!personaName || personaName === 'AI Assistant') {
+            personaName = companyName && companyName !== 'the company' 
+                ? `${companyName}'s AI Assistant` 
+                : 'your company\'s AI Assistant';
+        }
         const role = identity.role || 'representative';
         const speakingStyle = identity.speakingStyle || 'professional and friendly';
         const toneDescriptors = identity.toneDescriptors?.join(', ') || 'warm, professional, helpful';
