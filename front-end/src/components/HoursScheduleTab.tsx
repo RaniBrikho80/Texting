@@ -205,7 +205,7 @@ export function HoursScheduleTab({
   return (
     <div className="space-y-6 p-1">
       {/* Side-by-side Schedule Grids */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 2xl:grid-cols-2 gap-6">
         {/* Business Hours Section */}
         <motion.div 
           initial={{ opacity: 0, y: 20 }}

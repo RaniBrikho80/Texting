@@ -282,11 +282,11 @@ export function TimeGridSelector({
         )}
       </div>
 
-      <div className="bg-slate-700/30 rounded-xl p-4 border border-slate-600/50">
+      <div className="bg-slate-700/30 rounded-xl p-3 border border-slate-600/50 overflow-x-auto">
         {/* Header row with day names */}
-        <div className="flex mb-2">
-          <div className="w-14 flex-shrink-0" />
-          <div className="flex-1 grid grid-cols-7 gap-px">
+        <div className="flex mb-1.5 min-w-0">
+          <div className="w-10 flex-shrink-0" />
+          <div className="flex-1 grid grid-cols-7 gap-px min-w-0">
             {DAYS.map((day) => (
               <div key={day} className="text-center">
                 <span className="text-xs font-medium text-slate-300">{day}</span>
@@ -307,14 +307,14 @@ export function TimeGridSelector({
             return (
               <div key={slotIndex} className="flex items-center">
                 {/* Hour label - only show on hour boundaries */}
-                <div className="w-14 flex-shrink-0 pr-2 text-right">
+                <div className="w-10 flex-shrink-0 pr-1 text-right">
                   {isHourBoundary && (
                     <span className="text-xs text-slate-400">{formatHour(hour)}</span>
                   )}
                 </div>
 
                 {/* Day cells for this time slot */}
-                <div className="flex-1 grid grid-cols-7 gap-px">
+                <div className="flex-1 grid grid-cols-7 gap-px min-w-0">
                   {DAYS.map((_, dayIndex) => {
                     const key = getSlotKey(dayIndex, slotIndex);
                     const isInPreview = previewSelection.has(key);
@@ -339,7 +339,7 @@ export function TimeGridSelector({
                       <motion.div
                         key={dayIndex}
                         className={`
-                          h-5 cursor-pointer transition-colors duration-75
+                          h-4 cursor-pointer transition-colors duration-75
                           ${isHourBoundary ? 'border-t border-slate-600/50' : ''}
                           ${previewBg} ${!isInPreview ? colors.hover : ''}
                           ${ringClass}
@@ -361,7 +361,7 @@ export function TimeGridSelector({
           })}
         </div>
 
-        <div className="mt-4 pt-3 border-t border-slate-600/50 flex items-center justify-between">
+        <div className="mt-3 pt-2 border-t border-slate-600/50 flex items-center justify-between">
           {showLegend && legendPosition === 'bottom' && <LegendContent />}
           {(!showLegend || legendPosition === 'top-right') && <div />}
           <p className="text-xs text-slate-400">

@@ -27,7 +27,7 @@ router.get('/my-extension', authenticateToken, async (req, res) => {
 
     const { data: extension, error } = await supabase
       .from('softphone_extensions')
-      .select('id, extension, client_name, status, last_seen, created_at, updated_at')
+      .select('id, extension, client_name, status, last_seen, created_at')
       .eq('user_email', userEmail)
       .limit(1)
       .single();
@@ -164,8 +164,7 @@ router.patch('/status', authenticateToken, async (req, res) => {
     const { data: extension, error } = await supabase
       .from('softphone_extensions')
       .update({
-        status: status,
-        updated_at: new Date().toISOString()
+        status: status
       })
       .eq('user_email', userEmail)
       .select('id, extension, status, last_seen')
