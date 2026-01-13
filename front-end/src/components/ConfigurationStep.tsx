@@ -78,7 +78,7 @@ export function ConfigurationStep({
   const [phoneBookData, setPhoneBookData] = useState(formData.phoneBookData || null);
   const [showVIPModal, setShowVIPModal] = useState(false);
   const [afterHoursSettings, setAfterHoursSettings] = useState<AfterHoursSettings>(
-    formData.afterHoursSettings || { action: 'voicemail' }
+    formData.afterHoursSettings || { action: 'ai_available' }
   );
   const [notificationSettings, setNotificationSettings] = useState<NotificationSettings>(
     formData.notificationSettings || { notificationType: 'admins' }
@@ -227,6 +227,23 @@ export function ConfigurationStep({
     setNotificationSettings(newSettings);
     onChange({ notificationSettings: newSettings });
   };
+
+  // Helper to detect which behaviors are painted on the grid
+  const getPaintedBehaviors = (): Set<BehaviorMode> => {
+    const behaviors = new Set<BehaviorMode>();
+    for (const day of behaviorSchedule) {
+      for (const slot of day) {
+        behaviors.add(slot);
+      }
+    }
+    return behaviors;
+  };
+
+  const paintedBehaviors = getPaintedBehaviors();
+  const hasVoicemailSlots = paintedBehaviors.has('voicemail');
+  const hasCustomMessageSlots = paintedBehaviors.has('custom_message');
+  const hasTransferSlots = paintedBehaviors.has('transfer');
+  const hasConfigurableBehaviors = hasVoicemailSlots || hasCustomMessageSlots || hasTransferSlots;
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -556,43 +573,38 @@ export function ConfigurationStep({
         </motion.div>
       </div>
 
-      {/* After-Hours Settings - applies to 'inactive' slots */}
+      {/* Notification Settings - Contextual based on painted behaviors */}
       <motion.div 
         variants={itemVariants}
         className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 
                  shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
       >
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-8 h-8 bg-gradient-to-br from-orange-500/20 to-red-500/20 
-                       rounded-lg flex items-center justify-center border border-orange-400/30">
-            <Phone className="w-4 h-4 text-orange-400" />
+          <div className="w-8 h-8 bg-gradient-to-br from-blue-500/20 to-cyan-500/20 
+                       rounded-lg flex items-center justify-center border border-blue-400/30">
+            <Mail className="w-4 h-4 text-blue-400" />
           </div>
-          <h4 className="text-md font-semibold text-white">Default After-Hours Behavior</h4>
+          <h4 className="text-md font-semibold text-white">Notification Settings</h4>
         </div>
         <p className="text-sm text-slate-400 mb-4">
-          This behavior is used for time slots marked as "After-Hours Behavior" (gray) in the schedule above
+          Configure behavior settings and notification preferences
         </p>
 
+        {/* Behavior-specific settings - only show when those behaviors are painted on the grid */}
         <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">
-              When someone calls during "After-Hours" slots:
-            </label>
-            <select
-              value={afterHoursSettings.action}
-              onChange={(e) => handleAfterHoursChange({ 
-                action: e.target.value as AfterHoursSettings['action']
-              })}
-              className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-slate-200 focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500/50"
-            >
-              <option value="voicemail">Send to Voicemail</option>
-              <option value="custom_message">Play Custom Message</option>
-              <option value="transfer">Transfer to Another Number</option>
-              <option value="ai_available">AI Available 24/7 (No Restrictions)</option>
-            </select>
-          </div>
+          {!hasConfigurableBehaviors && (
+            <div className="p-4 bg-emerald-500/10 border border-emerald-400/30 rounded-xl">
+              <div className="flex items-center gap-2 text-emerald-400">
+                <Zap className="w-4 h-4" />
+                <span className="text-sm font-medium">AI Available 24/7</span>
+              </div>
+              <p className="text-xs text-slate-400 mt-2">
+                Your AI receptionist will answer calls at any time with full capabilities. Paint Voicemail, Custom Message, or Transfer behaviors on the schedule above to configure additional settings.
+              </p>
+            </div>
+          )}
 
-          {afterHoursSettings.action === 'voicemail' && (
+          {hasVoicemailSlots && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
@@ -602,6 +614,7 @@ export function ConfigurationStep({
               <div className="flex items-center gap-2 mb-2">
                 <Voicemail className="w-4 h-4 text-orange-400" />
                 <span className="text-sm font-medium text-slate-300">Voicemail Settings</span>
+                <span className="text-xs text-slate-500 ml-2">(for purple time slots)</span>
               </div>
 
               <div className="space-y-2">
@@ -663,13 +676,18 @@ export function ConfigurationStep({
             </motion.div>
           )}
 
-          {afterHoursSettings.action === 'custom_message' && (
+          {hasCustomMessageSlots && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
-              className="space-y-2"
+              className="space-y-2 p-4 bg-slate-700/30 rounded-xl border border-slate-600/50"
             >
+              <div className="flex items-center gap-2 mb-2">
+                <MessageSquare className="w-4 h-4 text-amber-400" />
+                <span className="text-sm font-medium text-slate-300">Custom Message Settings</span>
+                <span className="text-xs text-slate-500 ml-2">(for amber time slots)</span>
+              </div>
               <label className="block text-sm font-medium text-slate-300">
                 Custom Message
               </label>
@@ -681,18 +699,23 @@ export function ConfigurationStep({
                 rows={3}
               />
               <p className="text-xs text-slate-500">
-                This message will be read to callers when they call outside receptionist hours
+                This message will be played to callers during custom message time slots
               </p>
             </motion.div>
           )}
 
-          {afterHoursSettings.action === 'transfer' && (
+          {hasTransferSlots && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
-              className="space-y-2"
+              className="space-y-2 p-4 bg-slate-700/30 rounded-xl border border-slate-600/50"
             >
+              <div className="flex items-center gap-2 mb-2">
+                <Phone className="w-4 h-4 text-rose-400" />
+                <span className="text-sm font-medium text-slate-300">Transfer Settings</span>
+                <span className="text-xs text-slate-500 ml-2">(for rose time slots)</span>
+              </div>
               <label className="block text-sm font-medium text-slate-300">
                 Transfer Number
               </label>
@@ -704,37 +727,20 @@ export function ConfigurationStep({
                 className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-slate-200 placeholder-slate-500 focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500/50"
               />
               <p className="text-xs text-slate-500">
-                After-hours calls will be transferred to this number (e.g., answering service or on-call staff)
-              </p>
-            </motion.div>
-          )}
-
-          {afterHoursSettings.action === 'ai_available' && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="p-4 bg-emerald-500/10 border border-emerald-400/30 rounded-xl"
-            >
-              <div className="flex items-center gap-2 text-emerald-400">
-                <Zap className="w-4 h-4" />
-                <span className="text-sm font-medium">24/7 AI Availability</span>
-              </div>
-              <p className="text-xs text-slate-400 mt-2">
-                Your AI receptionist will answer calls at any time, day or night, with full capabilities.
+                Calls during transfer time slots will be forwarded to this number
               </p>
             </motion.div>
           )}
         </div>
 
-        {/* Notification Settings */}
+        {/* Email Notification Settings */}
         <div className="mt-6 pt-6 border-t border-slate-600/50">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-8 h-8 bg-gradient-to-br from-blue-500/20 to-cyan-500/20 
-                         rounded-lg flex items-center justify-center border border-blue-400/30">
-              <Mail className="w-4 h-4 text-blue-400" />
+            <div className="w-8 h-8 bg-gradient-to-br from-indigo-500/20 to-purple-500/20 
+                         rounded-lg flex items-center justify-center border border-indigo-400/30">
+              <Users className="w-4 h-4 text-indigo-400" />
             </div>
-            <h4 className="text-md font-semibold text-white">Notification Settings</h4>
+            <h4 className="text-md font-semibold text-white">Email Notifications</h4>
           </div>
           <p className="text-sm text-slate-400 mb-4">
             Configure where to send voicemail and call notifications

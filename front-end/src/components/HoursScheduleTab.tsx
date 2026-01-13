@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Building2, Headphones, Clock, Phone, Voicemail, Zap, Copy, Loader2, Save } from 'lucide-react';
+import { Building2, Headphones, Clock, Phone, Voicemail, Zap, Copy, Loader2, Save, Mail, MessageSquare } from 'lucide-react';
 import { 
   TimeGridSelector, 
   convertLegacyBusinessHours, 
@@ -89,7 +89,7 @@ export function HoursScheduleTab({
   });
 
   const [afterHoursSettings, setAfterHoursSettings] = useState<AfterHoursSettings>({
-    action: (initialAfterHoursAction as AfterHoursSettings['action']) || 'voicemail',
+    action: (initialAfterHoursAction as AfterHoursSettings['action']) || 'ai_available',
     customMessage: initialAfterHoursMessage,
     transferNumber: initialAfterHoursTransferNumber
   });
@@ -167,6 +167,23 @@ export function HoursScheduleTab({
     setAfterHoursSettings(prev => ({ ...prev, ...updates }));
     setHasChanges(true);
   };
+
+  // Helper to detect which behaviors are painted on the grid
+  const getPaintedBehaviors = (): Set<BehaviorMode> => {
+    const behaviors = new Set<BehaviorMode>();
+    for (const day of behaviorScheduleState) {
+      for (const slot of day) {
+        behaviors.add(slot);
+      }
+    }
+    return behaviors;
+  };
+
+  const paintedBehaviors = getPaintedBehaviors();
+  const hasVoicemailSlots = paintedBehaviors.has('voicemail');
+  const hasCustomMessageSlots = paintedBehaviors.has('custom_message');
+  const hasTransferSlots = paintedBehaviors.has('transfer');
+  const hasConfigurableBehaviors = hasVoicemailSlots || hasCustomMessageSlots || hasTransferSlots;
 
   const handleSave = async () => {
     setSaving(true);
@@ -321,7 +338,7 @@ export function HoursScheduleTab({
         </motion.div>
       </div>
 
-      {/* After-Hours Settings - applies to 'inactive' slots */}
+      {/* Notification Settings - Contextual based on painted behaviors */}
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -330,114 +347,103 @@ export function HoursScheduleTab({
                  shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
       >
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-8 h-8 bg-gradient-to-br from-orange-500/20 to-red-500/20 
-                       rounded-lg flex items-center justify-center border border-orange-400/30">
-            <Phone className="w-4 h-4 text-orange-400" />
+          <div className="w-8 h-8 bg-gradient-to-br from-blue-500/20 to-cyan-500/20 
+                       rounded-lg flex items-center justify-center border border-blue-400/30">
+            <Mail className="w-4 h-4 text-blue-400" />
           </div>
-          <h4 className="text-md font-semibold text-white">Default After-Hours Behavior</h4>
+          <h4 className="text-md font-semibold text-white">Notification Settings</h4>
         </div>
         <p className="text-sm text-slate-400 mb-4">
-          This behavior is used for time slots marked as "After-Hours Behavior" (gray) in the schedule above
+          Configure behavior settings based on painted schedule behaviors
         </p>
 
+        {/* Behavior-specific settings - only show when those behaviors are painted on the grid */}
         <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">
-                When someone calls during "After-Hours" slots:
-              </label>
-              <select
-                value={afterHoursSettings.action}
-                onChange={(e) => handleAfterHoursChange({ 
-                  action: e.target.value as AfterHoursSettings['action']
-                })}
-                className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-slate-200 focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500/50"
-              >
-                <option value="voicemail">Send to Voicemail</option>
-                <option value="custom_message">Play Custom Message</option>
-                <option value="transfer">Transfer to Another Number</option>
-                <option value="ai_available">AI Available (Same as Active)</option>
-              </select>
+          {!hasConfigurableBehaviors && (
+            <div className="p-4 bg-emerald-500/10 border border-emerald-400/30 rounded-xl">
+              <div className="flex items-center gap-2 text-emerald-400">
+                <Zap className="w-4 h-4" />
+                <span className="text-sm font-medium">AI Available 24/7</span>
+              </div>
+              <p className="text-xs text-slate-400 mt-2">
+                Your AI agent will answer calls at any time with full capabilities. Paint Voicemail, Custom Message, or Transfer behaviors on the schedule above to configure additional settings.
+              </p>
             </div>
+          )}
 
-            {afterHoursSettings.action === 'voicemail' && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                className="space-y-4 p-4 bg-slate-700/30 rounded-xl border border-slate-600/50"
-              >
-                <div className="flex items-center gap-2 mb-2">
-                  <Voicemail className="w-4 h-4 text-orange-400" />
-                  <span className="text-sm font-medium text-slate-300">Voicemail Settings</span>
-                </div>
-                <p className="text-xs text-slate-400">
-                  Callers will be sent to voicemail to leave a message during "After-Hours" slots.
-                </p>
-              </motion.div>
-            )}
+          {hasVoicemailSlots && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="space-y-4 p-4 bg-slate-700/30 rounded-xl border border-slate-600/50"
+            >
+              <div className="flex items-center gap-2 mb-2">
+                <Voicemail className="w-4 h-4 text-orange-400" />
+                <span className="text-sm font-medium text-slate-300">Voicemail Settings</span>
+                <span className="text-xs text-slate-500 ml-2">(for purple time slots)</span>
+              </div>
+              <p className="text-xs text-slate-400">
+                Callers will be sent to voicemail to leave a message during voicemail time slots.
+              </p>
+            </motion.div>
+          )}
 
-            {afterHoursSettings.action === 'custom_message' && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                className="space-y-2"
-              >
-                <label className="block text-sm font-medium text-slate-300">
-                  Custom Message
-                </label>
-                <textarea
-                  value={afterHoursSettings.customMessage || ''}
-                  onChange={(e) => handleAfterHoursChange({ customMessage: e.target.value })}
-                  placeholder="Thank you for calling. Our office is currently closed. Please leave a message and we will return your call during business hours."
-                  className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-slate-200 placeholder-slate-500 focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500/50 resize-none"
-                  rows={3}
-                />
-                <p className="text-xs text-slate-500">
-                  This message will be read to callers during "After-Hours" time slots
-                </p>
-              </motion.div>
-            )}
+          {hasCustomMessageSlots && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="space-y-2 p-4 bg-slate-700/30 rounded-xl border border-slate-600/50"
+            >
+              <div className="flex items-center gap-2 mb-2">
+                <MessageSquare className="w-4 h-4 text-amber-400" />
+                <span className="text-sm font-medium text-slate-300">Custom Message Settings</span>
+                <span className="text-xs text-slate-500 ml-2">(for amber time slots)</span>
+              </div>
+              <label className="block text-sm font-medium text-slate-300">
+                Custom Message
+              </label>
+              <textarea
+                value={afterHoursSettings.customMessage || ''}
+                onChange={(e) => handleAfterHoursChange({ customMessage: e.target.value })}
+                placeholder="Thank you for calling. Our office is currently closed. Please leave a message and we will return your call during business hours."
+                className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-slate-200 placeholder-slate-500 focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500/50 resize-none"
+                rows={3}
+              />
+              <p className="text-xs text-slate-500">
+                This message will be played to callers during custom message time slots
+              </p>
+            </motion.div>
+          )}
 
-            {afterHoursSettings.action === 'transfer' && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                className="space-y-2"
-              >
-                <label className="block text-sm font-medium text-slate-300">
-                  Transfer Number
-                </label>
-                <input
-                  type="tel"
-                  value={afterHoursSettings.transferNumber || ''}
-                  onChange={(e) => handleAfterHoursChange({ transferNumber: e.target.value })}
-                  placeholder="+1 (555) 123-4567"
-                  className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-slate-200 placeholder-slate-500 focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500/50"
-                />
-                <p className="text-xs text-slate-500">
-                  Calls during "After-Hours" slots will be transferred to this number
-                </p>
-              </motion.div>
-            )}
-
-            {afterHoursSettings.action === 'ai_available' && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                className="p-4 bg-emerald-500/10 border border-emerald-400/30 rounded-xl"
-              >
-                <div className="flex items-center gap-2 text-emerald-400">
-                  <Zap className="w-4 h-4" />
-                  <span className="text-sm font-medium">AI Available</span>
-                </div>
-                <p className="text-xs text-slate-400 mt-2">
-                  "After-Hours" slots will behave the same as "AI Active" - your AI agent will answer calls normally.
-                </p>
-              </motion.div>
-            )}
+          {hasTransferSlots && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="space-y-2 p-4 bg-slate-700/30 rounded-xl border border-slate-600/50"
+            >
+              <div className="flex items-center gap-2 mb-2">
+                <Phone className="w-4 h-4 text-rose-400" />
+                <span className="text-sm font-medium text-slate-300">Transfer Settings</span>
+                <span className="text-xs text-slate-500 ml-2">(for rose time slots)</span>
+              </div>
+              <label className="block text-sm font-medium text-slate-300">
+                Transfer Number
+              </label>
+              <input
+                type="tel"
+                value={afterHoursSettings.transferNumber || ''}
+                onChange={(e) => handleAfterHoursChange({ transferNumber: e.target.value })}
+                placeholder="+1 (555) 123-4567"
+                className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-slate-200 placeholder-slate-500 focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500/50"
+              />
+              <p className="text-xs text-slate-500">
+                Calls during transfer time slots will be forwarded to this number
+              </p>
+            </motion.div>
+          )}
         </div>
       </motion.div>
 
