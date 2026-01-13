@@ -224,7 +224,7 @@ export function HoursScheduleTab({
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-1.5 mb-3">
+          <div className="flex flex-wrap items-center gap-1.5 mb-3">
             <button
               type="button"
               onClick={() => applyBusinessHoursPreset('weekdays')}
@@ -246,12 +246,12 @@ export function HoursScheduleTab({
             >
               Clear
             </button>
+            <span className="text-xs text-slate-400 ml-2">Click and drag to select hours</span>
           </div>
 
           <TimeGridSelector
             value={businessHoursGridState}
             onChange={handleBusinessHoursGridChange}
-            description="Click and drag to select hours"
             showLegend={false}
           />
         </motion.div>
@@ -275,7 +275,7 @@ export function HoursScheduleTab({
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-1.5 mb-3">
+          <div className="flex flex-wrap items-center gap-1.5 mb-3">
             <button
               type="button"
               onClick={() => applyBehaviorSchedulePreset('match')}
@@ -305,6 +305,7 @@ export function HoursScheduleTab({
             >
               Clear
             </button>
+            <span className="text-xs text-slate-400 ml-2">Click and drag to paint behaviors</span>
           </div>
 
           <TimeGridSelector

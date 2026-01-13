@@ -295,13 +295,12 @@ export function TimeGridSelector({
           </div>
         </div>
 
-        {/* Grid with time slots as rows (inverted: late times at top, early at bottom), days as columns */}
+        {/* Grid with time slots as rows, days as columns */}
         <div 
           ref={gridRef}
           className="space-y-px"
         >
-          {Array.from({ length: totalSlots }).map((_, reverseIndex) => {
-            const slotIndex = totalSlots - 1 - reverseIndex;
+          {Array.from({ length: totalSlots }).map((_, slotIndex) => {
             const isHourBoundary = slotIndex % slotsPerHour === 0;
             const hour = startHour + Math.floor(slotIndex / slotsPerHour);
             
@@ -341,11 +340,11 @@ export function TimeGridSelector({
                         key={dayIndex}
                         className={`
                           h-3 cursor-pointer transition-colors duration-75
-                          ${isHourBoundary ? 'border-b border-slate-600/50' : ''}
+                          ${isHourBoundary ? 'border-t border-slate-600/50' : ''}
                           ${previewBg} ${!isInPreview ? colors.hover : ''}
                           ${ringClass}
-                          ${reverseIndex === 0 ? 'rounded-t' : ''}
-                          ${reverseIndex === totalSlots - 1 ? 'rounded-b' : ''}
+                          ${slotIndex === 0 ? 'rounded-t' : ''}
+                          ${slotIndex === totalSlots - 1 ? 'rounded-b' : ''}
                         `}
                         onMouseDown={(e) => {
                           e.preventDefault();
@@ -374,13 +373,11 @@ export function TimeGridSelector({
           </div>
         </div>
 
-        <div className="mt-3 pt-2 border-t border-slate-600/50 flex items-center justify-between">
-          {showLegend && legendPosition === 'bottom' && <LegendContent />}
-          {(!showLegend || legendPosition === 'top-right') && <div />}
-          <p className="text-xs text-slate-400">
-            Click and drag to {multiBehaviorMode ? 'paint behaviors' : 'select hours'}
-          </p>
-        </div>
+        {showLegend && legendPosition === 'bottom' && (
+          <div className="mt-3 pt-2 border-t border-slate-600/50">
+            <LegendContent />
+          </div>
+        )}
       </div>
     </div>
   );
