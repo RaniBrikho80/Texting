@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Organization } from '../types';
 import { OrganizationContext, setCurrentOrganizationForPortal } from '../lib/context';
-import { supabase } from '../lib/supabase';
 import { withTimeout } from '../lib/auth';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
@@ -71,15 +70,20 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
           return;
         }
 
-        // Fetch organization from supabase
-        const { data: orgData, error: orgError } = await supabase
-          .from('organizations')
-          .select('*')
-          .eq('id', savedOrgId)
-          .single();
+        // Fetch organization from backend API (secure - no sensitive data exposed)
+        const orgResponse = await withTimeout(
+          fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/organizations/${savedOrgId}`, {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Accept': 'application/json',
+              'Content-Type': 'application/json'
+            }
+          }),
+          15000 // 15 second timeout
+        );
 
-        if (orgError || !orgData) {
-          console.error('Error fetching organization:', orgError);
+        if (!orgResponse.ok) {
+          console.error('Error fetching organization:', orgResponse.status);
           localStorage.removeItem('current_organization_id');
           if (isMounted) {
             setOrganization(null);
@@ -91,6 +95,7 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
           return;
         }
 
+        const orgData = await orgResponse.json();
         console.log('[OrganizationProvider] Fetched organization:', orgData);
         
         // Fetch features from API

@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from 'react';
 import { useAuth } from '../lib/auth';
-import { supabase } from '../lib/supabase';
 
 interface AgentHeartbeatProps {
   isDeviceReady?: boolean;
@@ -56,36 +55,23 @@ export function AgentHeartbeat({ isDeviceReady, deviceRegistered, hasActiveCall,
         retryCount: retryCountRef.current
       });
 
-      // First update Supabase
-      const { error: supabaseError } = await supabase
-        .from('softphone_extensions')
-        .update({
-          last_seen: new Date().toISOString(),
-          status: 'available'
-        })
-        .eq('user_email', user.email);
-
-      if (supabaseError) {
-        throw supabaseError;
-      }
-
-      // Then send heartbeat to backend
-      const response = await fetch('${import.meta.env.VITE_API_BASE_URL}/ai5/agent-heartbeat', {
+      // Update extension heartbeat via backend API (secure - no direct DB access)
+      const token = localStorage.getItem('jwt_token');
+      const heartbeatResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/extensions/heartbeat`, {
         method: 'POST',
         keepalive: true,
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
           'Cache-Control': 'no-cache',
           'Pragma': 'no-cache'
         },
         body: JSON.stringify({
-          agentId: user.email,
-          timestamp: new Date().toISOString(),
-          deviceStatus: 'available'
+          status: 'available'
         })
       });
 
-      if (response.ok) {
+      if (heartbeatResponse.ok) {
         console.log('[Heartbeat] Heartbeat successful');
         onHeartbeatStatus?.(true);
         const now = new Date();

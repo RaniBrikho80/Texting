@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Building2, Loader2, AlertCircle, Bot, CreditCard, CheckCircle2, Calendar, DollarSign, Clock, TrendingUp, RefreshCcw, Crown, Trash2, AlertTriangle } from 'lucide-react';
 import { PromptManagement } from './PromptManagement';
-import { supabase } from '../lib/supabase';
 import { Organization, CurrentSubscription, UsageData, SubscriptionPlan } from '../types';
 
 interface EditOrganizationModalProps {
@@ -384,16 +383,27 @@ export function EditOrganizationModal({ isOpen, onClose, onSuccess, organization
         return;
       }
 
-      const { error: updateError } = await supabase
-        .from('organizations')
-        .update(updates)
-        .eq('id', organization.id);
+      const token = localStorage.getItem('jwt_token');
+      if (!token) {
+        throw new Error('Authentication required');
+      }
 
-      if (updateError) {
-        if (updateError.code === '23505') {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/organizations/${organization.id}`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(updates)
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        if (response.status === 409 || errorData.error?.includes('already exists')) {
           throw new Error('An organization with this name already exists');
         }
-        throw updateError;
+        throw new Error(errorData.error || 'Failed to update organization');
       }
 
       onSuccess();

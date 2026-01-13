@@ -1088,6 +1088,7 @@ import agentIntakeRoutes from './src/domains/agents/routes/agent-intake-routes.j
 import intakeSummaryRoutes from './src/domains/agents/routes/intake-summary-routes.js';
 import aiAgentsRouter from './src/domains/agents/services/ai-agents.js';
 import voiceRoutes from './src/routes/voice-routes.js';
+import extensionRoutes from './src/routes/extension-routes.js';
 import aiSchedulerRouter from './src/domains/telephony/routes/ai-scheduler-routes.js';
 import calendarIntegrationRouter from './src/domains/telephony/routes/calendar-integration-routes.js';
 import appointmentRoutes from './src/domains/telephony/routes/appointment-routes.js';
@@ -1133,6 +1134,7 @@ app.use('/api/v1/agents/intake', agentIntakeRoutes); // AI Agent Intake Chatbot 
 app.use('/api/v1/admin/intake-summary', authenticateToken, intakeSummaryRoutes); // AI Consultation Summary for Prompt Engineers
 app.use('/api/v1/ai-agents', aiAgentsRouter); // No auth middleware - /incoming endpoint is a Twilio webhook
 app.use('/api/v1', voiceRoutes); // Voice library routes
+app.use('/api/v1/extensions', authenticateToken, extensionRoutes); // Softphone extension routes
 app.use('/api/v1/ai-scheduler', aiSchedulerRouter);
 app.use('/api/v1/calendar-integration', calendarIntegrationRouter);
 app.use('/api/v1/appointments', appointmentRoutes); // Unified appointments system (inbound + outbound + manual)
