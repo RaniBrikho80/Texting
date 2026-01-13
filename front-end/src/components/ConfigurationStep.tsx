@@ -442,91 +442,93 @@ export function ConfigurationStep({
         </div>
       </motion.div>
 
-      {/* Business Hours Section */}
-      <motion.div 
-        variants={itemVariants}
-        className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-5 border border-slate-700/50 
-                 shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
-      >
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-9 h-9 bg-gradient-to-br from-emerald-500/20 to-teal-500/20 
-                       rounded-xl flex items-center justify-center border border-emerald-400/30">
-            <Building2 className="w-4 h-4 text-emerald-400" />
+      {/* Side-by-side Schedule Grids */}
+      <div className="grid grid-cols-1 2xl:grid-cols-2 gap-6">
+        {/* Business Hours Section */}
+        <motion.div 
+          variants={itemVariants}
+          className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-5 border border-slate-700/50 
+                   shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
+        >
+          <div className="flex items-center gap-3 mb-4">
+            <div className="w-9 h-9 bg-gradient-to-br from-emerald-500/20 to-teal-500/20 
+                         rounded-xl flex items-center justify-center border border-emerald-400/30">
+              <Building2 className="w-4 h-4 text-emerald-400" />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-white">Business Hours</h3>
+              <p className="text-xs text-slate-400">When your business is open</p>
+            </div>
           </div>
-          <div>
-            <h3 className="text-base font-bold text-white">Business Hours</h3>
-            <p className="text-xs text-slate-400">When your business is open</p>
+
+          <div className="flex flex-wrap items-center gap-1.5 mb-3">
+            <button
+              type="button"
+              onClick={() => applyBusinessHoursPreset('weekdays')}
+              className="px-2.5 py-1 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
+            >
+              9-5
+            </button>
+            <button
+              type="button"
+              onClick={() => applyBusinessHoursPreset('24x7')}
+              className="px-2.5 py-1 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
+            >
+              24/7
+            </button>
+            <button
+              type="button"
+              onClick={() => applyBusinessHoursPreset('clear')}
+              className="px-2.5 py-1 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
+            >
+              Clear
+            </button>
+            <span className="text-xs text-slate-400 ml-2">Click and drag to select hours</span>
           </div>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 mb-3">
-          <button
-            type="button"
-            onClick={() => applyBusinessHoursPreset('weekdays')}
-            className="px-2.5 py-1 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
-          >
-            9-5
-          </button>
-          <button
-            type="button"
-            onClick={() => applyBusinessHoursPreset('24x7')}
-            className="px-2.5 py-1 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
-          >
-            24/7
-          </button>
-          <button
-            type="button"
-            onClick={() => applyBusinessHoursPreset('clear')}
-            className="px-2.5 py-1 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
-          >
-            Clear
-          </button>
-          <span className="text-xs text-slate-400 ml-2">Click and drag to select hours</span>
-        </div>
+          <TimeGridSelector
+            value={businessHoursGrid}
+            onChange={handleBusinessHoursGridChange}
+            label=""
+            showLegend={false}
+          />
+        </motion.div>
 
-        <TimeGridSelector
-          value={businessHoursGrid}
-          onChange={handleBusinessHoursGridChange}
-          label=""
-          showLegend={false}
-        />
-      </motion.div>
-
-      {/* AI Agent Behavior Schedule Section */}
-      <motion.div 
-        variants={itemVariants}
-        className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-5 border border-slate-700/50 
-                 shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
-      >
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-9 h-9 bg-gradient-to-br from-blue-500/20 to-cyan-500/20 
-                       rounded-xl flex items-center justify-center border border-blue-400/30">
-            <Headphones className="w-4 h-4 text-blue-400" />
+        {/* AI Agent Behavior Schedule Section */}
+        <motion.div 
+          variants={itemVariants}
+          className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-5 border border-slate-700/50 
+                   shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
+        >
+          <div className="flex items-center gap-3 mb-4">
+            <div className="w-9 h-9 bg-gradient-to-br from-blue-500/20 to-cyan-500/20 
+                         rounded-xl flex items-center justify-center border border-blue-400/30">
+              <Headphones className="w-4 h-4 text-blue-400" />
+            </div>
+            <div className="flex-1">
+              <h3 className="text-base font-bold text-white">AI Agent Schedule</h3>
+              <p className="text-xs text-slate-400">Paint behaviors onto schedule</p>
+            </div>
           </div>
-          <div className="flex-1">
-            <h3 className="text-base font-bold text-white">AI Agent Schedule</h3>
-            <p className="text-xs text-slate-400">Paint behaviors onto schedule</p>
-          </div>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 mb-3">
-          <button
-            type="button"
-            onClick={() => applyBehaviorSchedulePreset('match')}
-            className="px-2.5 py-1 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors flex items-center gap-1"
-          >
-            <Copy className="w-3 h-3" />
-            Match
-          </button>
-          <button
-            type="button"
-            onClick={() => applyBehaviorSchedulePreset('weekdays')}
-            className="px-2.5 py-1 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
-          >
-            9-5
-          </button>
-          <button
-            type="button"
+          <div className="flex flex-wrap items-center gap-1.5 mb-3">
+            <button
+              type="button"
+              onClick={() => applyBehaviorSchedulePreset('match')}
+              className="px-2.5 py-1 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors flex items-center gap-1"
+            >
+              <Copy className="w-3 h-3" />
+              Match
+            </button>
+            <button
+              type="button"
+              onClick={() => applyBehaviorSchedulePreset('weekdays')}
+              className="px-2.5 py-1 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
+            >
+              9-5
+            </button>
+            <button
+              type="button"
             onClick={() => applyBehaviorSchedulePreset('24x7')}
             className="px-2.5 py-1 text-xs font-medium bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg border border-slate-600/50 transition-colors"
           >
@@ -542,182 +544,187 @@ export function ConfigurationStep({
           <span className="text-xs text-slate-400 ml-2">Click and drag to paint behaviors</span>
         </div>
 
-        <TimeGridSelector
-          value={behaviorSchedule}
-          onChange={handleBehaviorScheduleChange}
-          label=""
-          multiBehaviorMode={true}
-          selectedBehavior={selectedBehavior}
-          onBehaviorChange={setSelectedBehavior}
-          legendPosition="bottom"
-        />
+          <TimeGridSelector
+            value={behaviorSchedule}
+            onChange={handleBehaviorScheduleChange}
+            label=""
+            multiBehaviorMode={true}
+            selectedBehavior={selectedBehavior}
+            onBehaviorChange={setSelectedBehavior}
+            legendPosition="bottom"
+          />
+        </motion.div>
+      </div>
 
-        {/* After-Hours Settings - applies to 'inactive' slots */}
-        <div className="mt-6 pt-6 border-t border-slate-600/50">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-8 h-8 bg-gradient-to-br from-orange-500/20 to-red-500/20 
-                         rounded-lg flex items-center justify-center border border-orange-400/30">
-              <Phone className="w-4 h-4 text-orange-400" />
-            </div>
-            <h4 className="text-md font-semibold text-white">Default After-Hours Behavior</h4>
+      {/* After-Hours Settings - applies to 'inactive' slots */}
+      <motion.div 
+        variants={itemVariants}
+        className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 
+                 shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
+      >
+        <div className="flex items-center gap-3 mb-4">
+          <div className="w-8 h-8 bg-gradient-to-br from-orange-500/20 to-red-500/20 
+                       rounded-lg flex items-center justify-center border border-orange-400/30">
+            <Phone className="w-4 h-4 text-orange-400" />
           </div>
-          <p className="text-sm text-slate-400 mb-4">
-            This behavior is used for time slots marked as "After-Hours Behavior" (gray) in the schedule above
-          </p>
+          <h4 className="text-md font-semibold text-white">Default After-Hours Behavior</h4>
+        </div>
+        <p className="text-sm text-slate-400 mb-4">
+          This behavior is used for time slots marked as "After-Hours Behavior" (gray) in the schedule above
+        </p>
 
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">
-                When someone calls during "After-Hours" slots:
-              </label>
-              <select
-                value={afterHoursSettings.action}
-                onChange={(e) => handleAfterHoursChange({ 
-                  action: e.target.value as AfterHoursSettings['action']
-                })}
-                className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-slate-200 focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500/50"
-              >
-                <option value="voicemail">Send to Voicemail</option>
-                <option value="custom_message">Play Custom Message</option>
-                <option value="transfer">Transfer to Another Number</option>
-                <option value="ai_available">AI Available 24/7 (No Restrictions)</option>
-              </select>
-            </div>
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-slate-300 mb-2">
+              When someone calls during "After-Hours" slots:
+            </label>
+            <select
+              value={afterHoursSettings.action}
+              onChange={(e) => handleAfterHoursChange({ 
+                action: e.target.value as AfterHoursSettings['action']
+              })}
+              className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-slate-200 focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500/50"
+            >
+              <option value="voicemail">Send to Voicemail</option>
+              <option value="custom_message">Play Custom Message</option>
+              <option value="transfer">Transfer to Another Number</option>
+              <option value="ai_available">AI Available 24/7 (No Restrictions)</option>
+            </select>
+          </div>
 
-            {afterHoursSettings.action === 'voicemail' && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                className="space-y-4 p-4 bg-slate-700/30 rounded-xl border border-slate-600/50"
-              >
-                <div className="flex items-center gap-2 mb-2">
-                  <Voicemail className="w-4 h-4 text-orange-400" />
-                  <span className="text-sm font-medium text-slate-300">Voicemail Settings</span>
-                </div>
+          {afterHoursSettings.action === 'voicemail' && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="space-y-4 p-4 bg-slate-700/30 rounded-xl border border-slate-600/50"
+            >
+              <div className="flex items-center gap-2 mb-2">
+                <Voicemail className="w-4 h-4 text-orange-400" />
+                <span className="text-sm font-medium text-slate-300">Voicemail Settings</span>
+              </div>
 
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-300">
-                    Voicemail Greeting Message
-                  </label>
-                  <textarea
-                    value={afterHoursSettings.voicemailGreeting || ''}
-                    onChange={(e) => handleAfterHoursChange({ voicemailGreeting: e.target.value })}
-                    placeholder="Please leave your message after the tone, and we will get back to you as soon as possible."
-                    className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-slate-200 placeholder-slate-500 focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500/50 resize-none"
-                    rows={3}
-                  />
-                  <p className="text-xs text-slate-500">
-                    This message will be read to callers before they leave a voicemail
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <label className="flex items-center gap-2 text-sm font-medium text-slate-300">
-                      <Clock className="w-4 h-4 text-slate-400" />
-                      Max Duration (seconds)
-                    </label>
-                    <input
-                      type="number"
-                      min={30}
-                      max={600}
-                      value={afterHoursSettings.voicemailMaxDuration || 180}
-                      onChange={(e) => handleAfterHoursChange({ voicemailMaxDuration: parseInt(e.target.value) || 180 })}
-                      className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-slate-200 focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500/50"
-                    />
-                    <p className="text-xs text-slate-500">
-                      Maximum recording length (30-600 seconds)
-                    </p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="flex items-center gap-2 text-sm font-medium text-slate-300">
-                      <HardDrive className="w-4 h-4 text-slate-400" />
-                      Storage Quota
-                    </label>
-                    <select
-                      value={afterHoursSettings.voicemailQuota || 100}
-                      onChange={(e) => handleAfterHoursChange({ voicemailQuota: parseInt(e.target.value) })}
-                      className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-slate-200 focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500/50"
-                    >
-                      <option value={50}>50 voicemails</option>
-                      <option value={100}>100 voicemails</option>
-                      <option value={250}>250 voicemails</option>
-                      <option value={500}>500 voicemails</option>
-                      <option value={-1}>Unlimited</option>
-                    </select>
-                    <p className="text-xs text-slate-500">
-                      Max voicemails to store before auto-deletion of oldest
-                    </p>
-                  </div>
-                </div>
-              </motion.div>
-            )}
-
-            {afterHoursSettings.action === 'custom_message' && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                className="space-y-2"
-              >
+              <div className="space-y-2">
                 <label className="block text-sm font-medium text-slate-300">
-                  Custom Message
+                  Voicemail Greeting Message
                 </label>
                 <textarea
-                  value={afterHoursSettings.customMessage || ''}
-                  onChange={(e) => handleAfterHoursChange({ customMessage: e.target.value })}
-                  placeholder="Thank you for calling. Our office is currently closed. Please leave a message and we will return your call during business hours."
+                  value={afterHoursSettings.voicemailGreeting || ''}
+                  onChange={(e) => handleAfterHoursChange({ voicemailGreeting: e.target.value })}
+                  placeholder="Please leave your message after the tone, and we will get back to you as soon as possible."
                   className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-slate-200 placeholder-slate-500 focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500/50 resize-none"
                   rows={3}
                 />
                 <p className="text-xs text-slate-500">
-                  This message will be read to callers when they call outside receptionist hours
+                  This message will be read to callers before they leave a voicemail
                 </p>
-              </motion.div>
-            )}
+              </div>
 
-            {afterHoursSettings.action === 'transfer' && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                className="space-y-2"
-              >
-                <label className="block text-sm font-medium text-slate-300">
-                  Transfer Number
-                </label>
-                <input
-                  type="tel"
-                  value={afterHoursSettings.transferNumber || ''}
-                  onChange={(e) => handleAfterHoursChange({ transferNumber: e.target.value })}
-                  placeholder="+1 (555) 123-4567"
-                  className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-slate-200 placeholder-slate-500 focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500/50"
-                />
-                <p className="text-xs text-slate-500">
-                  After-hours calls will be transferred to this number (e.g., answering service or on-call staff)
-                </p>
-              </motion.div>
-            )}
-
-            {afterHoursSettings.action === 'ai_available' && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                className="p-4 bg-emerald-500/10 border border-emerald-400/30 rounded-xl"
-              >
-                <div className="flex items-center gap-2 text-emerald-400">
-                  <Zap className="w-4 h-4" />
-                  <span className="text-sm font-medium">24/7 AI Availability</span>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <label className="flex items-center gap-2 text-sm font-medium text-slate-300">
+                    <Clock className="w-4 h-4 text-slate-400" />
+                    Max Duration (seconds)
+                  </label>
+                  <input
+                    type="number"
+                    min={30}
+                    max={600}
+                    value={afterHoursSettings.voicemailMaxDuration || 180}
+                    onChange={(e) => handleAfterHoursChange({ voicemailMaxDuration: parseInt(e.target.value) || 180 })}
+                    className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-slate-200 focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500/50"
+                  />
+                  <p className="text-xs text-slate-500">
+                    Maximum recording length (30-600 seconds)
+                  </p>
                 </div>
-                <p className="text-xs text-slate-400 mt-2">
-                  Your AI receptionist will answer calls at any time, day or night, with full capabilities.
-                </p>
-              </motion.div>
-            )}
-          </div>
+
+                <div className="space-y-2">
+                  <label className="flex items-center gap-2 text-sm font-medium text-slate-300">
+                    <HardDrive className="w-4 h-4 text-slate-400" />
+                    Storage Quota
+                  </label>
+                  <select
+                    value={afterHoursSettings.voicemailQuota || 100}
+                    onChange={(e) => handleAfterHoursChange({ voicemailQuota: parseInt(e.target.value) })}
+                    className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-slate-200 focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500/50"
+                  >
+                    <option value={50}>50 voicemails</option>
+                    <option value={100}>100 voicemails</option>
+                    <option value={250}>250 voicemails</option>
+                    <option value={500}>500 voicemails</option>
+                    <option value={-1}>Unlimited</option>
+                  </select>
+                  <p className="text-xs text-slate-500">
+                    Max voicemails to store before auto-deletion of oldest
+                  </p>
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {afterHoursSettings.action === 'custom_message' && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="space-y-2"
+            >
+              <label className="block text-sm font-medium text-slate-300">
+                Custom Message
+              </label>
+              <textarea
+                value={afterHoursSettings.customMessage || ''}
+                onChange={(e) => handleAfterHoursChange({ customMessage: e.target.value })}
+                placeholder="Thank you for calling. Our office is currently closed. Please leave a message and we will return your call during business hours."
+                className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-slate-200 placeholder-slate-500 focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500/50 resize-none"
+                rows={3}
+              />
+              <p className="text-xs text-slate-500">
+                This message will be read to callers when they call outside receptionist hours
+              </p>
+            </motion.div>
+          )}
+
+          {afterHoursSettings.action === 'transfer' && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="space-y-2"
+            >
+              <label className="block text-sm font-medium text-slate-300">
+                Transfer Number
+              </label>
+              <input
+                type="tel"
+                value={afterHoursSettings.transferNumber || ''}
+                onChange={(e) => handleAfterHoursChange({ transferNumber: e.target.value })}
+                placeholder="+1 (555) 123-4567"
+                className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-slate-200 placeholder-slate-500 focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500/50"
+              />
+              <p className="text-xs text-slate-500">
+                After-hours calls will be transferred to this number (e.g., answering service or on-call staff)
+              </p>
+            </motion.div>
+          )}
+
+          {afterHoursSettings.action === 'ai_available' && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="p-4 bg-emerald-500/10 border border-emerald-400/30 rounded-xl"
+            >
+              <div className="flex items-center gap-2 text-emerald-400">
+                <Zap className="w-4 h-4" />
+                <span className="text-sm font-medium">24/7 AI Availability</span>
+              </div>
+              <p className="text-xs text-slate-400 mt-2">
+                Your AI receptionist will answer calls at any time, day or night, with full capabilities.
+              </p>
+            </motion.div>
+          )}
         </div>
 
         {/* Notification Settings */}
