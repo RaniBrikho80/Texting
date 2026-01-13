@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ChevronRight, ChevronLeft, Plus, Trash2, Sparkles } from 'lucide-react';
 import TypewriterText from '../TypewriterText';
@@ -333,8 +334,8 @@ export function AIJourneyCreationWizard({ onClose, onSuccess }: AIJourneyCreatio
     }
   };
 
-  return (
-    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+  return createPortal(
+    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[9999] p-4">
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -816,6 +817,7 @@ export function AIJourneyCreationWizard({ onClose, onSuccess }: AIJourneyCreatio
           )}
         </div>
       </motion.div>
-    </div>
+    </div>,
+    document.body
   );
 }
