@@ -4564,7 +4564,7 @@ class CallTracker {
             // Include campaign_id, ultravox_call_id, transfer_status to identify call types
             const { data: calls, error: fetchCallsError } = await supabase
                 .from('calls')
-                .select('call_sid, status, organization_id, created_at, campaign_id, ultravox_call_id, transfer_status, direction')
+                .select('call_sid, status, organization_id, created_at, campaign_id, ultravox_call_id, transfer_status')
                 .not('status', 'in', '("completed","failed","busy","no-answer","canceled","voicemail")')
                 .limit(50) // Add limit to prevent overload
                 .order('created_at', { ascending: true }); // Process oldest calls first
@@ -4579,7 +4579,7 @@ class CallTracker {
             }
 
             for (const call of calls) {
-                const { call_sid: callSid, organization_id, status: currentStatus, created_at, campaign_id, ultravox_call_id, transfer_status, direction } = call;
+                const { call_sid: callSid, organization_id, status: currentStatus, created_at, campaign_id, ultravox_call_id, transfer_status } = call;
                 if (!organization_id) {
                     logImportant('MONITOR_CALLS', `Skipping call ${callSid} in _monitorCalls due to missing organization_id.`);
                     continue;
@@ -4596,7 +4596,8 @@ class CallTracker {
                     const callAge = Date.now() - new Date(created_at).getTime();
                     
                     // Determine if this is an outbound campaign call (vs receptionist or manual call)
-                    const isOutboundCampaignCall = campaign_id && (direction === 'outbound' || !direction);
+                    // Campaign calls have a campaign_id, while receptionist calls do not
+                    const isOutboundCampaignCall = !!campaign_id;
                     
                     // Check if call is in an active warm transfer (don't force-end conferences with people talking)
                     const isInWarmTransfer = transfer_status && ['pending', 'in-progress', 'rep-connected', 'conference-active'].includes(transfer_status);
