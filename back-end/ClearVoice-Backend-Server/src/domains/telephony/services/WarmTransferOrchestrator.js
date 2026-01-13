@@ -106,7 +106,8 @@ class WarmTransferOrchestrator {
         transferNumber,
         transferReason,
         transferNotes,
-        conversationSummary
+        conversationSummary,
+        aiProvidedLeadName
     }) {
         const transferId = uuidv4();
         const conferenceName = `warm-transfer-${transferId.substring(0, 8)}`;
@@ -148,7 +149,8 @@ class WarmTransferOrchestrator {
                 transferNotes,
                 leadData,
                 agentVoiceConfig: campaign.agent?.voice_config || campaign.agent?.voice,
-                conversationSummary
+                conversationSummary,
+                aiProvidedLeadName
             });
 
             await this.updateTransferPhase(transferRecord.id, TRANSFER_PHASES.INITIATED, organizationId);
@@ -220,6 +222,23 @@ class WarmTransferOrchestrator {
             return null;
         }
 
+        // Fetch organization name separately for company-branded persona
+        if (campaign && organizationId) {
+            const { data: org } = await supabase
+                .from('organizations')
+                .select('name')
+                .eq('id', organizationId)
+                .single();
+            
+            if (org?.name) {
+                campaign.company_name = org.name;
+                logInfo('WARM_TRANSFER', `Retrieved organization name for persona`, {
+                    organizationId,
+                    companyName: org.name
+                });
+            }
+        }
+
         return campaign;
     }
 
@@ -234,12 +253,42 @@ class WarmTransferOrchestrator {
         transferNotes,
         leadData,
         agentVoiceConfig,
-        conversationSummary
+        conversationSummary,
+        aiProvidedLeadName
     }) {
         // Build lead name for storage in warm transfer state
-        const leadName = leadData?.first_name 
-            ? `${leadData.first_name} ${leadData.last_name || ''}`.trim() 
-            : null;
+        // PRIORITY: Real AI-learned name > CRM data (full_name column) > fallback text
+        // Skip generic AI placeholders like "Caller", "the caller", "valued customer", etc.
+        const crmLeadName = leadData?.full_name || null;
+        
+        // Check if AI-provided name is a generic placeholder that should be skipped
+        const isGenericPlaceholder = (name) => {
+            if (!name) return true;
+            const normalized = name.toLowerCase().trim();
+            const genericNames = [
+                'caller', 'the caller', 'a caller',
+                'customer', 'the customer', 'a customer', 'valued customer',
+                'client', 'the client', 'a client',
+                'lead', 'the lead', 'a lead',
+                'person', 'the person', 'a person',
+                'user', 'the user', 'a user',
+                'sir', 'ma\'am', 'sir/ma\'am', 'friend', 'there',
+                'unknown', 'n/a', 'na', 'none', 'not provided', 'not available'
+            ];
+            return genericNames.includes(normalized);
+        };
+        
+        // Use AI name only if it's a real name, otherwise prefer CRM name
+        const aiNameIsGeneric = isGenericPlaceholder(aiProvidedLeadName);
+        const leadName = (!aiNameIsGeneric && aiProvidedLeadName) ? aiProvidedLeadName : crmLeadName;
+        
+        logInfo('WARM_TRANSFER', `📛 Lead name resolution for whisper`, {
+            aiProvidedLeadName: aiProvidedLeadName || 'NULL',
+            aiNameIsGeneric,
+            crmLeadName: crmLeadName || 'NULL',
+            resolvedLeadName: leadName || 'NULL',
+            source: (!aiNameIsGeneric && aiProvidedLeadName) ? 'ai_learned' : (crmLeadName ? 'crm_data' : 'no_name')
+        });
 
         // Serialize warm transfer state into disposition column
         const warmTransferState = {
@@ -254,7 +303,8 @@ class WarmTransferOrchestrator {
                 ultravox_call_id: ultravoxCallId,
                 campaign_id: campaignId,
                 transfer_reason: transferReason,
-                transfer_notes: transferNotes
+                transfer_notes: transferNotes,
+                ai_provided_lead_name: aiProvidedLeadName || null
             }
         };
 
@@ -654,6 +704,7 @@ class WarmTransferOrchestrator {
             const whisperSystemPrompt = WhisperPromptBuilder.buildUltravoxWhisperPrompt({
                 campaign,
                 leadData: transferRecord.lead_context,
+                resolvedLeadName: transferRecord.lead_name, // Pre-resolved name with AI > CRM priority
                 transcript,
                 transferReason: transferRecord.metadata?.transfer_reason,
                 transferNotes: transferRecord.metadata?.transfer_notes,
@@ -786,9 +837,7 @@ class WarmTransferOrchestrator {
     }
 
     buildWhisperBriefingMessage({ leadData, transferReason, transferNotes, campaign, transcript }) {
-        const leadName = leadData?.first_name 
-            ? `${leadData.first_name}${leadData.last_name ? ' ' + leadData.last_name : ''}`
-            : 'the caller';
+        const leadName = leadData?.full_name || 'the caller';
 
         let message = `Incoming warm transfer. `;
         message += `You have ${leadName} on hold. `;

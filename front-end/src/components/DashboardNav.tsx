@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import ReactDOM from 'react-dom';
 import { useLocation, Link, useNavigate } from 'react-router-dom';
 import { useEffect } from 'react';
-import { Home, Briefcase, Calendar, FileText, Menu, X, Cable as Cannabis, LayoutDashboard, Users, Star, Bot, Car, Phone, PhoneCall, PhoneIncoming, ChevronDown, ChevronRight, Wrench, MessageSquare, Zap, Settings, Lock, UserCircle2 } from 'lucide-react';
+import { Home, Briefcase, Calendar, FileText, Menu, X, Cable as Cannabis, LayoutDashboard, Users, Users2, Star, Bot, Car, Phone, PhoneCall, PhoneIncoming, ChevronDown, ChevronRight, Wrench, MessageSquare, Zap, Settings, Lock, UserCircle2 } from 'lucide-react';
 import { useOrganization } from '../lib/context';
 import { useAuth } from '../lib/auth';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -123,6 +123,13 @@ const allNavItems = [
   //   description: 'The World\'s Best AI Assistant',
   //   featureKey: null
   // },
+  {
+    path: '/employees',
+    label: 'Employees',
+    icon: Users2,
+    description: 'Manage your AI workforce',
+    featureKey: 'employees'
+  },
   {
     path: '/potential-deals',
     label: 'Potential Deals',

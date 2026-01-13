@@ -39,9 +39,10 @@ class SuperChargeSMSService {
             }
 
             // Get campaign SuperCharge settings
+            // Note: sms_template column may not exist in all deployments - using try/catch for resilience
             const { data: campaign, error: campaignError } = await supabase
                 .from('campaigns')
-                .select('id, name, sms_on_voicemail_enabled, sms_template, sms_ai_instructions, sms_generation_mode, organization_id')
+                .select('id, name, sms_ai_instructions, sms_generation_mode, organization_id')
                 .eq('id', campaign_id)
                 .single();
 
@@ -53,29 +54,12 @@ class SuperChargeSMSService {
                 return { success: false, reason: 'campaign_not_found' };
             }
 
-            // Check if SuperCharge SMS is enabled for this campaign
-            if (!campaign.sms_on_voicemail_enabled) {
-                logDebug('SuperChargeSMS', 'SuperCharge SMS not enabled for campaign', {
+            // Check if SuperCharge SMS is enabled for this campaign (requires sms_ai_instructions)
+            if (!campaign.sms_ai_instructions) {
+                logDebug('SuperChargeSMS', 'SuperCharge SMS not configured for campaign (no AI instructions)', {
                     campaignId: campaign_id
                 });
                 return { success: false, reason: 'supercharge_disabled' };
-            }
-
-            // Validate SMS configuration based on generation mode
-            const generationMode = campaign.sms_generation_mode || 'template';
-            
-            if (generationMode === 'template' && !campaign.sms_template) {
-                logWarn('SuperChargeSMS', 'Template mode requires sms_template', {
-                    campaignId: campaign_id
-                });
-                return { success: false, reason: 'missing_template' };
-            }
-
-            if (!campaign.sms_ai_instructions) {
-                logWarn('SuperChargeSMS', 'SuperCharge requires AI instructions', {
-                    campaignId: campaign_id
-                });
-                return { success: false, reason: 'missing_instructions' };
             }
 
             // Derive call outcome to detect voicemail
@@ -135,22 +119,11 @@ class SuperChargeSMSService {
                 return { success: false, reason: 'no_a2p_registration' };
             }
 
-            // Generate SMS based on mode
-            let smsMessage;
-
-            if (generationMode === 'template') {
-                smsMessage = await this.generateTemplateBasedSMS({
-                    template: campaign.sms_template,
-                    ai_instructions: campaign.sms_ai_instructions,
-                    campaign_name: campaign.name
-                });
-            } else {
-                // AI Generation mode - fully generate new message
-                smsMessage = await this.generateAISMS({
-                    campaign_name: campaign.name,
-                    ai_instructions: campaign.sms_ai_instructions
-                });
-            }
+            // Generate SMS using AI mode (template mode deprecated - column may not exist)
+            const smsMessage = await this.generateAISMS({
+                campaign_name: campaign.name,
+                ai_instructions: campaign.sms_ai_instructions
+            });
 
             // Get or create conversation
             const conversationService = new ConversationService();

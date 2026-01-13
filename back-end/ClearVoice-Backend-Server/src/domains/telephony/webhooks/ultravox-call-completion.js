@@ -508,7 +508,7 @@ export async function handleUltravoxCallCompletion(req, res) {
                             
                             const { data: matchedLead, error: phoneMatchError } = await supabase
                                 .from('leads')
-                                .select('id, full_name, first_name, last_name, email, phone_number, property_address, city, state, postal_code, credit_score, annual_income')
+                                .select('id, full_name, email_address, phone_number, property_address, city, state, postal_code, credit_score, annual_income')
                                 .eq('campaign_id', campaignId)
                                 .or(`phone_number.ilike.%${normalizedPhone},phone_number.ilike.%${leadPhoneNumber}`)
                                 .limit(1)
@@ -527,11 +527,9 @@ export async function handleUltravoxCallCompletion(req, res) {
                         }
                         
                         // Construct lead name from available data
-                        // Priority: DB lookup > call metadata > defaults
+                        // Priority: full_name from DB lookup > call metadata > defaults
                         let leadName = 'Valued Customer';
-                        if (leadData?.first_name && leadData?.last_name) {
-                            leadName = `${leadData.first_name} ${leadData.last_name}`;
-                        } else if (leadData?.full_name) {
+                        if (leadData?.full_name) {
                             leadName = leadData.full_name;
                         } else if (metadata.full_name) {
                             // FIX: Check metadata.full_name - this is what transfers.js actually stores
@@ -570,13 +568,13 @@ export async function handleUltravoxCallCompletion(req, res) {
                             discarded: false,
                             // === ENHANCED LEAD INFORMATION ===
                             lead_id: existingCall.lead_id || null,
-                            lead_email: leadData?.email || null,
+                            lead_email: leadData?.email_address || leadData?.email || null,
                             lead_address: leadData?.property_address || null,
                             lead_city: leadData?.city || null,
                             lead_state: leadData?.state || null,
                             lead_postal_code: leadData?.postal_code || null,
-                            lead_first_name: leadData?.first_name || null,
-                            lead_last_name: leadData?.last_name || null,
+                            lead_first_name: null, // leads table uses full_name column instead
+                            lead_last_name: null, // leads table uses full_name column instead  
                             lead_credit_score: leadData?.credit_score || null,
                             lead_annual_income: leadData?.annual_income || null,
                             // === ACTION REQUEST FLAGS ===

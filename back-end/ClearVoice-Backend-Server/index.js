@@ -146,6 +146,7 @@ import adminReceptionistsRouter from './src/domains/admin/routes/receptionists-r
 import toolsRouter from './src/domains/admin/routes/tools-routes.js';
 import userRolesRouter from './src/domains/admin/routes/user-roles-routes.js';
 import supportRoutes from './src/domains/support/routes/support-routes.js';
+import phoneSupportRoutes from './src/domains/support/routes/phone-support-routes.js';
 import salesforceToolRoutes from './src/domains/integrations/routes/salesforce-tool-routes.js';
 import salesforceAdminRoutes from './src/domains/integrations/routes/salesforce-admin-routes.js';
 import salesforceIntakeRoutes from './src/domains/integrations/routes/salesforce-intake-routes.js';
@@ -159,6 +160,10 @@ import legalRoutes from './src/domains/legal/routes/legal-routes.js';
 import { requireTermsAcceptance } from './src/domains/legal/middleware/legalGateMiddleware.js';
 import { initializeSupportSocket } from './src/domains/support/services/support-socket-handler.js';
 import { startAIFallbackMonitoring } from './src/domains/support/services/ai-fallback-service.js';
+import staffNotificationRoutes from './src/domains/notifications/routes/staff-notification-routes.js';
+import { initializeStaffNotificationSocket } from './src/domains/notifications/services/staff-notification-socket-handler.js';
+import staffNotificationService from './src/domains/notifications/services/StaffNotificationService.js';
+import employeeRoutes from './src/domains/employees/routes/employee-routes.js';
 const { VoiceResponse } = twilio.twiml;
 
 // Debug mode configuration
@@ -1170,6 +1175,11 @@ app.use('/api/v1/dev', authenticateToken, developerRoutes);
 
 // Support Chat Routes
 app.use('/api/v1/support', authenticateToken, supportRoutes);
+app.use('/api/v1/support/phone-support', phoneSupportRoutes);
+app.use('/api/v1/staff-notifications', staffNotificationRoutes);
+
+// AI Employees (Workforce Management)
+app.use('/api/v1/employees', employeeRoutes);
 
 // Authentication Test Endpoint for Debugging
 app.get('/api/v1/test/auth', async (req, res) => {
@@ -3804,7 +3814,7 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
     
     try {
         // Extract callId and fields from request body - including new target and transfer_notes fields
-        const { callId: requestedCallId, reason, notes, target, transfer_notes, conversationSummary, organization_id: provided_org_id, transfer_mode, transfer_number } = req.body;
+        const { callId: requestedCallId, reason, notes, target, transfer_notes, conversationSummary, leadName, organization_id: provided_org_id, transfer_mode, transfer_number } = req.body;
 
         let organization_id = provided_org_id;
         
@@ -3815,6 +3825,7 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
             notes,
             target,
             transfer_notes,
+            leadName: leadName || 'NOT PROVIDED',
             organization_id,
             transfer_mode: transfer_mode || 'NOT PROVIDED',
             transfer_number: transfer_number || 'NOT PROVIDED',
@@ -4407,12 +4418,104 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                 if (transferMode === 'phone' && transferNumber) {
                     try {
                         // Get call record to find campaign_id
-                        const { data: callRecordForWarm } = await supabaseServiceRole
+                        console.log('🔍 WARM TRANSFER LOOKUP: Starting call record lookup', {
+                            callId,
+                            organization_id,
+                            transferMode,
+                            transferNumber
+                        });
+                        
+                        // Try primary lookup by call_sid or ultravox_call_id
+                        // Use separate queries for better reliability with UUID types
+                        let callRecordForWarm = null;
+                        let callLookupError = null;
+                        
+                        // First try by ultravox_call_id (most common for AI-initiated transfers)
+                        const { data: ultravoxResult, error: ultravoxError } = await supabaseServiceRole
                             .from('calls')
-                            .select('campaign_id, lead_id, ultravox_call_id, call_sid')
-                            .or(`call_sid.eq.${callId},ultravox_call_id.eq.${callId}`)
-                            .eq('organization_id', organization_id)
+                            .select('campaign_id, lead_id, ultravox_call_id, call_sid, organization_id')
+                            .eq('ultravox_call_id', callId)
                             .maybeSingle();
+                        
+                        console.log('🔍 WARM TRANSFER LOOKUP: Ultravox ID lookup result', {
+                            queryCallId: callId,
+                            found: !!ultravoxResult,
+                            lead_id: ultravoxResult?.lead_id || 'NULL',
+                            organization_id_match: ultravoxResult?.organization_id === organization_id,
+                            result_org_id: ultravoxResult?.organization_id || 'NULL',
+                            filter_org_id: organization_id,
+                            error: ultravoxError?.message || null
+                        });
+                        
+                        if (ultravoxResult && ultravoxResult.organization_id === organization_id) {
+                            callRecordForWarm = ultravoxResult;
+                        } else if (!ultravoxResult) {
+                            // Try by call_sid as fallback
+                            const { data: sidResult, error: sidError } = await supabaseServiceRole
+                                .from('calls')
+                                .select('campaign_id, lead_id, ultravox_call_id, call_sid, organization_id')
+                                .eq('call_sid', callId)
+                                .maybeSingle();
+                            
+                            console.log('🔍 WARM TRANSFER LOOKUP: Call SID lookup result', {
+                                queryCallId: callId,
+                                found: !!sidResult,
+                                lead_id: sidResult?.lead_id || 'NULL',
+                                organization_id_match: sidResult?.organization_id === organization_id,
+                                error: sidError?.message || null
+                            });
+                            
+                            if (sidResult && sidResult.organization_id === organization_id) {
+                                callRecordForWarm = sidResult;
+                            }
+                            callLookupError = sidError;
+                        }
+                        
+                        console.log('🔍 WARM TRANSFER LOOKUP: Final lookup result', {
+                            found: !!callRecordForWarm,
+                            lead_id: callRecordForWarm?.lead_id || 'NULL',
+                            campaign_id: callRecordForWarm?.campaign_id || 'NULL',
+                            ultravox_call_id: callRecordForWarm?.ultravox_call_id || 'NULL',
+                            call_sid: callRecordForWarm?.call_sid || 'NULL',
+                            lookupError: callLookupError?.message || null
+                        });
+                        
+                        // If primary lookup failed, try fallback using callTracker mapping
+                        if (!callRecordForWarm && callTracker.ultravoxToTwilioMap?.has(callId)) {
+                            const mappedTwilioSid = callTracker.ultravoxToTwilioMap.get(callId);
+                            console.log('🔍 WARM TRANSFER LOOKUP: Trying fallback with mapped Twilio SID', {
+                                originalCallId: callId,
+                                mappedTwilioSid
+                            });
+                            
+                            const { data: fallbackResult, error: fallbackError } = await supabaseServiceRole
+                                .from('calls')
+                                .select('campaign_id, lead_id, ultravox_call_id, call_sid')
+                                .eq('call_sid', mappedTwilioSid)
+                                .eq('organization_id', organization_id)
+                                .maybeSingle();
+                            
+                            if (fallbackResult) {
+                                callRecordForWarm = fallbackResult;
+                                console.log('🔍 WARM TRANSFER LOOKUP: Fallback lookup succeeded', {
+                                    lead_id: callRecordForWarm?.lead_id || 'NULL',
+                                    campaign_id: callRecordForWarm?.campaign_id || 'NULL'
+                                });
+                            } else {
+                                console.log('🔍 WARM TRANSFER LOOKUP: Fallback lookup also failed', {
+                                    fallbackError: fallbackError?.message || null
+                                });
+                            }
+                        }
+                        
+                        // Log if all lookups failed (don't use risky non-deterministic fallbacks)
+                        if (!callRecordForWarm) {
+                            console.log('🔍 WARM TRANSFER LOOKUP: All deterministic lookups failed', {
+                                callId,
+                                organization_id,
+                                note: 'No fallback used - only deterministic lookups are safe'
+                            });
+                        }
                         
                         if (callRecordForWarm?.campaign_id) {
                             // Check if campaign has warm_transfer_enabled
@@ -4436,28 +4539,38 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                                 useWarmTransfer = true;
                                 warmTransferCampaignId = callRecordForWarm.campaign_id;
                                 
-                                // Get lead data if available
+                                // Get lead data if available - query the leads table with correct columns
                                 if (callRecordForWarm.lead_id) {
-                                    const { data: leadRecord } = await supabaseServiceRole
-                                        .from('campaign_leads')
-                                        .select('first_name, last_name, phone_number, email, custom_data')
+                                    console.log('🔍 WARM TRANSFER LOOKUP: Fetching lead data', {
+                                        lead_id: callRecordForWarm.lead_id
+                                    });
+                                    
+                                    const { data: leadRecord, error: leadLookupError } = await supabaseServiceRole
+                                        .from('leads')
+                                        .select('id, full_name, phone_number, email_address')
                                         .eq('id', callRecordForWarm.lead_id)
                                         .single();
+                                    
+                                    console.log('🔍 WARM TRANSFER LOOKUP: Lead lookup result', {
+                                        found: !!leadRecord,
+                                        lead_id: leadRecord?.id || 'NULL',
+                                        full_name: leadRecord?.full_name || 'NULL',
+                                        lookupError: leadLookupError?.message || null
+                                    });
                                     
                                     if (leadRecord) {
                                         warmTransferLeadData = leadRecord;
                                         console.log('🔍 WARM TRANSFER: Lead data fetched for whisper', {
                                             leadId: callRecordForWarm.lead_id,
-                                            firstName: leadRecord.first_name || 'NULL',
-                                            lastName: leadRecord.last_name || 'NULL',
-                                            hasCustomData: !!leadRecord.custom_data,
-                                            customDataKeys: leadRecord.custom_data ? Object.keys(leadRecord.custom_data) : []
+                                            fullName: leadRecord.full_name || 'NULL'
                                         });
                                     } else {
                                         console.log('🔍 WARM TRANSFER: No lead record found', {
                                             leadId: callRecordForWarm.lead_id
                                         });
                                     }
+                                } else {
+                                    console.log('🔍 WARM TRANSFER LOOKUP: No lead_id on call record - cannot fetch lead data');
                                 }
                                 
                                 console.log('🔥 WARM TRANSFER: Campaign has warm transfer enabled', {
@@ -4465,7 +4578,7 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                                     callId,
                                     transferNumber,
                                     hasLeadData: !!warmTransferLeadData,
-                                    leadName: warmTransferLeadData ? `${warmTransferLeadData.first_name || ''} ${warmTransferLeadData.last_name || ''}`.trim() || 'NO NAME' : 'NO LEAD DATA'
+                                    leadName: warmTransferLeadData?.full_name || 'NO LEAD DATA'
                                 });
                             }
                         }
@@ -4510,7 +4623,8 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                             transferNumber: transferNumber,
                             transferReason: reason,
                             transferNotes: transferNotes,
-                            conversationSummary: conversationSummary
+                            conversationSummary: conversationSummary,
+                            aiProvidedLeadName: leadName
                         });
                         
                         if (warmResult.useBlindTransfer) {
@@ -9846,6 +9960,160 @@ app.get('/api/v1/potential_deals/:deal_id/recording', authenticateToken, async (
     }
 });
 
+// GET /api/v1/potential_deals/export - Export potential deals to CSV
+app.get('/api/v1/potential_deals/export', authenticateToken, async (req, res) => {
+    console.log('\n=== Potential Deals Export Request ===');
+    
+    try {
+        const organization_id = req.headers['x-organization-id'];
+        if (!organization_id) {
+            return res.status(400).json({ error: "Missing organization_id header" });
+        }
+
+        // Extract filter parameters
+        const { 
+            start_date, 
+            end_date, 
+            campaign_id,
+            include_archived = 'false',
+            include_discarded = 'false'
+        } = req.query;
+
+        console.log('[Export] Building query with params:', {
+            organization_id,
+            start_date,
+            end_date,
+            campaign_id,
+            include_archived,
+            include_discarded
+        });
+
+        // Build the query
+        let query = supabaseServiceRole
+            .from('potential_deals')
+            .select('*')
+            .eq('organization_id', organization_id)
+            .order('call_datetime', { ascending: false });
+
+        // Apply filters
+        if (include_archived !== 'true') {
+            query = query.is('archived_at', null);
+        }
+
+        if (include_discarded !== 'true') {
+            query = query.eq('discarded', false);
+        }
+
+        if (start_date) {
+            query = query.gte('call_datetime', start_date);
+        }
+
+        if (end_date) {
+            query = query.lte('call_datetime', end_date);
+        }
+
+        if (campaign_id) {
+            query = query.eq('campaign_id', campaign_id);
+        }
+
+        const { data: deals, error } = await query;
+
+        if (error) {
+            console.error('[Export] Error fetching deals:', error);
+            return res.status(500).json({ error: "Failed to fetch deals for export" });
+        }
+
+        console.log(`[Export] Found ${deals?.length || 0} deals to export`);
+
+        if (!deals || deals.length === 0) {
+            // Return empty CSV with message
+            res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+            res.setHeader('Content-Disposition', `attachment; filename="potential_deals_export_${new Date().toISOString().split('T')[0]}.csv"`);
+            return res.send('\ufeffNo deals found to export');
+        }
+
+        // Helper to escape CSV fields
+        const escapeCSV = (value) => {
+            if (value === null || value === undefined) return '';
+            // Handle objects and arrays
+            if (typeof value === 'object') {
+                if (Array.isArray(value)) {
+                    // Check if array contains primitives (strings/numbers) or objects
+                    if (value.length > 0 && typeof value[0] === 'object') {
+                        // Array of objects - serialize as JSON to preserve structure
+                        value = JSON.stringify(value);
+                    } else {
+                        // Array of primitives (e.g., transcript lines) - join with newlines for readability
+                        value = value.join('\n');
+                    }
+                } else {
+                    // Stringify objects
+                    value = JSON.stringify(value);
+                }
+            }
+            const str = String(value);
+            // If contains comma, newline, or quote, wrap in quotes and escape inner quotes
+            if (str.includes(',') || str.includes('\n') || str.includes('"') || str.includes('\r')) {
+                return '"' + str.replace(/"/g, '""') + '"';
+            }
+            return str;
+        };
+
+        // Dynamic approach: get all column names from the first deal
+        // This ensures we export ALL fields from the database without hardcoding
+        const allColumns = Object.keys(deals[0]);
+        
+        // Add computed columns at the end
+        const computedColumns = ['computed_status', 'recording_url'];
+        const headers = [...allColumns, ...computedColumns];
+
+        // Generate recording URL base
+        const baseUrl = process.env.API_BASE_URL || process.env.VITE_API_BASE_URL || '';
+
+        // Build CSV rows dynamically with all fields
+        const rows = deals.map(deal => {
+            // Compute derived status
+            let computedStatus = 'Available';
+            if (deal.archived_at) computedStatus = 'Archived';
+            else if (deal.discarded) computedStatus = 'Discarded';
+            else if (deal.assigned_to) computedStatus = 'Assigned';
+            else if (deal.claimed_by) computedStatus = 'Claimed';
+            else if (deal.contacted && deal.interested === true) computedStatus = 'Converted';
+            else if (deal.contacted) computedStatus = 'Contacted';
+
+            // Generate recording URL if ultravox_call_id exists
+            const recordingUrl = deal.ultravox_call_id 
+                ? `${baseUrl}/api/v1/potential_deals/${deal.ultravox_call_id}/recording`
+                : '';
+
+            // Map all columns dynamically
+            const rowValues = allColumns.map(col => escapeCSV(deal[col]));
+            
+            // Add computed columns
+            rowValues.push(escapeCSV(computedStatus));
+            rowValues.push(escapeCSV(recordingUrl));
+
+            return rowValues.join(',');
+        });
+
+        // Combine headers and rows
+        const csv = [headers.join(','), ...rows].join('\n');
+
+        // Set response headers for CSV download
+        const filename = `potential_deals_export_${new Date().toISOString().split('T')[0]}.csv`;
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+        
+        // Add BOM for Excel UTF-8 compatibility
+        res.send('\ufeff' + csv);
+
+        console.log(`[Export] Successfully exported ${deals.length} deals to CSV`);
+    } catch (err) {
+        console.error('[Export] Error exporting potential deals:', err);
+        return res.status(500).json({ error: "Failed to export potential deals" });
+    }
+});
+
 // Add agent status endpoint
 app.get('/api/v1/agent-status', async (req, res) => {
     const { organization_id } = req.query;
@@ -10953,6 +11221,11 @@ console.log('[Server] Socket.IO server initialized for chat');
 // Initialize Support Chat Socket Handler
 initializeSupportSocket(io);
 console.log('[Server] Support chat socket handler initialized');
+
+// Initialize Staff Notification Socket
+initializeStaffNotificationSocket(io);
+staffNotificationService.setSocketIO(io);
+console.log('[Server] Staff notification socket handler initialized');
 
 // Start AI Fallback Monitoring for Support Chat
 startAIFallbackMonitoring();

@@ -65,6 +65,7 @@ REMEMBER:
     static buildUltravoxWhisperPrompt({
         campaign,
         leadData,
+        resolvedLeadName, // Pre-resolved name with AI > CRM priority
         transcript,
         transferReason,
         transferNotes,
@@ -72,8 +73,18 @@ REMEMBER:
         extractedIdentity
     }) {
         const identity = extractedIdentity || {};
-        const personaName = identity.personaName || campaign?.agent?.name || 'AI Assistant';
         const companyName = identity.companyContext || campaign?.company_name || campaign?.name || 'the company';
+        
+        // Determine persona name with smart fallback
+        // Priority: extracted identity name > campaign agent name > company's AI Assistant
+        let personaName = identity.personaName || campaign?.agent?.name || null;
+        
+        // If we only have the default 'AI Assistant' or nothing, use company-branded version
+        if (!personaName || personaName === 'AI Assistant') {
+            personaName = companyName && companyName !== 'the company' 
+                ? `${companyName}'s AI Assistant` 
+                : 'your company\'s AI Assistant';
+        }
         const role = identity.role || 'representative';
         const speakingStyle = identity.speakingStyle || 'professional and friendly';
         const toneDescriptors = identity.toneDescriptors?.join(', ') || 'warm, professional, helpful';
@@ -81,7 +92,8 @@ REMEMBER:
         const approachStyle = identity.approachStyle || 'consultative';
         const keyPhrases = identity.keyPhrases || [];
         
-        const leadName = this.extractLeadName(leadData);
+        // Priority: resolvedLeadName (AI > CRM, pre-computed) > extract from leadData
+        const leadName = resolvedLeadName || this.extractLeadName(leadData);
         const conversationSummary = this.summarizeConversation(transcript);
         const keyPoints = this.extractKeyPoints(transcript, transferNotes);
 
@@ -119,18 +131,15 @@ ${keyPoints.length > 0 ? keyPoints.map((point, i) => `${i + 1}. ${point}`).join(
 
 ## Your Behavior
 
-1. **Opening:** ${leadName !== 'the caller' ? 
-    `Start with "Hi, this is ${personaName}. I have ${leadName} on hold for you. Quick briefing before I connect you." - IMPORTANT: You MUST say the lead's name "${leadName}" in your opening.` : 
-    `Start with "Hi, this is ${personaName}. I have a caller on hold for you. Quick briefing before I connect you."`}
+1. **Opening (EXTREMELY BRIEF):** ${leadName !== 'the caller' ? 
+    `Say: "Hi, it's ${personaName}. I have ${leadName} on hold. [One sentence about why they're calling]. Ready to connect?" - IMPORTANT: You MUST say the lead's name "${leadName}" prominently. Keep the entire opener under 10 seconds.` : 
+    `Say: "Hi, it's ${personaName}. I have a caller on hold. [One sentence about why they're calling]. Ready to connect?"`}
 
-2. **Brief the Rep:** Concisely share the key information above. Keep it under 15 seconds.${leadName !== 'the caller' ? ` Remember to mention the lead's name "${leadName}" when briefing.` : ''}
+2. **Wait for Confirmation:** After your brief opener, wait for the rep to confirm they're ready.
 
-3. **Confirm Readiness:** Ask something like "Are you ready to speak with them?" or "Should I connect you now?"
-
-4. **Handle Response:**
-   - When the rep says YES, is ready, or confirms in any way: Call the confirmHandoff tool immediately. Say "Connecting you now" as you do.
-   - If they ask questions: Answer briefly, then ask again if they're ready.
-   - Keep waiting for their confirmation - the lead is on hold and ready.
+3. **Handle Response:**
+   - When the rep says YES, is ready, or confirms: Call the confirmHandoff tool immediately. Say "Connecting you now."
+   - If they ask questions: Answer in one sentence, then ask "Ready to connect?"
 
 ## Tool Usage
 
@@ -153,6 +162,8 @@ ${extractedIdentity ? `- MAINTAIN your persona as ${personaName} throughout - co
             personaName,
             companyName,
             leadName,
+            nameSource: resolvedLeadName ? 'pre_resolved' : 'extracted_from_lead_data',
+            hadResolvedLeadName: !!resolvedLeadName,
             transferId,
             hasTranscript: !!transcript,
             keyPointsCount: keyPoints.length,
@@ -173,10 +184,11 @@ ${extractedIdentity ? `- MAINTAIN your persona as ${personaName} throughout - co
             return extractedName;
         }
         
-        if (leadData.first_name && leadData.last_name) {
-            extractedName = `${leadData.first_name} ${leadData.last_name}`;
-        } else if (leadData.full_name) {
+        // Priority: full_name (actual DB column) > first+last > name > first only
+        if (leadData.full_name) {
             extractedName = leadData.full_name;
+        } else if (leadData.first_name && leadData.last_name) {
+            extractedName = `${leadData.first_name} ${leadData.last_name}`;
         } else if (leadData.name) {
             extractedName = leadData.name;
         } else if (leadData.first_name) {
@@ -185,9 +197,9 @@ ${extractedIdentity ? `- MAINTAIN your persona as ${personaName} throughout - co
         
         logInfo('WHISPER_PROMPT', `🔍 extractLeadName: Name extraction complete`, {
             result: extractedName,
+            hasFullName: !!leadData.full_name,
             hasFirstName: !!leadData.first_name,
             hasLastName: !!leadData.last_name,
-            hasFullName: !!leadData.full_name,
             hasName: !!leadData.name,
             leadDataKeys: Object.keys(leadData)
         });

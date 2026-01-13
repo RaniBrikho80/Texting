@@ -15,18 +15,229 @@ class AdminBillingService {
 
   async getBillingOverview(dateRange) {
     try {
-      // Mock billing overview for development
+      const now = new Date();
+      
+      // Calculate date ranges
+      const startOfWeek = new Date(now);
+      startOfWeek.setDate(now.getDate() - now.getDay()); // Start of current week (Sunday)
+      startOfWeek.setHours(0, 0, 0, 0);
+      
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0);
+      
+      const startOfLastWeek = new Date(startOfWeek);
+      startOfLastWeek.setDate(startOfLastWeek.getDate() - 7);
+      const endOfLastWeek = new Date(startOfWeek);
+      endOfLastWeek.setMilliseconds(-1);
+
+      // 1. Get Weekly Top-Up Revenue (credits from balance_transactions this week)
+      const { data: weeklyTopUps, error: weeklyError } = await supabaseAdmin
+        .from('balance_transactions')
+        .select('amount')
+        .eq('transaction_type', 'credit')
+        .gte('created_at', startOfWeek.toISOString())
+        .lte('created_at', now.toISOString());
+
+      if (weeklyError) {
+        console.error('Error fetching weekly top-ups:', weeklyError);
+      }
+
+      const weeklyTopUpRevenue = (weeklyTopUps || []).reduce((sum, tx) => sum + (tx.amount || 0), 0);
+
+      // 2. Get Last Week's Top-Up Revenue (for comparison)
+      const { data: lastWeekTopUps, error: lastWeekError } = await supabaseAdmin
+        .from('balance_transactions')
+        .select('amount')
+        .eq('transaction_type', 'credit')
+        .gte('created_at', startOfLastWeek.toISOString())
+        .lte('created_at', endOfLastWeek.toISOString());
+
+      if (lastWeekError) {
+        console.error('Error fetching last week top-ups:', lastWeekError);
+      }
+
+      const lastWeekTopUpRevenue = (lastWeekTopUps || []).reduce((sum, tx) => sum + (tx.amount || 0), 0);
+      const weeklyGrowthRate = lastWeekTopUpRevenue > 0 
+        ? ((weeklyTopUpRevenue - lastWeekTopUpRevenue) / lastWeekTopUpRevenue * 100).toFixed(1)
+        : 0;
+
+      // 3. Get Monthly Top-Up Revenue (month to date)
+      const { data: monthlyTopUps, error: monthlyError } = await supabaseAdmin
+        .from('balance_transactions')
+        .select('amount')
+        .eq('transaction_type', 'credit')
+        .gte('created_at', startOfMonth.toISOString())
+        .lte('created_at', now.toISOString());
+
+      if (monthlyError) {
+        console.error('Error fetching monthly top-ups:', monthlyError);
+      }
+
+      const monthlyTopUpRevenue = (monthlyTopUps || []).reduce((sum, tx) => sum + (tx.amount || 0), 0);
+
+      // 4. Get Last Month's Top-Up Revenue (for comparison)
+      const { data: lastMonthTopUps, error: lastMonthError } = await supabaseAdmin
+        .from('balance_transactions')
+        .select('amount')
+        .eq('transaction_type', 'credit')
+        .gte('created_at', startOfLastMonth.toISOString())
+        .lte('created_at', endOfLastMonth.toISOString());
+
+      if (lastMonthError) {
+        console.error('Error fetching last month top-ups:', lastMonthError);
+      }
+
+      const lastMonthTopUpRevenue = (lastMonthTopUps || []).reduce((sum, tx) => sum + (tx.amount || 0), 0);
+      const monthlyGrowthRate = lastMonthTopUpRevenue > 0 
+        ? ((monthlyTopUpRevenue - lastMonthTopUpRevenue) / lastMonthTopUpRevenue * 100).toFixed(1)
+        : 0;
+
+      // 5. Get MRR from active subscriptions
+      const { data: activeSubscriptions, error: subError } = await supabaseAdmin
+        .from('organization_subscriptions')
+        .select(`
+          id,
+          status,
+          subscription_plans (
+            price,
+            billing_cycle
+          )
+        `)
+        .eq('status', 'active');
+
+      if (subError) {
+        console.error('Error fetching subscriptions:', subError);
+      }
+
+      // Calculate MRR (monthly price for each active subscription)
+      let monthlyRecurringRevenue = 0;
+      (activeSubscriptions || []).forEach(sub => {
+        const plan = sub.subscription_plans;
+        if (plan && plan.price) {
+          // Convert yearly to monthly if needed
+          const monthlyPrice = plan.billing_cycle === 'yearly' ? plan.price / 12 : plan.price;
+          monthlyRecurringRevenue += monthlyPrice;
+        }
+      });
+
+      // 6. Get organization count for average revenue calculation
+      const { count: orgCount, error: orgError } = await supabaseAdmin
+        .from('organizations')
+        .select('id', { count: 'exact', head: true })
+        .eq('approval_status', 'approved');
+
+      if (orgError) {
+        console.error('Error fetching org count:', orgError);
+      }
+
+      const totalOrganizations = orgCount || 1;
+      const averageRevenuePerOrg = Math.round((monthlyTopUpRevenue + monthlyRecurringRevenue) / totalOrganizations);
+
+      // 7. Calculate Total Revenue (this month: MRR + top-ups)
+      const totalRevenue = monthlyTopUpRevenue + monthlyRecurringRevenue;
+
+      // 8. Get churn data (subscriptions that became inactive this month)
+      const { count: churnedCount, error: churnError } = await supabaseAdmin
+        .from('organization_subscriptions')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'cancelled')
+        .gte('updated_at', startOfMonth.toISOString());
+
+      if (churnError) {
+        console.error('Error fetching churn count:', churnError);
+      }
+
+      const totalActiveSubscriptions = (activeSubscriptions || []).length;
+      const churnRate = totalActiveSubscriptions > 0 
+        ? ((churnedCount || 0) / (totalActiveSubscriptions + (churnedCount || 0)) * 100).toFixed(1)
+        : 0;
+
+      // 9. Get Weekly Top-Up Breakdown by Organization
+      const { data: weeklyTopUpDetails, error: detailsError } = await supabaseAdmin
+        .from('balance_transactions')
+        .select(`
+          id,
+          amount,
+          created_at,
+          description,
+          organization_id,
+          organizations (
+            id,
+            name
+          )
+        `)
+        .eq('transaction_type', 'credit')
+        .gte('created_at', startOfWeek.toISOString())
+        .lte('created_at', now.toISOString())
+        .order('amount', { ascending: false });
+
+      if (detailsError) {
+        console.error('Error fetching weekly top-up details:', detailsError);
+      }
+
+      // Aggregate by organization
+      const orgBreakdown = {};
+      (weeklyTopUpDetails || []).forEach(tx => {
+        const orgId = tx.organization_id;
+        const orgName = tx.organizations?.name || 'Unknown Organization';
+        
+        if (!orgBreakdown[orgId]) {
+          orgBreakdown[orgId] = {
+            organizationId: orgId,
+            organizationName: orgName,
+            totalAmount: 0,
+            transactionCount: 0,
+            lastTopUp: tx.created_at
+          };
+        }
+        orgBreakdown[orgId].totalAmount += tx.amount || 0;
+        orgBreakdown[orgId].transactionCount += 1;
+        if (new Date(tx.created_at) > new Date(orgBreakdown[orgId].lastTopUp)) {
+          orgBreakdown[orgId].lastTopUp = tx.created_at;
+        }
+      });
+
+      // Convert to array and sort by total amount descending
+      const weeklyTopUpBreakdown = Object.values(orgBreakdown)
+        .sort((a, b) => b.totalAmount - a.totalAmount)
+        .map(org => ({
+          ...org,
+          totalAmount: Math.round(org.totalAmount * 100) / 100
+        }));
+
+      console.log('[AdminBilling] Revenue overview:', {
+        weeklyTopUpRevenue,
+        monthlyTopUpRevenue,
+        monthlyRecurringRevenue,
+        totalRevenue,
+        weeklyGrowthRate,
+        monthlyGrowthRate,
+        weeklyTopUpBreakdownCount: weeklyTopUpBreakdown.length
+      });
+
       return {
-        totalRevenue: 124465,
-        monthlyRecurringRevenue: 89456,
-        averageRevenuePerUser: 678,
-        churnRate: 2.3,
-        growthRate: 15.7,
-        lifetimeValue: 24567,
-        paymentSuccessRate: 98.5,
-        pendingInvoices: 12,
-        overdueAmount: 4567,
-        dateRange
+        totalRevenue: Math.round(totalRevenue),
+        monthlyRecurringRevenue: Math.round(monthlyRecurringRevenue),
+        weeklyTopUpRevenue: Math.round(weeklyTopUpRevenue),
+        monthlyTopUpRevenue: Math.round(monthlyTopUpRevenue),
+        averageRevenuePerUser: averageRevenuePerOrg,
+        churnRate: parseFloat(churnRate),
+        growthRate: parseFloat(monthlyGrowthRate),
+        weeklyGrowthRate: parseFloat(weeklyGrowthRate),
+        lifetimeValue: 0, // TODO: Calculate from historical data
+        paymentSuccessRate: 98.5, // TODO: Calculate from Stripe data
+        pendingInvoices: 0, // TODO: Count pending invoices
+        overdueAmount: 0, // TODO: Sum overdue amounts
+        activeSubscriptions: totalActiveSubscriptions,
+        totalOrganizations,
+        weeklyTopUpBreakdown,
+        dateRange,
+        period: {
+          weekStart: startOfWeek.toISOString(),
+          monthStart: startOfMonth.toISOString(),
+          now: now.toISOString()
+        }
       };
     } catch (error) {
       console.error('Error fetching billing overview:', error);
@@ -218,32 +429,82 @@ class AdminBillingService {
     }
   }
 
-  async getRevenueAnalytics({ startDate, endDate, groupBy }) {
+  async getRevenueAnalytics({ startDate, endDate, groupBy = 'month' }) {
     try {
-      // Mock revenue analytics for development
-      const mockData = [];
-      const start = startDate ? new Date(startDate) : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-      const end = endDate ? new Date(endDate) : new Date();
-      
-      const days = Math.floor((end - start) / (24 * 60 * 60 * 1000));
-      
-      for (let i = 0; i <= days; i++) {
-        const date = new Date(start);
-        date.setDate(date.getDate() + i);
-        
-        mockData.push({
-          date: date.toISOString().split('T')[0],
-          revenue: Math.floor(Math.random() * 5000) + 2000,
-          transactions: Math.floor(Math.random() * 50) + 10
-        });
+      const now = new Date();
+      const start = startDate ? new Date(startDate) : new Date(now.getFullYear(), 0, 1); // Default to start of year
+      const end = endDate ? new Date(endDate) : now;
+
+      // Get all credit transactions in the date range
+      const { data: transactions, error: txError } = await supabaseAdmin
+        .from('balance_transactions')
+        .select('amount, created_at')
+        .eq('transaction_type', 'credit')
+        .gte('created_at', start.toISOString())
+        .lte('created_at', end.toISOString())
+        .order('created_at', { ascending: true });
+
+      if (txError) {
+        console.error('Error fetching revenue analytics:', txError);
       }
 
+      // Group by month or week
+      const grouped = {};
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      
+      (transactions || []).forEach(tx => {
+        const date = new Date(tx.created_at);
+        let key;
+        
+        if (groupBy === 'week') {
+          const weekStart = new Date(date);
+          weekStart.setDate(date.getDate() - date.getDay());
+          key = weekStart.toISOString().split('T')[0];
+        } else {
+          key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+        }
+        
+        if (!grouped[key]) {
+          grouped[key] = { revenue: 0, transactions: 0 };
+        }
+        grouped[key].revenue += tx.amount || 0;
+        grouped[key].transactions += 1;
+      });
+
+      // Convert to array format for charts
+      const data = Object.entries(grouped).map(([key, values]) => {
+        let label;
+        if (groupBy === 'week') {
+          const date = new Date(key);
+          label = `${monthNames[date.getMonth()]} ${date.getDate()}`;
+        } else {
+          const [year, month] = key.split('-');
+          label = monthNames[parseInt(month) - 1];
+        }
+        
+        return {
+          date: key,
+          month: label,
+          revenue: Math.round(values.revenue),
+          transactions: values.transactions,
+          target: Math.round(values.revenue * 0.9) // Show target as 90% of actual for visual comparison
+        };
+      });
+
+      // Sort by date
+      data.sort((a, b) => a.date.localeCompare(b.date));
+
+      const totalRevenue = data.reduce((sum, d) => sum + d.revenue, 0);
+      const totalTransactions = data.reduce((sum, d) => sum + d.transactions, 0);
+
+      console.log('[AdminBilling] Revenue analytics:', { periods: data.length, totalRevenue, groupBy });
+
       return {
-        data: mockData,
+        data,
         summary: {
-          totalRevenue: mockData.reduce((sum, d) => sum + d.revenue, 0),
-          totalTransactions: mockData.reduce((sum, d) => sum + d.transactions, 0),
-          averageDaily: Math.floor(mockData.reduce((sum, d) => sum + d.revenue, 0) / mockData.length)
+          totalRevenue,
+          totalTransactions,
+          averageDaily: data.length > 0 ? Math.round(totalRevenue / data.length) : 0
         }
       };
     } catch (error) {
