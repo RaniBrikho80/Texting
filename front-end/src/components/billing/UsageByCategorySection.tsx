@@ -1,102 +1,88 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import axios from '../../lib/axiosConfig';
 import { 
-  Phone, PhoneOutgoing, MessageSquare, Bot, Loader2, 
-  PieChart, TrendingDown, DollarSign, Calendar
+  Phone, PhoneOutgoing, PhoneIncoming, MessageSquare, Zap, Loader2, 
+  PieChart, TrendingDown, DollarSign, Calendar, RefreshCw
 } from 'lucide-react';
-
-interface CategoryData {
-  category: string;
-  totalCostCents: number;
-  totalCostDollars: number;
-  count: number;
-  totalDurationSeconds: number;
-  billableDurationSeconds: number;
-}
-
-interface UsageByCategoryData {
-  categories: CategoryData[];
-  grandTotalCents: number;
-  grandTotalDollars: number;
-  period: {
-    startDate: string;
-    endDate: string;
-  };
-}
+import { fetchCategoryBreakdown, CategoryBreakdownResponse } from '../../services/billingApi';
 
 interface UsageByCategorySectionProps {
   organizationId: string;
 }
 
-const getCategoryIcon = (category: string) => {
-  switch (category) {
-    case 'Outbound Calling':
+const getCategoryIcon = (categoryKey: string) => {
+  switch (categoryKey) {
+    case 'outbound_calling':
       return <PhoneOutgoing className="w-5 h-5" />;
-    case 'Phone Numbers (DIDs)':
-      return <Phone className="w-5 h-5" />;
-    case 'Receptionist':
-      return <Bot className="w-5 h-5" />;
-    case 'SMS':
+    case 'inbound_calling':
+      return <PhoneIncoming className="w-5 h-5" />;
+    case 'cps_capacity':
+      return <Zap className="w-5 h-5" />;
+    case 'sms':
       return <MessageSquare className="w-5 h-5" />;
+    case 'did_rental':
+      return <Phone className="w-5 h-5" />;
     default:
       return <DollarSign className="w-5 h-5" />;
   }
 };
 
-const getCategoryColor = (category: string) => {
-  switch (category) {
-    case 'Outbound Calling':
-      return { bg: 'from-blue-500/20 to-cyan-500/20', border: 'border-blue-400/30', text: 'text-blue-400' };
-    case 'Phone Numbers (DIDs)':
-      return { bg: 'from-emerald-500/20 to-teal-500/20', border: 'border-emerald-400/30', text: 'text-emerald-400' };
-    case 'Receptionist':
-      return { bg: 'from-purple-500/20 to-pink-500/20', border: 'border-purple-400/30', text: 'text-purple-400' };
-    case 'SMS':
-      return { bg: 'from-orange-500/20 to-yellow-500/20', border: 'border-orange-400/30', text: 'text-orange-400' };
+const getCategoryColor = (categoryKey: string) => {
+  switch (categoryKey) {
+    case 'outbound_calling':
+      return { bg: 'from-blue-500/20 to-cyan-500/20', border: 'border-blue-400/30', text: 'text-blue-400', barBg: 'from-blue-500 to-cyan-500' };
+    case 'inbound_calling':
+      return { bg: 'from-purple-500/20 to-pink-500/20', border: 'border-purple-400/30', text: 'text-purple-400', barBg: 'from-purple-500 to-pink-500' };
+    case 'cps_capacity':
+      return { bg: 'from-amber-500/20 to-orange-500/20', border: 'border-amber-400/30', text: 'text-amber-400', barBg: 'from-amber-500 to-orange-500' };
+    case 'sms':
+      return { bg: 'from-emerald-500/20 to-teal-500/20', border: 'border-emerald-400/30', text: 'text-emerald-400', barBg: 'from-emerald-500 to-teal-500' };
+    case 'did_rental':
+      return { bg: 'from-rose-500/20 to-red-500/20', border: 'border-rose-400/30', text: 'text-rose-400', barBg: 'from-rose-500 to-red-500' };
     default:
-      return { bg: 'from-slate-500/20 to-gray-500/20', border: 'border-slate-400/30', text: 'text-slate-400' };
+      return { bg: 'from-slate-500/20 to-gray-500/20', border: 'border-slate-400/30', text: 'text-slate-400', barBg: 'from-slate-500 to-gray-500' };
   }
 };
 
-const formatDuration = (seconds: number) => {
-  if (seconds < 60) return `${seconds}s`;
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.floor(minutes / 60);
-  const remainingMinutes = minutes % 60;
-  return `${hours}h ${remainingMinutes}m`;
+const getCategoryDetails = (categoryKey: string, category: any) => {
+  switch (categoryKey) {
+    case 'outbound_calling':
+    case 'inbound_calling':
+      return `${category.call_count || 0} calls • ${category.total_minutes || 0} min`;
+    case 'cps_capacity':
+      return `${category.cps_limit || 1} CPS • ${category.monthly_rate_display || '$0.00/mo'}`;
+    case 'sms':
+      return `${category.message_count || 0} messages`;
+    case 'did_rental':
+      return `${category.phone_count || 0} phone numbers`;
+    default:
+      return '';
+  }
 };
 
 export function UsageByCategorySection({ organizationId }: UsageByCategorySectionProps) {
-  const [data, setData] = useState<UsageByCategoryData | null>(null);
+  const [data, setData] = useState<CategoryBreakdownResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchUsageByCategory = async () => {
-      if (!organizationId) return;
-      
-      try {
-        setLoading(true);
-        const response = await axios.get(`/api/v1/billing/organizations/${organizationId}/usage-by-category`, {
-          headers: { 'X-Organization-ID': organizationId }
-        });
-        
-        if (response.data.success) {
-          setData(response.data.data);
-        } else {
-          setError('Failed to load usage data');
-        }
-      } catch (err: any) {
-        console.error('Error fetching usage by category:', err);
-        setError(err.message || 'Failed to load usage data');
-      } finally {
-        setLoading(false);
-      }
-    };
+  const fetchData = async () => {
+    if (!organizationId) return;
+    
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await fetchCategoryBreakdown();
+      setData(response);
+    } catch (err: any) {
+      console.error('Error fetching category breakdown:', err);
+      setError(err.message || 'Failed to load usage data');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    fetchUsageByCategory();
+  useEffect(() => {
+    fetchData();
   }, [organizationId]);
 
   if (loading) {
@@ -132,13 +118,23 @@ export function UsageByCategorySection({ organizationId }: UsageByCategorySectio
       >
         <div className="text-center py-8">
           <TrendingDown className="w-12 h-12 text-red-400 mx-auto mb-4" />
-          <p className="text-slate-400">{error}</p>
+          <p className="text-slate-400 mb-4">{error}</p>
+          <button
+            onClick={fetchData}
+            className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg flex items-center gap-2 mx-auto transition-colors"
+          >
+            <RefreshCw className="w-4 h-4" />
+            Retry
+          </button>
         </div>
       </motion.div>
     );
   }
 
-  const hasData = data && data.categories.length > 0;
+  const categoryOrder = ['outbound_calling', 'inbound_calling', 'cps_capacity', 'sms', 'did_rental'] as const;
+  const categories = data?.categories;
+  const totalCents = data?.totals?.total_cents || 0;
+  const hasData = categories && totalCents > 0;
 
   return (
     <motion.div
@@ -157,35 +153,48 @@ export function UsageByCategorySection({ organizationId }: UsageByCategorySectio
             <div className="flex items-center gap-2 mt-1">
               <Calendar className="w-4 h-4 text-slate-500" />
               <p className="text-sm text-slate-600 dark:text-slate-400">
-                {data?.period.startDate ? new Date(data.period.startDate).toLocaleDateString() : ''} - {data?.period.endDate ? new Date(data.period.endDate).toLocaleDateString() : ''}
+                {data?.period?.start ? new Date(data.period.start).toLocaleDateString() : ''} - {data?.period?.end ? new Date(data.period.end).toLocaleDateString() : ''}
               </p>
             </div>
           </div>
         </div>
-        {hasData && (
-          <div className="text-right">
-            <p className="text-sm text-slate-600 dark:text-slate-400">Total Charges</p>
-            <p className="text-2xl font-bold text-slate-900 dark:text-white">${data.grandTotalDollars.toFixed(2)}</p>
-          </div>
-        )}
+        <div className="flex items-center gap-4">
+          <button
+            onClick={fetchData}
+            className="p-2 rounded-lg bg-slate-700/50 hover:bg-slate-600/50 transition-colors"
+            title="Refresh"
+          >
+            <RefreshCw className="w-4 h-4 text-slate-400" />
+          </button>
+          {hasData && (
+            <div className="text-right">
+              <p className="text-sm text-slate-600 dark:text-slate-400">Total Charges</p>
+              <p className="text-2xl font-bold text-slate-900 dark:text-white">{data?.totals?.total_display}</p>
+            </div>
+          )}
+        </div>
       </div>
 
-      {!hasData ? (
+      {!categories ? (
         <div className="text-center py-12">
           <PieChart className="w-16 h-16 text-slate-500 mx-auto mb-4 opacity-50" />
           <p className="text-slate-400">No usage data for this period</p>
         </div>
       ) : (
         <div className="space-y-4">
-          {data.categories.map((category, index) => {
-            const colors = getCategoryColor(category.category);
-            const percentage = data.grandTotalCents > 0 
-              ? Math.round((category.totalCostCents / data.grandTotalCents) * 100) 
+          {categoryOrder.map((categoryKey, index) => {
+            const category = categories[categoryKey];
+            if (!category) return null;
+            
+            const colors = getCategoryColor(categoryKey);
+            const costCents = Math.round(category.total_dollars * 100);
+            const percentage = totalCents > 0 
+              ? Math.round((costCents / totalCents) * 100) 
               : 0;
             
             return (
               <motion.div
-                key={category.category}
+                key={categoryKey}
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: index * 0.1 }}
@@ -198,20 +207,17 @@ export function UsageByCategorySection({ organizationId }: UsageByCategorySectio
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-3">
                       <div className={`w-10 h-10 rounded-lg bg-black/10 dark:bg-white/10 flex items-center justify-center ${colors.text}`}>
-                        {getCategoryIcon(category.category)}
+                        {getCategoryIcon(categoryKey)}
                       </div>
                       <div>
-                        <h3 className="font-semibold text-slate-900 dark:text-white">{category.category}</h3>
+                        <h3 className="font-semibold text-slate-900 dark:text-white">{category.label}</h3>
                         <p className="text-sm text-slate-600 dark:text-slate-400">
-                          {category.count} {category.count === 1 ? 'transaction' : 'transactions'}
-                          {category.billableDurationSeconds > 0 && (
-                            <span className="ml-2">• {formatDuration(category.billableDurationSeconds)}</span>
-                          )}
+                          {getCategoryDetails(categoryKey, category)}
                         </p>
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="text-xl font-bold text-slate-900 dark:text-white">${category.totalCostDollars.toFixed(2)}</p>
+                      <p className="text-xl font-bold text-slate-900 dark:text-white">{category.total_display}</p>
                       <p className={`text-sm font-medium ${colors.text}`}>{percentage}%</p>
                     </div>
                   </div>
@@ -219,15 +225,30 @@ export function UsageByCategorySection({ organizationId }: UsageByCategorySectio
                   <div className="w-full h-2 bg-black/10 dark:bg-white/10 rounded-full overflow-hidden">
                     <motion.div
                       initial={{ width: 0 }}
-                      animate={{ width: `${percentage}%` }}
+                      animate={{ width: `${Math.max(percentage, 2)}%` }}
                       transition={{ delay: 0.3 + index * 0.1, duration: 0.5 }}
-                      className={`h-full rounded-full bg-gradient-to-r ${colors.bg.replace('/20', '')}`}
+                      className={`h-full rounded-full bg-gradient-to-r ${colors.barBg}`}
                     />
                   </div>
                 </div>
               </motion.div>
             );
           })}
+        </div>
+      )}
+
+      {categories && (
+        <div className="mt-6 pt-6 border-t border-slate-700/30">
+          <div className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="mb-2">Category Descriptions:</p>
+            <ul className="space-y-1 list-disc list-inside">
+              <li><span className="text-blue-400">Outbound Calling</span>: AI-powered campaign calls</li>
+              <li><span className="text-purple-400">Inbound Calling</span>: AI Receptionist and Custom Agent calls</li>
+              <li><span className="text-amber-400">CPS Capacity</span>: Calls-per-second capacity fee</li>
+              <li><span className="text-emerald-400">SMS</span>: Text messaging campaigns</li>
+              <li><span className="text-rose-400">Phone Numbers</span>: Monthly DID rental fees</li>
+            </ul>
+          </div>
         </div>
       )}
     </motion.div>

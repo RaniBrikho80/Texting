@@ -96,12 +96,16 @@ class BillingService {
                     }
                 }
                 
+                // Determine billing category based on usage type and context
+                const category = this.determineBillingCategory(usageType, metadata);
+                
                 // Insert usage record with enhanced metadata
                 const usageRecordData = {
                     organization_id: organizationId,
                     call_id: metadata.call_id || null,
                     campaign_id: metadata.campaign_id || null,
                     usage_type: usageType,
+                    category: category,
                     description: metadata.description || `${usageType} usage`,
                     started_at: metadata.started_at || new Date().toISOString(),
                     ended_at: metadata.ended_at || new Date().toISOString(),
@@ -171,10 +175,11 @@ class BillingService {
                             {
                                 ...metadata,
                                 usage_record_id: data.id,
+                                usage_type: usageType,  // Explicitly include for category inference
                                 duration_seconds: durationSeconds,
                                 billable_duration_seconds: billableDuration
                             },
-                            { allowNegativeBalance: true }  // CRITICAL: Always record the charge, even if it creates debt
+                            { allowNegativeBalance: true, category: category }  // CRITICAL: Pass the category explicitly
                         );
                         
                         transactionId = deductionResult.transactionId;
@@ -380,6 +385,58 @@ class BillingService {
             quantity,
             totalCostCents
         };
+    }
+
+    /**
+     * Determine billing category based on usage type and metadata
+     * Categories: outbound_calling, inbound_calling, cps_capacity, sms, did_rental
+     * @param {string} usageType - Type of usage
+     * @param {Object} metadata - Usage metadata
+     * @returns {string} Billing category
+     */
+    determineBillingCategory(usageType, metadata = {}) {
+        // SMS-related usage
+        if (usageType.toLowerCase().includes('sms') || usageType.toLowerCase().includes('text')) {
+            return 'sms';
+        }
+        
+        // DID-related usage (phone number rentals)
+        if (usageType.toLowerCase().includes('did') || 
+            usageType.toLowerCase().includes('phone_number') ||
+            usageType === 'did_rental' || 
+            usageType === 'did_purchase' ||
+            usageType === 'did_monthly') {
+            return 'did_rental';
+        }
+        
+        // CPS capacity charges
+        if (usageType.toLowerCase().includes('cps') || usageType === 'cps_charge') {
+            return 'cps_capacity';
+        }
+        
+        // Call-related usage - determine inbound vs outbound
+        if (usageType === 'ultravox_call' || usageType === 'twilio_call' || usageType === 'twilio_connection_fee') {
+            // If campaign_id is present, it's an outbound (campaign) call
+            if (metadata.campaign_id) {
+                return 'outbound_calling';
+            }
+            // If service_type is receptionist or no campaign_id, it's inbound
+            if (metadata.service_type === 'receptionist' || 
+                metadata.is_receptionist === true || 
+                metadata.call_type === 'inbound') {
+                return 'inbound_calling';
+            }
+            // Default to inbound for calls without campaign_id
+            return 'inbound_calling';
+        }
+        
+        // Default: try to infer from metadata
+        if (metadata.campaign_id) {
+            return 'outbound_calling';
+        }
+        
+        // Fallback - return null for unknown categories
+        return null;
     }
 
     /**
@@ -1288,6 +1345,7 @@ class BillingService {
      * @param {Object} metadata - Additional metadata
      * @param {Object} options - Additional options
      * @param {boolean} options.allowNegativeBalance - Allow this charge to create a negative balance (use for essential charges like DID billing)
+     * @param {string} options.category - Billing category (outbound_calling, inbound_calling, cps_capacity, sms, did_rental)
      * @returns {Promise<Object>} Transaction result
      */
     async debitBalance(organizationId, amount, description, referenceType = 'did_purchase', referenceId = null, metadata = {}, options = {}) {
@@ -1301,6 +1359,9 @@ class BillingService {
             // Callers must explicitly opt-in via options.allowNegativeBalance
             const allowNegativeBalance = options.allowNegativeBalance === true;
             
+            // Determine billing category from options or infer from context
+            const category = options.category || this.inferCategoryFromContext(referenceType, description, metadata);
+            
             // Check if organization has sufficient balance (skip if allowNegativeBalance is set)
             if (!allowNegativeBalance) {
                 const balance = await this.getOrganizationBalance(organizationId);
@@ -1308,6 +1369,12 @@ class BillingService {
                     throw new Error('Insufficient balance');
                 }
             }
+
+            // Include category in metadata for tracking
+            const enhancedMetadata = {
+                ...metadata,
+                billing_category: category
+            };
 
             // Use the database function to create the transaction (negative amount for debit)
             const { data, error } = await this.supabase.rpc('create_balance_transaction', {
@@ -1320,14 +1387,24 @@ class BillingService {
                 p_reference_id: referenceId,
                 p_processed_by: null,
                 p_stripe_payment_intent_id: null,
-                p_metadata: metadata
+                p_metadata: enhancedMetadata
             });
 
             if (error) {
                 throw new Error(`Failed to debit balance: ${error.message}`);
             }
 
-            billingLog(`Debited $${amount} from organization ${organizationId}`);
+            // Update the transaction with the category column (if column exists)
+            if (category && data) {
+                await this.supabase
+                    .from('balance_transactions')
+                    .update({ category })
+                    .eq('id', data)
+                    .then(() => {})
+                    .catch(() => {}); // Silently fail if column doesn't exist yet
+            }
+
+            billingLog(`Debited $${amount} from organization ${organizationId} (category: ${category})`);
             
             // Check balance after deduction and send notifications if needed (don't await to avoid slowing down)
             this.checkBalanceAndNotify(organizationId).catch(e => 
@@ -1338,12 +1415,69 @@ class BillingService {
                 success: true,
                 transactionId: data,
                 amount,
-                organizationId
+                organizationId,
+                category
             };
         } catch (error) {
             console.error(`Failed to debit balance for organization ${organizationId}:`, error);
             throw error;
         }
+    }
+
+    /**
+     * Infer billing category from context when not explicitly provided
+     * @param {string} referenceType - Reference type
+     * @param {string} description - Transaction description
+     * @param {Object} metadata - Transaction metadata
+     * @returns {string|null} Inferred category
+     */
+    inferCategoryFromContext(referenceType, description, metadata = {}) {
+        const descLower = (description || '').toLowerCase();
+        const refLower = (referenceType || '').toLowerCase();
+        const usageType = (metadata.usage_type || '').toLowerCase();
+        
+        // CPS capacity
+        if (refLower.includes('cps') || descLower.includes('cps') || descLower.includes('calls per second')) {
+            return 'cps_capacity';
+        }
+        
+        // DID rental
+        if (refLower.includes('did') || refLower.includes('phone') || 
+            descLower.includes('did') || descLower.includes('phone number') ||
+            refLower === 'did_purchase' || refLower === 'did_rental') {
+            return 'did_rental';
+        }
+        
+        // SMS
+        if (refLower.includes('sms') || descLower.includes('sms') || descLower.includes('text') ||
+            usageType.includes('sms')) {
+            return 'sms';
+        }
+        
+        // Call-related - check for explicit usage types first
+        const isCallRelated = descLower.includes('call') || 
+            descLower.includes('ultravox') || 
+            descLower.includes('twilio') ||
+            usageType.includes('call') ||
+            usageType.includes('ultravox') ||
+            usageType.includes('twilio') ||
+            refLower.includes('call');
+            
+        if (isCallRelated || metadata.call_id) {
+            // Outbound: has campaign_id
+            if (metadata.campaign_id) {
+                return 'outbound_calling';
+            }
+            // Inbound: no campaign_id (receptionist, custom agents)
+            return 'inbound_calling';
+        }
+        
+        // Check metadata for campaign hints (outbound calling)
+        if (metadata.campaign_id) {
+            return 'outbound_calling';
+        }
+        
+        return null;
     }
 
     /**

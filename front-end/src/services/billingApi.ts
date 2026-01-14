@@ -439,3 +439,68 @@ export const generateMockPlanInfo = (organizationId: string): PlanInfoResponse =
     }
   }
 });
+
+// Category Breakdown Types
+export interface CategoryBreakdownCategory {
+  label: string;
+  description: string;
+  total_dollars: number;
+  total_display: string;
+  total_minutes?: number;
+  call_count?: number;
+  monthly_rate_display?: string;
+  cps_limit?: number;
+  message_count?: number;
+  phone_count?: number;
+}
+
+export interface CategoryBreakdownResponse {
+  organization_id: string;
+  organization_name: string;
+  period: {
+    start: string;
+    end: string;
+  };
+  categories: {
+    outbound_calling: CategoryBreakdownCategory;
+    inbound_calling: CategoryBreakdownCategory;
+    cps_capacity: CategoryBreakdownCategory;
+    sms: CategoryBreakdownCategory;
+    did_rental: CategoryBreakdownCategory;
+  };
+  totals: {
+    total_cents: number;
+    total_dollars: number;
+    total_display: string;
+  };
+}
+
+// Fetch category breakdown from API
+export const fetchCategoryBreakdown = async (
+  startDate?: string,
+  endDate?: string,
+  month?: number,
+  year?: number
+): Promise<CategoryBreakdownResponse> => {
+  const headers = getAuthHeaders();
+  
+  const params = new URLSearchParams();
+  if (startDate) params.append('startDate', startDate);
+  if (endDate) params.append('endDate', endDate);
+  if (month !== undefined) params.append('month', month.toString());
+  if (year !== undefined) params.append('year', year.toString());
+  
+  const queryString = params.toString() ? `?${params.toString()}` : '';
+  
+  const response = await fetch(
+    `/api/v1/billing/enterprise/usage/category-breakdown${queryString}`,
+    { headers }
+  );
+  
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: 'Failed to fetch category breakdown' }));
+    throw new Error(error.error || 'Failed to fetch category breakdown');
+  }
+  
+  return response.json();
+};
