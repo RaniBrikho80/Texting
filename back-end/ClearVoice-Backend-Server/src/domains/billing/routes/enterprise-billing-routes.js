@@ -1045,18 +1045,30 @@ router.get('/usage/category-breakdown', authenticateToken, async (req, res) => {
             }
         }
 
-        // Query balance_transactions by category
-        const { data: transactions, error: txError } = await supabase
-            .from('balance_transactions')
-            .select('category, amount, metadata')
-            .eq('organization_id', organizationId)
-            .eq('transaction_type', 'debit')
-            .gte('created_at', queryStartDate.toISOString())
-            .lte('created_at', queryEndDate.toISOString());
+        // Query balance_transactions for billing data
+        // Note: 'category' column may not exist if migration hasn't been run yet
+        // We infer category from metadata instead
+        let transactions = null;
+        let txError = null;
+        
+        try {
+            const result = await supabase
+                .from('balance_transactions')
+                .select('amount, metadata')
+                .eq('organization_id', organizationId)
+                .eq('transaction_type', 'debit')
+                .gte('created_at', queryStartDate.toISOString())
+                .lte('created_at', queryEndDate.toISOString());
+            
+            transactions = result.data;
+            txError = result.error;
+        } catch (err) {
+            logError('EnterpriseBilling', `Failed to query balance transactions: ${err.message}`);
+        }
 
         if (txError) {
             logError('EnterpriseBilling', `Failed to get transactions: ${txError.message}`);
-            return res.status(500).json({ error: 'Failed to fetch billing data' });
+            // Don't return error - continue with usage_records as primary source
         }
 
         // Also query usage_records for more granular data
@@ -1143,8 +1155,8 @@ router.get('/usage/category-breakdown', authenticateToken, async (req, res) => {
                     continue;
                 }
                 
-                // Determine category from transaction
-                let category = tx.category || tx.metadata?.billing_category;
+                // Determine category from transaction metadata (category column may not exist)
+                let category = tx.metadata?.billing_category;
                 
                 // Infer category from transaction metadata/description if not set
                 if (!category) {
