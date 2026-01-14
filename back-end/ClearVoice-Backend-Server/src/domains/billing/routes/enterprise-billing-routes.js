@@ -69,7 +69,7 @@ router.get('/status', authenticateToken, async (req, res) => {
             pricing: {
                 model: 'itemized',
                 ultravox_per_minute: '$0.25',
-                twilio_per_minute: '$0.025',
+                twilio_per_minute: '$0.03',
                 connection_fee_per_call: '$0.01'
             },
             current_month: currentMonthUsage || {
