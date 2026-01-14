@@ -1060,12 +1060,23 @@ router.get('/usage/category-breakdown', authenticateToken, async (req, res) => {
         }
 
         // Also query usage_records for more granular data
-        const { data: usageRecords, error: usageError } = await supabase
-            .from('usage_records')
-            .select('id, category, usage_type, total_cost_cents, duration_seconds, campaign_id')
-            .eq('organization_id', organizationId)
-            .gte('created_at', queryStartDate.toISOString())
-            .lte('created_at', queryEndDate.toISOString());
+        // Note: 'category' column may not exist if migration hasn't been run yet
+        let usageRecords = null;
+        let usageError = null;
+        
+        try {
+            const result = await supabase
+                .from('usage_records')
+                .select('id, usage_type, total_cost_cents, duration_seconds, campaign_id')
+                .eq('organization_id', organizationId)
+                .gte('created_at', queryStartDate.toISOString())
+                .lte('created_at', queryEndDate.toISOString());
+            
+            usageRecords = result.data;
+            usageError = result.error;
+        } catch (err) {
+            logError('EnterpriseBilling', `Failed to query usage records: ${err.message}`);
+        }
 
         if (usageError) {
             logError('EnterpriseBilling', `Failed to get usage records: ${usageError.message}`);
@@ -1088,19 +1099,16 @@ router.get('/usage/category-breakdown', authenticateToken, async (req, res) => {
         // Aggregate from usage_records (preferred source for granular call data)
         if (usageRecords && usageRecords.length > 0) {
             for (const record of usageRecords) {
-                // Determine category - use record.category if available, otherwise infer
-                let category = record.category;
-                if (!category) {
-                    // Infer category from usage_type and campaign_id
-                    if (record.usage_type?.toLowerCase().includes('sms')) {
-                        category = 'sms';
-                    } else if (record.usage_type?.toLowerCase().includes('did') || record.usage_type?.toLowerCase().includes('phone')) {
-                        category = 'did_rental';
-                    } else if (record.campaign_id) {
-                        category = 'outbound_calling';
-                    } else if (['ultravox_call', 'twilio_call', 'twilio_connection_fee'].includes(record.usage_type)) {
-                        category = 'inbound_calling';
-                    }
+                // Infer category from usage_type and campaign_id
+                let category = null;
+                if (record.usage_type?.toLowerCase().includes('sms')) {
+                    category = 'sms';
+                } else if (record.usage_type?.toLowerCase().includes('did') || record.usage_type?.toLowerCase().includes('phone')) {
+                    category = 'did_rental';
+                } else if (record.campaign_id) {
+                    category = 'outbound_calling';
+                } else if (['ultravox_call', 'twilio_call', 'twilio_connection_fee'].includes(record.usage_type)) {
+                    category = 'inbound_calling';
                 }
 
                 if (category && categoryBreakdown[category]) {
