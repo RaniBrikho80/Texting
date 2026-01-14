@@ -27,6 +27,8 @@ I prefer simple language and clear, concise explanations. I want iterative devel
   - Email notifications and grace-period handling for failed payments; metered charges allow negative balances to ensure usage is recorded.
   - Subscriptions are **organization-based**, managed via the `organization_subscriptions` table with Stripe integration and webhook synchronization.
   - Plans include (at minimum) Receptionist, Outbound, and Custom Agents; tiers may include starter/basic/pro; enterprise billing is usage-based.
+  - **Billing Category Breakdown:** Usage and transactions are categorized into 5 types: `outbound_calling` (campaign calls), `inbound_calling` (receptionist/AI agent calls), `cps_capacity` (tiered monthly CPS fee), `sms` (text messaging), and `did_rental` (phone number rentals). API endpoint: `GET /api/v1/billing/enterprise/usage/category-breakdown`.
+  - Pending migration (manual): `database_migrations/20260114_add_billing_category.sql` must be executed in Supabase SQL Editor.
 
 - **Campaign Management & Prompting:**
   - Simplified 2-step workflow, reusable agent library, KPI tracking, and flexible scheduling (including weekly scheduling where applicable).
