@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Bot, PhoneIncoming, Megaphone, ArrowRight, Sparkles, Users, Target, Zap, Phone, MessageSquare, BarChart3, Crown, Shield, CheckCircle2 } from 'lucide-react';
+import { Bot, PhoneIncoming, Megaphone, ArrowRight, Sparkles, Users, Target, Zap, Phone, MessageSquare, BarChart3, Crown, Shield, CheckCircle2, Building2 } from 'lucide-react';
 import { ServiceType } from '../../types/subscription';
 
 interface ServiceTypeSelectorProps {
@@ -86,6 +86,34 @@ const services: ServiceType[] = [
       'Mortgage and lending',
       'B2B service providers'
     ]
+  },
+  {
+    id: 'enterprise',
+    name: 'Enterprise',
+    tagline: 'Custom Solutions for Large Organizations',
+    description: 'Tailored AI communication solutions with dedicated support, custom integrations, and enterprise-grade security for organizations with high-volume needs.',
+    icon: Building2,
+    color: {
+      primary: '#F59E0B',
+      secondary: '#D97706',
+      gradient: 'from-amber-500 to-amber-600',
+      bg: 'from-amber-50 to-amber-100/50'
+    },
+    benefits: [
+      'Unlimited calls and usage',
+      'Dedicated account manager',
+      'Custom AI training and workflows',
+      'Enterprise-grade security & compliance',
+      'Priority 24/7 support with SLA',
+      'On-premise deployment options'
+    ],
+    useCases: [
+      'Large enterprises',
+      'High-volume call centers',
+      'Multi-location businesses',
+      'Regulated industries'
+    ],
+    isEnterprise: true
   }
 ];
 
@@ -154,10 +182,11 @@ export function ServiceTypeSelector({ onServiceSelect, selectedService }: Servic
       </div>
 
       {/* Service Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {services.map((service, index) => {
           const Icon = service.icon;
           const isHovered = hoveredService === service.id;
+          const isEnterpriseCard = (service as any).isEnterprise === true;
           
           return (
             <motion.div
@@ -167,7 +196,7 @@ export function ServiceTypeSelector({ onServiceSelect, selectedService }: Servic
               onHoverStart={() => setHoveredService(service.id)}
               onHoverEnd={() => setHoveredService(null)}
               onClick={() => onServiceSelect(service)}
-              className="relative group cursor-pointer"
+              className={`relative group cursor-pointer ${isEnterpriseCard ? 'md:col-span-2 lg:col-span-1' : ''}`}
             >
               {/* Card Background */}
               <div className={`relative overflow-hidden rounded-3xl 
@@ -252,8 +281,17 @@ export function ServiceTypeSelector({ onServiceSelect, selectedService }: Servic
                   >
                     <div className={`px-6 py-3 text-center rounded-xl font-semibold shadow-lg 
                                   transition-all duration-200 bg-gradient-to-r ${service.color.gradient} text-white hover:shadow-xl`}>
-                      <span>Choose {service.name}</span>
-                      <ArrowRight className="w-4 h-4 inline-block ml-2" />
+                      {isEnterpriseCard ? (
+                        <>
+                          <Crown className="w-4 h-4 inline-block mr-2" />
+                          <span>Contact Sales</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>Choose {service.name}</span>
+                          <ArrowRight className="w-4 h-4 inline-block ml-2" />
+                        </>
+                      )}
                     </div>
                   </motion.div>
                 </div>
