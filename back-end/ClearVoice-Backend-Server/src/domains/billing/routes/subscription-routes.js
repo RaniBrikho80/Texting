@@ -456,25 +456,24 @@ router.get('/status', authenticateToken, async (req, res) => {
         const userSubscriptions = await SubscriptionService.getUserSubscriptions(req.user.id, 'active');
         const hasActiveSubscriptions = userSubscriptions && userSubscriptions.length > 0;
 
-        // STEP 3.5: For each approved organization, get linked active subscriptions
+        // STEP 3.5: For each approved organization, get organization subscriptions directly
+        // Note: organization_subscriptions stores subscriptions directly (not just as a linking table)
         if (userRoles && userRoles.length > 0) {
             for (const userRole of userRoles) {
-                // Get organization subscriptions by joining through organization_subscriptions linking table
+                // Get organization subscriptions directly from organization_subscriptions table
                 const { data: orgSubscriptions } = await SubscriptionService.getSupabaseClient()
                     .from('organization_subscriptions')
                     .select(`
-                        user_subscriptions (
-                            id,
-                            status,
-                            metadata
-                        )
+                        id,
+                        status,
+                        metadata
                     `)
-                    .eq('organization_id', userRole.organization_id);
+                    .eq('organization_id', userRole.organization_id)
+                    .in('status', ['active', 'trialing']); // Accept both active and trialing subscriptions
 
                 // Add subscription data to organization
                 userRole.organizations.organization_subscriptions = orgSubscriptions
-                    ?.map(os => os.user_subscriptions)
-                    .filter(sub => sub && sub.status === 'active')
+                    ?.filter(sub => sub && ['active', 'trialing'].includes(sub.status))
                     .map(sub => ({
                         id: sub.id,
                         status: sub.status,
@@ -632,8 +631,8 @@ router.get('/status', authenticateToken, async (req, res) => {
                 const org = userRole.organizations;
                 const subscriptions = org.organization_subscriptions || [];
                 
-                // Check for active subscriptions (only for approved organizations)
-                const activeSubscriptions = subscriptions.filter(s => s.status === 'active');
+                // Check for active or trialing subscriptions (only for approved organizations)
+                const activeSubscriptions = subscriptions.filter(s => ['active', 'trialing'].includes(s.status));
                 
                 if (activeSubscriptions.length > 0) {
                     // User has active subscriptions and proper roles - they're good to go
