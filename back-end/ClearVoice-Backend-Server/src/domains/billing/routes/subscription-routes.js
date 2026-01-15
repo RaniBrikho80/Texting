@@ -356,16 +356,17 @@ router.get('/status', authenticateToken, async (req, res) => {
                             submitted_at: org.approval_submitted_at
                         }
                     });
-                } else if (org.status === 'pending_setup' || (org.status === 'pending_approval' && !org.setup_completed)) {
+                } else if (org.status === 'pending_setup' || (org.status === 'pending_approval' && !org.setup_completed) || (org.status === 'active' && !org.setup_completed)) {
                     // Organization exists but setup is not complete - return setup status
+                    // This includes: pending_setup, pending_approval without setup, OR active without setup
                     // ALSO INCLUDE SUBSCRIPTION INFORMATION so frontend can access subscription ID
                     
-                    // Fetch user subscriptions to include in response
-                    const { data: userSubscriptions, error: subscriptionError } = await SubscriptionService.getSupabaseClient()
-                        .from('user_subscriptions')
-                        .select('*')
-                        .eq('user_id', req.user.id)
-                        .eq('status', 'active');
+                    // Fetch organization subscriptions to include in response
+                    const { data: orgSubscriptions, error: subscriptionError } = await SubscriptionService.getSupabaseClient()
+                        .from('organization_subscriptions')
+                        .select('id, status, metadata')
+                        .eq('organization_id', org.id)
+                        .in('status', ['active', 'trialing']);
                     
                     logInfo('SubscriptionRoutes', 'Found organization with incomplete setup - returning incomplete_organization_setup', {
                         userId: req.user.id,
@@ -373,7 +374,7 @@ router.get('/status', authenticateToken, async (req, res) => {
                         organizationName: org.name,
                         status: org.status,
                         setupCompleted: org.setup_completed,
-                        subscriptionCount: userSubscriptions?.length || 0
+                        subscriptionCount: orgSubscriptions?.length || 0
                     });
                     
                     return res.json({
@@ -385,7 +386,7 @@ router.get('/status', authenticateToken, async (req, res) => {
                             organization_name: org.name,
                             is_admin: userRole.roles?.slug === 'organization_admin',
                             setup_completed: org.setup_completed,
-                            active_subscriptions: userSubscriptions.map(s => ({
+                            active_subscriptions: (orgSubscriptions || []).map(s => ({
                                 service_type: s.metadata?.service_type,
                                 plan_tier: s.metadata?.plan_tier,
                                 subscription_id: s.id
@@ -453,7 +454,10 @@ router.get('/status', authenticateToken, async (req, res) => {
         }
 
         // STEP 3: Now check subscription status only after approval status is confirmed OK
-        const userSubscriptions = await SubscriptionService.getUserSubscriptions(req.user.id, 'active');
+        // Check for both active and trialing subscriptions in user_subscriptions table
+        const activeUserSubscriptions = await SubscriptionService.getUserSubscriptions(req.user.id, 'active');
+        const trialingUserSubscriptions = await SubscriptionService.getUserSubscriptions(req.user.id, 'trialing');
+        const userSubscriptions = [...(activeUserSubscriptions || []), ...(trialingUserSubscriptions || [])];
         const hasActiveSubscriptions = userSubscriptions && userSubscriptions.length > 0;
 
         // STEP 3.5: For each approved organization, get organization subscriptions directly
@@ -486,7 +490,7 @@ router.get('/status', authenticateToken, async (req, res) => {
         // STEP 4: Check for organizations user owns (in case role assignment failed)
         const { data: ownedOrganizations } = await SubscriptionService.getSupabaseClient()
             .from('organizations')
-            .select('id, name, status, created_at, approval_submitted_at, rejection_reason, enterprise_billing_config')
+            .select('id, name, status, setup_completed, created_at, approval_submitted_at, rejection_reason, enterprise_billing_config')
             .eq('owner_user_id', req.user.id);
 
         // STEP 5: Handle subscription-related status checks (only for approved organizations)
@@ -521,6 +525,41 @@ router.get('/status', authenticateToken, async (req, res) => {
                             is_admin: true,
                             approval_status: 'rejected',
                             rejection_reason: org.rejection_reason
+                        }
+                    });
+                }
+                
+                // Check if owned organization setup is incomplete (active org but setup not done)
+                if (org.status === 'active' && !org.setup_completed) {
+                    // Fetch organization subscriptions for this owned org
+                    const { data: ownedOrgSubs } = await SubscriptionService.getSupabaseClient()
+                        .from('organization_subscriptions')
+                        .select('id, status, metadata')
+                        .eq('organization_id', org.id)
+                        .in('status', ['active', 'trialing']);
+                    
+                    logInfo('SubscriptionRoutes', 'Owned organization has incomplete setup - returning incomplete_organization_setup', {
+                        userId: req.user.id,
+                        organizationId: org.id,
+                        organizationName: org.name,
+                        status: org.status,
+                        setupCompleted: org.setup_completed
+                    });
+                    
+                    return res.json({
+                        success: true,
+                        data: {
+                            status: 'incomplete_organization_setup',
+                            message: 'Organization setup is incomplete. Complete organization setup to continue.',
+                            organization_id: org.id,
+                            organization_name: org.name,
+                            is_admin: true,
+                            setup_completed: org.setup_completed,
+                            active_subscriptions: (ownedOrgSubs || []).map(s => ({
+                                service_type: s.metadata?.service_type,
+                                plan_tier: s.metadata?.plan_tier,
+                                subscription_id: s.id
+                            }))
                         }
                     });
                 }
