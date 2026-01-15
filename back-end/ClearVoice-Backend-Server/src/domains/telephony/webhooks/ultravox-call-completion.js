@@ -269,18 +269,53 @@ export async function handleUltravoxCallCompletion(req, res) {
                 );
             }
         } else if (!isEnterprise) {
-            // For non-enterprise, update subscription usage
+            // For non-enterprise (subscription-based), update quota in organization_receptionist_quotas
             logInfo('UltravoxWebhook', `Processing subscription usage for organization ${organizationId}`);
             
-            // Update organization call quota usage
-            const { error: quotaError } = await supabase.rpc('increment_organization_usage', {
+            // Update organization quota using the existing update_quota_usage RPC function
+            // This increments legitimate_calls_used and total_calls_processed in organization_receptionist_quotas
+            const { data: quotaResult, error: quotaError } = await supabase.rpc('update_quota_usage', {
                 p_organization_id: organizationId,
-                p_service_type: serviceType,
-                p_increment_amount: 1
+                p_is_legitimate: isLegitimate,
+                p_overage_charge_cents: 0 // Overage calculated separately when needed
             });
 
             if (quotaError) {
                 logError('UltravoxWebhook', `Failed to update quota usage: ${quotaError.message}`);
+            } else {
+                logInfo('UltravoxWebhook', `Updated quota for organization ${organizationId}: isLegitimate=${isLegitimate}`, {
+                    quotaResult
+                });
+            }
+            
+            // Also update the calls_used_this_period counter on organization_subscriptions for display
+            // This keeps the subscription record in sync with actual usage
+            if (isLegitimate) {
+                // First get current value, then increment (Supabase doesn't support inline increment)
+                const { data: currentSub } = await supabase
+                    .from('organization_subscriptions')
+                    .select('id, calls_used_this_period')
+                    .eq('organization_id', organizationId)
+                    .eq('status', 'active')
+                    .single();
+                
+                if (currentSub) {
+                    const newCount = (currentSub.calls_used_this_period || 0) + 1;
+                    const { error: subUpdateError } = await supabase
+                        .from('organization_subscriptions')
+                        .update({
+                            calls_used_this_period: newCount,
+                            updated_at: new Date().toISOString()
+                        })
+                        .eq('id', currentSub.id);
+                    
+                    if (subUpdateError) {
+                        // Log but don't fail - the quota table is authoritative
+                        logWarn('UltravoxWebhook', `Could not update subscription calls_used_this_period: ${subUpdateError.message}`);
+                    } else {
+                        logDebug('UltravoxWebhook', `Updated calls_used_this_period to ${newCount} for subscription ${currentSub.id}`);
+                    }
+                }
             }
         }
 
