@@ -1401,10 +1401,62 @@ class SubscriptionService {
 
     /**
      * Handle subscription status updates from Stripe
+     * Updates organization_subscriptions table (the primary subscription table)
      */
     async handleSubscriptionUpdated(stripeSubscription) {
         try {
-            const { data: subscription, error } = await supabase
+            logInfo('SubscriptionService', 'Processing subscription update webhook', {
+                stripeSubscriptionId: stripeSubscription.id,
+                status: stripeSubscription.status,
+                currentPeriodStart: new Date(stripeSubscription.current_period_start * 1000).toISOString(),
+                currentPeriodEnd: new Date(stripeSubscription.current_period_end * 1000).toISOString()
+            });
+
+            // Update organization_subscriptions (the primary subscription table)
+            const { data: orgSubscription, error: orgError } = await supabase
+                .from('organization_subscriptions')
+                .update({
+                    status: stripeSubscription.status,
+                    current_period_start: new Date(stripeSubscription.current_period_start * 1000).toISOString(),
+                    current_period_end: new Date(stripeSubscription.current_period_end * 1000).toISOString(),
+                    cancel_at_period_end: stripeSubscription.cancel_at_period_end || false,
+                    updated_at: new Date().toISOString()
+                })
+                .eq('stripe_subscription_id', stripeSubscription.id)
+                .select('*')
+                .single();
+
+            if (orgError) {
+                // Log but don't throw - subscription might not exist in organization_subscriptions
+                logWarn('SubscriptionService', 'Could not update organization_subscriptions', {
+                    stripeSubscriptionId: stripeSubscription.id,
+                    error: orgError.message
+                });
+            } else {
+                // Reset usage counter if subscription renewed (new period started)
+                if (stripeSubscription.status === 'active' && orgSubscription) {
+                    await supabase
+                        .from('organization_subscriptions')
+                        .update({ calls_used_this_period: 0 })
+                        .eq('id', orgSubscription.id);
+                    
+                    logInfo('SubscriptionService', 'Reset usage counter for renewed subscription', {
+                        subscriptionId: orgSubscription.id,
+                        organizationId: orgSubscription.organization_id
+                    });
+                }
+
+                logInfo('SubscriptionService', 'Updated organization subscription from Stripe webhook', {
+                    subscriptionId: orgSubscription.id,
+                    organizationId: orgSubscription.organization_id,
+                    status: stripeSubscription.status
+                });
+
+                return orgSubscription;
+            }
+
+            // Fallback: Also try user_subscriptions for legacy records
+            const { data: userSubscription, error: userError } = await supabase
                 .from('user_subscriptions')
                 .update({
                     status: stripeSubscription.status,
@@ -1417,24 +1469,19 @@ class SubscriptionService {
                 .select('*')
                 .single();
 
-            if (error) {
-                throw new Error(`Failed to update subscription: ${error.message}`);
+            if (userError) {
+                logWarn('SubscriptionService', 'Subscription not found in either table', {
+                    stripeSubscriptionId: stripeSubscription.id
+                });
+                return null;
             }
 
-            // Reset usage counter if subscription is active and in new period
-            if (stripeSubscription.status === 'active') {
-                await supabase
-                    .from('user_subscriptions')
-                    .update({ calls_used_this_period: 0 })
-                    .eq('id', subscription.id);
-            }
-
-            logInfo('SubscriptionService', 'Updated subscription from Stripe webhook', {
-                subscriptionId: subscription.id,
+            logInfo('SubscriptionService', 'Updated legacy user subscription from Stripe webhook', {
+                subscriptionId: userSubscription.id,
                 status: stripeSubscription.status
             });
 
-            return subscription;
+            return userSubscription;
         } catch (error) {
             logError('SubscriptionService', 'Error updating subscription from webhook', {
                 stripeSubscriptionId: stripeSubscription.id,
@@ -1446,10 +1493,43 @@ class SubscriptionService {
 
     /**
      * Handle subscription cancellation
+     * Updates organization_subscriptions table (the primary subscription table)
      */
     async handleSubscriptionCancelled(stripeSubscription) {
         try {
-            const { data: subscription, error } = await supabase
+            logInfo('SubscriptionService', 'Processing subscription cancellation webhook', {
+                stripeSubscriptionId: stripeSubscription.id
+            });
+
+            // Update organization_subscriptions (the primary subscription table)
+            const { data: orgSubscription, error: orgError } = await supabase
+                .from('organization_subscriptions')
+                .update({
+                    status: 'cancelled',
+                    cancelled_at: new Date().toISOString(),
+                    cancel_at_period_end: false,
+                    updated_at: new Date().toISOString()
+                })
+                .eq('stripe_subscription_id', stripeSubscription.id)
+                .select('*')
+                .single();
+
+            if (orgError) {
+                logWarn('SubscriptionService', 'Could not cancel organization_subscription', {
+                    stripeSubscriptionId: stripeSubscription.id,
+                    error: orgError.message
+                });
+            } else {
+                logInfo('SubscriptionService', 'Cancelled organization subscription from Stripe webhook', {
+                    subscriptionId: orgSubscription.id,
+                    organizationId: orgSubscription.organization_id,
+                    cancelledAt: new Date().toISOString()
+                });
+                return orgSubscription;
+            }
+
+            // Fallback: Also try user_subscriptions for legacy records
+            const { data: userSubscription, error: userError } = await supabase
                 .from('user_subscriptions')
                 .update({
                     status: 'cancelled',
@@ -1460,15 +1540,18 @@ class SubscriptionService {
                 .select('*')
                 .single();
 
-            if (error) {
-                throw new Error(`Failed to cancel subscription: ${error.message}`);
+            if (userError) {
+                logWarn('SubscriptionService', 'Subscription not found in either table for cancellation', {
+                    stripeSubscriptionId: stripeSubscription.id
+                });
+                return null;
             }
 
-            logInfo('SubscriptionService', 'Cancelled subscription from Stripe webhook', {
-                subscriptionId: subscription.id
+            logInfo('SubscriptionService', 'Cancelled legacy user subscription from Stripe webhook', {
+                subscriptionId: userSubscription.id
             });
 
-            return subscription;
+            return userSubscription;
         } catch (error) {
             logError('SubscriptionService', 'Error cancelling subscription from webhook', {
                 stripeSubscriptionId: stripeSubscription.id,
@@ -1480,18 +1563,60 @@ class SubscriptionService {
 
     /**
      * Handle successful payment
+     * Fetches actual Stripe subscription status to sync accurately
      */
     async handlePaymentSucceeded(invoice) {
         try {
             const stripeSubscriptionId = invoice.subscription;
+            const amountPaidCents = invoice.amount_paid;
+            const customerEmail = invoice.customer_email;
             
             logInfo('SubscriptionService', 'Payment succeeded for subscription', {
-                subscriptionId: stripeSubscriptionId,
-                amount: invoice.amount_paid
+                stripeSubscriptionId,
+                invoiceId: invoice.id,
+                amountPaidCents,
+                customerEmail,
+                billingReason: invoice.billing_reason
             });
 
-            // You can add additional logic here like sending confirmation emails,
-            // updating billing records, etc.
+            // Find and update the organization subscription based on actual Stripe status
+            if (stripeSubscriptionId) {
+                try {
+                    // Fetch the actual subscription status from Stripe
+                    const stripeSubscription = await stripe.subscriptions.retrieve(stripeSubscriptionId);
+                    
+                    const { data: orgSubscription, error: orgError } = await supabase
+                        .from('organization_subscriptions')
+                        .select('id, organization_id, status')
+                        .eq('stripe_subscription_id', stripeSubscriptionId)
+                        .single();
+
+                    if (!orgError && orgSubscription) {
+                        // Sync with authoritative Stripe status
+                        await supabase
+                            .from('organization_subscriptions')
+                            .update({ 
+                                status: stripeSubscription.status,
+                                current_period_start: new Date(stripeSubscription.current_period_start * 1000).toISOString(),
+                                current_period_end: new Date(stripeSubscription.current_period_end * 1000).toISOString(),
+                                updated_at: new Date().toISOString()
+                            })
+                            .eq('id', orgSubscription.id);
+
+                        logInfo('SubscriptionService', 'Synced organization subscription after payment success', {
+                            subscriptionId: orgSubscription.id,
+                            organizationId: orgSubscription.organization_id,
+                            stripeStatus: stripeSubscription.status,
+                            amountPaidCents
+                        });
+                    }
+                } catch (stripeError) {
+                    logError('SubscriptionService', 'Could not fetch Stripe subscription for payment success', {
+                        stripeSubscriptionId,
+                        error: stripeError.message
+                    });
+                }
+            }
 
         } catch (error) {
             logError('SubscriptionService', 'Error handling payment success', {
@@ -1504,18 +1629,61 @@ class SubscriptionService {
 
     /**
      * Handle failed payment
+     * Fetches actual Stripe subscription status to sync accurately
      */
     async handlePaymentFailed(invoice) {
         try {
             const stripeSubscriptionId = invoice.subscription;
+            const amountDueCents = invoice.amount_due;
+            const customerEmail = invoice.customer_email;
+            const attemptCount = invoice.attempt_count;
             
             logError('SubscriptionService', 'Payment failed for subscription', {
-                subscriptionId: stripeSubscriptionId,
-                amount: invoice.amount_due
+                stripeSubscriptionId,
+                invoiceId: invoice.id,
+                amountDueCents,
+                customerEmail,
+                attemptCount,
+                billingReason: invoice.billing_reason
             });
 
-            // You can add additional logic here like sending failure notifications,
-            // updating subscription status, etc.
+            // Find and update the organization subscription based on actual Stripe status
+            if (stripeSubscriptionId) {
+                try {
+                    // Fetch the actual subscription status from Stripe
+                    const stripeSubscription = await stripe.subscriptions.retrieve(stripeSubscriptionId);
+                    
+                    const { data: orgSubscription, error: orgError } = await supabase
+                        .from('organization_subscriptions')
+                        .select('id, organization_id, status')
+                        .eq('stripe_subscription_id', stripeSubscriptionId)
+                        .single();
+
+                    if (!orgError && orgSubscription) {
+                        // Sync with authoritative Stripe status (could be past_due, unpaid, etc.)
+                        await supabase
+                            .from('organization_subscriptions')
+                            .update({ 
+                                status: stripeSubscription.status,
+                                updated_at: new Date().toISOString()
+                            })
+                            .eq('id', orgSubscription.id);
+
+                        logWarn('SubscriptionService', 'Synced organization subscription status after payment failure', {
+                            subscriptionId: orgSubscription.id,
+                            organizationId: orgSubscription.organization_id,
+                            stripeStatus: stripeSubscription.status,
+                            amountDueCents,
+                            attemptCount
+                        });
+                    }
+                } catch (stripeError) {
+                    logError('SubscriptionService', 'Could not fetch Stripe subscription for payment failure', {
+                        stripeSubscriptionId,
+                        error: stripeError.message
+                    });
+                }
+            }
 
         } catch (error) {
             logError('SubscriptionService', 'Error handling payment failure', {
