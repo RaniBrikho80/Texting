@@ -31,9 +31,11 @@ I prefer simple language and clear, concise explanations. I want iterative devel
   - **Billing Cycles:** Monthly and Annual options with live Stripe price IDs.
   - **Enterprise Flow:** Users selecting Enterprise service are shown an interest form (organization name, contact info, company size, expected call volume, use case). Submissions are stored in `enterprise_interest` table for sales follow-up.
   - **Billing Category Breakdown:** Usage and transactions are categorized into 5 types: `outbound_calling` (campaign calls), `inbound_calling` (receptionist/AI agent calls), `cps_capacity` (tiered monthly CPS fee), `sms` (text messaging), and `did_rental` (phone number rentals). API endpoint: `GET /api/v1/billing/enterprise/usage/category-breakdown`.
+  - **Promotional Codes:** Trial-based promo codes support first-month-free offers. Active codes include `FREEMONTH` (30-day trial for receptionist plans).
   - Pending migrations (manual, execute in Supabase SQL Editor):
     - `database_migrations/20260114_add_billing_category.sql`
     - `database_migrations/20260115_enterprise_interest.sql`
+    - `database_migrations/20260115_freemonth_promo_code.sql`
 
 - **Campaign Management & Prompting:**
   - Simplified 2-step workflow, reusable agent library, KPI tracking, and flexible scheduling (including weekly scheduling where applicable).

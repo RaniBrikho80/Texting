@@ -57,8 +57,7 @@ WHERE category IS NULL
     OR description ILIKE '%text%message%'
   );
 
--- Inbound calling charges (receptionist/AI agent calls - no campaign_id)
--- Check metadata for campaign_id to determine if inbound
+-- Inbound calling charges (receptionist/AI agent calls - no campaign_id in metadata)
 UPDATE balance_transactions bt
 SET category = 'inbound_calling'
 WHERE bt.category IS NULL
@@ -73,14 +72,9 @@ WHERE bt.category IS NULL
     OR bt.metadata->>'service_type' = 'receptionist'
     OR bt.metadata->>'is_receptionist' = 'true'
     OR (bt.metadata->>'campaign_id') IS NULL
-  )
-  AND NOT EXISTS (
-    SELECT 1 FROM usage_records ur 
-    WHERE ur.balance_transaction_id = bt.id 
-    AND ur.campaign_id IS NOT NULL
   );
 
--- Outbound calling charges (campaign calls - has campaign_id)
+-- Outbound calling charges (campaign calls - has campaign_id in metadata)
 UPDATE balance_transactions bt
 SET category = 'outbound_calling'
 WHERE bt.category IS NULL
@@ -93,11 +87,6 @@ WHERE bt.category IS NULL
   AND (
     bt.metadata->>'campaign_id' IS NOT NULL
     OR bt.metadata->>'call_type' = 'outbound'
-    OR EXISTS (
-      SELECT 1 FROM usage_records ur 
-      WHERE ur.balance_transaction_id = bt.id 
-      AND ur.campaign_id IS NOT NULL
-    )
   );
 
 -- Step 5: Backfill usage_records based on usage_type and campaign_id
