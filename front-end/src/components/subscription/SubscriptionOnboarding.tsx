@@ -8,6 +8,8 @@ import { OrganizationSetup } from './OrganizationSetup';
 import { OnboardingSuccess } from './OnboardingSuccess';
 import { OrganizationApprovalPending } from './OrganizationApprovalPending';
 import { OrganizationApprovalRejected } from './OrganizationApprovalRejected';
+import { EnterpriseInterestForm } from './EnterpriseInterestForm';
+import { EnterprisePendingScreen } from './EnterprisePendingScreen';
 import { useApprovalPolling } from '../../hooks/useApprovalPolling';
 import { SubscriptionContext, ServiceType, SubscriptionPlan } from '../../types/subscription';
 import { useAuth } from '../../lib/auth';
@@ -80,6 +82,9 @@ export function SubscriptionOnboarding({
   // State for payment processing and errors
   const [isPaymentProcessing, setIsPaymentProcessing] = useState(false);
   const [paymentErrorMessage, setPaymentErrorMessage] = useState<string | null>(null);
+  
+  // State for enterprise flow
+  const [enterpriseSubmitted, setEnterpriseSubmitted] = useState(false);
 
   // Effect to save progress to localStorage (but not restore from it)
   useEffect(() => {
@@ -145,7 +150,25 @@ export function SubscriptionOnboarding({
       selectedService: service,
       selectedPlan: null // Reset plan when service changes
     }));
-    handleStepChange('next');
+    
+    // For enterprise service, go directly to enterprise form (step 2 becomes enterprise form)
+    if (service.isEnterprise) {
+      handleStepChange('next');
+    } else {
+      handleStepChange('next');
+    }
+  };
+  
+  const handleEnterpriseSubmitSuccess = () => {
+    setEnterpriseSubmitted(true);
+  };
+  
+  const handleEnterpriseBack = () => {
+    setContext(prev => ({
+      ...prev,
+      selectedService: null
+    }));
+    handleStepChange('prev');
   };
 
   const handlePlanSelect = (plan: SubscriptionPlan) => {
@@ -433,17 +456,31 @@ export function SubscriptionOnboarding({
                   />
                 )}
                 
-                {context.currentStep === 2 && context.selectedService && (
+                {context.currentStep === 2 && context.selectedService && !context.selectedService.isEnterprise && (
                   <PlanTierSelector
                     service={context.selectedService}
                     selectedPlan={context.selectedPlan}
                     billingCycle={context.billingCycle}
                     onPlanSelect={handlePlanSelect}
                     onBillingCycleChange={(cycle) => setContext(prev => ({ ...prev, billingCycle: cycle }))}
-                    onNext={() => context.selectedPlan && !context.selectedPlan.isEnterprise && handleStepChange('next')}
+                    onNext={() => context.selectedPlan && handleStepChange('next')}
                     onBack={() => handleStepChange('prev')}
                     isRenewalFlow={isRenewalFlow}
                     organizationName={organizationName}
+                  />
+                )}
+                
+                {context.currentStep === 2 && context.selectedService?.isEnterprise && !enterpriseSubmitted && (
+                  <EnterpriseInterestForm
+                    service={context.selectedService}
+                    onBack={handleEnterpriseBack}
+                    onSubmitSuccess={handleEnterpriseSubmitSuccess}
+                  />
+                )}
+                
+                {context.currentStep === 2 && context.selectedService?.isEnterprise && enterpriseSubmitted && (
+                  <EnterprisePendingScreen
+                    onBackToHome={handleFinalComplete}
                   />
                 )}
                 

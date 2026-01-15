@@ -2095,6 +2095,69 @@ class SubscriptionService {
             };
         }
     }
+
+    /**
+     * Submit enterprise interest form for sales follow-up
+     */
+    async submitEnterpriseInterest(data) {
+        try {
+            const {
+                user_id,
+                organization_name,
+                contact_name,
+                email,
+                phone,
+                company_size,
+                expected_call_volume,
+                use_case,
+                additional_notes
+            } = data;
+
+            logInfo('SubscriptionService', 'Submitting enterprise interest', {
+                userId: user_id,
+                organizationName: organization_name,
+                email
+            });
+
+            const { data: result, error } = await supabase
+                .from('enterprise_interest')
+                .insert({
+                    user_id,
+                    organization_name,
+                    contact_name,
+                    email,
+                    phone,
+                    company_size,
+                    expected_call_volume,
+                    use_case,
+                    additional_notes,
+                    status: 'pending',
+                    created_at: new Date().toISOString()
+                })
+                .select()
+                .single();
+
+            if (error) {
+                logError('SubscriptionService', 'Error inserting enterprise interest', { 
+                    error: error.message,
+                    code: error.code
+                });
+                throw new Error(`Failed to submit enterprise interest: ${error.message}`);
+            }
+
+            logInfo('SubscriptionService', 'Enterprise interest submitted successfully', {
+                interestId: result.id,
+                organizationName: organization_name
+            });
+
+            return result;
+        } catch (error) {
+            logError('SubscriptionService', 'Error in submitEnterpriseInterest', { 
+                error: error.message 
+            });
+            throw error;
+        }
+    }
 }
 
 export default new SubscriptionService();

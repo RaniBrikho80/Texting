@@ -28,7 +28,7 @@ export interface SubscriptionStatus {
 }
 
 export interface ServiceType {
-  id: 'receptionist' | 'inbound' | 'outbound' | 'custom_agents';
+  id: 'receptionist' | 'inbound' | 'outbound' | 'custom_agents' | 'enterprise';
   name: string;
   tagline: string;
   description: string;
@@ -41,20 +41,34 @@ export interface ServiceType {
   };
   benefits: string[];
   useCases: string[];
+  isEnterprise?: boolean;
 }
 
 export interface SubscriptionPlan {
   id: string;
-  tier: 'starter' | 'basic' | 'professional' | 'enterprise';
+  tier: 'starter' | 'basic' | 'professional';
   name: string;
   price: number;
   annualPrice: number;
   callsIncluded: number;
   features: string[];
   isPopular?: boolean;
-  isEnterprise?: boolean;
   stripePriceId: string | null;
   stripeAnnualPriceId?: string | null;
+}
+
+export interface EnterpriseInterest {
+  id?: string;
+  organizationName: string;
+  contactName: string;
+  email: string;
+  phone?: string;
+  companySize: string;
+  expectedCallVolume: string;
+  useCase: string;
+  additionalNotes?: string;
+  status?: 'pending' | 'contacted' | 'converted' | 'closed';
+  createdAt?: string;
 }
 
 export interface SubscriptionContext {

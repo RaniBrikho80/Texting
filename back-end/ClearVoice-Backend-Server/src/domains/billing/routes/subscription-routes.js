@@ -1265,4 +1265,68 @@ router.put('/:id/cancel', authenticateToken, async (req, res) => {
     }
 });
 
+/**
+ * POST /api/subscriptions/enterprise-interest
+ * Submit enterprise interest form for sales follow-up
+ */
+router.post('/enterprise-interest', authenticateToken, async (req, res) => {
+    try {
+        const { 
+            organizationName, 
+            contactName, 
+            email, 
+            phone, 
+            companySize, 
+            expectedCallVolume, 
+            useCase, 
+            additionalNotes 
+        } = req.body;
+        
+        if (!organizationName || !contactName || !email || !companySize || !expectedCallVolume || !useCase) {
+            return res.status(400).json({
+                success: false,
+                error: 'Missing required fields: organizationName, contactName, email, companySize, expectedCallVolume, useCase'
+            });
+        }
+
+        logInfo('SubscriptionRoutes', 'Enterprise interest submission received', {
+            userId: req.user.id,
+            organizationName,
+            contactName,
+            email,
+            companySize,
+            expectedCallVolume,
+            useCase
+        });
+
+        const result = await SubscriptionService.submitEnterpriseInterest({
+            user_id: req.user.id,
+            organization_name: organizationName,
+            contact_name: contactName,
+            email,
+            phone: phone || null,
+            company_size: companySize,
+            expected_call_volume: expectedCallVolume,
+            use_case: useCase,
+            additional_notes: additionalNotes || null
+        });
+
+        res.json({
+            success: true,
+            data: result,
+            message: 'Thank you for your interest! Our enterprise team will contact you within 24-48 hours.'
+        });
+    } catch (error) {
+        logError('SubscriptionRoutes', 'Error submitting enterprise interest', {
+            userId: req.user.id,
+            error: error.message
+        });
+        res.status(500).json({
+            success: false,
+            error: 'Failed to submit enterprise interest',
+            message: error.message
+        });
+    }
+});
+
 export default router;
