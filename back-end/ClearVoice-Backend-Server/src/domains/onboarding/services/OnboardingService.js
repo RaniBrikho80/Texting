@@ -1431,6 +1431,26 @@ class OnboardingService {
                 subscription = trialingSubscriptions.find(sub => sub.id === subscriptionId);
             }
             
+            // If still not found, check organization_subscriptions directly
+            // (subscriptions created via promo code flow are stored directly in organization_subscriptions)
+            if (!subscription) {
+                const { data: orgSubscription, error: orgSubError } = await this.supabase
+                    .from('organization_subscriptions')
+                    .select('id, status, metadata, organization_id')
+                    .eq('id', subscriptionId)
+                    .in('status', ['active', 'trialing'])
+                    .single();
+                
+                if (orgSubscription) {
+                    logInfo('OnboardingService', 'Found subscription in organization_subscriptions', {
+                        subscriptionId,
+                        status: orgSubscription.status,
+                        organizationId: orgSubscription.organization_id
+                    });
+                    subscription = orgSubscription;
+                }
+            }
+            
             if (!subscription) {
                 throw new Error('Active subscription not found. Please complete payment first.');
             }
