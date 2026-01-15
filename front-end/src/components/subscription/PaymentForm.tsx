@@ -111,13 +111,20 @@ function PaymentFormContent({
     setPromoCodeError(null);
 
     try {
+      // Extract service type from plan ID for validation
+      const serviceType = plan.id.includes('receptionist') ? 'receptionist' :
+                         plan.id.includes('outbound') ? 'outbound' : 
+                         plan.id.includes('custom') ? 'custom_agents' : 'receptionist';
+      
       const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/promotional-codes/validate`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          code: promoCodeInput.trim().toUpperCase()
+          code: promoCodeInput.trim().toUpperCase(),
+          serviceType: serviceType,
+          planTier: plan.tier
         })
       });
 
