@@ -6,7 +6,7 @@ import { loadStripe } from '@stripe/stripe-js';
 import StripeCardElementWrapper from './StripeCardElementWrapper'; // Import the new component
 import { SubscriptionPlan } from '../../types/subscription';
 
-const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || 'pk_test_...');
+const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY);
 
 interface PaymentFormProps {
   plan: SubscriptionPlan;
