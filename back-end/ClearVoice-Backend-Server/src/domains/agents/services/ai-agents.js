@@ -19,6 +19,8 @@ import ActionExecutionService from '../../telephony/services/ActionExecutionServ
 import PhoneBookService from '../../telephony/services/PhoneBookService.js';
 // Import decrypt for sub-account auth token decryption
 import { decrypt } from '../../../shared/encryption.js';
+// Import OrganizationQuotaManagerService for quota checking
+import organizationQuotaManagerService from '../../billing/services/OrganizationQuotaManagerService.js';
 // getTwilioClientForOrganization is in dids.js, not directly needed here if dids.js functions handle client creation.
 // getOrganizationIdForWebhook logic will be adapted for the /incoming route.
 // selectedTools will be handled within createUltravoxCall
@@ -1166,6 +1168,51 @@ router.post('/incoming', express.urlencoded({ extended: false }), async (req, re
     } else {
       logRoutingDecision(organization_id, '/api/v1/ai-agents/incoming', false);
     }
+
+    // === QUOTA ENFORCEMENT CHECK ===
+    // Check if the organization has available quota for receptionist calls
+    try {
+      logInfo('AI_AGENTS', `[${twilioCallSid}] Checking receptionist quota for organization`);
+      
+      const quotaStatus = await organizationQuotaManagerService.getCurrentQuota(organization_id);
+      
+      if (quotaStatus) {
+        const { calls_remaining, quota_status, is_unlimited } = quotaStatus;
+        
+        logInfo('AI_AGENTS', `[${twilioCallSid}] Quota check result`, {
+          organization_id,
+          callsRemaining: calls_remaining,
+          quotaStatus: quota_status,
+          isUnlimited: is_unlimited
+        });
+        
+        // If not unlimited and no calls remaining, reject the call
+        if (!is_unlimited && quota_status === 'exceeded' && calls_remaining !== null && calls_remaining <= 0) {
+          logWarn('AI_AGENTS', `[${twilioCallSid}] Quota exceeded - rejecting inbound call`, {
+            organization_id,
+            quotaStatus: quota_status,
+            callsRemaining: calls_remaining
+          });
+          
+          return res.status(200).type('text/xml').send(
+            '<Response><Say voice="Polly.Joanna">We apologize, but this service is temporarily unavailable. Please try again later or contact the business directly.</Say><Hangup/></Response>'
+          );
+        }
+      } else {
+        // No quota record found - this could mean no subscription
+        // For now, log and allow the call to proceed (will be tracked as overage if applicable)
+        logWarn('AI_AGENTS', `[${twilioCallSid}] No quota record found for organization, proceeding with call`, {
+          organization_id
+        });
+      }
+    } catch (quotaError) {
+      // Log error but don't block the call - fail open to avoid blocking legitimate calls
+      logError('AI_AGENTS', `[${twilioCallSid}] Error checking quota, proceeding with call`, {
+        organization_id,
+        error: quotaError.message
+      });
+    }
+    // === END QUOTA ENFORCEMENT CHECK ===
 
     // === TIME-BASED ROUTING INTEGRATION ===
     // Check if time-based routing is enabled for this phone number

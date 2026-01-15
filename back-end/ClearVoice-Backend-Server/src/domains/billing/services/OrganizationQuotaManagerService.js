@@ -940,6 +940,105 @@ class OrganizationQuotaManagerService {
             throw error;
         }
     }
+
+    /**
+     * Provision initial quota for a new subscription
+     * Called when a subscription is first created
+     * @param {string} organizationId - Organization ID
+     * @param {string} planId - Subscription plan ID
+     * @param {Date} periodStart - Billing period start date
+     * @param {Date} periodEnd - Billing period end date
+     * @returns {Promise<Object>} Created quota record
+     */
+    async provisionInitialQuota(organizationId, planId, periodStart, periodEnd) {
+        try {
+            billingLog('📦 Provisioning initial quota for new subscription', {
+                organizationId,
+                planId,
+                periodStart: periodStart.toISOString(),
+                periodEnd: periodEnd.toISOString()
+            });
+
+            // Get the plan details
+            const { data: plan, error: planError } = await this.supabase
+                .from('subscription_plans')
+                .select('*')
+                .eq('id', planId)
+                .single();
+
+            if (planError || !plan) {
+                throw new Error(`Plan not found: ${planId}`);
+            }
+
+            // Get plan defaults based on tier
+            const planDefaults = this.SERVICE_PLAN_DEFAULTS[plan.service_type]?.[plan.plan_tier] || 
+                                this.SERVICE_PLAN_DEFAULTS.receptionist.starter;
+
+            const periodStartStr = periodStart.toISOString().split('T')[0];
+            const periodEndStr = periodEnd.toISOString().split('T')[0];
+
+            // Check if quota already exists for this exact period or any overlapping period
+            // Overlap detection: existing.end >= new.start AND existing.start <= new.end
+            const { data: existingQuota, error: checkError } = await this.supabase
+                .from('organization_receptionist_quotas')
+                .select('id, billing_period_start, billing_period_end')
+                .eq('organization_id', organizationId)
+                .or(`billing_period_start.eq.${periodStartStr},and(billing_period_start.lte.${periodEndStr},billing_period_end.gte.${periodStartStr})`)
+                .limit(1)
+                .maybeSingle();
+
+            if (existingQuota) {
+                billingLog('⚠️ Quota already exists for this period, returning existing', {
+                    organizationId,
+                    existingQuotaId: existingQuota.id
+                });
+                return existingQuota;
+            }
+
+            // Create the initial quota record
+            const quotaData = {
+                organization_id: organizationId,
+                subscription_plan_id: planId,
+                billing_period_start: periodStartStr,
+                billing_period_end: periodEndStr,
+                plan_tier: plan.plan_tier,
+                calls_included: plan.monthly_calls_included || planDefaults.calls_included,
+                is_unlimited: plan.plan_tier === 'enterprise' || planDefaults.is_unlimited || false,
+                overage_rate_cents: planDefaults.overage_rate_cents || 99,
+                base_cost_cents: plan.monthly_price_cents || planDefaults.monthly_price_cents,
+                legitimate_calls_used: 0,
+                total_calls_processed: 0,
+                invalid_calls_filtered: 0,
+                overage_calls: 0,
+                overage_cost_cents: 0,
+                quota_status: 'normal'
+            };
+
+            const { data: createdQuota, error: createError } = await this.supabase
+                .from('organization_receptionist_quotas')
+                .insert(quotaData)
+                .select()
+                .single();
+
+            if (createError) {
+                throw new Error(`Failed to create initial quota: ${createError.message}`);
+            }
+
+            billingLog('✅ Initial quota provisioned successfully', {
+                organizationId,
+                quotaId: createdQuota.id,
+                callsIncluded: createdQuota.calls_included,
+                planTier: createdQuota.plan_tier,
+                billingPeriod: `${periodStartStr} to ${periodEndStr}`
+            });
+
+            return createdQuota;
+
+        } catch (error) {
+            console.error('[OrganizationQuotaManagerService] Error provisioning initial quota:', error);
+            throw error;
+        }
+    }
 }
 
 // Export singleton instance

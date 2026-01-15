@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import Stripe from 'stripe';
 import { logInfo, logError, logWarn } from '../../../../logger.js';
 import { analyzeInboundCallLegitimacy, analyzeOutboundCallType } from '../../analytics/services/ai-transcript-analyzer.js';
+import organizationQuotaManagerService from './OrganizationQuotaManagerService.js';
 
 // Initialize Stripe with environment variable or fallback to sandbox key
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_test_51RbRmKC4Buinh5QdFC0zvAhCuN2HAknfgkwTT6P0yvRTQuotjxsRTWqQLXN0GY7n2qXHhvj8cNhh7COZ7sAUjdC000uNJHYHiW');
@@ -535,6 +536,45 @@ class SubscriptionService {
                 organizationId: organization.id,
                 industry: organization.industry
             });
+
+            // === PROVISION INITIAL QUOTA FOR RECEPTIONIST SUBSCRIPTIONS ===
+            if (service_type === 'receptionist') {
+                try {
+                    const periodStart = new Date(stripeSubscription.current_period_start * 1000);
+                    const periodEnd = new Date(stripeSubscription.current_period_end * 1000);
+                    
+                    logInfo('SubscriptionService', 'Provisioning initial receptionist quota', {
+                        organizationId: organization.id,
+                        planId: plan.id,
+                        planTier: plan_tier,
+                        callsIncluded: plan.monthly_calls_included,
+                        periodStart: periodStart.toISOString(),
+                        periodEnd: periodEnd.toISOString()
+                    });
+
+                    // Use the quota manager to create the initial quota record
+                    const quotaResult = await organizationQuotaManagerService.provisionInitialQuota(
+                        organization.id,
+                        plan.id,
+                        periodStart,
+                        periodEnd
+                    );
+
+                    logInfo('SubscriptionService', 'Initial receptionist quota provisioned', {
+                        organizationId: organization.id,
+                        quotaId: quotaResult?.id,
+                        callsIncluded: plan.monthly_calls_included
+                    });
+                } catch (quotaError) {
+                    // Log error but don't fail subscription creation
+                    // Quota will be auto-created on first call if missing
+                    logWarn('SubscriptionService', 'Failed to provision initial quota, will be created on first call', {
+                        organizationId: organization.id,
+                        error: quotaError.message
+                    });
+                }
+            }
+            // === END QUOTA PROVISIONING ===
 
             logInfo('SubscriptionService', 'Successfully created subscription with organization', {
                 subscriptionId: subscription.id,
