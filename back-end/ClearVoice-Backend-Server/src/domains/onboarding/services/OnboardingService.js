@@ -1421,9 +1421,15 @@ class OnboardingService {
                 throw new Error('User account is not active');
             }
 
-            // Verify subscription exists and is active
-            const userSubscriptions = await this.subscriptionService.getUserSubscriptions(userId, 'active');
-            const subscription = userSubscriptions.find(sub => sub.id === subscriptionId);
+            // Verify subscription exists and is active or trialing (trial promo codes create trialing subscriptions)
+            let userSubscriptions = await this.subscriptionService.getUserSubscriptions(userId, 'active');
+            let subscription = userSubscriptions.find(sub => sub.id === subscriptionId);
+            
+            // If not found in active, check for trialing subscriptions (free trial promo codes)
+            if (!subscription) {
+                const trialingSubscriptions = await this.subscriptionService.getUserSubscriptions(userId, 'trialing');
+                subscription = trialingSubscriptions.find(sub => sub.id === subscriptionId);
+            }
             
             if (!subscription) {
                 throw new Error('Active subscription not found. Please complete payment first.');
