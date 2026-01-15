@@ -89,17 +89,17 @@ router.post('/', authenticateToken, async (req, res) => {
         }
 
         // Validate field values
-        if (!['receptionist', 'outbound'].includes(service_type)) {
+        if (!['receptionist', 'inbound', 'outbound'].includes(service_type)) {
             return res.status(400).json({
                 success: false,
-                error: 'Invalid service_type. Must be receptionist or outbound'
+                error: 'Invalid service_type. Must be receptionist, inbound, or outbound'
             });
         }
 
-        if (!['starter', 'basic', 'professional', 'enterprise'].includes(plan_tier)) {
+        if (!['starter', 'basic', 'professional'].includes(plan_tier)) {
             return res.status(400).json({
                 success: false,
-                error: 'Invalid plan_tier. Must be starter, basic, professional, or enterprise'
+                error: 'Invalid plan_tier. Must be starter, basic, or professional'
             });
         }
 
@@ -214,17 +214,17 @@ router.post('/renew', authenticateToken, async (req, res) => {
         }
 
         // Validate field values
-        if (!['receptionist', 'outbound'].includes(service_type)) {
+        if (!['receptionist', 'inbound', 'outbound'].includes(service_type)) {
             return res.status(400).json({
                 success: false,
-                error: 'Invalid service_type. Must be receptionist or outbound'
+                error: 'Invalid service_type. Must be receptionist, inbound, or outbound'
             });
         }
 
-        if (!['starter', 'basic', 'professional', 'enterprise'].includes(plan_tier)) {
+        if (!['starter', 'basic', 'professional'].includes(plan_tier)) {
             return res.status(400).json({
                 success: false,
-                error: 'Invalid plan_tier. Must be starter, basic, professional, or enterprise'
+                error: 'Invalid plan_tier. Must be starter, basic, or professional'
             });
         }
 
@@ -930,7 +930,7 @@ router.get('/allowance/:service_type', authenticateToken, async (req, res) => {
     try {
         const { service_type } = req.params;
         
-        if (!['receptionist', 'outbound'].includes(service_type)) {
+        if (!['receptionist', 'inbound', 'outbound'].includes(service_type)) {
             return res.status(400).json({
                 success: false,
                 error: 'Invalid service type. Must be receptionist or outbound'
@@ -970,7 +970,7 @@ router.post('/track-usage', authenticateToken, async (req, res) => {
     try {
         const { service_type, call_count = 1, call_cost } = req.body;
         
-        if (!['receptionist', 'outbound'].includes(service_type)) {
+        if (!['receptionist', 'inbound', 'outbound'].includes(service_type)) {
             return res.status(400).json({
                 success: false,
                 error: 'Invalid service type. Must be receptionist or outbound'
@@ -1029,7 +1029,7 @@ router.post('/process-call-billing', authenticateToken, async (req, res) => {
             });
         }
 
-        if (!['receptionist', 'outbound'].includes(service_type)) {
+        if (!['receptionist', 'inbound', 'outbound'].includes(service_type)) {
             return res.status(400).json({
                 success: false,
                 error: 'Invalid service type. Must be receptionist or outbound'
@@ -1077,7 +1077,7 @@ router.post('/validate-call-allowance', authenticateToken, async (req, res) => {
     try {
         const { service_type } = req.body;
 
-        if (!['receptionist', 'outbound'].includes(service_type)) {
+        if (!['receptionist', 'inbound', 'outbound'].includes(service_type)) {
             return res.status(400).json({
                 success: false,
                 error: 'Invalid service type. Must be receptionist or outbound'

@@ -26,9 +26,14 @@ I prefer simple language and clear, concise explanations. I want iterative devel
   - Auto-recharge supports configurable thresholds and debouncing; includes robust negative balance enforcement.
   - Email notifications and grace-period handling for failed payments; metered charges allow negative balances to ensure usage is recorded.
   - Subscriptions are **organization-based**, managed via the `organization_subscriptions` table with Stripe integration and webhook synchronization.
-  - Plans include (at minimum) Receptionist, Outbound, and Custom Agents; tiers may include starter/basic/pro; enterprise billing is usage-based.
+  - **Service Types:** 4 service types (AI Receptionist, Custom Agents, Outbound Campaigns, Enterprise). Enterprise is a separate service with a "Contact Sales" flow rather than self-service checkout.
+  - **Plan Tiers:** Each service (except Enterprise) has 3 plan tiers: Starter, Basic, and Professional.
+  - **Billing Cycles:** Monthly and Annual options with live Stripe price IDs.
+  - **Enterprise Flow:** Users selecting Enterprise service are shown an interest form (organization name, contact info, company size, expected call volume, use case). Submissions are stored in `enterprise_interest` table for sales follow-up.
   - **Billing Category Breakdown:** Usage and transactions are categorized into 5 types: `outbound_calling` (campaign calls), `inbound_calling` (receptionist/AI agent calls), `cps_capacity` (tiered monthly CPS fee), `sms` (text messaging), and `did_rental` (phone number rentals). API endpoint: `GET /api/v1/billing/enterprise/usage/category-breakdown`.
-  - Pending migration (manual): `database_migrations/20260114_add_billing_category.sql` must be executed in Supabase SQL Editor.
+  - Pending migrations (manual, execute in Supabase SQL Editor):
+    - `database_migrations/20260114_add_billing_category.sql`
+    - `database_migrations/20260115_enterprise_interest.sql`
 
 - **Campaign Management & Prompting:**
   - Simplified 2-step workflow, reusable agent library, KPI tracking, and flexible scheduling (including weekly scheduling where applicable).
