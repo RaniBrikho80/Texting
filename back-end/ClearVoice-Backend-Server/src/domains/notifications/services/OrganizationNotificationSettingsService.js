@@ -128,7 +128,18 @@ class OrganizationNotificationSettingsService {
                         recipient_type,
                         user_id,
                         role_id,
-                        created_at
+                        created_at,
+                        roles (
+                            id,
+                            name,
+                            slug
+                        ),
+                        users (
+                            id,
+                            email,
+                            full_name,
+                            username
+                        )
                     )
                 `)
                 .eq('organization_id', organizationId);
@@ -150,7 +161,18 @@ class OrganizationNotificationSettingsService {
                             recipient_type,
                             user_id,
                             role_id,
-                            created_at
+                            created_at,
+                            roles (
+                                id,
+                                name,
+                                slug
+                            ),
+                            users (
+                                id,
+                                email,
+                                full_name,
+                                username
+                            )
                         )
                     `)
                     .eq('organization_id', organizationId);
@@ -165,6 +187,16 @@ class OrganizationNotificationSettingsService {
 
             const settingsMap = {};
             (settings || []).forEach(setting => {
+                const recipients = (setting.notification_recipients || []).map(recipient => ({
+                    id: recipient.id,
+                    recipientType: recipient.recipient_type,
+                    userId: recipient.user_id,
+                    roleId: recipient.role_id,
+                    createdAt: recipient.created_at,
+                    role: recipient.roles || null,
+                    user: recipient.users || null
+                }));
+
                 settingsMap[setting.alert_type] = {
                     id: setting.id,
                     alertType: setting.alert_type,
@@ -174,7 +206,7 @@ class OrganizationNotificationSettingsService {
                     thresholdUnit: setting.threshold_unit,
                     customMessage: setting.custom_message,
                     cooldownMinutes: setting.cooldown_minutes,
-                    recipients: setting.notification_recipients || [],
+                    recipients: recipients,
                     createdAt: setting.created_at,
                     updatedAt: setting.updated_at
                 };
