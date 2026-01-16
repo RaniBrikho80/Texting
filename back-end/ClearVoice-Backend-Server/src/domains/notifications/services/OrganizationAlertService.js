@@ -2,6 +2,30 @@ import { createClient } from '@supabase/supabase-js';
 import { logInfo, logError, logDebug, logWarn } from '../../../shared/logger.js';
 import { smsDeliveryService } from './SMSDeliveryService.js';
 
+const ALERT_TYPE_TO_NOTIFICATION_TYPE = {
+    low_balance: 'org_low_balance',
+    potential_deal: 'org_potential_deal',
+    call_transfer: 'org_call_transfer',
+    campaign_90_percent: 'org_campaign_90_percent',
+    campaign_started: 'org_campaign_started',
+    campaign_completed: 'org_campaign_completed',
+    card_charge_failed: 'org_card_charge_failed',
+    card_data_missing: 'org_card_data_missing',
+    receptionist_live: 'org_receptionist_live'
+};
+
+const ALERT_SEVERITIES = {
+    low_balance: 'warning',
+    potential_deal: 'success',
+    call_transfer: 'info',
+    campaign_90_percent: 'info',
+    campaign_started: 'info',
+    campaign_completed: 'success',
+    card_charge_failed: 'critical',
+    card_data_missing: 'critical',
+    receptionist_live: 'success'
+};
+
 const ALERT_MESSAGES = {
     low_balance: (data) => `Low Balance Alert: Your account balance is $${data.balance?.toFixed(2) || '0.00'}. Please add funds to continue services.`,
     potential_deal: (data) => `Potential Deal Alert: A high-value opportunity has been detected. Lead: ${data.leadName || 'Unknown'}, Campaign: ${data.campaignName || 'Unknown'}`,
@@ -12,6 +36,18 @@ const ALERT_MESSAGES = {
     card_charge_failed: (data) => `Payment Failed: Card charge of $${data.amount?.toFixed(2) || '0.00'} was declined. Reason: ${data.reason || 'Unknown'}`,
     card_data_missing: (data) => `Payment Setup Required: ${data.message || 'No valid payment method on file. Please update your billing information.'}`,
     receptionist_live: (data) => `Receptionist Active: "${data.receptionistName || 'Your receptionist'}" is now live and accepting calls.`
+};
+
+const ALERT_TITLES = {
+    low_balance: 'Low Balance Warning',
+    potential_deal: 'Potential Deal Detected',
+    call_transfer: 'Call Transferred',
+    campaign_90_percent: 'Campaign Near Completion',
+    campaign_started: 'Campaign Started',
+    campaign_completed: 'Campaign Completed',
+    card_charge_failed: 'Payment Failed',
+    card_data_missing: 'Payment Method Required',
+    receptionist_live: 'Receptionist Active'
 };
 
 class OrganizationAlertService {
@@ -78,6 +114,19 @@ class OrganizationAlertService {
             }
 
             const message = setting.custom_message || this._generateMessage(alertType, data);
+            const title = ALERT_TITLES[alertType] || 'Alert';
+
+            const notificationType = await this._getNotificationType(alertType);
+            
+            const inAppNotifications = await this._createInAppNotifications(
+                organizationId,
+                alertType,
+                notificationType,
+                recipients,
+                title,
+                message,
+                data
+            );
 
             const deliveryResults = await this._deliverToRecipients(
                 organizationId,
@@ -85,8 +134,11 @@ class OrganizationAlertService {
                 setting.id,
                 recipients,
                 message,
-                setting.delivery_method
+                setting.delivery_method,
+                inAppNotifications
             );
+
+            await this._logAlertTrigger(organizationId, alertType, setting.id, data, recipients.length);
 
             this._markAlertSent(organizationId, alertType);
 
@@ -94,6 +146,7 @@ class OrganizationAlertService {
                 organizationId, 
                 alertType, 
                 recipientCount: recipients.length,
+                inAppCount: inAppNotifications.length,
                 successCount: deliveryResults.filter(r => r.success).length
             });
 
@@ -107,6 +160,62 @@ class OrganizationAlertService {
             logError('OrgAlertService', 'Error sending alert', { organizationId, alertType, error: error.message });
             return { success: false, reason: 'error', error: error.message };
         }
+    }
+
+    async _getNotificationType(alertType) {
+        try {
+            const typeName = ALERT_TYPE_TO_NOTIFICATION_TYPE[alertType];
+            if (!typeName) return null;
+
+            const { data: notificationType } = await this._getSupabaseClient()
+                .from('notification_types')
+                .select('id, name, severity')
+                .eq('name', typeName)
+                .single();
+
+            return notificationType;
+        } catch (error) {
+            logWarn('OrgAlertService', 'Could not get notification type', { alertType, error: error.message });
+            return null;
+        }
+    }
+
+    async _createInAppNotifications(organizationId, alertType, notificationType, recipients, title, message, data) {
+        const notifications = [];
+        
+        if (!notificationType) {
+            logDebug('OrgAlertService', 'No notification type found, skipping in-app notifications');
+            return notifications;
+        }
+
+        try {
+            for (const recipient of recipients) {
+                const { data: notification, error } = await this._getSupabaseClient()
+                    .from('notifications')
+                    .insert({
+                        organization_id: organizationId,
+                        user_id: recipient.id,
+                        type_id: notificationType.id,
+                        severity: ALERT_SEVERITIES[alertType] || 'info',
+                        status: 'unread',
+                        title,
+                        message,
+                        metadata: { alertType, triggerData: data }
+                    })
+                    .select('id')
+                    .single();
+
+                if (!error && notification) {
+                    notifications.push({ userId: recipient.id, notificationId: notification.id });
+                    
+                    await this._logDelivery(notification.id, 'in_app', recipient.email || recipient.id, 'delivered');
+                }
+            }
+        } catch (error) {
+            logError('OrgAlertService', 'Error creating in-app notifications', { error: error.message });
+        }
+
+        return notifications;
     }
 
     _checkCooldown(organizationId, alertType, cooldownMinutes) {
@@ -163,14 +272,17 @@ class OrganizationAlertService {
         return profiles || [];
     }
 
-    async _deliverToRecipients(organizationId, alertType, settingId, recipients, message, deliveryMethod) {
+    async _deliverToRecipients(organizationId, alertType, settingId, recipients, message, deliveryMethod, inAppNotifications) {
         const results = [];
+        const notificationMap = new Map(inAppNotifications.map(n => [n.userId, n.notificationId]));
 
         for (const recipient of recipients) {
+            const notificationId = notificationMap.get(recipient.id);
+
             if (deliveryMethod === 'email' || deliveryMethod === 'both') {
                 if (recipient.email) {
                     const emailResult = await this._sendEmail(
-                        organizationId, alertType, settingId, recipient, message
+                        organizationId, alertType, settingId, recipient, message, notificationId
                     );
                     results.push(emailResult);
                 }
@@ -179,7 +291,7 @@ class OrganizationAlertService {
             if (deliveryMethod === 'sms' || deliveryMethod === 'both') {
                 if (recipient.phone_number) {
                     const smsResult = await this._sendSMS(
-                        organizationId, alertType, settingId, recipient, message
+                        organizationId, alertType, settingId, recipient, message, notificationId
                     );
                     results.push(smsResult);
                 }
@@ -189,20 +301,16 @@ class OrganizationAlertService {
         return results;
     }
 
-    async _sendEmail(organizationId, alertType, settingId, recipient, message) {
+    async _sendEmail(organizationId, alertType, settingId, recipient, message, notificationId) {
         try {
             logDebug('OrgAlertService', 'Sending email alert', { 
                 alertType, 
                 recipientEmail: recipient.email 
             });
 
-            await this._logAlertDelivery(organizationId, alertType, settingId, {
-                userId: recipient.id,
-                email: recipient.email,
-                channel: 'email',
-                status: 'sent',
-                message
-            });
+            if (notificationId) {
+                await this._logDelivery(notificationId, 'email', recipient.email, 'sent');
+            }
 
             return { success: true, channel: 'email', recipient: recipient.email };
 
@@ -213,20 +321,15 @@ class OrganizationAlertService {
                 error: error.message 
             });
 
-            await this._logAlertDelivery(organizationId, alertType, settingId, {
-                userId: recipient.id,
-                email: recipient.email,
-                channel: 'email',
-                status: 'failed',
-                message,
-                error: error.message
-            });
+            if (notificationId) {
+                await this._logDelivery(notificationId, 'email', recipient.email, 'failed', error.message);
+            }
 
             return { success: false, channel: 'email', recipient: recipient.email, error: error.message };
         }
     }
 
-    async _sendSMS(organizationId, alertType, settingId, recipient, message) {
+    async _sendSMS(organizationId, alertType, settingId, recipient, message, notificationId) {
         try {
             logDebug('OrgAlertService', 'Sending SMS alert', { 
                 alertType, 
@@ -241,14 +344,9 @@ class OrganizationAlertService {
 
             const status = twilioResult?.success ? 'sent' : 'failed';
 
-            await this._logAlertDelivery(organizationId, alertType, settingId, {
-                userId: recipient.id,
-                phone: recipient.phone_number,
-                channel: 'sms',
-                status,
-                message,
-                error: twilioResult?.error
-            });
+            if (notificationId) {
+                await this._logDelivery(notificationId, 'sms', recipient.phone_number, status, twilioResult?.error);
+            }
 
             return { 
                 success: twilioResult?.success || false, 
@@ -263,20 +361,34 @@ class OrganizationAlertService {
                 error: error.message 
             });
 
-            await this._logAlertDelivery(organizationId, alertType, settingId, {
-                userId: recipient.id,
-                phone: recipient.phone_number,
-                channel: 'sms',
-                status: 'failed',
-                message,
-                error: error.message
-            });
+            if (notificationId) {
+                await this._logDelivery(notificationId, 'sms', recipient.phone_number, 'failed', error.message);
+            }
 
             return { success: false, channel: 'sms', recipient: recipient.phone_number, error: error.message };
         }
     }
 
-    async _logAlertDelivery(organizationId, alertType, settingId, deliveryData) {
+    async _logDelivery(notificationId, channel, recipient, status, errorMessage = null) {
+        try {
+            await this._getSupabaseClient()
+                .from('notification_delivery_log')
+                .insert({
+                    notification_id: notificationId,
+                    channel,
+                    recipient,
+                    status,
+                    attempt_count: 1,
+                    last_attempt_at: new Date().toISOString(),
+                    delivered_at: status === 'sent' || status === 'delivered' ? new Date().toISOString() : null,
+                    error_message: errorMessage
+                });
+        } catch (error) {
+            logError('OrgAlertService', 'Failed to log delivery', { error: error.message });
+        }
+    }
+
+    async _logAlertTrigger(organizationId, alertType, settingId, triggerData, recipientCount) {
         try {
             await this._getSupabaseClient()
                 .from('notification_alert_log')
@@ -284,17 +396,11 @@ class OrganizationAlertService {
                     organization_id: organizationId,
                     alert_type: alertType,
                     setting_id: settingId,
-                    recipient_user_id: deliveryData.userId,
-                    recipient_email: deliveryData.email || null,
-                    recipient_phone: deliveryData.phone || null,
-                    delivery_channel: deliveryData.channel,
-                    delivery_status: deliveryData.status,
-                    message_content: deliveryData.message,
-                    error_message: deliveryData.error || null,
-                    delivered_at: deliveryData.status === 'sent' ? new Date().toISOString() : null
+                    trigger_data: triggerData,
+                    recipient_count: recipientCount
                 });
         } catch (error) {
-            logError('OrgAlertService', 'Failed to log alert delivery', { error: error.message });
+            logError('OrgAlertService', 'Failed to log alert trigger', { error: error.message });
         }
     }
 

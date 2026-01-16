@@ -1,6 +1,7 @@
 -- Migration: Create Organization Notification Settings
 -- Date: 2025-01-16
 -- Description: Creates tables for organization-level notification settings with recipient management
+-- Note: This integrates with the existing notification system from migration 027
 
 -- Create alert type enum for organization notifications
 DO $$ 
@@ -19,6 +20,64 @@ BEGIN
         );
     END IF;
 END $$;
+
+-- Insert organization alert types into notification_types for unified templating
+-- This integrates org alerts with the existing user notification system (migration 027)
+INSERT INTO notification_types (name, display_name, description, severity, default_channels, template_subject, template_body, template_variables, is_system_type) VALUES
+-- Low Balance Alert
+('org_low_balance', 'Low Balance Alert', 'Alert when organization account balance falls below threshold', 'warning', ARRAY['in_app', 'email', 'sms']::delivery_channel[], 
+ 'Low Balance Alert - {{organization_name}}', 
+ 'Your account balance is ${{current_balance}}. This is below your configured threshold of ${{threshold}}. Please add funds to continue services.', 
+ '{"organization_name": "string", "current_balance": "number", "threshold": "number"}', true),
+
+-- Potential Deal Detected
+('org_potential_deal', 'Potential Deal Detected', 'Alert when AI detects a high-value sales opportunity', 'success', ARRAY['in_app', 'email']::delivery_channel[], 
+ 'Potential Deal Detected - {{organization_name}}', 
+ 'A high-value opportunity has been detected. Lead: {{lead_name}}, Campaign: {{campaign_name}}. Review the conversation for follow-up.', 
+ '{"organization_name": "string", "lead_name": "string", "campaign_name": "string"}', true),
+
+-- Call Transfer Notification
+('org_call_transfer', 'Call Transfer Completed', 'Notification when a call is successfully transferred', 'info', ARRAY['in_app']::delivery_channel[], 
+ 'Call Transfer - {{organization_name}}', 
+ 'A call has been transferred. Caller: {{caller_number}}, Transferred to: {{transfer_target}}.', 
+ '{"organization_name": "string", "caller_number": "string", "transfer_target": "string"}', true),
+
+-- Campaign 90% Progress
+('org_campaign_90_percent', 'Campaign Near Completion', 'Alert when a campaign reaches 90% progress', 'info', ARRAY['in_app', 'email']::delivery_channel[], 
+ 'Campaign Progress - {{organization_name}}', 
+ 'Campaign "{{campaign_name}}" has reached {{progress}}% completion. Prepare for campaign wrap-up activities.', 
+ '{"organization_name": "string", "campaign_name": "string", "progress": "number"}', true),
+
+-- Campaign Started
+('org_campaign_started', 'Campaign Started', 'Notification when a campaign begins execution', 'info', ARRAY['in_app']::delivery_channel[], 
+ 'Campaign Started - {{organization_name}}', 
+ 'Campaign "{{campaign_name}}" has been launched and is now active.', 
+ '{"organization_name": "string", "campaign_name": "string"}', true),
+
+-- Campaign Completed
+('org_campaign_completed', 'Campaign Completed', 'Notification when a campaign finishes all calls', 'success', ARRAY['in_app', 'email']::delivery_channel[], 
+ 'Campaign Completed - {{organization_name}}', 
+ 'Campaign "{{campaign_name}}" has finished with {{total_calls}} calls made. Review campaign analytics for results.', 
+ '{"organization_name": "string", "campaign_name": "string", "total_calls": "number"}', true),
+
+-- Card Charge Failed
+('org_card_charge_failed', 'Payment Charge Failed', 'Alert when a card charge is declined', 'critical', ARRAY['in_app', 'email', 'sms']::delivery_channel[], 
+ 'Payment Failed - {{organization_name}}', 
+ 'Your payment of ${{amount}} was declined. Reason: {{reason}}. Please update your payment method to avoid service interruption.', 
+ '{"organization_name": "string", "amount": "number", "reason": "string"}', true),
+
+-- Card Data Missing
+('org_card_data_missing', 'Payment Method Missing', 'Alert when no valid payment method is on file', 'critical', ARRAY['in_app', 'email', 'sms']::delivery_channel[], 
+ 'Payment Setup Required - {{organization_name}}', 
+ 'No valid payment method is on file. Please add a payment method to continue using services.', 
+ '{"organization_name": "string"}', true),
+
+-- Receptionist Live
+('org_receptionist_live', 'Receptionist Activated', 'Notification when an AI receptionist goes live', 'success', ARRAY['in_app', 'email']::delivery_channel[], 
+ 'Receptionist Active - {{organization_name}}', 
+ 'Your AI receptionist "{{receptionist_name}}" is now live and accepting calls.', 
+ '{"organization_name": "string", "receptionist_name": "string"}', true)
+ON CONFLICT (name) DO NOTHING;
 
 -- Create organization_notification_settings table
 CREATE TABLE IF NOT EXISTS organization_notification_settings (
@@ -54,22 +113,17 @@ CREATE TABLE IF NOT EXISTS notification_recipients (
     UNIQUE(notification_setting_id, recipient_type, user_id, role_id)
 );
 
--- Create notification_alert_log to track sent alerts
+-- Create notification_alert_log for cooldown/deduplication tracking only
+-- Actual delivery logging is handled by notification_delivery_log (migration 027)
 CREATE TABLE IF NOT EXISTS notification_alert_log (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
     alert_type org_alert_type NOT NULL,
     setting_id UUID REFERENCES organization_notification_settings(id) ON DELETE SET NULL,
-    recipient_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
-    recipient_email VARCHAR(255),
-    recipient_phone VARCHAR(50),
-    delivery_channel VARCHAR(20) NOT NULL CHECK (delivery_channel IN ('email', 'sms')),
-    delivery_status VARCHAR(20) DEFAULT 'pending' CHECK (delivery_status IN ('pending', 'sent', 'delivered', 'failed')),
-    message_content TEXT,
-    error_message TEXT,
-    metadata JSONB DEFAULT '{}',
-    created_at TIMESTAMPTZ DEFAULT NOW(),
-    delivered_at TIMESTAMPTZ
+    notification_id UUID REFERENCES notifications(id) ON DELETE SET NULL,
+    trigger_data JSONB DEFAULT '{}',
+    recipient_count INTEGER DEFAULT 0,
+    created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- Create indexes for performance
@@ -81,9 +135,9 @@ CREATE INDEX IF NOT EXISTS idx_notification_recipients_setting_id ON notificatio
 CREATE INDEX IF NOT EXISTS idx_notification_recipients_user_id ON notification_recipients(user_id) WHERE user_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_notification_recipients_role_id ON notification_recipients(role_id) WHERE role_id IS NOT NULL;
 
-CREATE INDEX IF NOT EXISTS idx_notification_alert_log_org_id ON notification_alert_log(organization_id);
-CREATE INDEX IF NOT EXISTS idx_notification_alert_log_alert_type ON notification_alert_log(organization_id, alert_type);
-CREATE INDEX IF NOT EXISTS idx_notification_alert_log_created_at ON notification_alert_log(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_notification_alert_log_org_type ON notification_alert_log(organization_id, alert_type);
+CREATE INDEX IF NOT EXISTS idx_notification_alert_log_created_at ON notification_alert_log(organization_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_notification_alert_log_notification_id ON notification_alert_log(notification_id) WHERE notification_id IS NOT NULL;
 
 -- Add updated_at trigger
 CREATE OR REPLACE FUNCTION update_org_notification_settings_updated_at()
@@ -205,4 +259,4 @@ ON CONFLICT (organization_id, alert_type) DO NOTHING;
 -- Add comment for documentation
 COMMENT ON TABLE organization_notification_settings IS 'Stores organization-level notification/alert settings for various business events';
 COMMENT ON TABLE notification_recipients IS 'Maps notification settings to specific users or roles who should receive alerts';
-COMMENT ON TABLE notification_alert_log IS 'Logs all sent alerts for auditing and debugging purposes';
+COMMENT ON TABLE notification_alert_log IS 'Tracks when organization alerts are triggered for cooldown/deduplication purposes';
