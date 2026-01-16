@@ -7,6 +7,7 @@ import crypto from 'crypto';
 import { analyzeTranscriptWithAI } from '../../analytics/services/ai-transcript-analyzer.js';
 import activeCallsSocketEmitter from '../services/ActiveCallsSocketEmitter.js';
 import SalesforceRecordingAttachmentService from '../../integrations/services/SalesforceRecordingAttachmentService.js';
+import { organizationAlertService } from '../../notifications/services/OrganizationAlertService.js';
 
 const supabase = createClient(
     process.env.SUPABASE_URL,
@@ -654,6 +655,20 @@ export async function handleUltravoxCallCompletion(req, res) {
                             } else {
                                 logInfo('UltravoxWebhook', `✅ Set intent_identified=true for call ${ultravoxCallId} (Meta-AI deal detection)`);
                             }
+                            
+                            // === TRIGGER POTENTIAL DEAL ALERT ===
+                            try {
+                                await organizationAlertService.sendAlert(organizationId, 'potential_deal', {
+                                    leadName: leadName,
+                                    campaignName: campaign?.name || 'Unknown Campaign',
+                                    phoneNumber: leadPhoneNumber,
+                                    dealValue: dealAnalysis.dealValue || 'medium',
+                                    confidence: dealAnalysis.confidence || 50,
+                                    dealId: insertedDeal.id
+                                });
+                            } catch (alertError) {
+                                logWarn('UltravoxWebhook', `Failed to send potential deal alert: ${alertError.message}`);
+                            }
                         }
                     } else {
                         // Log at INFO level so we can see why deals are being rejected
@@ -675,6 +690,42 @@ export async function handleUltravoxCallCompletion(req, res) {
                 campaign_id: campaignId,
                 duration: durationSeconds
             });
+        }
+        
+        // === CAMPAIGN 90% PROGRESS ALERT ===
+        // Check if campaign has reached 90% of leads contacted and send alert
+        if (campaignId) {
+            try {
+                // Get campaign stats to calculate progress
+                const { data: campaignData } = await supabase
+                    .from('campaigns')
+                    .select('name, total_leads')
+                    .eq('id', campaignId)
+                    .single();
+                
+                if (campaignData && campaignData.total_leads > 0) {
+                    // Count leads with at least one attempt
+                    const { count: contactedLeads } = await supabase
+                        .from('leads')
+                        .select('id', { count: 'exact', head: true })
+                        .eq('campaign_id', campaignId)
+                        .gt('campaign_attempts', 0);
+                    
+                    const progress = (contactedLeads / campaignData.total_leads) * 100;
+                    
+                    // Check if we've hit 90% (the service will handle cooldown/deduplication)
+                    if (progress >= 90 && progress < 100) {
+                        await organizationAlertService.checkCampaignProgressAlert(
+                            organizationId,
+                            campaignId,
+                            campaignData.name || 'Untitled Campaign',
+                            Math.round(progress)
+                        );
+                    }
+                }
+            } catch (progressError) {
+                logWarn('UltravoxWebhook', `Failed to check campaign progress alert: ${progressError.message}`);
+            }
         }
         
         // === UNIVERSAL CONVERSATION MEMORY EXTRACTION ===

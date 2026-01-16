@@ -82,6 +82,7 @@ import promotionalCodeRoutes from './src/domains/billing/routes/promotional-code
 import notificationRoutes from './src/domains/notifications/routes/notification-routes.js';
 import notificationPreferencesRoutes from './src/domains/notifications/routes/notification-preferences-routes.js';
 import broadcastRoutes from './src/domains/notifications/routes/broadcast-routes.js';
+import organizationNotificationSettingsRoutes from './src/domains/notifications/routes/organization-notification-settings-routes.js';
 import roleRoutes from './src/domains/organizations/routes/role-routes.js';
 import permissionRoutes from './src/domains/organizations/routes/permission-routes.js';
 import roleTemplateRoutes from './src/domains/organizations/routes/role-template-routes.js';
@@ -1321,6 +1322,9 @@ app.use('/api/v1/notifications', authenticateToken, notificationRoutes);
 
 // Add notification preferences routes (user settings for SMS/email delivery)
 app.use('/api/v1/notifications/preferences', authenticateToken, notificationPreferencesRoutes);
+
+// Add organization notification settings routes (admin panel alert configuration)
+app.use('/api/v1/notifications/organization-settings', authenticateToken, organizationNotificationSettingsRoutes);
 
 // Add broadcast message routes (Master Admin only)
 app.use('/api/v1/admin/broadcast', authenticateToken, broadcastRoutes);

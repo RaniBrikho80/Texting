@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Home, ChevronLeft, Menu, X, PhoneCall, PhoneIncoming, History, Users2, PieChart, Settings, UserCog, Phone, CreditCard, Loader2, RefreshCcw, Plug } from 'lucide-react';
+import { Home, ChevronLeft, Menu, X, PhoneCall, PhoneIncoming, History, Users2, PieChart, Settings, UserCog, Phone, CreditCard, Loader2, RefreshCcw, Plug, Bell } from 'lucide-react';
 import { useEffect, useState, useRef } from 'react';
 import { CallHistory } from '../components/CallHistory';
 import { DemoModeOverlay } from '../components/DemoModeOverlay';
@@ -10,6 +10,7 @@ import { DIDManagement } from '../components/DIDManagement';
 import { ReportingDashboard } from '../components/ReportingDashboard';
 import { UserManagement } from '../components/UserManagement';
 import { IntegrationsHub } from '../components/IntegrationsHub';
+import { NotificationSettings } from '../components/NotificationSettings';
 import { AccessDenied } from '../components/AccessDenied';
 import { useAuth } from '../lib/auth';
 import { useOrganization } from '../lib/context';
@@ -52,6 +53,12 @@ const sidebarItems = [
     label: 'Integrations',
     description: 'Connect external services',
     gradient: 'from-purple-500 to-indigo-500'
+  },
+  {
+    icon: Bell,
+    label: 'Notifications',
+    description: 'Configure alert settings',
+    gradient: 'from-purple-500 to-indigo-500'
   }
 ];
 
@@ -83,6 +90,7 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
     'Users': 0,
     'Phone Numbers': 0,
     'Reports': 0,
+    'Notifications': 0,
     'Integrations': 0
   });
   
@@ -461,6 +469,21 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
               >
                 <AdminSurface className="max-w-[1400px] mx-auto">
                   <IntegrationsHub />
+                </AdminSurface>
+              </motion.div>
+            )}
+
+            {/* Notifications Section */}
+            {activeSection === 'Notifications' && (
+              <motion.div
+                key={`notifications-${tabVisitCounts.current['Notifications']}`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+              >
+                <AdminSurface className="max-w-[1400px] mx-auto">
+                  <NotificationSettings />
                 </AdminSurface>
               </motion.div>
             )}

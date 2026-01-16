@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { logInfo, logError, logDebug, logWarn, logImportant } from '../../../shared/logger.js';
 import { v4 as uuidv4 } from 'uuid';
 import twilio from 'twilio';
+import { organizationAlertService } from '../../notifications/services/OrganizationAlertService.js';
 
 /**
  * Smart Transfer Service - Adds call screening capability to transfers
@@ -249,6 +250,19 @@ class SmartTransferService {
                     transfer_status: 'completed'
                 })
                 .eq('call_id', recipientCall.transferId);
+
+            // === TRIGGER CALL TRANSFER ALERT ===
+            try {
+                await organizationAlertService.sendAlert(originalCall.organizationId, 'call_transfer', {
+                    callerName: originalCall.callerName || 'Unknown Caller',
+                    callerNumber: originalCall.fromNumber,
+                    transferTarget: recipientCall.targetNumber,
+                    transferReason: originalCall.transferReason || 'General inquiry',
+                    transferId: recipientCall.transferId
+                });
+            } catch (alertError) {
+                logWarn('SmartTransferService', `Failed to send call transfer alert: ${alertError.message}`);
+            }
 
             return {
                 success: true,

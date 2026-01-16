@@ -3,6 +3,7 @@ import { BillingService } from './BillingService.js';
 import PhoneNumberBillingService from '../../telephony/services/PhoneNumberBillingService.js';
 import { billingLog } from '../../../shared/logging-config.js';
 import { smsDeliveryService } from '../../notifications/services/SMSDeliveryService.js';
+import { organizationAlertService } from '../../notifications/services/OrganizationAlertService.js';
 
 /**
  * BillingMonitor - Background service for automatic billing
@@ -187,6 +188,15 @@ class BillingMonitor {
                 healthy: organizations.length - organizationsBelowThreshold.length
             });
 
+            // Check all organizations for low balance alerts (independent of auto-billing)
+            for (const org of organizations) {
+                try {
+                    await organizationAlertService.checkLowBalanceAlert(org.id, org.balance || 0);
+                } catch (alertError) {
+                    console.warn('[BillingMonitor] Failed to check low balance alert:', alertError.message);
+                }
+            }
+
             if (organizationsBelowThreshold.length === 0) {
                 billingLog('✅ BillingMonitor: All organizations have healthy balances');
                 return;
@@ -287,6 +297,27 @@ class BillingMonitor {
                     });
                 } catch (smsError) {
                     console.warn('[BillingMonitor] Failed to send SMS notification:', smsError.message);
+                }
+
+                // Send organization alert for card charge failure
+                try {
+                    // Check if the error is due to missing payment method
+                    const isMissingPaymentMethod = chargeResult.error?.toLowerCase().includes('no default payment method') ||
+                        chargeResult.error?.toLowerCase().includes('no payment method');
+                    
+                    if (isMissingPaymentMethod) {
+                        await organizationAlertService.sendAlert(org.id, 'card_data_missing', {
+                            message: 'No valid payment method on file. Please update your billing information to continue using our services.'
+                        });
+                    } else {
+                        await organizationAlertService.sendAlert(org.id, 'card_charge_failed', {
+                            amount: chargeResult.attemptedAmount || 0,
+                            reason: chargeResult.error || 'Payment declined',
+                            errorCode: chargeResult.errorCode
+                        });
+                    }
+                } catch (alertError) {
+                    console.warn('[BillingMonitor] Failed to send billing alert:', alertError.message);
                 }
 
                 // Handle retry logic

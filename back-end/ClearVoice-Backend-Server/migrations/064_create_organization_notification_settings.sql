@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS organization_notification_settings (
     metadata JSONB DEFAULT '{}',
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW(),
-    created_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+    created_by UUID REFERENCES users(id) ON DELETE SET NULL,
     UNIQUE(organization_id, alert_type)
 );
 
@@ -43,10 +43,10 @@ CREATE TABLE IF NOT EXISTS notification_recipients (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     notification_setting_id UUID NOT NULL REFERENCES organization_notification_settings(id) ON DELETE CASCADE,
     recipient_type VARCHAR(20) NOT NULL CHECK (recipient_type IN ('user', 'role')),
-    user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
     role_id UUID REFERENCES roles(id) ON DELETE CASCADE,
     created_at TIMESTAMPTZ DEFAULT NOW(),
-    created_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+    created_by UUID REFERENCES users(id) ON DELETE SET NULL,
     CONSTRAINT chk_recipient_type CHECK (
         (recipient_type = 'user' AND user_id IS NOT NULL AND role_id IS NULL) OR
         (recipient_type = 'role' AND role_id IS NOT NULL AND user_id IS NULL)
@@ -60,7 +60,7 @@ CREATE TABLE IF NOT EXISTS notification_alert_log (
     organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
     alert_type org_alert_type NOT NULL,
     setting_id UUID REFERENCES organization_notification_settings(id) ON DELETE SET NULL,
-    recipient_user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+    recipient_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
     recipient_email VARCHAR(255),
     recipient_phone VARCHAR(50),
     delivery_channel VARCHAR(20) NOT NULL CHECK (delivery_channel IN ('email', 'sms')),

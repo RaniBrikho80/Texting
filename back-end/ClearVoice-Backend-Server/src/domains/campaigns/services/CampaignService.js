@@ -5,6 +5,7 @@ import { BillingService } from '../../billing/services/BillingService.js';
 import { removeCampaignFromQueue } from './autodialer.js';
 import { getTwilioClientForOrganization } from '../../telephony/services/dids.js';
 import { validatePhoneNumberOrThrow } from '../../../../utils/phoneValidation.js';
+import { organizationAlertService } from '../../notifications/services/OrganizationAlertService.js';
 
 /**
  * Campaign Service - Main business logic for campaign management
@@ -662,6 +663,16 @@ class CampaignService {
 
             const campaign = await this.updateCampaign(organizationId, campaignId, updates);
             
+            // Send campaign started alert
+            try {
+                await organizationAlertService.sendAlert(organizationId, 'campaign_started', {
+                    campaignId,
+                    campaignName: campaign.name || 'Untitled Campaign'
+                });
+            } catch (alertError) {
+                logWarn('CampaignService', `Failed to send campaign started alert: ${alertError.message}`);
+            }
+            
             logInfo('CampaignService', `Campaign launched successfully: ${campaignId}`);
             return campaign;
         } catch (error) {
@@ -756,6 +767,17 @@ class CampaignService {
             } catch (queueError) {
                 logError('CampaignService', `Error clearing autodialer queue for campaign ${campaignId}:`, queueError);
                 // Don't fail the completion if queue cleanup fails
+            }
+            
+            // Send campaign completed alert
+            try {
+                await organizationAlertService.sendAlert(organizationId, 'campaign_completed', {
+                    campaignId,
+                    campaignName: campaign.name || 'Untitled Campaign',
+                    totalCalls: campaign.total_calls || 0
+                });
+            } catch (alertError) {
+                logWarn('CampaignService', `Failed to send campaign completed alert: ${alertError.message}`);
             }
             
             logInfo('CampaignService', `Campaign completed successfully: ${campaignId}`);

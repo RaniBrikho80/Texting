@@ -1,0 +1,374 @@
+import { createClient } from '@supabase/supabase-js';
+import { logInfo, logError, logDebug, logWarn } from '../../../shared/logger.js';
+
+const ALERT_TYPES = [
+    { type: 'low_balance', displayName: 'Low Balance Alert', description: 'Get notified when account balance drops below threshold', hasThreshold: true, defaultThreshold: 50.00, thresholdUnit: 'dollars' },
+    { type: 'potential_deal', displayName: 'Potential Deal Alert', description: 'Get notified when AI detects high-value deals', hasThreshold: false },
+    { type: 'call_transfer', displayName: 'Call Transfer Alert', description: 'Get notified when calls are transferred', hasThreshold: false },
+    { type: 'campaign_90_percent', displayName: 'Campaign 90% Complete', description: 'Get notified when a campaign reaches 90% completion', hasThreshold: true, defaultThreshold: 90.00, thresholdUnit: 'percent' },
+    { type: 'campaign_started', displayName: 'Campaign Started', description: 'Get notified when a campaign starts', hasThreshold: false },
+    { type: 'campaign_completed', displayName: 'Campaign Completed', description: 'Get notified when a campaign finishes', hasThreshold: false },
+    { type: 'card_charge_failed', displayName: 'Card Charge Failed', description: 'Get notified when a payment charge fails', hasThreshold: false },
+    { type: 'card_data_missing', displayName: 'Missing/Invalid Card Data', description: 'Get notified when card data is missing or invalid', hasThreshold: false },
+    { type: 'receptionist_live', displayName: 'Receptionist Goes Live', description: 'Get notified when a receptionist is activated', hasThreshold: false }
+];
+
+class OrganizationNotificationSettingsService {
+    constructor() {
+        this.supabase = null;
+    }
+
+    _getSupabaseClient() {
+        if (!this.supabase) {
+            const supabaseUrl = process.env.SUPABASE_URL;
+            const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+            
+            if (!supabaseUrl || !serviceRoleKey) {
+                throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set');
+            }
+            
+            this.supabase = createClient(supabaseUrl, serviceRoleKey, {
+                auth: { autoRefreshToken: false, persistSession: false }
+            });
+        }
+        return this.supabase;
+    }
+
+    getAlertTypes() {
+        return ALERT_TYPES;
+    }
+
+    async getSettings(organizationId) {
+        try {
+            logDebug('OrgNotificationSettings', 'Fetching settings', { organizationId });
+
+            const { data: settings, error } = await this._getSupabaseClient()
+                .from('organization_notification_settings')
+                .select(`
+                    *,
+                    notification_recipients (
+                        id,
+                        recipient_type,
+                        user_id,
+                        role_id,
+                        created_at
+                    )
+                `)
+                .eq('organization_id', organizationId);
+
+            if (error) {
+                logError('OrgNotificationSettings', 'Failed to fetch settings', { organizationId, error: error.message });
+                throw new Error(`Failed to fetch notification settings: ${error.message}`);
+            }
+
+            const settingsMap = {};
+            (settings || []).forEach(setting => {
+                settingsMap[setting.alert_type] = {
+                    id: setting.id,
+                    alertType: setting.alert_type,
+                    isEnabled: setting.is_enabled,
+                    deliveryMethod: setting.delivery_method,
+                    thresholdValue: setting.threshold_value,
+                    thresholdUnit: setting.threshold_unit,
+                    customMessage: setting.custom_message,
+                    cooldownMinutes: setting.cooldown_minutes,
+                    recipients: setting.notification_recipients || [],
+                    createdAt: setting.created_at,
+                    updatedAt: setting.updated_at
+                };
+            });
+
+            const result = ALERT_TYPES.map(alertType => ({
+                ...alertType,
+                ...(settingsMap[alertType.type] || {
+                    isEnabled: false,
+                    deliveryMethod: 'both',
+                    thresholdValue: alertType.defaultThreshold || null,
+                    thresholdUnit: alertType.thresholdUnit || null,
+                    recipients: []
+                })
+            }));
+
+            return { success: true, settings: result };
+
+        } catch (error) {
+            logError('OrgNotificationSettings', 'Error fetching settings', { organizationId, error: error.message });
+            throw error;
+        }
+    }
+
+    async updateSetting(organizationId, alertType, updates, userId = null) {
+        try {
+            logInfo('OrgNotificationSettings', 'Updating setting', { organizationId, alertType, updates });
+
+            const { data: existing, error: fetchError } = await this._getSupabaseClient()
+                .from('organization_notification_settings')
+                .select('id')
+                .eq('organization_id', organizationId)
+                .eq('alert_type', alertType)
+                .single();
+
+            const updateData = {
+                is_enabled: updates.isEnabled,
+                delivery_method: updates.deliveryMethod,
+                threshold_value: updates.thresholdValue,
+                threshold_unit: updates.thresholdUnit,
+                custom_message: updates.customMessage,
+                cooldown_minutes: updates.cooldownMinutes,
+                updated_at: new Date().toISOString()
+            };
+
+            Object.keys(updateData).forEach(key => {
+                if (updateData[key] === undefined) delete updateData[key];
+            });
+
+            let result;
+            if (existing?.id) {
+                const { data, error } = await this._getSupabaseClient()
+                    .from('organization_notification_settings')
+                    .update(updateData)
+                    .eq('id', existing.id)
+                    .select()
+                    .single();
+
+                if (error) throw error;
+                result = data;
+            } else {
+                const { data, error } = await this._getSupabaseClient()
+                    .from('organization_notification_settings')
+                    .insert({
+                        organization_id: organizationId,
+                        alert_type: alertType,
+                        created_by: userId,
+                        ...updateData
+                    })
+                    .select()
+                    .single();
+
+                if (error) throw error;
+                result = data;
+            }
+
+            logInfo('OrgNotificationSettings', 'Setting updated', { settingId: result.id, alertType });
+            return { success: true, setting: result };
+
+        } catch (error) {
+            logError('OrgNotificationSettings', 'Error updating setting', { organizationId, alertType, error: error.message });
+            throw error;
+        }
+    }
+
+    async addRecipient(settingId, recipientType, recipientId, createdBy = null) {
+        try {
+            logInfo('OrgNotificationSettings', 'Adding recipient', { settingId, recipientType, recipientId });
+
+            const insertData = {
+                notification_setting_id: settingId,
+                recipient_type: recipientType,
+                created_by: createdBy
+            };
+
+            if (recipientType === 'user') {
+                insertData.user_id = recipientId;
+            } else if (recipientType === 'role') {
+                insertData.role_id = recipientId;
+            } else {
+                throw new Error('Invalid recipient type. Must be "user" or "role".');
+            }
+
+            const { data, error } = await this._getSupabaseClient()
+                .from('notification_recipients')
+                .insert(insertData)
+                .select()
+                .single();
+
+            if (error) {
+                if (error.code === '23505') {
+                    throw new Error('This recipient is already assigned to this notification.');
+                }
+                throw error;
+            }
+
+            logInfo('OrgNotificationSettings', 'Recipient added', { recipientId: data.id });
+            return { success: true, recipient: data };
+
+        } catch (error) {
+            logError('OrgNotificationSettings', 'Error adding recipient', { settingId, error: error.message });
+            throw error;
+        }
+    }
+
+    async removeRecipient(recipientId) {
+        try {
+            logInfo('OrgNotificationSettings', 'Removing recipient', { recipientId });
+
+            const { error } = await this._getSupabaseClient()
+                .from('notification_recipients')
+                .delete()
+                .eq('id', recipientId);
+
+            if (error) throw error;
+
+            logInfo('OrgNotificationSettings', 'Recipient removed', { recipientId });
+            return { success: true };
+
+        } catch (error) {
+            logError('OrgNotificationSettings', 'Error removing recipient', { recipientId, error: error.message });
+            throw error;
+        }
+    }
+
+    async getRecipients(settingId) {
+        try {
+            const { data, error } = await this._getSupabaseClient()
+                .from('notification_recipients')
+                .select(`
+                    id,
+                    recipient_type,
+                    user_id,
+                    role_id,
+                    created_at
+                `)
+                .eq('notification_setting_id', settingId);
+
+            if (error) throw error;
+
+            return { success: true, recipients: data || [] };
+
+        } catch (error) {
+            logError('OrgNotificationSettings', 'Error fetching recipients', { settingId, error: error.message });
+            throw error;
+        }
+    }
+
+    async getRecipientsWithDetails(settingId, organizationId) {
+        try {
+            const { data: recipients, error: recipientsError } = await this._getSupabaseClient()
+                .from('notification_recipients')
+                .select('*')
+                .eq('notification_setting_id', settingId);
+
+            if (recipientsError) throw recipientsError;
+
+            const userIds = recipients.filter(r => r.recipient_type === 'user').map(r => r.user_id);
+            const roleIds = recipients.filter(r => r.recipient_type === 'role').map(r => r.role_id);
+
+            let users = [];
+            let roles = [];
+
+            if (userIds.length > 0) {
+                const { data: userData, error: userError } = await this._getSupabaseClient()
+                    .from('profiles')
+                    .select('id, email, first_name, last_name, phone_number')
+                    .in('id', userIds);
+                
+                if (!userError) users = userData || [];
+            }
+
+            if (roleIds.length > 0) {
+                const { data: roleData, error: roleError } = await this._getSupabaseClient()
+                    .from('roles')
+                    .select('id, name, slug')
+                    .in('id', roleIds);
+                
+                if (!roleError) roles = roleData || [];
+            }
+
+            const usersMap = Object.fromEntries(users.map(u => [u.id, u]));
+            const rolesMap = Object.fromEntries(roles.map(r => [r.id, r]));
+
+            const enrichedRecipients = recipients.map(r => ({
+                id: r.id,
+                recipientType: r.recipient_type,
+                userId: r.user_id,
+                roleId: r.role_id,
+                createdAt: r.created_at,
+                user: r.user_id ? usersMap[r.user_id] : null,
+                role: r.role_id ? rolesMap[r.role_id] : null
+            }));
+
+            return { success: true, recipients: enrichedRecipients };
+
+        } catch (error) {
+            logError('OrgNotificationSettings', 'Error fetching recipients with details', { settingId, error: error.message });
+            throw error;
+        }
+    }
+
+    async getOrganizationUsersAndRoles(organizationId) {
+        try {
+            const { data: userRoles, error: userRolesError } = await this._getSupabaseClient()
+                .from('user_roles')
+                .select(`
+                    user_id,
+                    role_id,
+                    roles (id, name, slug)
+                `)
+                .eq('organization_id', organizationId)
+                .eq('is_active', true);
+
+            if (userRolesError) throw userRolesError;
+
+            const userIds = [...new Set(userRoles.map(ur => ur.user_id))];
+
+            const { data: profiles, error: profilesError } = await this._getSupabaseClient()
+                .from('profiles')
+                .select('id, email, first_name, last_name, phone_number')
+                .in('id', userIds);
+
+            if (profilesError) throw profilesError;
+
+            const uniqueRoles = [];
+            const seenRoleIds = new Set();
+            userRoles.forEach(ur => {
+                if (ur.roles && !seenRoleIds.has(ur.roles.id)) {
+                    seenRoleIds.add(ur.roles.id);
+                    uniqueRoles.push(ur.roles);
+                }
+            });
+
+            return {
+                success: true,
+                users: profiles || [],
+                roles: uniqueRoles
+            };
+
+        } catch (error) {
+            logError('OrgNotificationSettings', 'Error fetching org users and roles', { organizationId, error: error.message });
+            throw error;
+        }
+    }
+
+    async initializeSettingsForOrganization(organizationId, createdBy = null) {
+        try {
+            logInfo('OrgNotificationSettings', 'Initializing settings for organization', { organizationId });
+
+            const insertData = ALERT_TYPES.map(alertType => ({
+                organization_id: organizationId,
+                alert_type: alertType.type,
+                is_enabled: false,
+                delivery_method: 'both',
+                threshold_value: alertType.defaultThreshold || null,
+                threshold_unit: alertType.thresholdUnit || null,
+                created_by: createdBy
+            }));
+
+            const { data, error } = await this._getSupabaseClient()
+                .from('organization_notification_settings')
+                .upsert(insertData, { onConflict: 'organization_id,alert_type' })
+                .select();
+
+            if (error) throw error;
+
+            logInfo('OrgNotificationSettings', 'Settings initialized', { organizationId, count: data.length });
+            return { success: true, settings: data };
+
+        } catch (error) {
+            logError('OrgNotificationSettings', 'Error initializing settings', { organizationId, error: error.message });
+            throw error;
+        }
+    }
+}
+
+export const organizationNotificationSettingsService = new OrganizationNotificationSettingsService();
+export default OrganizationNotificationSettingsService;

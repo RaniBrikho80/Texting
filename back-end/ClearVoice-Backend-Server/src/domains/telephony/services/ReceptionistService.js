@@ -11,6 +11,7 @@ import {
     phoneBookErrorLog,
     phoneBookPerfLog
 } from '../../../shared/logging-config.js';
+import { organizationAlertService } from '../../notifications/services/OrganizationAlertService.js';
 
 /**
  * Service for managing AI receptionists with voice selection and industry-specific prompts
@@ -645,6 +646,18 @@ class ReceptionistService {
                     hasPhoneBookData: !!phoneBookData,
                     hasEntries: phoneBookData?.entries?.length > 0
                 });
+            }
+
+            // === TRIGGER RECEPTIONIST GOES LIVE ALERT ===
+            try {
+                await organizationAlertService.sendAlert(organizationId, 'receptionist_live', {
+                    receptionistName: agentName || agent.name,
+                    businessName: businessName,
+                    phoneNumber: phoneNumber,
+                    receptionistId: config.id
+                });
+            } catch (alertError) {
+                logWarn('ReceptionistService', `Failed to send receptionist live alert: ${alertError.message}`);
             }
 
             return {
