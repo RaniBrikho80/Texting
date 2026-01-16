@@ -1397,13 +1397,18 @@ class OnboardingService {
 
     /**
      * Complete organization setup after successful payment
+     * @param {string} userId - User ID
+     * @param {Object} organizationData - Organization data
+     * @param {string} subscriptionId - Subscription ID
+     * @param {Object} userData - Optional user personal data (first_name, last_name)
      */
-    async completeOrganizationSetup(userId, organizationData, subscriptionId) {
+    async completeOrganizationSetup(userId, organizationData, subscriptionId, userData = null) {
         try {
             logInfo('OnboardingService', 'Completing organization setup', {
                 userId,
                 organizationData,
-                subscriptionId
+                subscriptionId,
+                hasUserData: !!userData
             });
 
             // Validate user exists and has paid subscription
@@ -1419,6 +1424,36 @@ class OnboardingService {
 
             if (user.status !== 'active') {
                 throw new Error('User account is not active');
+            }
+
+            // Update user personal info if provided (first_name, last_name)
+            if (userData && (userData.first_name || userData.last_name)) {
+                const fullName = [userData.first_name, userData.last_name].filter(Boolean).join(' ');
+                const userUpdateData = {
+                    updated_at: new Date().toISOString()
+                };
+                
+                if (fullName) {
+                    userUpdateData.full_name = fullName;
+                }
+                
+                const { error: userUpdateError } = await this.supabase
+                    .from('users')
+                    .update(userUpdateData)
+                    .eq('id', userId);
+                
+                if (userUpdateError) {
+                    logWarn('OnboardingService', 'Failed to update user personal info', {
+                        userId,
+                        error: userUpdateError.message
+                    });
+                    // Don't fail the entire process if user update fails
+                } else {
+                    logInfo('OnboardingService', 'Updated user personal info', {
+                        userId,
+                        fullName
+                    });
+                }
             }
 
             // Verify subscription exists and is active or trialing (trial promo codes create trialing subscriptions)
