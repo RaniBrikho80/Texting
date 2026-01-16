@@ -114,7 +114,7 @@ CREATE TABLE IF NOT EXISTS notification_recipients (
 );
 
 -- Create notification_alert_log for cooldown/deduplication tracking only
--- Actual delivery logging is handled by notification_delivery_log (migration 027)
+-- Delivery status is tracked directly on the notifications table (see migration 065)
 CREATE TABLE IF NOT EXISTS notification_alert_log (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,

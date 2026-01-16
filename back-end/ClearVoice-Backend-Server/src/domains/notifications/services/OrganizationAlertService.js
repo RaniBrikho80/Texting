@@ -200,15 +200,14 @@ class OrganizationAlertService {
                         status: 'unread',
                         title,
                         message,
-                        metadata: { alertType, triggerData: data }
+                        metadata: { alertType, triggerData: data },
+                        in_app_delivered_at: new Date().toISOString()
                     })
                     .select('id')
                     .single();
 
                 if (!error && notification) {
                     notifications.push({ userId: recipient.id, notificationId: notification.id });
-                    
-                    await this._logDelivery(notification.id, 'in_app', recipient.email || recipient.id, 'delivered');
                 }
             }
         } catch (error) {
@@ -309,7 +308,7 @@ class OrganizationAlertService {
             });
 
             if (notificationId) {
-                await this._logDelivery(notificationId, 'email', recipient.email, 'sent');
+                await this._updateNotificationDelivery(notificationId, 'email', 'sent');
             }
 
             return { success: true, channel: 'email', recipient: recipient.email };
@@ -322,7 +321,7 @@ class OrganizationAlertService {
             });
 
             if (notificationId) {
-                await this._logDelivery(notificationId, 'email', recipient.email, 'failed', error.message);
+                await this._updateNotificationDelivery(notificationId, 'email', 'failed', error.message);
             }
 
             return { success: false, channel: 'email', recipient: recipient.email, error: error.message };
@@ -345,7 +344,7 @@ class OrganizationAlertService {
             const status = twilioResult?.success ? 'sent' : 'failed';
 
             if (notificationId) {
-                await this._logDelivery(notificationId, 'sms', recipient.phone_number, status, twilioResult?.error);
+                await this._updateNotificationDelivery(notificationId, 'sms', status, twilioResult?.error);
             }
 
             return { 
@@ -362,29 +361,42 @@ class OrganizationAlertService {
             });
 
             if (notificationId) {
-                await this._logDelivery(notificationId, 'sms', recipient.phone_number, 'failed', error.message);
+                await this._updateNotificationDelivery(notificationId, 'sms', 'failed', error.message);
             }
 
             return { success: false, channel: 'sms', recipient: recipient.phone_number, error: error.message };
         }
     }
 
-    async _logDelivery(notificationId, channel, recipient, status, errorMessage = null) {
+    async _updateNotificationDelivery(notificationId, channel, status, errorMessage = null) {
         try {
+            const updateData = {};
+            const now = new Date().toISOString();
+            
+            if (channel === 'email') {
+                updateData.email_status = status;
+                if (status === 'sent' || status === 'delivered') {
+                    updateData.email_sent_at = now;
+                }
+                if (errorMessage) {
+                    updateData.email_error = errorMessage;
+                }
+            } else if (channel === 'sms') {
+                updateData.sms_status = status;
+                if (status === 'sent' || status === 'delivered') {
+                    updateData.sms_sent_at = now;
+                }
+                if (errorMessage) {
+                    updateData.sms_error = errorMessage;
+                }
+            }
+
             await this._getSupabaseClient()
-                .from('notification_delivery_log')
-                .insert({
-                    notification_id: notificationId,
-                    channel,
-                    recipient,
-                    status,
-                    attempt_count: 1,
-                    last_attempt_at: new Date().toISOString(),
-                    delivered_at: status === 'sent' || status === 'delivered' ? new Date().toISOString() : null,
-                    error_message: errorMessage
-                });
+                .from('notifications')
+                .update(updateData)
+                .eq('id', notificationId);
         } catch (error) {
-            logError('OrgAlertService', 'Failed to log delivery', { error: error.message });
+            logError('OrgAlertService', 'Failed to update notification delivery status', { error: error.message });
         }
     }
 
