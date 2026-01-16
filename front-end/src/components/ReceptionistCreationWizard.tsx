@@ -10,7 +10,7 @@ import { PhoneNumberStep } from './PhoneNumberStep';
 import { ConfigurationStep } from './ConfigurationStep';
 import { AIConsultationStep } from './AIConsultationStep';
 import type { BehaviorMode } from './TimeGridSelector';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../lib/auth';
 
 interface Voice {
   id: string;
