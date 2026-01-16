@@ -471,14 +471,6 @@ export function AIConsultationStep({
                   </motion.button>
                 </div>
               )}
-              {phase !== 'complete' && (
-                <button
-                  onClick={onSkip}
-                  className="w-full mt-3 py-2 text-slate-400 hover:text-slate-300 text-sm transition-colors"
-                >
-                  Skip consultation and configure manually
-                </button>
-              )}
             </div>
           </motion.div>
         )}

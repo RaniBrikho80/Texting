@@ -10,6 +10,7 @@ import { PhoneNumberStep } from './PhoneNumberStep';
 import { ConfigurationStep } from './ConfigurationStep';
 import { AIConsultationStep } from './AIConsultationStep';
 import type { BehaviorMode } from './TimeGridSelector';
+import { useAuth } from '../contexts/AuthContext';
 
 interface Voice {
   id: string;
@@ -123,6 +124,8 @@ export function ReceptionistCreationWizard({
   onSuccess,
   agentType = 'receptionist'
 }: ReceptionistCreationWizardProps) {
+  const { systemRole } = useAuth();
+  const isMasterAdmin = systemRole === 'master_admin';
   const isCustomAgent = agentType === 'custom';
   const [currentStep, setCurrentStep] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
@@ -512,7 +515,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
       case 1: // Personality/Name
         return formData.name.trim();
       case 2: // AI Consultation
-        return true; // AI Consultation is optional, can skip or complete
+        return isMasterAdmin; // Only master admins can proceed past AI Consultation
       case 3: // Configuration
         return true; // Configuration step is always valid
       case 4: // Phone Number & Summary
