@@ -1927,39 +1927,49 @@ class SubscriptionService {
             // Get user's active subscription via organization
             let subscription = null;
             let plan = null;
-            let organizationIds = [];
+            let targetOrganizationId = organization_id;
 
-            if (organization_id) {
-                // Use provided organization_id
-                organizationIds = [organization_id];
-            } else {
-                // Get organization(s) via user_roles - handle multiple org memberships
+            if (!organization_id) {
+                // Get organization(s) via user_roles - must resolve to single org for billing
                 const { data: userOrgs } = await supabase
                     .from('user_roles')
                     .select('organization_id')
                     .eq('user_id', user_id);
 
-                if (userOrgs && userOrgs.length > 0) {
-                    organizationIds = userOrgs.map(o => o.organization_id);
+                if (!userOrgs || userOrgs.length === 0) {
+                    logWarn('SubscriptionService', 'No organization found for call billing', { userId: user_id, callId: call_id });
+                    return { billed: false, reason: 'no_organization', cost: 0, legitimate: false };
                 }
+                
+                if (userOrgs.length > 1) {
+                    // Multi-org user without explicit org_id - fail closed to prevent mis-billing
+                    logWarn('SubscriptionService', 'Multi-org user without explicit organization_id - cannot bill', { 
+                        userId: user_id, 
+                        callId: call_id,
+                        orgCount: userOrgs.length,
+                        serviceType: service_type
+                    });
+                    return { billed: false, reason: 'ambiguous_organization', cost: 0, legitimate: false };
+                }
+                
+                // Single org user - safe to use
+                targetOrganizationId = userOrgs[0].organization_id;
             }
 
-            if (organizationIds.length > 0) {
-                // Get subscriptions for user's organizations
-                const { data: orgSubs, error: subError } = await supabase
-                    .from('organization_subscriptions')
-                    .select(`
-                        *,
-                        subscription_plans:subscription_plan_id (*)
-                    `)
-                    .in('organization_id', organizationIds)
-                    .in('status', ['active', 'trialing']);
+            // Get subscription for the target organization
+            const { data: orgSubs, error: subError } = await supabase
+                .from('organization_subscriptions')
+                .select(`
+                    *,
+                    subscription_plans:subscription_plan_id (*)
+                `)
+                .eq('organization_id', targetOrganizationId)
+                .in('status', ['active', 'trialing']);
 
-                if (!subError && orgSubs && orgSubs.length > 0) {
-                    // Find subscription matching the service type - must match exactly
-                    subscription = orgSubs.find(s => s.subscription_plans?.service_type === service_type);
-                    plan = subscription?.subscription_plans;
-                }
+            if (!subError && orgSubs && orgSubs.length > 0) {
+                // Find subscription matching the service type - must match exactly
+                subscription = orgSubs.find(s => s.subscription_plans?.service_type === service_type);
+                plan = subscription?.subscription_plans;
             }
 
             if (!subscription || !plan) {
