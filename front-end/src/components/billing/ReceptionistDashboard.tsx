@@ -105,6 +105,7 @@ export function ReceptionistDashboard({ organizationId, planOverview }: Receptio
                   usagePercentage={usageData?.quota.usage_percentage || 0}
                   quotaStatus={quotaStatus?.quota_status || 'normal'}
                   daysRemaining={usageData?.current_period.days_remaining || 0}
+                  billingPeriodEnd={planInfo?.plan?.billing_period?.end || null}
                   overageCalls={usageData?.quota.overage_calls || 0}
                   estimatedOverageCost={quotaStatus?.estimated_overage_cost || 0}
                   legitimacyRate={usageData?.call_breakdown.legitimacy_rate || 0}

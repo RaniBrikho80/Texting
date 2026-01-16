@@ -1,6 +1,5 @@
-import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Phone, Clock, AlertTriangle, CheckCircle2, TrendingUp, AlertCircle, Timer, Activity } from 'lucide-react';
+import { Phone, AlertTriangle, CheckCircle2, TrendingUp, AlertCircle, Activity } from 'lucide-react';
 
 interface UsageMeterProps {
   callsUsed: number;
@@ -8,11 +7,30 @@ interface UsageMeterProps {
   usagePercentage: number;
   quotaStatus: 'normal' | 'warning' | 'exceeded' | 'unlimited';
   daysRemaining: number;
+  billingPeriodEnd?: string | null;
   overageCalls?: number;
   estimatedOverageCost?: number;
   legitimacyRate?: number;
   loading?: boolean;
 }
+
+const calculateDaysRemaining = (endDate: string | null | undefined, fallbackDays: number): number => {
+  if (endDate) {
+    const end = new Date(endDate);
+    if (!isNaN(end.getTime()) && end.getFullYear() >= 2020 && end.getFullYear() <= 2100) {
+      const now = new Date();
+      const diffMs = end.getTime() - now.getTime();
+      const days = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+      if (days >= 0 && days <= 365) {
+        return days;
+      }
+    }
+  }
+  if (fallbackDays > 0 && fallbackDays <= 365) {
+    return fallbackDays;
+  }
+  return 30;
+};
 
 export function UsageMeter({
   callsUsed,
@@ -20,11 +38,13 @@ export function UsageMeter({
   usagePercentage,
   quotaStatus,
   daysRemaining,
+  billingPeriodEnd,
   overageCalls = 0,
   estimatedOverageCost = 0,
   legitimacyRate = 0,
   loading = false
 }: UsageMeterProps) {
+  const actualDaysRemaining = calculateDaysRemaining(billingPeriodEnd, daysRemaining);
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'normal': return 'text-emerald-400 bg-emerald-500/10 border-emerald-400/50';
@@ -173,7 +193,7 @@ export function UsageMeter({
               {typeof callsIncluded === 'number' ? (callsIncluded - callsUsed).toLocaleString() : 0} remaining
             </div>
             <div className="text-slate-400 text-sm">
-              {daysRemaining} days left in billing cycle
+              {actualDaysRemaining} days left in billing cycle
             </div>
           </div>
         )}

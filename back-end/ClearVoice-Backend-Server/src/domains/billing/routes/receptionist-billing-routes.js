@@ -473,7 +473,7 @@ router.get('/plan-info/:organizationId',
             // Get current quota and subscription info
             const quota = await organizationQuotaManagerService.getCurrentQuota(organizationId);
             
-            // Get subscription plan details
+            // Get subscription plan details - include both active and trialing subscriptions
             const { data: subscription, error: subError } = await supabase
                 .from('organization_subscriptions')
                 .select(`
@@ -483,6 +483,8 @@ router.get('/plan-info/:organizationId',
                         status,
                         current_period_start,
                         current_period_end,
+                        trial_start,
+                        trial_end,
                         stripe_subscription_id,
                         subscription_plans!inner (
                             id,
@@ -497,13 +499,17 @@ router.get('/plan-info/:organizationId',
                     )
                 `)
                 .eq('organization_id', organizationId)
-                .eq('user_subscriptions.status', 'active')
+                .in('user_subscriptions.status', ['active', 'trialing'])
                 .eq('user_subscriptions.subscription_plans.service_type', 'receptionist')
                 .single();
 
             let planInfo;
             if (subError || !subscription) {
-                // No active subscription, return default/trial plan info
+                // No active/trial subscription, return default trial plan info
+                // Calculate a proper billing period (30 days from now for new trials)
+                const now = new Date();
+                const trialEnd = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+                
                 planInfo = {
                     plan_id: null,
                     plan_name: 'Trial',
@@ -514,18 +520,33 @@ router.get('/plan-info/:organizationId',
                     calls_included: 50,
                     overage_rate: 0.99,
                     is_unlimited: false,
-                    features: [
-                        'Basic AI receptionist',
-                        'Call validation',
-                        'Monthly reporting',
-                        'Email support'
-                    ],
-                    billing_period: null,
-                    next_billing_date: null
+                    features: [],
+                    billing_period: {
+                        start: now.toISOString(),
+                        end: trialEnd.toISOString()
+                    },
+                    next_billing_date: trialEnd.toISOString()
                 };
             } else {
                 const plan = subscription.user_subscriptions.subscription_plans;
                 const userSub = subscription.user_subscriptions;
+                const isTrialing = userSub.status === 'trialing';
+                
+                // For trialing subscriptions, use trial_start/trial_end if available
+                let billingStart = userSub.current_period_start;
+                let billingEnd = userSub.current_period_end;
+                
+                if (isTrialing && userSub.trial_end) {
+                    billingStart = userSub.trial_start || userSub.current_period_start;
+                    billingEnd = userSub.trial_end;
+                }
+                
+                // Validate dates - if null or invalid, calculate defaults
+                if (!billingEnd || new Date(billingEnd).getFullYear() < 2020) {
+                    const now = new Date();
+                    billingStart = billingStart || now.toISOString();
+                    billingEnd = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
+                }
                 
                 planInfo = {
                     plan_id: plan.id,
@@ -539,10 +560,10 @@ router.get('/plan-info/:organizationId',
                     is_unlimited: quota.is_unlimited || false,
                     features: plan.features || [],
                     billing_period: {
-                        start: userSub.current_period_start,
-                        end: userSub.current_period_end
+                        start: billingStart,
+                        end: billingEnd
                     },
-                    next_billing_date: userSub.current_period_end,
+                    next_billing_date: billingEnd,
                     stripe_subscription_id: userSub.stripe_subscription_id
                 };
             }
