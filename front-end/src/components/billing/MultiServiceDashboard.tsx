@@ -19,6 +19,7 @@ export function MultiServiceDashboard() {
   const {
     planOverview,
     loading,
+    error,
     refetch
   } = usePlanDetection(organization?.id || '');
 
