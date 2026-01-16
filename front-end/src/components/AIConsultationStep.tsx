@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bot, Sparkles, Send, Loader2, CheckCircle2 } from 'lucide-react';
+import { Send, Loader2, CheckCircle2 } from 'lucide-react';
 import { useOrganization } from '../lib/context';
 
 interface Message {
@@ -260,21 +260,56 @@ export function AIConsultationStep({
                 opacity: 1
               }}
               transition={{ duration: 0.8, ease: "easeOut" }}
-              className="relative"
+              className="relative w-24 h-24"
             >
-              <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full blur-xl opacity-50 animate-pulse" />
-              <div className="relative w-24 h-24 bg-gradient-to-br from-blue-500 via-indigo-600 to-purple-600 
-                            rounded-full flex items-center justify-center shadow-2xl shadow-blue-500/30
-                            border-2 border-blue-400/30">
-                <Bot className="w-12 h-12 text-white" />
-              </div>
               <motion.div
-                className="absolute -inset-4 border-2 border-blue-400/20 rounded-full"
+                className="absolute inset-0 rounded-full bg-gradient-to-br from-orange-500/20 to-amber-500/20"
+                animate={{ scale: [1, 1.2, 1] }}
+                transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+              />
+              <motion.div
+                className="absolute inset-2 rounded-full bg-gradient-to-br from-orange-500/30 to-amber-500/30"
+                animate={{ scale: [1, 1.15, 1] }}
+                transition={{ duration: 3, repeat: Infinity, ease: "easeInOut", delay: 0.2 }}
+              />
+              <motion.div
+                animate={{ 
+                  boxShadow: ['0 0 30px 8px rgba(249, 115, 22, 0.6)', '0 0 50px 15px rgba(249, 115, 22, 0.3)', '0 0 30px 8px rgba(249, 115, 22, 0.6)']
+                }}
+                transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                className="absolute inset-4 rounded-full bg-gradient-to-br from-orange-400 via-orange-500 to-amber-500 
+                          shadow-2xl shadow-orange-500/50"
+              />
+              {[0, 1, 2].map((i) => (
+                <motion.div
+                  key={i}
+                  className="absolute w-2 h-2 bg-orange-300 rounded-full"
+                  style={{ 
+                    left: '50%', 
+                    top: '50%',
+                    marginLeft: -4,
+                    marginTop: -4
+                  }}
+                  animate={{
+                    x: [0, Math.cos((i * 120) * Math.PI / 180) * 40, 0],
+                    y: [0, Math.sin((i * 120) * Math.PI / 180) * 40, 0],
+                    opacity: [0.3, 1, 0.3]
+                  }}
+                  transition={{
+                    duration: 3,
+                    repeat: Infinity,
+                    delay: i * 0.5,
+                    ease: "easeInOut"
+                  }}
+                />
+              ))}
+              <motion.div
+                className="absolute -inset-4 border-2 border-orange-400/20 rounded-full"
                 animate={{ scale: [1, 1.3, 1], opacity: [0.5, 0, 0.5] }}
                 transition={{ duration: 2, repeat: Infinity }}
               />
               <motion.div
-                className="absolute -inset-8 border border-purple-400/10 rounded-full"
+                className="absolute -inset-8 border border-amber-400/10 rounded-full"
                 animate={{ scale: [1, 1.4, 1], opacity: [0.3, 0, 0.3] }}
                 transition={{ duration: 2, repeat: Infinity, delay: 0.5 }}
               />
@@ -289,21 +324,21 @@ export function AIConsultationStep({
                 Connecting you with your AI consultant...
               </h3>
               <p className="text-slate-400 text-sm">
-                Preparing a personalized experience for <span className="text-blue-400 font-medium">{receptionistName}</span>
+                Preparing a personalized experience for <span className="text-orange-400 font-medium">{receptionistName}</span>
               </p>
               <div className="flex items-center justify-center gap-1 mt-4">
                 <motion.div
-                  className="w-2 h-2 bg-blue-400 rounded-full"
+                  className="w-2 h-2 bg-orange-400 rounded-full"
                   animate={{ scale: [1, 1.5, 1] }}
                   transition={{ duration: 0.6, repeat: Infinity, delay: 0 }}
                 />
                 <motion.div
-                  className="w-2 h-2 bg-blue-400 rounded-full"
+                  className="w-2 h-2 bg-orange-400 rounded-full"
                   animate={{ scale: [1, 1.5, 1] }}
                   transition={{ duration: 0.6, repeat: Infinity, delay: 0.2 }}
                 />
                 <motion.div
-                  className="w-2 h-2 bg-blue-400 rounded-full"
+                  className="w-2 h-2 bg-orange-400 rounded-full"
                   animate={{ scale: [1, 1.5, 1] }}
                   transition={{ duration: 0.6, repeat: Infinity, delay: 0.4 }}
                 />
@@ -321,16 +356,49 @@ export function AIConsultationStep({
           >
             <div className="px-6 py-4 border-b border-slate-700/50 flex-shrink-0">
               <div className="flex items-center gap-3">
-                <motion.div
-                  animate={{ 
-                    boxShadow: ['0 0 0 0 rgba(59, 130, 246, 0.4)', '0 0 0 10px rgba(59, 130, 246, 0)', '0 0 0 0 rgba(59, 130, 246, 0.4)']
-                  }}
-                  transition={{ duration: 2, repeat: Infinity }}
-                  className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full 
-                           flex items-center justify-center"
-                >
-                  <Sparkles className="w-5 h-5 text-white" />
-                </motion.div>
+                <div className="relative w-12 h-12">
+                  <motion.div
+                    className="absolute inset-0 rounded-full bg-gradient-to-br from-orange-500/30 to-amber-500/30"
+                    animate={{ scale: [1, 1.2, 1] }}
+                    transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                  />
+                  <motion.div
+                    className="absolute inset-1 rounded-full bg-gradient-to-br from-orange-500/40 to-amber-500/40"
+                    animate={{ scale: [1, 1.15, 1] }}
+                    transition={{ duration: 2, repeat: Infinity, ease: "easeInOut", delay: 0.2 }}
+                  />
+                  <motion.div
+                    animate={{ 
+                      boxShadow: ['0 0 15px 3px rgba(249, 115, 22, 0.5)', '0 0 25px 6px rgba(249, 115, 22, 0.3)', '0 0 15px 3px rgba(249, 115, 22, 0.5)']
+                    }}
+                    transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                    className="absolute inset-2 rounded-full bg-gradient-to-br from-orange-400 via-orange-500 to-amber-500 
+                             flex items-center justify-center shadow-lg shadow-orange-500/40"
+                  />
+                  {[0, 1, 2].map((i) => (
+                    <motion.div
+                      key={i}
+                      className="absolute w-1.5 h-1.5 bg-orange-300 rounded-full"
+                      style={{ 
+                        left: '50%', 
+                        top: '50%',
+                        marginLeft: -3,
+                        marginTop: -3
+                      }}
+                      animate={{
+                        x: [0, Math.cos((i * 120) * Math.PI / 180) * 20, 0],
+                        y: [0, Math.sin((i * 120) * Math.PI / 180) * 20, 0],
+                        opacity: [0.4, 1, 0.4]
+                      }}
+                      transition={{
+                        duration: 2.5,
+                        repeat: Infinity,
+                        delay: i * 0.3,
+                        ease: "easeInOut"
+                      }}
+                    />
+                  ))}
+                </div>
                 <div>
                   <h3 className="text-white font-medium">AI Consultant</h3>
                   <p className="text-xs text-slate-400">
