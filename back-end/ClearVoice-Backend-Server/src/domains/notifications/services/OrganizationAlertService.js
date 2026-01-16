@@ -6,9 +6,8 @@ const ALERT_TYPE_TO_NOTIFICATION_TYPE = {
     low_balance: 'org_low_balance',
     potential_deal: 'org_potential_deal',
     call_transfer: 'org_call_transfer',
-    campaign_90_percent: 'org_campaign_90_percent',
+    campaign_milestones: 'org_campaign_milestone',
     campaign_started: 'org_campaign_started',
-    campaign_completed: 'org_campaign_completed',
     card_charge_failed: 'org_card_charge_failed',
     card_data_missing: 'org_card_data_missing',
     receptionist_live: 'org_receptionist_live'
@@ -18,9 +17,8 @@ const ALERT_SEVERITIES = {
     low_balance: 'warning',
     potential_deal: 'success',
     call_transfer: 'info',
-    campaign_90_percent: 'info',
+    campaign_milestones: 'info',
     campaign_started: 'info',
-    campaign_completed: 'success',
     card_charge_failed: 'critical',
     card_data_missing: 'critical',
     receptionist_live: 'success'
@@ -30,9 +28,8 @@ const ALERT_MESSAGES = {
     low_balance: (data) => `Low Balance Alert: Your account balance is $${data.balance?.toFixed(2) || '0.00'}. Please add funds to continue services.`,
     potential_deal: (data) => `Potential Deal Alert: A high-value opportunity has been detected. Lead: ${data.leadName || 'Unknown'}, Campaign: ${data.campaignName || 'Unknown'}`,
     call_transfer: (data) => `Call Transfer: A call has been transferred. From: ${data.callerNumber || 'Unknown'}, To: ${data.transferTarget || 'Unknown'}`,
-    campaign_90_percent: (data) => `Campaign Progress Alert: "${data.campaignName || 'Campaign'}" has reached ${data.progress || 90}% completion.`,
+    campaign_milestones: (data) => `Campaign Milestone: "${data.campaignName || 'Campaign'}" has reached ${data.milestone || data.progress || 0}% completion.`,
     campaign_started: (data) => `Campaign Started: "${data.campaignName || 'Campaign'}" has been launched.`,
-    campaign_completed: (data) => `Campaign Completed: "${data.campaignName || 'Campaign'}" has finished with ${data.totalCalls || 0} calls made.`,
     card_charge_failed: (data) => `Payment Failed: Card charge of $${data.amount?.toFixed(2) || '0.00'} was declined. Reason: ${data.reason || 'Unknown'}`,
     card_data_missing: (data) => `Payment Setup Required: ${data.message || 'No valid payment method on file. Please update your billing information.'}`,
     receptionist_live: (data) => `Receptionist Active: "${data.receptionistName || 'Your receptionist'}" is now live and accepting calls.`
@@ -42,9 +39,8 @@ const ALERT_TITLES = {
     low_balance: 'Low Balance Warning',
     potential_deal: 'Potential Deal Detected',
     call_transfer: 'Call Transferred',
-    campaign_90_percent: 'Campaign Near Completion',
+    campaign_milestones: 'Campaign Milestone Reached',
     campaign_started: 'Campaign Started',
-    campaign_completed: 'Campaign Completed',
     card_charge_failed: 'Payment Failed',
     card_data_missing: 'Payment Method Required',
     receptionist_live: 'Receptionist Active'
@@ -441,18 +437,99 @@ class OrganizationAlertService {
         }
     }
 
-    async checkCampaignProgressAlert(organizationId, campaignId, campaignName, progress) {
+    async checkCampaignMilestoneAlert(organizationId, campaignId, campaignName, previousProgress, currentProgress) {
         try {
-            if (progress >= 90 && progress < 100) {
-                return await this.sendAlert(organizationId, 'campaign_90_percent', {
-                    campaignId,
-                    campaignName,
-                    progress
-                });
+            const { data: setting } = await this._getSupabaseClient()
+                .from('organization_notification_settings')
+                .select(`
+                    milestones, 
+                    is_enabled, 
+                    delivery_method,
+                    cooldown_minutes,
+                    notification_recipients (
+                        id,
+                        recipient_type,
+                        user_id,
+                        role_id
+                    )
+                `)
+                .eq('organization_id', organizationId)
+                .eq('alert_type', 'campaign_milestones')
+                .single();
+
+            if (!setting?.is_enabled) {
+                return { success: false, reason: 'disabled' };
             }
-            return { success: false, reason: 'not_at_threshold' };
+
+            const milestones = setting?.milestones || [25, 50, 75, 90, 100];
+            const triggeredMilestones = [];
+            const cooldownMinutes = setting?.cooldown_minutes || 0;
+
+            for (const milestone of milestones) {
+                if (previousProgress < milestone && currentProgress >= milestone) {
+                    const milestoneKey = `campaign_milestones_${campaignId}_${milestone}`;
+                    
+                    if (cooldownMinutes > 0) {
+                        const lastSent = this.lastAlertTimes.get(milestoneKey);
+                        if (lastSent) {
+                            const cooldownMs = cooldownMinutes * 60 * 1000;
+                            if ((Date.now() - lastSent) < cooldownMs) {
+                                logDebug('OrgAlertService', 'Milestone in cooldown', { campaignId, milestone, cooldownMinutes });
+                                continue;
+                            }
+                        }
+                    }
+                    
+                    triggeredMilestones.push(milestone);
+                }
+            }
+
+            if (triggeredMilestones.length === 0) {
+                return { success: false, reason: 'no_milestone_crossed' };
+            }
+
+            const recipients = await this._resolveRecipients(setting.notification_recipients, organizationId);
+            if (recipients.length === 0) {
+                logWarn('OrgAlertService', 'No recipients configured for campaign milestones', { organizationId });
+                return { success: false, reason: 'no_recipients' };
+            }
+
+            const notificationType = await this._getNotificationType('campaign_milestones');
+            const results = [];
+
+            for (const milestone of triggeredMilestones) {
+                const title = milestone === 100 ? 'Campaign Completed' : 'Campaign Milestone Reached';
+                const message = `Campaign Milestone: "${campaignName}" has reached ${milestone}% completion.`;
+                
+                const inAppNotifications = await this._createInAppNotifications(
+                    organizationId,
+                    'campaign_milestones',
+                    notificationType,
+                    recipients,
+                    title,
+                    message,
+                    { campaignId, campaignName, milestone, progress: currentProgress }
+                );
+
+                await this._deliverToRecipients(
+                    organizationId,
+                    'campaign_milestones',
+                    setting.id,
+                    recipients,
+                    message,
+                    setting.delivery_method || 'both',
+                    inAppNotifications
+                );
+
+                const milestoneKey = `campaign_milestones_${campaignId}_${milestone}`;
+                this.lastAlertTimes.set(milestoneKey, Date.now());
+
+                results.push({ milestone, success: true, recipientCount: recipients.length });
+            }
+
+            return { success: true, triggeredMilestones: results };
         } catch (error) {
-            logError('OrgAlertService', 'Error checking campaign progress alert', { organizationId, error: error.message });
+            logError('OrgAlertService', 'Error checking campaign milestone alert', { organizationId, error: error.message });
             return { success: false, reason: 'error', error: error.message };
         }
     }

@@ -692,14 +692,14 @@ export async function handleUltravoxCallCompletion(req, res) {
             });
         }
         
-        // === CAMPAIGN 90% PROGRESS ALERT ===
-        // Check if campaign has reached 90% of leads contacted and send alert
+        // === CAMPAIGN MILESTONE PROGRESS ALERTS ===
+        // Check if campaign has crossed any milestone thresholds and send alerts
         if (campaignId) {
             try {
                 // Get campaign stats to calculate progress
                 const { data: campaignData } = await supabase
                     .from('campaigns')
-                    .select('name, total_leads')
+                    .select('name, total_leads, last_milestone_progress')
                     .eq('id', campaignId)
                     .single();
                 
@@ -711,20 +711,28 @@ export async function handleUltravoxCallCompletion(req, res) {
                         .eq('campaign_id', campaignId)
                         .gt('campaign_attempts', 0);
                     
-                    const progress = (contactedLeads / campaignData.total_leads) * 100;
+                    const currentProgress = Math.round((contactedLeads / campaignData.total_leads) * 100);
+                    const previousProgress = campaignData.last_milestone_progress || 0;
                     
-                    // Check if we've hit 90% (the service will handle cooldown/deduplication)
-                    if (progress >= 90 && progress < 100) {
-                        await organizationAlertService.checkCampaignProgressAlert(
+                    // Check for milestone crossings
+                    if (currentProgress > previousProgress) {
+                        await organizationAlertService.checkCampaignMilestoneAlert(
                             organizationId,
                             campaignId,
                             campaignData.name || 'Untitled Campaign',
-                            Math.round(progress)
+                            previousProgress,
+                            currentProgress
                         );
+                        
+                        // Update campaign's last milestone progress
+                        await supabase
+                            .from('campaigns')
+                            .update({ last_milestone_progress: currentProgress })
+                            .eq('id', campaignId);
                     }
                 }
             } catch (progressError) {
-                logWarn('UltravoxWebhook', `Failed to check campaign progress alert: ${progressError.message}`);
+                logWarn('UltravoxWebhook', `Failed to check campaign milestone alert: ${progressError.message}`);
             }
         }
         

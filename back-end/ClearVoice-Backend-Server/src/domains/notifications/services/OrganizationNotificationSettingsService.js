@@ -5,9 +5,8 @@ const ALERT_TYPES = [
     { type: 'low_balance', displayName: 'Low Balance Alert', description: 'Get notified when account balance drops below threshold', hasThreshold: true, defaultThreshold: 50.00, thresholdUnit: 'dollars' },
     { type: 'potential_deal', displayName: 'Potential Deal Alert', description: 'Get notified when AI detects high-value deals', hasThreshold: false },
     { type: 'call_transfer', displayName: 'Call Transfer Alert', description: 'Get notified when calls are transferred', hasThreshold: false },
-    { type: 'campaign_90_percent', displayName: 'Campaign 90% Complete', description: 'Get notified when a campaign reaches 90% completion', hasThreshold: true, defaultThreshold: 90.00, thresholdUnit: 'percent' },
+    { type: 'campaign_milestones', displayName: 'Campaign Progress Milestones', description: 'Get notified at campaign completion milestones', hasMilestones: true, defaultMilestones: [25, 50, 75, 90, 100], thresholdUnit: 'percent' },
     { type: 'campaign_started', displayName: 'Campaign Started', description: 'Get notified when a campaign starts', hasThreshold: false },
-    { type: 'campaign_completed', displayName: 'Campaign Completed', description: 'Get notified when a campaign finishes', hasThreshold: false },
     { type: 'card_charge_failed', displayName: 'Card Charge Failed', description: 'Get notified when a payment charge fails', hasThreshold: false },
     { type: 'card_data_missing', displayName: 'Missing/Invalid Card Data', description: 'Get notified when card data is missing or invalid', hasThreshold: false },
     { type: 'receptionist_live', displayName: 'Receptionist Goes Live', description: 'Get notified when a receptionist is activated', hasThreshold: false }
@@ -71,6 +70,7 @@ class OrganizationNotificationSettingsService {
                 delivery_method: 'both',
                 threshold_value: alertType.defaultThreshold || null,
                 threshold_unit: alertType.thresholdUnit || null,
+                milestones: alertType.hasMilestones ? alertType.defaultMilestones : null,
                 created_at: new Date().toISOString(),
                 updated_at: new Date().toISOString()
             }));
@@ -191,6 +191,7 @@ class OrganizationNotificationSettingsService {
                     deliveryMethod: setting.delivery_method,
                     thresholdValue: setting.threshold_value,
                     thresholdUnit: setting.threshold_unit,
+                    milestones: setting.milestones || null,
                     customMessage: setting.custom_message,
                     cooldownMinutes: setting.cooldown_minutes,
                     recipients: recipients,
@@ -206,6 +207,7 @@ class OrganizationNotificationSettingsService {
                     deliveryMethod: 'both',
                     thresholdValue: alertType.defaultThreshold || null,
                     thresholdUnit: alertType.thresholdUnit || null,
+                    milestones: alertType.hasMilestones ? alertType.defaultMilestones : null,
                     recipients: []
                 })
             }));
@@ -216,6 +218,20 @@ class OrganizationNotificationSettingsService {
             logError('OrgNotificationSettings', 'Error fetching settings', { organizationId, error: error.message });
             throw error;
         }
+    }
+
+    _validateAndSanitizeMilestones(milestones) {
+        if (!milestones || !Array.isArray(milestones)) {
+            return [25, 50, 75, 90, 100];
+        }
+
+        const sanitized = milestones
+            .map(m => parseInt(m, 10))
+            .filter(m => !isNaN(m) && m >= 1 && m <= 100)
+            .filter((m, i, arr) => arr.indexOf(m) === i)
+            .sort((a, b) => a - b);
+
+        return sanitized.length > 0 ? sanitized : [25, 50, 75, 90, 100];
     }
 
     async updateSetting(organizationId, alertType, updates, userId = null) {
@@ -229,11 +245,17 @@ class OrganizationNotificationSettingsService {
                 .eq('alert_type', alertType)
                 .single();
 
+            let sanitizedMilestones = updates.milestones;
+            if (alertType === 'campaign_milestones' && updates.milestones !== undefined) {
+                sanitizedMilestones = this._validateAndSanitizeMilestones(updates.milestones);
+            }
+
             const updateData = {
                 is_enabled: updates.isEnabled,
                 delivery_method: updates.deliveryMethod,
                 threshold_value: updates.thresholdValue,
                 threshold_unit: updates.thresholdUnit,
+                milestones: sanitizedMilestones,
                 custom_message: updates.customMessage,
                 cooldown_minutes: updates.cooldownMinutes,
                 updated_at: new Date().toISOString()

@@ -13,12 +13,15 @@ interface AlertType {
   type: string;
   displayName: string;
   description: string;
-  hasThreshold: boolean;
+  hasThreshold?: boolean;
+  hasMilestones?: boolean;
   defaultThreshold?: number;
+  defaultMilestones?: number[];
   thresholdUnit?: string;
   isEnabled?: boolean;
   deliveryMethod?: string;
   thresholdValue?: number;
+  milestones?: number[];
   recipients?: Recipient[];
   id?: string;
 }
@@ -49,13 +52,137 @@ const ALERT_ICONS: Record<string, React.ReactNode> = {
   low_balance: <DollarSign className="w-5 h-5" />,
   potential_deal: <TrendingUp className="w-5 h-5" />,
   call_transfer: <Phone className="w-5 h-5" />,
-  campaign_90_percent: <Megaphone className="w-5 h-5" />,
+  campaign_milestones: <Megaphone className="w-5 h-5" />,
   campaign_started: <Megaphone className="w-5 h-5" />,
-  campaign_completed: <Megaphone className="w-5 h-5" />,
   card_charge_failed: <CreditCard className="w-5 h-5" />,
   card_data_missing: <CreditCard className="w-5 h-5" />,
   receptionist_live: <Bot className="w-5 h-5" />
 };
+
+interface MilestoneBarProps {
+  milestones: number[];
+  onMilestonesChange: (milestones: number[]) => void;
+  theme: string;
+}
+
+function MilestoneBar({ milestones, onMilestonesChange, theme }: MilestoneBarProps) {
+  const [newMilestone, setNewMilestone] = useState<string>('');
+  
+  const sortedMilestones = [...milestones].sort((a, b) => a - b);
+  
+  const handleAddMilestone = () => {
+    const value = parseInt(newMilestone);
+    if (isNaN(value) || value < 1 || value > 100) return;
+    if (milestones.includes(value)) return;
+    
+    const updated = [...milestones, value].sort((a, b) => a - b);
+    onMilestonesChange(updated);
+    setNewMilestone('');
+  };
+  
+  const handleRemoveMilestone = (milestone: number) => {
+    if (milestones.length <= 1) return;
+    const updated = milestones.filter(m => m !== milestone);
+    onMilestonesChange(updated);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="relative h-12 mt-4 mb-8">
+        <div className={clsx(
+          "absolute top-1/2 -translate-y-1/2 left-0 right-0 h-2 rounded-full",
+          theme === 'dark' ? 'bg-gray-700' : 'bg-gray-200'
+        )} />
+        
+        <div 
+          className="absolute top-1/2 -translate-y-1/2 left-0 h-2 rounded-full bg-gradient-to-r from-purple-500 to-cyan-400"
+          style={{ width: '100%', opacity: 0.3 }}
+        />
+        
+        {sortedMilestones.map((milestone) => {
+          const canRemove = milestones.length > 1;
+          return (
+          <div
+            key={milestone}
+            className="absolute top-1/2 -translate-y-1/2 flex flex-col items-center"
+            style={{ left: `${milestone}%`, transform: 'translateX(-50%) translateY(-50%)' }}
+          >
+            <button
+              onClick={() => handleRemoveMilestone(milestone)}
+              disabled={!canRemove}
+              className={clsx(
+                "w-5 h-5 rounded-full border-2 transition-all",
+                canRemove && "hover:scale-110",
+                milestone === 100 
+                  ? 'bg-green-500 border-green-400' 
+                  : 'bg-purple-500 border-purple-400',
+                canRemove ? "hover:bg-red-500 hover:border-red-400" : "opacity-60 cursor-not-allowed",
+                "group"
+              )}
+              title={canRemove ? `Remove ${milestone}% milestone` : 'At least one milestone required'}
+            >
+              <X className={clsx(
+                "w-3 h-3 text-white mx-auto",
+                canRemove ? "opacity-0 group-hover:opacity-100" : "opacity-0"
+              )} />
+            </button>
+            <span className={clsx(
+              "text-xs mt-2 font-medium",
+              theme === 'dark' ? 'text-gray-300' : 'text-gray-600'
+            )}>
+              {milestone}%
+            </span>
+          </div>
+          );
+        })}
+      </div>
+      
+      <div className="flex items-center gap-3 mt-6">
+        <div className="flex items-center gap-2">
+          <input
+            type="number"
+            min="1"
+            max="100"
+            value={newMilestone}
+            onChange={(e) => setNewMilestone(e.target.value)}
+            placeholder="Add %"
+            className={clsx(
+              "w-20 px-3 py-1.5 rounded-lg border text-sm focus:outline-none focus:ring-2 focus:ring-purple-500",
+              theme === 'dark' 
+                ? 'bg-gray-800 border-gray-600 text-white placeholder-gray-500' 
+                : 'bg-white border-gray-300 placeholder-gray-400'
+            )}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                handleAddMilestone();
+              }
+            }}
+          />
+          <button
+            onClick={handleAddMilestone}
+            disabled={!newMilestone || parseInt(newMilestone) < 1 || parseInt(newMilestone) > 100 || milestones.includes(parseInt(newMilestone))}
+            className={clsx(
+              "px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1",
+              "bg-purple-500 hover:bg-purple-600 text-white",
+              "disabled:opacity-50 disabled:cursor-not-allowed"
+            )}
+          >
+            <Plus className="w-4 h-4" />
+            Add
+          </button>
+        </div>
+        
+        <span className={clsx(
+          "text-xs",
+          theme === 'dark' ? 'text-gray-500' : 'text-gray-400'
+        )}>
+          Click a point to remove it
+        </span>
+      </div>
+    </div>
+  );
+}
 
 export function NotificationSettings() {
   const { organization } = useOrganization();
@@ -376,6 +503,23 @@ export function NotificationSettings() {
                           />
                           {alert.thresholdUnit === 'percent' && <span>%</span>}
                         </div>
+                      </div>
+                    )}
+                    
+                    {alert.hasMilestones && (
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium block">Campaign Progress Milestones:</label>
+                        <p className={clsx(
+                          "text-xs",
+                          theme === 'dark' ? 'text-gray-400' : 'text-gray-500'
+                        )}>
+                          Set milestone percentages at which you'd like to receive notifications
+                        </p>
+                        <MilestoneBar
+                          milestones={alert.milestones || alert.defaultMilestones || [25, 50, 75, 90, 100]}
+                          onMilestonesChange={(milestones) => updateSetting(alert.type, { milestones })}
+                          theme={theme}
+                        />
                       </div>
                     )}
 
