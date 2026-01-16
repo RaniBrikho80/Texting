@@ -19,7 +19,7 @@ I prefer simple language and clear, concise explanations. I want iterative devel
 ### Technical Implementations
 - **Core Architecture:** Multi-tenancy via Supabase RLS; Domain-Driven Design (backend); Feature-Based Organization (frontend); API versioning; real-time communication (Socket.io); central AI integration.
 - **Security:** JWT authentication; RBAC; webhook validation; A2P 10DLC; DNC management; audit trails.
-- **Database:** Supabase (PostgreSQL) with RLS for data isolation.
+- **Database:** Supabase (PostgreSQL) with RLS for data isolation. Use the database query tool to query and inspect the Supabase database directly. Do not rely on migration files alone to understand database state.
 
 - **Billing & Subscriptions:**
   - Itemized billing with **per-second accuracy**, **negative balance support**, and **auto-recharge** for continuous campaign operation.
