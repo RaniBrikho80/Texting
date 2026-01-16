@@ -263,7 +263,7 @@ export function MultiServiceDashboard() {
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.3, duration: 0.4 }}
-                  className="text-xl sm:text-2xl lg:text-4xl font-bold mb-1 sm:mb-2 leading-tight"
+                  className="text-2xl sm:text-3xl lg:text-5xl font-bold leading-tight"
                   style={{
                     background: `linear-gradient(135deg, 
                       #ffffff 0%, 
@@ -277,18 +277,8 @@ export function MultiServiceDashboard() {
                     backgroundClip: 'text'
                   }}
                 >
-                  Multi-Service Billing
+                  Billing
                 </motion.h1>
-                <motion.p 
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.4, duration: 0.4 }}
-                  className="text-sm sm:text-base lg:text-lg text-blue-100/80 font-light leading-relaxed truncate"
-                >
-                  <span className="hidden sm:inline">{organization.name} • </span>
-                  <span className="sm:hidden">{organization.name}</span>
-                  <span className="hidden lg:inline"> • Comprehensive service management</span>
-                </motion.p>
               </div>
             </div>
             
