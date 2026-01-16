@@ -1523,16 +1523,18 @@ class OnboardingService {
                     throw new Error('User is already part of an active organization');
                 }
                 
-                // If organization is active but setup not completed, update it with wizard data
+                // If organization is active but setup not completed, this shouldn't happen in normal flow
+                // Transition to pending_approval to require admin review (correcting improper active status)
                 if (existingOrg.status === 'active' && existingOrg.setup_completed !== true) {
-                    logInfo('OnboardingService', 'Updating active organization with incomplete setup', {
+                    logWarn('OnboardingService', 'UNEXPECTED: Found active organization with incomplete setup - transitioning to pending_approval', {
                         userId,
                         organizationId: existingOrg.id,
                         currentStatus: existingOrg.status,
-                        setupCompleted: existingOrg.setup_completed
+                        setupCompleted: existingOrg.setup_completed,
+                        action: 'Transitioning to pending_approval for admin review'
                     });
 
-                    // Update the existing organization with complete setup data and mark setup as complete
+                    // Update the existing organization and transition to pending_approval (not keeping active)
                     const { data: updatedOrg, error: updateError } = await this.supabase
                         .from('organizations')
                         .update({
@@ -1540,6 +1542,7 @@ class OnboardingService {
                             organization_type: type,
                             industry,
                             description,
+                            status: 'pending_approval', // Transition to pending_approval for admin review
                             setup_completed: true,
                             updated_at: new Date().toISOString()
                         })
@@ -1613,16 +1616,44 @@ class OnboardingService {
                     throw new Error('User is already part of an organization');
                 }
             } else {
-                // Create new organization only if user has none
+                // No existing user_roles found - this is unexpected if subscriptionId was provided
+                // because SubscriptionService should have created the org and user_roles
+                logWarn('OnboardingService', 'UNEXPECTED: No user_roles found during organization setup', {
+                    userId,
+                    subscriptionId,
+                    hasSubscription: !!subscription,
+                    action: 'Checking if subscription org exists before creating new one'
+                });
+
+                // Check if there's an organization linked to this subscription that we should use
+                if (subscription && subscription.organization_id) {
+                    logError('OnboardingService', 'CRITICAL: Subscription has org but user has no role - possible role insertion failure', {
+                        userId,
+                        subscriptionId,
+                        subscriptionOrgId: subscription.organization_id
+                    });
+                    throw new Error('Organization setup failed: User role not found for subscription organization. Please contact support.');
+                }
+
+                // Legacy fallback: Create new organization with pending_approval status (NOT active)
+                // Since wizard is being completed, go directly to pending_approval for admin review
+                // This should rarely happen - only for edge cases without subscriptions
+                logWarn('OnboardingService', 'Creating new organization via fallback path with pending_approval status', {
+                    userId,
+                    subscriptionId,
+                    reason: 'No existing organization or subscription organization found'
+                });
+
                 organization = await this.organizationService.createOrganization({
                     name,
                     type,
                     industry,
                     description,
                     created_by: userId,
-                    status: 'active',
-                    owner_user_id: userId, // Set the creator as owner
-                    industry_template_id: null // Will be set after template application
+                    status: 'pending_approval', // Wizard complete, requires admin approval (never active)
+                    setup_completed: true,
+                    owner_user_id: userId,
+                    industry_template_id: null
                 });
             }
 

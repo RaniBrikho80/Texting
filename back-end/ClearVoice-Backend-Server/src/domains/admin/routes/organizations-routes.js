@@ -5,6 +5,40 @@ import MasterOrganizationService from '../services/MasterOrganizationService.js'
 const router = express.Router();
 const orgService = new MasterOrganizationService();
 
+// Get pending approval organizations
+router.get('/pending-approvals', authenticateToken, requireMasterAdmin, async (req, res) => {
+  try {
+    const organizations = await orgService.getPendingApprovals();
+    res.json({ organizations });
+  } catch (error) {
+    console.error('Error fetching pending approvals:', error);
+    res.status(500).json({ error: 'Failed to fetch pending approvals' });
+  }
+});
+
+// Get enterprise inquiries
+router.get('/enterprise-inquiries', authenticateToken, requireMasterAdmin, async (req, res) => {
+  try {
+    const inquiries = await orgService.getEnterpriseInquiries();
+    res.json({ inquiries });
+  } catch (error) {
+    console.error('Error fetching enterprise inquiries:', error);
+    res.status(500).json({ error: 'Failed to fetch enterprise inquiries' });
+  }
+});
+
+// Update enterprise inquiry status
+router.patch('/enterprise-inquiries/:id/status', authenticateToken, requireMasterAdmin, async (req, res) => {
+  try {
+    const { status } = req.body;
+    const result = await orgService.updateEnterpriseInquiryStatus(req.params.id, status, req.user.id);
+    res.json(result);
+  } catch (error) {
+    console.error('Error updating enterprise inquiry:', error);
+    res.status(500).json({ error: 'Failed to update enterprise inquiry' });
+  }
+});
+
 // Get all organizations with detailed info
 router.get('/', authenticateToken, requireMasterAdmin, async (req, res) => {
   try {
@@ -81,6 +115,18 @@ router.post('/:id/approve', authenticateToken, requireMasterAdmin, async (req, r
   } catch (error) {
     console.error('Error approving organization:', error);
     res.status(500).json({ error: 'Failed to approve organization' });
+  }
+});
+
+// Reject pending organization
+router.post('/:id/reject', authenticateToken, requireMasterAdmin, async (req, res) => {
+  try {
+    const { reason } = req.body;
+    const result = await orgService.rejectOrganization(req.params.id, reason, req.user.id);
+    res.json(result);
+  } catch (error) {
+    console.error('Error rejecting organization:', error);
+    res.status(500).json({ error: 'Failed to reject organization' });
   }
 });
 

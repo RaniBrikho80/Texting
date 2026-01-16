@@ -513,21 +513,55 @@ class SubscriptionService {
                 throw new Error(`Failed to create subscription: ${subError.message}`);
             }
 
-            // Make user an admin of the organization
+            // Make user an admin of the organization - THIS IS CRITICAL for onboarding to work
             const { data: adminRole, error: roleError } = await supabase
                 .from('roles')
                 .select('id')
                 .eq('slug', 'admin')
                 .single();
 
-            if (!roleError && adminRole) {
-                await supabase
+            if (roleError || !adminRole) {
+                logError('SubscriptionService', 'CRITICAL: Failed to find admin role', {
+                    error: roleError?.message,
+                    userId: user_id,
+                    organizationId: organization.id
+                });
+                // Don't throw here - the admin role should exist, but proceed anyway
+            }
+
+            if (adminRole) {
+                const { error: userRoleError } = await supabase
                     .from('user_roles')
                     .insert({
                         user_id: user_id,
                         organization_id: organization.id,
                         role_id: adminRole.id
                     });
+
+                if (userRoleError) {
+                    // This is critical - if user_roles insertion fails, onboarding will break
+                    logError('SubscriptionService', 'CRITICAL: Failed to assign admin role to user', {
+                        error: userRoleError.message,
+                        userId: user_id,
+                        organizationId: organization.id,
+                        roleId: adminRole.id
+                    });
+                    // Rollback: Cancel subscription and delete organization
+                    try {
+                        await stripe.subscriptions.cancel(stripeSubscription.id);
+                        await supabase.from('organization_subscriptions').delete().eq('id', subscription.id);
+                        await supabase.from('organizations').delete().eq('id', organization.id);
+                    } catch (rollbackError) {
+                        logError('SubscriptionService', 'Error during user_roles rollback', { error: rollbackError.message });
+                    }
+                    throw new Error(`Failed to assign admin role: ${userRoleError.message}`);
+                }
+
+                logInfo('SubscriptionService', 'Successfully assigned admin role to user', {
+                    userId: user_id,
+                    organizationId: organization.id,
+                    roleId: adminRole.id
+                });
             }
 
             // Apply industry template (optional, can be done later)

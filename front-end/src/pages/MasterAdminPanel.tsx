@@ -5,12 +5,14 @@ import {
   Shield, Activity, Building2, DollarSign, Settings, 
   Database, Server, Menu, X, Home,
   Plus, BarChart3, PhoneCall,
-  Users, PhoneForwarded, PhoneIncoming, Phone, MessageSquare, Tag
+  Users, PhoneForwarded, PhoneIncoming, Phone, MessageSquare, Tag,
+  CheckCircle2
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import SystemOverview from './MasterAdmin/Dashboard/SystemOverview';
 import OrganizationsList from './MasterAdmin/Organizations/OrganizationsList';
 import CreateOrganizationWizard from './MasterAdmin/Organizations/CreateOrganizationWizard';
+import OrganizationApprovals from './MasterAdmin/Organizations/OrganizationApprovals';
 import ServerAnalytics from './MasterAdmin/Analytics/ServerAnalytics';
 import LiveCampaignMonitor from './MasterAdmin/Analytics/LiveCampaignMonitor';
 import CampaignManagement from './MasterAdmin/Campaigns/CampaignManagement';
@@ -57,6 +59,14 @@ const sidebarItems: SidebarItem[] = [
     icon: Plus,
     description: 'Add new organization',
     color: 'green',
+    section: 'organizations'
+  },
+  {
+    id: 'org-approvals',
+    label: 'Organization Approvals',
+    icon: CheckCircle2,
+    description: 'Approve pending orgs & enterprise inquiries',
+    color: 'amber',
     section: 'organizations'
   },
   // Agent Management Section
@@ -181,6 +191,7 @@ const sidebarItems: SidebarItem[] = [
 
 const SECTION_ROUTES: { id: string; path: string }[] = [
   { id: 'create-org', path: '/master-admin/organizations/create' },
+  { id: 'org-approvals', path: '/master-admin/organizations/approvals' },
   { id: 'organizations', path: '/master-admin/organizations' },
   { id: 'live-monitor', path: '/master-admin/analytics/live-monitor' },
   { id: 'analytics', path: '/master-admin/analytics/server' },
@@ -269,6 +280,8 @@ const MasterAdminPanel: React.FC = () => {
         return <OrganizationsList onNavigateToCreateOrg={() => navigate('/master-admin/organizations/create')} />;
       case 'create-org':
         return <CreateOrganizationWizard />;
+      case 'org-approvals':
+        return <OrganizationApprovals />;
       case 'campaigns':
         return <CampaignManagement />;
       case 'receptionists':
