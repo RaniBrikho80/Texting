@@ -824,10 +824,32 @@ function clearCallLimitCache(organization_id = null) {
     }
 }
 
+// Helper function to clear negative area code cache
+function clearNegativeAreaCodeCache(organization_id = null) {
+    if (organization_id) {
+        // Clear all entries for organization
+        for (const [key] of negativeAreaCodeCache) {
+            if (key.endsWith(`:${organization_id}`)) {
+                negativeAreaCodeCache.delete(key);
+            }
+        }
+        if (!DISABLE_DID_LOOKUP_LOGS) {
+            console.log(`Cleared negative area code cache for org ${organization_id}`);
+        }
+    } else {
+        // Clear entire cache
+        negativeAreaCodeCache.clear();
+        if (!DISABLE_DID_LOOKUP_LOGS) {
+            console.log('Cleared entire negative area code cache');
+        }
+    }
+}
+
 function clearAllDIDCaches(organization_id = null) {
     clearTwilioOwnershipCache(organization_id);
     clearDIDAvailabilityCache(organization_id);
     clearCallLimitCache(organization_id);
+    clearNegativeAreaCodeCache(organization_id); // Also clear negative cache!
     if (!DISABLE_DID_LOOKUP_LOGS) {
         console.log(`Cleared all DID caches${organization_id ? ` for org ${organization_id}` : ''}`);
     }
@@ -847,6 +869,10 @@ function getDIDCacheStats() {
         callLimitCache: {
             size: callLimitCache.size,
             entries: Array.from(callLimitCache.keys())
+        },
+        negativeAreaCodeCache: {
+            size: negativeAreaCodeCache.size,
+            entries: Array.from(negativeAreaCodeCache.keys())
         }
     };
 }
@@ -2655,6 +2681,7 @@ export {
     clearTwilioOwnershipCache,
     clearDIDAvailabilityCache,
     clearCallLimitCache,
+    clearNegativeAreaCodeCache,
     clearAllDIDCaches,
     getDIDCacheStats
     // getDIDsAreaCodes and getMissingAreaCodes are exported above as named exports
