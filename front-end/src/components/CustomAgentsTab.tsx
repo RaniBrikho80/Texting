@@ -7,7 +7,6 @@ import {
   Plus,
   Loader2,
   RefreshCcw,
-  Crown,
   Clock,
   TrendingUp,
   Settings,
@@ -358,12 +357,6 @@ export function CustomAgentsTab() {
                                transition-all duration-300"
                   >
                     <Sparkles className="w-7 h-7 sm:w-10 sm:h-10 text-white" />
-                  </div>
-                  {/* PRO badge on icon */}
-                  <div className="absolute -top-2 -right-2 flex items-center gap-0.5 px-2 py-0.5 
-                               bg-gradient-to-r from-amber-500 to-orange-500 rounded-full text-white text-[10px] font-bold">
-                    <Crown className="w-3 h-3" />
-                    PRO
                   </div>
                 </motion.div>
                 <div>

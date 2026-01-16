@@ -659,13 +659,6 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                     >
                       {editingReceptionist ? 'Edit' : 'Create'} {isCustomAgent ? 'Custom Agent' : 'AI Receptionist'}
                     </h2>
-                    {isCustomAgent && (
-                      <span className="flex items-center gap-1 px-2 py-1 bg-gradient-to-r from-emerald-500/20 to-green-500/20 
-                                     border border-emerald-500/30 rounded-full text-emerald-400 text-xs font-bold uppercase">
-                        <Sparkles className="w-3 h-3" />
-                        Pro
-                      </span>
-                    )}
                   </div>
                   <p className={`text-sm sm:text-base font-light leading-relaxed hidden sm:block ${
                     isCustomAgent ? 'text-emerald-100/80' : 'text-blue-100/80'
