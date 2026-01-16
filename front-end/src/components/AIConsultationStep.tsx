@@ -9,29 +9,66 @@ interface Message {
   timestamp: string;
 }
 
+interface ConsultationState {
+  messages: Message[];
+  sessionId: string | null;
+  phase: 'connecting' | 'greeting' | 'chatting' | 'complete';
+  extractedData: any;
+}
+
 interface AIConsultationStepProps {
   receptionistName: string;
   agentType?: 'receptionist' | 'custom';
   onComplete: (extractedData: any, sessionId: string | null) => void;
   onSkip?: () => void;
+  // State persistence props
+  initialState?: ConsultationState;
+  onStateChange?: (state: ConsultationState) => void;
 }
 
 export function AIConsultationStep({ 
   receptionistName, 
   agentType = 'receptionist',
-  onComplete,
-  onSkip 
+  onComplete: _onComplete,
+  onSkip: _onSkip,
+  initialState,
+  onStateChange
 }: AIConsultationStepProps) {
+  // Note: _onComplete and _onSkip are kept for API compatibility but state changes are handled via onStateChange
   const { organization } = useOrganization();
-  const [phase, setPhase] = useState<'connecting' | 'greeting' | 'chatting' | 'complete'>('connecting');
-  const [messages, setMessages] = useState<Message[]>([]);
+  
+  // Use initial state if provided (resuming session), otherwise start fresh
+  const hasInitialState = initialState && initialState.messages.length > 0;
+  
+  const [phase, setPhase] = useState<'connecting' | 'greeting' | 'chatting' | 'complete'>(
+    hasInitialState ? initialState.phase : 'connecting'
+  );
+  const [messages, setMessages] = useState<Message[]>(
+    hasInitialState ? initialState.messages : []
+  );
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
-  const [sessionId, setSessionId] = useState<string | null>(null);
-  const [extractedData, setExtractedData] = useState<any>(null);
+  const [sessionId, setSessionId] = useState<string | null>(
+    hasInitialState ? initialState.sessionId : null
+  );
+  const [extractedData, setExtractedData] = useState<any>(
+    hasInitialState ? initialState.extractedData : null
+  );
   const [streamingContent, setStreamingContent] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  
+  // Notify parent of state changes for persistence
+  useEffect(() => {
+    if (onStateChange) {
+      onStateChange({
+        messages,
+        sessionId,
+        phase,
+        extractedData
+      });
+    }
+  }, [messages, sessionId, phase, extractedData, onStateChange]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -50,6 +87,17 @@ export function AIConsultationStep({
   };
 
   useEffect(() => {
+    // Skip initialization animations if we have restored state
+    if (hasInitialState) {
+      // Just focus the input if we're in chatting mode
+      if (initialState.phase === 'chatting' || initialState.phase === 'complete') {
+        setTimeout(() => {
+          inputRef.current?.focus();
+        }, 100);
+      }
+      return;
+    }
+    
     const timer1 = setTimeout(() => {
       setPhase('greeting');
     }, 2000);
@@ -204,10 +252,6 @@ export function AIConsultationStep({
       e.preventDefault();
       sendMessage();
     }
-  };
-
-  const handleComplete = () => {
-    onComplete(extractedData, sessionId);
   };
 
   const formatMessage = (content: string) => {
@@ -494,19 +538,15 @@ export function AIConsultationStep({
 
             <div className="px-6 py-4 border-t border-slate-700/50 flex-shrink-0">
               {phase === 'complete' ? (
-                <motion.button
+                <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  onClick={handleComplete}
-                  className="w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white 
-                           rounded-xl font-medium flex items-center justify-center gap-2
-                           shadow-lg shadow-emerald-500/25 hover:shadow-emerald-500/40 transition-shadow"
+                  className="w-full py-3 bg-slate-700/50 border border-emerald-500/30 
+                           rounded-xl flex items-center justify-center gap-2 text-emerald-400"
                 >
                   <CheckCircle2 className="w-5 h-5" />
-                  Continue with Configuration
-                </motion.button>
+                  <span className="font-medium">Consultation complete - click Next to continue</span>
+                </motion.div>
               ) : (
                 <div className="flex items-center gap-3">
                   <input

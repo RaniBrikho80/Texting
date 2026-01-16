@@ -135,6 +135,19 @@ export function ReceptionistCreationWizard({
   const [error, setError] = useState<string | null>(null);
   const [playingVoiceId, setPlayingVoiceId] = useState<string | null>(null);
   
+  // AI Consultation State - persisted across step navigation
+  const [consultationState, setConsultationState] = useState<{
+    messages: Array<{ role: 'user' | 'assistant'; content: string; timestamp: string }>;
+    sessionId: string | null;
+    phase: 'connecting' | 'greeting' | 'chatting' | 'complete';
+    extractedData: any;
+  }>({
+    messages: [],
+    sessionId: null,
+    phase: 'connecting',
+    extractedData: null
+  });
+  
   // Balance Requirements Preflight Check
   const [requirementsCheck, setRequirementsCheck] = useState<{
     loading: boolean;
@@ -515,7 +528,9 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
       case 1: // Personality/Name
         return formData.name.trim();
       case 2: // AI Consultation
-        return isMasterAdmin; // Only master admins can proceed past AI Consultation
+        // Master admins can proceed once consultation is complete
+        // Non-admins cannot proceed (button stays disabled)
+        return isMasterAdmin && consultationState.phase === 'complete';
       case 3: // Configuration
         return true; // Configuration step is always valid
       case 4: // Phone Number & Summary
@@ -859,12 +874,20 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                     <AIConsultationStep
                       receptionistName={formData.name}
                       agentType={agentType}
+                      initialState={consultationState}
+                      onStateChange={(state) => {
+                        setConsultationState(state);
+                        // Also update formData when session is established
+                        if (state.sessionId && state.sessionId !== formData.intakeSessionId) {
+                          updateFormData({ intakeSessionId: state.sessionId });
+                        }
+                      }}
                       onComplete={(extractedData, sessionId) => {
                         console.log('[Wizard] AI Consultation complete:', extractedData, 'sessionId:', sessionId);
                         if (sessionId) {
                           updateFormData({ intakeSessionId: sessionId });
                         }
-                        handleNext();
+                        // Note: We no longer auto-advance - user clicks Next button
                       }}
                       onSkip={() => {
                         console.log('[Wizard] AI Consultation skipped');
