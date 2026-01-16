@@ -238,6 +238,7 @@ class OrganizationQuotaManagerService {
 
     /**
      * Get billing period management information
+     * Uses subscription-based billing periods (trial or active) instead of calendar months
      * @param {string} organizationId - Organization ID
      * @param {Date} referenceDate - Reference date for billing period (default: now)
      * @returns {Promise<Object>} Billing period information
@@ -249,28 +250,121 @@ class OrganizationQuotaManagerService {
                 referenceDate: referenceDate.toISOString()
             });
 
-            const year = referenceDate.getFullYear();
-            const month = referenceDate.getMonth();
+            let currentPeriodStart;
+            let currentPeriodEnd;
+            let isSubscriptionBased = false;
+
+            // Try to get subscription-based billing period first
+            // Use the same query pattern as receptionist-billing-routes plan-info endpoint for consistency
+            let subscriptionInterval = 30; // Default interval in days
             
-            // Calculate current billing period
-            const currentPeriodStart = new Date(year, month, 1);
-            const currentPeriodEnd = new Date(year, month + 1, 0, 23, 59, 59, 999);
-            
-            // Calculate next billing period
-            const nextPeriodStart = new Date(year, month + 1, 1);
-            const nextPeriodEnd = new Date(year, month + 2, 0, 23, 59, 59, 999);
-            
-            // Calculate previous billing period
-            const prevPeriodStart = new Date(year, month - 1, 1);
-            const prevPeriodEnd = new Date(year, month, 0, 23, 59, 59, 999);
+            try {
+                // Query using same join pattern as plan-info endpoint to ensure consistency
+                const { data: subscription, error: subError } = await this.supabase
+                    .from('organization_subscriptions')
+                    .select(`
+                        *,
+                        user_subscriptions!inner (
+                            id,
+                            status,
+                            current_period_start,
+                            current_period_end,
+                            trial_start,
+                            trial_end
+                        )
+                    `)
+                    .eq('organization_id', organizationId)
+                    .in('user_subscriptions.status', ['active', 'trialing'])
+                    .limit(1)
+                    .maybeSingle();
+
+                if (!subError && subscription?.user_subscriptions) {
+                    const userSub = subscription.user_subscriptions;
+                    const isTrialing = userSub.status === 'trialing';
+                    
+                    // For trialing subscriptions, use trial dates; otherwise use current_period dates
+                    // This matches the logic in receptionist-billing-routes plan-info endpoint
+                    let billingStart = userSub.current_period_start;
+                    let billingEnd = userSub.current_period_end;
+                    
+                    if (isTrialing && userSub.trial_end) {
+                        billingStart = userSub.trial_start || userSub.current_period_start;
+                        billingEnd = userSub.trial_end;
+                    }
+                    
+                    if (billingStart && billingEnd) {
+                        const startDate = new Date(billingStart);
+                        const endDate = new Date(billingEnd);
+                        
+                        // Validate both dates are valid
+                        const startValid = !isNaN(startDate.getTime()) && startDate.getFullYear() >= 2020;
+                        const endValid = !isNaN(endDate.getTime()) && endDate.getFullYear() >= 2020;
+                        
+                        if (startValid && endValid && endDate > startDate) {
+                            currentPeriodStart = startDate;
+                            currentPeriodEnd = endDate;
+                            isSubscriptionBased = true;
+                            
+                            // Calculate actual interval from subscription dates
+                            subscriptionInterval = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24));
+                            
+                            billingLog('📅 Using subscription-based billing period', {
+                                organizationId,
+                                status: userSub.status,
+                                isTrialing,
+                                start: currentPeriodStart.toISOString(),
+                                end: currentPeriodEnd.toISOString(),
+                                intervalDays: subscriptionInterval
+                            });
+                        } else {
+                            billingLog('⚠️ Subscription dates invalid, falling back to calendar month', {
+                                organizationId,
+                                status: userSub.status,
+                                startValid,
+                                endValid,
+                                billingStart,
+                                billingEnd
+                            });
+                        }
+                    }
+                }
+            } catch (queryError) {
+                billingLog('⚠️ Error querying subscription, falling back to calendar month', {
+                    organizationId,
+                    error: queryError.message
+                });
+            }
+
+            // Fallback to calendar month if no valid subscription billing period
+            if (!isSubscriptionBased || !currentPeriodEnd || isNaN(currentPeriodEnd.getTime())) {
+                const year = referenceDate.getFullYear();
+                const month = referenceDate.getMonth();
+                currentPeriodStart = new Date(year, month, 1);
+                currentPeriodEnd = new Date(year, month + 1, 0, 23, 59, 59, 999);
+                
+                billingLog('📅 Using calendar-month billing period (fallback)', {
+                    organizationId,
+                    start: currentPeriodStart.toISOString(),
+                    end: currentPeriodEnd.toISOString()
+                });
+            }
 
             // Days remaining in current period
-            const daysRemaining = Math.ceil((currentPeriodEnd - referenceDate) / (1000 * 60 * 60 * 24));
+            const daysRemaining = Math.max(0, Math.ceil((currentPeriodEnd - referenceDate) / (1000 * 60 * 60 * 24)));
             
             // Progress through current period
-            const totalDaysInPeriod = Math.ceil((currentPeriodEnd - currentPeriodStart) / (1000 * 60 * 60 * 24));
-            const daysElapsed = totalDaysInPeriod - daysRemaining;
+            const totalDaysInPeriod = Math.max(1, Math.ceil((currentPeriodEnd - currentPeriodStart) / (1000 * 60 * 60 * 24)));
+            const daysElapsed = Math.max(0, totalDaysInPeriod - daysRemaining);
             const periodProgress = (daysElapsed / totalDaysInPeriod) * 100;
+
+            // Calculate next billing period using actual subscription interval
+            const intervalMs = subscriptionInterval * 24 * 60 * 60 * 1000;
+            const nextPeriodStart = new Date(currentPeriodEnd.getTime() + 1);
+            const nextPeriodEnd = new Date(nextPeriodStart.getTime() + intervalMs);
+            
+            // Calculate previous billing period using actual interval
+            const prevPeriodEnd = new Date(currentPeriodStart.getTime() - 1);
+            const prevPeriodStart = new Date(prevPeriodEnd.getTime() - intervalMs);
 
             const billingPeriodInfo = {
                 current: {
@@ -288,14 +382,16 @@ class OrganizationQuotaManagerService {
                 previous: {
                     start: prevPeriodStart.toISOString().split('T')[0],
                     end: prevPeriodEnd.toISOString().split('T')[0]
-                }
+                },
+                isSubscriptionBased
             };
 
             billingLog('✅ Billing period info calculated', {
                 organizationId,
                 currentPeriod: billingPeriodInfo.current,
                 daysRemaining,
-                progressPercentage: billingPeriodInfo.current.progressPercentage
+                progressPercentage: billingPeriodInfo.current.progressPercentage,
+                isSubscriptionBased
             });
 
             return billingPeriodInfo;
