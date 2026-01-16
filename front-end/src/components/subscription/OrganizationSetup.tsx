@@ -215,7 +215,7 @@ export function OrganizationSetup({
       case 'basic':
         return organizationData.name.trim() && organizationType && selectedTemplateId;
       case 'company':
-        return companySize && primaryContactTitle;
+        return companySize && primaryContactTitle && organizationData.phone?.trim() && organizationData.website?.trim();
       case 'business':
         return expectedMonthlyCallVolume && primaryUseCases.length > 0;
       case 'preferences':
@@ -591,7 +591,7 @@ export function OrganizationSetup({
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div>
                         <label className="block text-sm font-semibold text-slate-300 mb-3">
-                          Phone Number
+                          Phone Number <span className="text-red-400">*</span>
                         </label>
                         <input
                           type="tel"
@@ -601,12 +601,13 @@ export function OrganizationSetup({
                                    text-white placeholder-slate-400 focus:border-cyan-400 focus:outline-none
                                    transition-all duration-300 font-mono"
                           placeholder="(555) 123-4567"
+                          required
                         />
                       </div>
 
                       <div>
                         <label className="block text-sm font-semibold text-slate-300 mb-3">
-                          Website
+                          Website <span className="text-red-400">*</span>
                         </label>
                         <input
                           type="url"
@@ -616,6 +617,7 @@ export function OrganizationSetup({
                                    text-white placeholder-slate-400 focus:border-cyan-400 focus:outline-none
                                    transition-all duration-300"
                           placeholder="https://www.example.com"
+                          required
                         />
                       </div>
                     </div>
@@ -747,18 +749,7 @@ export function OrganizationSetup({
           {/* Navigation */}
           <div className="flex items-center justify-between pt-8 mt-8 border-t border-slate-700/50">
             {activeTab === 'basic' ? (
-              <motion.button
-                type="button"
-                onClick={onBack}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className="flex items-center gap-2 px-6 py-3 text-slate-300 bg-slate-700/50 
-                         hover:bg-slate-600/50 border border-slate-600/50 hover:border-slate-500/50 
-                         rounded-xl transition-all duration-200 font-medium"
-              >
-                <ArrowLeft className="w-5 h-5" />
-                Back
-              </motion.button>
+              <div />
             ) : (
               <motion.button
                 type="button"
