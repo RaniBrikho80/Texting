@@ -1505,6 +1505,7 @@ class OnboardingService {
                         id,
                         name,
                         status,
+                        setup_completed,
                         industry_template_id
                     )
                 `)
@@ -1516,13 +1517,42 @@ class OnboardingService {
             if (existingRoles && existingRoles.length > 0) {
                 const existingOrg = existingRoles[0].organizations;
                 
-                // If organization is already active/completed, don't allow creating another
-                if (existingOrg.status === 'active') {
+                // If organization is already active AND setup is completed, don't allow creating another
+                // But if active with setup_completed=false, this means subscription was created but wizard not finished
+                if (existingOrg.status === 'active' && existingOrg.setup_completed === true) {
                     throw new Error('User is already part of an active organization');
                 }
                 
-                // If organization is pending setup, update it to pending approval
-                if (existingOrg.status === 'pending_setup') {
+                // If organization is active but setup not completed, update it with wizard data
+                if (existingOrg.status === 'active' && existingOrg.setup_completed !== true) {
+                    logInfo('OnboardingService', 'Updating active organization with incomplete setup', {
+                        userId,
+                        organizationId: existingOrg.id,
+                        currentStatus: existingOrg.status,
+                        setupCompleted: existingOrg.setup_completed
+                    });
+
+                    // Update the existing organization with complete setup data and mark setup as complete
+                    const { data: updatedOrg, error: updateError } = await this.supabase
+                        .from('organizations')
+                        .update({
+                            name,
+                            organization_type: type,
+                            industry,
+                            description,
+                            setup_completed: true,
+                            updated_at: new Date().toISOString()
+                        })
+                        .eq('id', existingOrg.id)
+                        .select()
+                        .single();
+
+                    if (updateError || !updatedOrg) {
+                        throw new Error('Failed to update existing organization');
+                    }
+
+                    organization = updatedOrg;
+                } else if (existingOrg.status === 'pending_setup') {
                     logInfo('OnboardingService', 'Updating existing organization from pending_setup to pending_approval', {
                         userId,
                         organizationId: existingOrg.id,
@@ -1538,6 +1568,7 @@ class OnboardingService {
                             industry,
                             description,
                             status: 'pending_approval', // Move to pending approval for admin review
+                            setup_completed: true,
                             updated_at: new Date().toISOString()
                         })
                         .eq('id', existingOrg.id)
@@ -1566,6 +1597,7 @@ class OnboardingService {
                             industry,
                             description,
                             status: 'pending_approval', // Keep pending approval status
+                            setup_completed: true,
                             updated_at: new Date().toISOString()
                         })
                         .eq('id', existingOrg.id)
