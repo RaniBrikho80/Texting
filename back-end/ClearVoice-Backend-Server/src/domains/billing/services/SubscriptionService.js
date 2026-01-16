@@ -855,35 +855,55 @@ class SubscriptionService {
 
     /**
      * Get user's active subscriptions with enhanced details
+     * Queries organization_subscriptions via user's organization membership
      */
     async getUserSubscriptions(userId, status = null) {
         try {
+            // First, get user's organization(s) via user_roles
+            const { data: userOrgs, error: orgError } = await supabase
+                .from('user_roles')
+                .select('organization_id')
+                .eq('user_id', userId);
+
+            if (orgError) {
+                logError('SubscriptionService', 'Error fetching user organizations', { error: orgError.message });
+                throw new Error(`Failed to fetch user organizations: ${orgError.message}`);
+            }
+
+            if (!userOrgs || userOrgs.length === 0) {
+                logInfo('SubscriptionService', 'User has no organizations', { userId });
+                return [];
+            }
+
+            const organizationIds = userOrgs.map(o => o.organization_id);
+
+            // Query organization_subscriptions for user's organizations
             let query = supabase
-                .from('user_subscriptions')
+                .from('organization_subscriptions')
                 .select(`
                     *,
-                    subscription_plans (*),
-                    organization_subscriptions (
-                        organization_id,
-                        is_primary,
-                        organization:organizations (
-                            id,
-                            name,
-                            stripe_customer_id
-                        )
+                    subscription_plans:subscription_plan_id (*),
+                    organizations:organization_id (
+                        id,
+                        name,
+                        stripe_customer_id
                     )
                 `)
-                .eq('user_id', userId)
+                .in('organization_id', organizationIds)
                 .order('created_at', { ascending: false });
 
             if (status) {
-                query = query.eq('status', status);
+                if (Array.isArray(status)) {
+                    query = query.in('status', status);
+                } else {
+                    query = query.eq('status', status);
+                }
             }
 
             const { data: subscriptions, error } = await query;
 
             if (error) {
-                logError('SubscriptionService', 'Error fetching user subscriptions', { error: error.message });
+                logError('SubscriptionService', 'Error fetching organization subscriptions', { error: error.message });
                 throw new Error(`Failed to fetch user subscriptions: ${error.message}`);
             }
 
@@ -909,12 +929,12 @@ class SubscriptionService {
         try {
             logInfo('SubscriptionService', 'Loading subscription balance', { subscriptionId });
 
-            // Get subscription and plan details
+            // Get subscription and plan details from organization_subscriptions
             const { data: subscription, error: subError } = await supabase
-                .from('user_subscriptions')
+                .from('organization_subscriptions')
                 .select(`
                     *,
-                    subscription_plans (*)
+                    subscription_plans:subscription_plan_id (*)
                 `)
                 .eq('id', subscriptionId)
                 .single();
@@ -937,7 +957,7 @@ class SubscriptionService {
                 
                 // For standard plans, just reset the call counter
                 await supabase
-                    .from('user_subscriptions')
+                    .from('organization_subscriptions')
                     .update({
                         calls_used_this_period: 0,
                         updated_at: new Date().toISOString()
@@ -950,23 +970,10 @@ class SubscriptionService {
             // Convert plan price from cents to dollars for balance
             const balanceToAdd = plan.monthly_price_cents / 100;
 
-            // Get user's organizations where they can load balance
-            const { data: userOrgs, error: orgError } = await supabase
-                .from('user_roles')
-                .select(`
-                    organization_id,
-                    organizations (*)
-                `)
-                .eq('user_id', subscription.user_id);
-
-            if (orgError) {
-                throw new Error(`Failed to get user organizations: ${orgError.message}`);
-            }
-
-            // Load balance for primary organization (or first organization if no primary)
-            const primaryOrg = userOrgs?.[0];
-            if (!primaryOrg) {
-                logWarn('SubscriptionService', 'No organization found for user, skipping balance load', { userId: subscription.user_id });
+            // Use the organization_id from the subscription (organization_subscriptions already has it)
+            const organizationId = subscription.organization_id;
+            if (!organizationId) {
+                logWarn('SubscriptionService', 'No organization found for subscription, skipping balance load', { subscriptionId });
                 return;
             }
 
@@ -974,7 +981,7 @@ class SubscriptionService {
             const { error: balanceError } = await supabase
                 .from('organization_balances')
                 .upsert({
-                    organization_id: primaryOrg.organization_id,
+                    organization_id: organizationId,
                     balance: supabase.sql`balance + ${balanceToAdd}`,
                     updated_at: new Date().toISOString()
                 }, {
@@ -988,7 +995,7 @@ class SubscriptionService {
 
             // Update subscription with reload timestamp
             await supabase
-                .from('user_subscriptions')
+                .from('organization_subscriptions')
                 .update({
                     last_balance_reload_at: new Date().toISOString(),
                     calls_used_this_period: 0, // Reset usage counter
@@ -1000,7 +1007,7 @@ class SubscriptionService {
             await supabase
                 .from('balance_transactions')
                 .insert({
-                    organization_id: primaryOrg.organization_id,
+                    organization_id: organizationId,
                     amount: balanceToAdd,
                     type: 'subscription_reload',
                     description: `Monthly subscription reload: ${plan.name}`,
@@ -1015,7 +1022,7 @@ class SubscriptionService {
 
             logInfo('SubscriptionService', 'Successfully loaded subscription balance for Enterprise plan', {
                 subscriptionId,
-                organizationId: primaryOrg.organization_id,
+                organizationId: organizationId,
                 balanceAdded: balanceToAdd
             });
 
@@ -1035,10 +1042,10 @@ class SubscriptionService {
 
             // Find subscriptions that need renewal (current_period_end has passed)
             const { data: expiredSubscriptions, error } = await supabase
-                .from('user_subscriptions')
+                .from('organization_subscriptions')
                 .select(`
                     *,
-                    subscription_plans (*)
+                    subscription_plans:subscription_plan_id (*)
                 `)
                 .eq('status', 'active')
                 .lt('current_period_end', new Date().toISOString());
@@ -1058,7 +1065,7 @@ class SubscriptionService {
                 try {
                     // Update subscription period
                     await supabase
-                        .from('user_subscriptions')
+                        .from('organization_subscriptions')
                         .update({
                             current_period_start: new Date().toISOString(),
                             current_period_end: this.calculateNextBillingDate().toISOString(),
@@ -1094,7 +1101,7 @@ class SubscriptionService {
             logInfo('SubscriptionService', 'Updating subscription status', { stripeSubscriptionId, status });
 
             const { data: subscription, error } = await supabase
-                .from('user_subscriptions')
+                .from('organization_subscriptions')
                 .update({
                     status,
                     metadata: { ...metadata },
@@ -1138,7 +1145,7 @@ class SubscriptionService {
             }
 
             const { data: subscription, error } = await supabase
-                .from('user_subscriptions')
+                .from('organization_subscriptions')
                 .update(updateData)
                 .eq('id', subscriptionId)
                 .select('*')
@@ -1243,24 +1250,45 @@ class SubscriptionService {
                 return; // Skip tracking for master admins
             }
 
-            // Find active subscription for service type
-            const { data: subscription, error } = await supabase
-                .from('user_subscriptions')
+            // First, get user's organization(s) - handle multiple org memberships
+            const { data: userOrgs, error: orgError } = await supabase
+                .from('user_roles')
+                .select('organization_id')
+                .eq('user_id', userId);
+
+            if (orgError || !userOrgs || userOrgs.length === 0) {
+                logWarn('SubscriptionService', 'No organization found for call tracking', { userId });
+                return;
+            }
+
+            // Get organization IDs
+            const organizationIds = userOrgs.map(o => o.organization_id);
+
+            // Find active subscription for service type via user's organizations
+            const { data: subscriptions, error } = await supabase
+                .from('organization_subscriptions')
                 .select(`
                     *,
-                    subscription_plans (*)
+                    subscription_plans:subscription_plan_id (*)
                 `)
-                .eq('user_id', userId)
-                .eq('status', 'active')
-                .eq('subscription_plans.service_type', serviceType)
-                .single();
+                .in('organization_id', organizationIds)
+                .in('status', ['active', 'trialing']);
 
-            if (error || !subscription) {
+            if (error || !subscriptions || subscriptions.length === 0) {
                 logWarn('SubscriptionService', 'No active subscription found for call tracking', { userId, serviceType });
                 return;
             }
 
+            // Find subscription matching the service type
+            const subscription = subscriptions.find(s => s.subscription_plans?.service_type === serviceType);
+            
+            if (!subscription) {
+                logWarn('SubscriptionService', 'No subscription found for service type', { userId, serviceType });
+                return;
+            }
+
             const plan = subscription.subscription_plans;
+            const userOrg = { organization_id: subscription.organization_id };
 
             // For Enterprise plans, deduct from organization balance
             if (this.isEnterprisePlan(plan)) {
@@ -1270,18 +1298,6 @@ class SubscriptionService {
                 }
 
                 try {
-                    // Get user's organization
-                    const { data: userOrg, error: orgError } = await supabase
-                        .from('user_roles')
-                        .select('organization_id')
-                        .eq('user_id', userId)
-                        .single();
-
-                    if (orgError || !userOrg) {
-                        logWarn('SubscriptionService', 'No organization found for Enterprise usage tracking', { userId });
-                        return;
-                    }
-
                     // Deduct cost from organization balance
                     const { error: balanceError } = await supabase
                         .from('organization_balances')
@@ -1332,7 +1348,7 @@ class SubscriptionService {
 
             // For Standard plans, update usage counter
             await supabase
-                .from('user_subscriptions')
+                .from('organization_subscriptions')
                 .update({
                     calls_used_this_period: supabase.sql`calls_used_this_period + ${callCount}`,
                     updated_at: new Date().toISOString()
@@ -1365,10 +1381,10 @@ class SubscriptionService {
     async getSubscriptionUsageSummary(subscriptionId) {
         try {
             const { data: subscription, error } = await supabase
-                .from('user_subscriptions')
+                .from('organization_subscriptions')
                 .select(`
                     *,
-                    subscription_plans (*)
+                    subscription_plans:subscription_plan_id (*)
                 `)
                 .eq('id', subscriptionId)
                 .single();
@@ -1762,69 +1778,66 @@ class SubscriptionService {
                 };
             }
 
-            // Get user's active subscription for service type
-            const { data: subscription, error } = await supabase
-                .from('user_subscriptions')
+            // Get user's organization(s) - handle multiple org memberships
+            const { data: userOrgs, error: orgError } = await supabase
+                .from('user_roles')
+                .select(`
+                    organization_id,
+                    organizations!inner (
+                        id,
+                        name,
+                        organization_balances (balance)
+                    )
+                `)
+                .eq('user_id', userId);
+
+            if (orgError || !userOrgs || userOrgs.length === 0) {
+                return { hasAllowance: false, remaining: 0, total: 0, planType: 'none' };
+            }
+
+            const organizationIds = userOrgs.map(o => o.organization_id);
+
+            // Get user's active subscriptions for service type via organizations
+            const { data: subscriptions, error } = await supabase
+                .from('organization_subscriptions')
                 .select(`
                     *,
-                    subscription_plans (*)
+                    subscription_plans:subscription_plan_id (*)
                 `)
-                .eq('user_id', userId)
-                .eq('status', 'active')
-                .eq('subscription_plans.service_type', serviceType)
-                .single();
+                .in('organization_id', organizationIds)
+                .in('status', ['active', 'trialing']);
 
-            if (error || !subscription) {
+            if (error || !subscriptions || subscriptions.length === 0) {
+                return { hasAllowance: false, remaining: 0, total: 0, planType: 'none' };
+            }
+
+            // Find subscription matching the service type
+            const subscription = subscriptions.find(s => s.subscription_plans?.service_type === serviceType);
+            
+            if (!subscription) {
                 return { hasAllowance: false, remaining: 0, total: 0, planType: 'none' };
             }
 
             const plan = subscription.subscription_plans;
+            const userOrg = userOrgs.find(o => o.organization_id === subscription.organization_id);
             
             // For Enterprise plans, check organization balance instead of call limits
             if (this.isEnterprisePlan(plan)) {
-                try {
-                    // Get user's organization balance
-                    const { data: orgBalance, error: balanceError } = await supabase
-                        .from('user_roles')
-                        .select(`
-                            organization_id,
-                            organizations!inner (
-                                id,
-                                name,
-                                organization_balances (balance)
-                            )
-                        `)
-                        .eq('user_id', userId)
-                        .single();
-
-                    if (balanceError || !orgBalance) {
-                        return { hasAllowance: false, remaining: 0, total: 0, planType: 'enterprise', balance: 0 };
-                    }
-
-                    const balance = orgBalance.organizations?.organization_balances?.[0]?.balance || 0;
-                    
-                    return {
-                        hasAllowance: balance > 0,
-                        remaining: balance,
-                        total: 'unlimited', // Enterprise plans have no fixed limits
-                        used: 'pay-per-use',
-                        planType: 'enterprise',
-                        balance: balance
-                    };
-
-                } catch (balanceError) {
-                    logError('SubscriptionService', 'Error checking Enterprise plan balance', {
-                        userId,
-                        serviceType,
-                        error: balanceError.message
-                    });
-                    return { hasAllowance: false, remaining: 0, total: 0, planType: 'enterprise', balance: 0 };
-                }
+                const balance = userOrg?.organizations?.organization_balances?.[0]?.balance || 0;
+                
+                return {
+                    hasAllowance: balance > 0,
+                    remaining: balance,
+                    total: 'unlimited', // Enterprise plans have no fixed limits
+                    used: 'pay-per-use',
+                    planType: 'enterprise',
+                    balance: balance
+                };
             }
 
             // For Standard plans (Starter, Basic, Professional), check call limits
             const used = subscription.calls_used_this_period || 0;
-            const total = plan.monthly_calls_included;
+            const total = plan.metadata?.call_limits?.receptionist_calls || plan.monthly_calls_included || 0;
             const remaining = Math.max(0, total - used);
 
             return {
@@ -1911,19 +1924,45 @@ class SubscriptionService {
                 };
             }
 
-            // Get user's active subscription
-            const { data: subscription, error: subError } = await supabase
-                .from('user_subscriptions')
-                .select(`
-                    *,
-                    subscription_plans (*)
-                `)
-                .eq('user_id', user_id)
-                .eq('status', 'active')
-                .eq('subscription_plans.service_type', service_type)
-                .single();
+            // Get user's active subscription via organization
+            let subscription = null;
+            let plan = null;
+            let organizationIds = [];
 
-            if (subError || !subscription) {
+            if (organization_id) {
+                // Use provided organization_id
+                organizationIds = [organization_id];
+            } else {
+                // Get organization(s) via user_roles - handle multiple org memberships
+                const { data: userOrgs } = await supabase
+                    .from('user_roles')
+                    .select('organization_id')
+                    .eq('user_id', user_id);
+
+                if (userOrgs && userOrgs.length > 0) {
+                    organizationIds = userOrgs.map(o => o.organization_id);
+                }
+            }
+
+            if (organizationIds.length > 0) {
+                // Get subscriptions for user's organizations
+                const { data: orgSubs, error: subError } = await supabase
+                    .from('organization_subscriptions')
+                    .select(`
+                        *,
+                        subscription_plans:subscription_plan_id (*)
+                    `)
+                    .in('organization_id', organizationIds)
+                    .in('status', ['active', 'trialing']);
+
+                if (!subError && orgSubs && orgSubs.length > 0) {
+                    // Find subscription matching the service type - must match exactly
+                    subscription = orgSubs.find(s => s.subscription_plans?.service_type === service_type);
+                    plan = subscription?.subscription_plans;
+                }
+            }
+
+            if (!subscription || !plan) {
                 logWarn('SubscriptionService', 'No active subscription found for call billing', {
                     userId: user_id,
                     serviceType: service_type
@@ -1935,8 +1974,6 @@ class SubscriptionService {
                     legitimate: false
                 };
             }
-
-            const plan = subscription.subscription_plans;
 
             // Analyze call legitimacy using AI transcript analyzer
             let isLegitimate = true;
