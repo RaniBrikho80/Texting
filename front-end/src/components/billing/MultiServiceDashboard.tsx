@@ -367,7 +367,6 @@ export function MultiServiceDashboard() {
             {activeTab === 'receptionist' && (
               <ReceptionistDashboard 
                 organizationId={organization.id}
-                planOverview={planOverview}
               />
             )}
             {activeTab === 'outbound' && (

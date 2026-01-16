@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Target, TrendingUp, Clock } from 'lucide-react';
+import { Target, TrendingUp, Clock, RefreshCw, AlertCircle } from 'lucide-react';
 import { useBillingData } from '../../hooks/useBillingData';
-import { PlanOverviewResponse } from '../../services/planDetectionApi';
 import { UsageMeter } from './UsageMeter';
 import { PlanInfoDisplay } from './PlanInfoDisplay';
 import { AnalyticsDashboard } from './AnalyticsDashboard';
@@ -11,11 +10,32 @@ import { CallHistoryTable } from './CallHistoryTable';
 
 interface ReceptionistDashboardProps {
   organizationId: string;
-  planOverview: PlanOverviewResponse['data'] | null;
 }
 
-export function ReceptionistDashboard({ organizationId, planOverview }: ReceptionistDashboardProps) {
+function ErrorCard({ message, onRetry, isRetrying }: { message: string; onRetry: () => void; isRetrying: boolean }) {
+  return (
+    <div className="billing-surface backdrop-blur-xl rounded-2xl border border-red-500/30 p-6
+                    shadow-[0_8px_24px_rgba(0,0,0,0.3)] h-full min-h-[300px]
+                    flex flex-col items-center justify-center text-center">
+      <AlertCircle className="w-12 h-12 text-red-400 mb-4" />
+      <p className="text-slate-300 mb-4">{message}</p>
+      <button
+        onClick={onRetry}
+        disabled={isRetrying}
+        className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 
+                   text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 
+                   transition-all duration-200 disabled:opacity-50"
+      >
+        <RefreshCw className={`w-4 h-4 ${isRetrying ? 'animate-spin' : ''}`} />
+        {isRetrying ? 'Retrying...' : 'Retry'}
+      </button>
+    </div>
+  );
+}
+
+export function ReceptionistDashboard({ organizationId }: ReceptionistDashboardProps) {
   const [activeSection, setActiveSection] = useState<'overview' | 'analytics' | 'history'>('overview');
+  const [isRetrying, setIsRetrying] = useState(false);
 
   const {
     usageData,
@@ -25,8 +45,15 @@ export function ReceptionistDashboard({ organizationId, planOverview }: Receptio
     analytics,
     validationStats,
     loading,
+    error,
     refreshAll
   } = useBillingData(organizationId);
+
+  const handleRetry = async () => {
+    setIsRetrying(true);
+    await refreshAll();
+    setIsRetrying(false);
+  };
 
   const tabContentVariants = {
     initial: { opacity: 0, x: 20 },
@@ -99,52 +126,86 @@ export function ReceptionistDashboard({ organizationId, planOverview }: Receptio
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
               {/* Usage Meter */}
               <div className="lg:col-span-1">
-                <UsageMeter
-                  callsUsed={usageData?.quota.calls_used || 0}
-                  callsIncluded={usageData?.quota.calls_included || 0}
-                  usagePercentage={usageData?.quota.usage_percentage || 0}
-                  quotaStatus={quotaStatus?.quota_status || 'normal'}
-                  daysRemaining={usageData?.current_period.days_remaining || 0}
-                  billingPeriodEnd={planInfo?.plan?.billing_period?.end || null}
-                  overageCalls={usageData?.quota.overage_calls || 0}
-                  estimatedOverageCost={quotaStatus?.estimated_overage_cost || 0}
-                  legitimacyRate={usageData?.call_breakdown.legitimacy_rate || 0}
-                  loading={loading.usage}
-                />
+                {error.usage && !usageData ? (
+                  <ErrorCard 
+                    message={error.usage} 
+                    onRetry={handleRetry} 
+                    isRetrying={isRetrying} 
+                  />
+                ) : (
+                  <UsageMeter
+                    callsUsed={usageData?.quota.calls_used || 0}
+                    callsIncluded={usageData?.quota.calls_included || 0}
+                    usagePercentage={usageData?.quota.usage_percentage || 0}
+                    quotaStatus={quotaStatus?.quota_status || 'normal'}
+                    daysRemaining={usageData?.current_period.days_remaining || 0}
+                    billingPeriodEnd={planInfo?.plan?.billing_period?.end || null}
+                    overageCalls={usageData?.quota.overage_calls || 0}
+                    estimatedOverageCost={quotaStatus?.estimated_overage_cost || 0}
+                    legitimacyRate={usageData?.call_breakdown.legitimacy_rate || 0}
+                    loading={loading.usage}
+                  />
+                )}
               </div>
 
               {/* Plan Info */}
               <div className="lg:col-span-1">
-                <PlanInfoDisplay
-                  planDetails={planInfo?.plan || {
-                    plan_name: 'Loading...',
-                    plan_tier: 'basic',
-                    monthly_price: 0,
-                    calls_included: 0,
-                    overage_rate: 0,
-                    features: [],
-                    status: 'active',
-                    next_billing_date: new Date().toISOString(),
-                    is_unlimited: false,
-                    description: ''
-                  }}
-                  usageMetrics={planInfo?.usage_metrics || {
-                    current_usage: 0,
-                    usage_efficiency: 0,
-                    spam_filter_rate: 0
-                  }}
-                  loading={loading.plan}
-                />
+                {error.plan && !planInfo ? (
+                  <ErrorCard 
+                    message={error.plan} 
+                    onRetry={handleRetry} 
+                    isRetrying={isRetrying} 
+                  />
+                ) : planInfo?.plan ? (
+                  <PlanInfoDisplay
+                    planDetails={planInfo.plan}
+                    usageMetrics={planInfo.usage_metrics || {
+                      current_usage: 0,
+                      usage_efficiency: 0,
+                      spam_filter_rate: 0
+                    }}
+                    loading={loading.plan}
+                  />
+                ) : (
+                  <PlanInfoDisplay
+                    planDetails={{
+                      plan_name: 'Loading...',
+                      plan_tier: 'starter',
+                      monthly_price: 0,
+                      calls_included: 0,
+                      overage_rate: 0,
+                      features: [],
+                      status: 'loading',
+                      next_billing_date: null,
+                      is_unlimited: false,
+                      description: ''
+                    }}
+                    usageMetrics={{
+                      current_usage: 0,
+                      usage_efficiency: 0,
+                      spam_filter_rate: 0
+                    }}
+                    loading={true}
+                  />
+                )}
               </div>
 
               {/* Quota Monitor */}
               <div className="lg:col-span-1">
-                <QuotaMonitor
-                  quotaStatus={quotaStatus}
-                  onRefresh={refreshAll}
-                  autoRefresh={true}
-                  refreshInterval={60000}
-                />
+                {error.quota && !quotaStatus ? (
+                  <ErrorCard 
+                    message={error.quota} 
+                    onRetry={handleRetry} 
+                    isRetrying={isRetrying} 
+                  />
+                ) : (
+                  <QuotaMonitor
+                    quotaStatus={quotaStatus}
+                    onRefresh={refreshAll}
+                    autoRefresh={true}
+                    refreshInterval={60000}
+                  />
+                )}
               </div>
             </div>
           )}
