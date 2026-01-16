@@ -133,12 +133,6 @@ class OrganizationNotificationSettingsService {
                             id,
                             name,
                             slug
-                        ),
-                        users (
-                            id,
-                            email,
-                            full_name,
-                            username
                         )
                     )
                 `)
@@ -166,12 +160,6 @@ class OrganizationNotificationSettingsService {
                                 id,
                                 name,
                                 slug
-                            ),
-                            users (
-                                id,
-                                email,
-                                full_name,
-                                username
                             )
                         )
                     `)
@@ -193,8 +181,7 @@ class OrganizationNotificationSettingsService {
                     userId: recipient.user_id,
                     roleId: recipient.role_id,
                     createdAt: recipient.created_at,
-                    role: recipient.roles || null,
-                    user: recipient.users || null
+                    role: recipient.roles || null
                 }));
 
                 settingsMap[setting.alert_type] = {
