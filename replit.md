@@ -19,7 +19,9 @@ I prefer simple language and clear, concise explanations. I want iterative devel
 ### Technical Implementations
 - **Core Architecture:** Multi-tenancy via Supabase RLS; Domain-Driven Design (backend); Feature-Based Organization (frontend); API versioning; real-time communication (Socket.io); central AI integration.
 - **Security:** JWT authentication; RBAC; webhook validation; A2P 10DLC; DNC management; audit trails.
-- **Database:** Supabase (PostgreSQL) with RLS for data isolation. Use inline Node.js scripts with Supabase client to query the database (e.g., `node -e "import {...} from '@supabase/supabase-js'; ..."`). Do not rely on migration files alone to understand database state. The Replit SQL tool connects to a different database - always use Supabase client for accurate queries.
+- **Database:** Supabase (PostgreSQL) with RLS for data isolation. Use inline Node.js scripts with Supabase client to **READ ONLY** from the database (e.g., `node -e "import {...} from '@supabase/supabase-js'; ..."`). Do not rely on migration files alone to understand database state. The Replit SQL tool connects to a different database - always use Supabase client for accurate queries.
+  - **CRITICAL: Database modifications are FORBIDDEN via code.** The agent must NEVER execute INSERT, UPDATE, DELETE, or any other data-modifying operations via Node.js scripts or any other method.
+  - **For any database modifications:** Provide SQL scripts to the user so they can paste and execute them manually in the Supabase SQL Editor dashboard.
 
 - **Billing & Subscriptions:**
   - Itemized billing with **per-second accuracy**, **negative balance support**, and **auto-recharge** for continuous campaign operation.
