@@ -99,8 +99,8 @@ export function PlanInfoDisplay({
                hover:shadow-[0_12px_32px_rgba(0,0,0,0.4)] transition-all duration-300"
     >
       {/* Header */}
-      <div className="flex items-start justify-between mb-8">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 mb-8">
+        <div className="flex items-center gap-4 min-w-0 flex-1">
           <motion.div 
             className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${tierGradient} 
                       flex items-center justify-center shadow-lg border border-white/20`}
@@ -109,9 +109,9 @@ export function PlanInfoDisplay({
           >
             <TierIcon className="w-8 h-8 text-white" />
           </motion.div>
-          <div>
-            <h3 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-3">
-              {planDetails.plan_name}
+          <div className="min-w-0">
+            <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-3">
+              <span className="truncate">{planDetails.plan_name}</span>
               {planDetails.plan_tier === 'enterprise' && (
                 <motion.div
                   animate={{ rotate: [0, 10, -10, 0] }}
@@ -128,8 +128,8 @@ export function PlanInfoDisplay({
           </div>
         </div>
         
-        <div className="text-right">
-          <div className="text-3xl font-bold text-slate-900 dark:text-white">
+        <div className="text-right shrink-0">
+          <div className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white whitespace-nowrap">
             ${planDetails.monthly_price.toFixed(2)}
           </div>
           <div className="text-slate-400 text-sm">per month</div>
