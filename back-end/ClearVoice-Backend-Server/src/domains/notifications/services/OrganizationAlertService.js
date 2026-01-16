@@ -263,12 +263,12 @@ class OrganizationAlertService {
 
         if (userIds.size === 0) return recipients;
 
-        const { data: profiles } = await this._getSupabaseClient()
-            .from('profiles')
-            .select('id, email, phone_number, first_name, last_name')
+        const { data: users } = await this._getSupabaseClient()
+            .from('users')
+            .select('id, email, full_name, username')
             .in('id', Array.from(userIds));
 
-        return profiles || [];
+        return users || [];
     }
 
     async _deliverToRecipients(organizationId, alertType, settingId, recipients, message, deliveryMethod, inAppNotifications) {

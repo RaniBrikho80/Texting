@@ -258,8 +258,8 @@ class OrganizationNotificationSettingsService {
 
             if (userIds.length > 0) {
                 const { data: userData, error: userError } = await this._getSupabaseClient()
-                    .from('profiles')
-                    .select('id, email, first_name, last_name, phone_number')
+                    .from('users')
+                    .select('id, email, full_name, username')
                     .in('id', userIds);
                 
                 if (!userError) users = userData || [];
@@ -311,12 +311,12 @@ class OrganizationNotificationSettingsService {
 
             const userIds = [...new Set(userRoles.map(ur => ur.user_id))];
 
-            const { data: profiles, error: profilesError } = await this._getSupabaseClient()
-                .from('profiles')
-                .select('id, email, first_name, last_name, phone_number')
+            const { data: users, error: usersError } = await this._getSupabaseClient()
+                .from('users')
+                .select('id, email, full_name, username')
                 .in('id', userIds);
 
-            if (profilesError) throw profilesError;
+            if (usersError) throw usersError;
 
             const uniqueRoles = [];
             const seenRoleIds = new Set();
@@ -329,7 +329,7 @@ class OrganizationNotificationSettingsService {
 
             return {
                 success: true,
-                users: profiles || [],
+                users: users || [],
                 roles: uniqueRoles
             };
 
