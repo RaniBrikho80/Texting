@@ -28,16 +28,15 @@ interface Recipient {
   recipientType: 'user' | 'role';
   userId?: string;
   roleId?: string;
-  user?: { id: string; email: string; first_name: string; last_name: string };
+  user?: { id: string; email: string; full_name?: string; username?: string };
   role?: { id: string; name: string; slug: string };
 }
 
 interface User {
   id: string;
   email: string;
-  first_name: string;
-  last_name: string;
-  phone_number?: string;
+  full_name?: string;
+  username?: string;
 }
 
 interface Role {
@@ -428,12 +427,12 @@ export function NotificationSettings() {
                                   <>
                                     <div className="w-8 h-8 rounded-full bg-purple-500/20 flex items-center justify-center">
                                       <span className="text-xs text-purple-400">
-                                        {recipient.user?.first_name?.[0] || recipient.user?.email?.[0] || '?'}
+                                        {recipient.user?.full_name?.[0] || recipient.user?.email?.[0] || '?'}
                                       </span>
                                     </div>
                                     <div>
                                       <p className="text-sm font-medium">
-                                        {recipient.user?.first_name} {recipient.user?.last_name}
+                                        {recipient.user?.full_name || recipient.user?.username || 'Unknown User'}
                                       </p>
                                       <p className="text-xs text-gray-500">{recipient.user?.email}</p>
                                     </div>
@@ -506,8 +505,8 @@ function AddRecipientModal({ settingId, users, roles, loading, onClose, onAdd, t
 
   const filteredUsers = users.filter(u => 
     u.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    u.first_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    u.last_name?.toLowerCase().includes(searchTerm.toLowerCase())
+    u.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    u.username?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const filteredRoles = roles.filter(r =>
@@ -608,11 +607,11 @@ function AddRecipientModal({ settingId, users, roles, loading, onClose, onAdd, t
                     >
                       <div className="w-10 h-10 rounded-full bg-purple-500/20 flex items-center justify-center">
                         <span className="text-sm text-purple-400">
-                          {user.first_name?.[0] || user.email?.[0] || '?'}
+                          {user.full_name?.[0] || user.email?.[0] || '?'}
                         </span>
                       </div>
                       <div>
-                        <p className="font-medium">{user.first_name} {user.last_name}</p>
+                        <p className="font-medium">{user.full_name || user.username || 'Unknown User'}</p>
                         <p className="text-sm text-gray-500">{user.email}</p>
                       </div>
                     </button>

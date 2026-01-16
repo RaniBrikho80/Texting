@@ -38,11 +38,88 @@ class OrganizationNotificationSettingsService {
         return ALERT_TYPES;
     }
 
+    async _getOrganizationAdminRole(organizationId) {
+        try {
+            const { data: role, error } = await this._getSupabaseClient()
+                .from('roles')
+                .select('id, name, slug')
+                .eq('organization_id', organizationId)
+                .eq('slug', 'organization_admin')
+                .single();
+
+            if (error && error.code !== 'PGRST116') {
+                logWarn('OrgNotificationSettings', 'Error fetching organization_admin role', { organizationId, error: error.message });
+            }
+
+            return role || null;
+        } catch (error) {
+            logWarn('OrgNotificationSettings', 'Failed to fetch organization_admin role', { organizationId, error: error.message });
+            return null;
+        }
+    }
+
+    async _initializeDefaultSettings(organizationId) {
+        try {
+            logInfo('OrgNotificationSettings', 'Initializing default settings for organization', { organizationId });
+
+            const orgAdminRole = await this._getOrganizationAdminRole(organizationId);
+
+            const settingsToInsert = ALERT_TYPES.map(alertType => ({
+                organization_id: organizationId,
+                alert_type: alertType.type,
+                is_enabled: true,
+                delivery_method: 'both',
+                threshold_value: alertType.defaultThreshold || null,
+                threshold_unit: alertType.thresholdUnit || null,
+                created_at: new Date().toISOString(),
+                updated_at: new Date().toISOString()
+            }));
+
+            const { data: insertedSettings, error: insertError } = await this._getSupabaseClient()
+                .from('organization_notification_settings')
+                .insert(settingsToInsert)
+                .select();
+
+            if (insertError) {
+                logError('OrgNotificationSettings', 'Failed to insert default settings', { organizationId, error: insertError.message });
+                throw insertError;
+            }
+
+            if (orgAdminRole && insertedSettings?.length > 0) {
+                const recipientsToInsert = insertedSettings.map(setting => ({
+                    notification_setting_id: setting.id,
+                    recipient_type: 'role',
+                    role_id: orgAdminRole.id,
+                    created_at: new Date().toISOString()
+                }));
+
+                const { error: recipientError } = await this._getSupabaseClient()
+                    .from('notification_recipients')
+                    .insert(recipientsToInsert);
+
+                if (recipientError) {
+                    logWarn('OrgNotificationSettings', 'Failed to add default recipients', { organizationId, error: recipientError.message });
+                } else {
+                    logInfo('OrgNotificationSettings', 'Added Organization Admin as default recipient for all alerts', { organizationId, roleId: orgAdminRole.id });
+                }
+            } else if (!orgAdminRole) {
+                logWarn('OrgNotificationSettings', 'Organization Admin role not found - no default recipients added', { organizationId });
+            }
+
+            logInfo('OrgNotificationSettings', 'Default settings initialized', { organizationId, settingsCount: insertedSettings?.length });
+            return insertedSettings;
+
+        } catch (error) {
+            logError('OrgNotificationSettings', 'Error initializing default settings', { organizationId, error: error.message });
+            throw error;
+        }
+    }
+
     async getSettings(organizationId) {
         try {
             logDebug('OrgNotificationSettings', 'Fetching settings', { organizationId });
 
-            const { data: settings, error } = await this._getSupabaseClient()
+            let { data: settings, error } = await this._getSupabaseClient()
                 .from('organization_notification_settings')
                 .select(`
                     *,
@@ -59,6 +136,31 @@ class OrganizationNotificationSettingsService {
             if (error) {
                 logError('OrgNotificationSettings', 'Failed to fetch settings', { organizationId, error: error.message });
                 throw new Error(`Failed to fetch notification settings: ${error.message}`);
+            }
+
+            if (!settings || settings.length === 0) {
+                await this._initializeDefaultSettings(organizationId);
+
+                const { data: newSettings, error: refetchError } = await this._getSupabaseClient()
+                    .from('organization_notification_settings')
+                    .select(`
+                        *,
+                        notification_recipients (
+                            id,
+                            recipient_type,
+                            user_id,
+                            role_id,
+                            created_at
+                        )
+                    `)
+                    .eq('organization_id', organizationId);
+
+                if (refetchError) {
+                    logError('OrgNotificationSettings', 'Failed to refetch settings after initialization', { organizationId, error: refetchError.message });
+                    throw new Error(`Failed to fetch notification settings: ${refetchError.message}`);
+                }
+
+                settings = newSettings;
             }
 
             const settingsMap = {};
@@ -81,7 +183,7 @@ class OrganizationNotificationSettingsService {
             const result = ALERT_TYPES.map(alertType => ({
                 ...alertType,
                 ...(settingsMap[alertType.type] || {
-                    isEnabled: false,
+                    isEnabled: true,
                     deliveryMethod: 'both',
                     thresholdValue: alertType.defaultThreshold || null,
                     thresholdUnit: alertType.thresholdUnit || null,
