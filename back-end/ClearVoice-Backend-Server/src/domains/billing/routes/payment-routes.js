@@ -818,6 +818,8 @@ router.get('/payment-method-status', authenticateToken, async (req, res) => {
 });
 
 // Get balance and payment requirements status - check if org meets $20 minimum + payment method
+// Note: Receptionist subscription accounts (starter, starter_trial, pro) are EXEMPT from these requirements
+// since they pay via subscription, not balance-based billing
 router.get('/balance-requirements', authenticateToken, async (req, res) => {
     try {
         ensureSupabaseConfigured();
@@ -842,6 +844,85 @@ router.get('/balance-requirements', authenticateToken, async (req, res) => {
             console.error('Organization not found:', orgError);
             return res.status(404).json({ 
                 error: 'Organization not found' 
+            });
+        }
+
+        // Check if organization has an active receptionist subscription
+        // Receptionist subscription accounts don't need balance-based billing requirements
+        let hasActiveReceptionistSubscription = false;
+        let receptionistSubscriptionDetails = null;
+        
+        try {
+            // Query all active/trialing subscriptions for this org (may have multiple)
+            // Use order + limit to avoid .single() errors with multiple subscriptions
+            const { data: orgSubscriptions, error: subError } = await supabase
+                .from('organization_subscriptions')
+                .select(`
+                    id,
+                    status,
+                    current_period_end,
+                    subscription_plans:subscription_plan_id (
+                        id,
+                        name,
+                        service_type,
+                        plan_tier
+                    )
+                `)
+                .eq('organization_id', organizationId)
+                .in('status', ['active', 'trialing'])
+                .gte('current_period_end', new Date().toISOString())
+                .order('created_at', { ascending: false });
+            
+            if (orgSubscriptions && !subError && orgSubscriptions.length > 0) {
+                // Find a receptionist subscription among active subscriptions
+                const receptionistSub = orgSubscriptions.find(sub => {
+                    const plan = sub.subscription_plans;
+                    return plan && plan.service_type === 'receptionist';
+                });
+                
+                if (receptionistSub) {
+                    const plan = receptionistSub.subscription_plans;
+                    // For subscription-based plans (starter, basic, pro), bypass all requirements
+                    // Enterprise plans still use balance-based billing
+                    const isSubscriptionPlan = ['starter', 'basic', 'pro', 'starter_trial'].includes(plan.plan_tier?.toLowerCase());
+                    
+                    if (isSubscriptionPlan) {
+                        hasActiveReceptionistSubscription = true;
+                        receptionistSubscriptionDetails = {
+                            planName: plan.name,
+                            planTier: plan.plan_tier,
+                            status: receptionistSub.status,
+                            currentPeriodEnd: receptionistSub.current_period_end
+                        };
+                        console.log(`[BalanceRequirements] Org ${organizationId} has active receptionist subscription (${plan.plan_tier}), bypassing balance requirements`);
+                    }
+                }
+            }
+        } catch (subCheckError) {
+            // If subscription check fails, continue with normal flow
+            console.error('[BalanceRequirements] Error checking subscription status:', subCheckError);
+        }
+
+        // If org has active receptionist subscription, bypass ALL requirements
+        if (hasActiveReceptionistSubscription) {
+            return res.json({
+                success: true,
+                meetsAllRequirements: true,
+                hasPaymentMethod: true, // Not required for subscription accounts
+                hasMinimumBalance: true, // Not required for subscription accounts
+                bypassPayment: true,
+                bypassMinimumBalance: true,
+                hasActiveReceptionistSubscription: true,
+                receptionistSubscription: receptionistSubscriptionDetails,
+                currentBalance: 0, // Not relevant for subscription accounts
+                minimumBalance: 0, // Not required
+                balanceShortfall: 0,
+                paymentMethod: null,
+                requirements: {
+                    paymentMethod: 'bypassed_subscription',
+                    minimumBalance: 'bypassed_subscription'
+                },
+                message: 'Receptionist subscription active - no balance requirements needed'
             });
         }
 
@@ -893,6 +974,7 @@ router.get('/balance-requirements', authenticateToken, async (req, res) => {
             hasPaymentMethod,
             hasMinimumBalance,
             bypassPayment,  // Include bypass flag in response
+            hasActiveReceptionistSubscription: false,
             currentBalance: balanceDollars,
             minimumBalance: MINIMUM_BALANCE_DOLLARS,
             balanceShortfall: hasMinimumBalance ? 0 : (MINIMUM_BALANCE_DOLLARS - balanceDollars),
