@@ -115,6 +115,10 @@ export function OrganizationSetup({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [showSearch, setShowSearch] = useState(false);
   const [typewriterText, setTypewriterText] = useState('');
+  
+  // User Personal Info (organization admin)
+  const [firstName, setFirstName] = useState<string>('');
+  const [lastName, setLastName] = useState<string>('');
 
   // Company Details Tab
   const [companySize, setCompanySize] = useState<string>('');
@@ -213,7 +217,7 @@ export function OrganizationSetup({
   const validateCurrentTab = () => {
     switch (activeTab) {
       case 'basic':
-        return organizationData.name.trim() && organizationType && selectedTemplateId;
+        return organizationData.name.trim() && organizationType && selectedTemplateId && firstName.trim() && lastName.trim();
       case 'company':
         return companySize && primaryContactTitle && organizationData.phone?.trim() && organizationData.website?.trim();
       case 'business':
@@ -288,6 +292,11 @@ export function OrganizationSetup({
           utm_campaign: getURLParameter('utm_campaign'),
           utm_term: getURLParameter('utm_term'),
           utm_content: getURLParameter('utm_content')
+        },
+        // User personal info for organization admin
+        user_data: {
+          first_name: firstName.trim(),
+          last_name: lastName.trim()
         }
       };
 
@@ -299,48 +308,7 @@ export function OrganizationSetup({
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({
-          subscription_id: subscriptionId,
-          organization_data: {
-            // Core organization fields
-            name: organizationData.name.trim(),
-            type: organizationType,
-            industry: INDUSTRY_TEMPLATES.find(t => t.id === selectedTemplateId)?.name,
-            company_size: companySize || undefined,
-            annual_revenue: annualRevenue || undefined,
-            website_url: organizationData.website || undefined,
-            headquarters_location: headquartersLocation || undefined,
-            target_market: targetMarket,
-            company_description: businessType.trim() || undefined,
-            
-            // Customer profile object
-            customer_profile: {
-              primary_contact_phone: organizationData.phone || undefined,
-              primary_contact_title: primaryContactTitle || undefined,
-              expected_monthly_call_volume: expectedMonthlyCallVolume || undefined,
-              current_solution: currentSolution || undefined,
-              pain_points: painPoints.length > 0 ? painPoints : undefined,
-              success_metrics: successMetrics.length > 0 ? successMetrics : undefined,
-              primary_use_cases: primaryUseCases.length > 0 ? primaryUseCases : undefined,
-              integration_needs: integrationNeeds.length > 0 ? integrationNeeds : undefined,
-              expected_team_size: expectedTeamSize ? parseInt(expectedTeamSize) : undefined,
-              technical_contact_email: technicalContactEmail || undefined,
-              has_existing_phone_system: hasExistingPhoneSystem,
-            },
-            
-            // Marketing
-            marketing_consent: marketingConsent,
-            sales_follow_up_consent: salesFollowUpConsent,
-            referral_source: referralSource || undefined,
-            
-            // UTM tracking
-            utm_source: getURLParameter('utm_source'),
-            utm_medium: getURLParameter('utm_medium'),
-            utm_campaign: getURLParameter('utm_campaign'),
-            utm_term: getURLParameter('utm_term'),
-            utm_content: getURLParameter('utm_content')
-          }
-        })
+        body: JSON.stringify(requestPayload)
       });
 
       if (!response.ok) {
@@ -438,6 +406,40 @@ export function OrganizationSetup({
                 {/* Basic Info Tab */}
                 {activeTab === 'basic' && (
                   <div className="space-y-6">
+                    {/* User Personal Info Section */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div>
+                        <label className="block text-sm font-semibold text-slate-300 mb-3">
+                          First Name <span className="text-red-400">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={firstName}
+                          onChange={(e) => setFirstName(e.target.value)}
+                          className="w-full px-6 py-4 bg-slate-700/50 border border-slate-600/50 rounded-xl
+                                   text-white placeholder-slate-400 focus:border-cyan-400 focus:outline-none
+                                   transition-all duration-300"
+                          placeholder="Enter your first name"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-semibold text-slate-300 mb-3">
+                          Last Name <span className="text-red-400">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={lastName}
+                          onChange={(e) => setLastName(e.target.value)}
+                          className="w-full px-6 py-4 bg-slate-700/50 border border-slate-600/50 rounded-xl
+                                   text-white placeholder-slate-400 focus:border-cyan-400 focus:outline-none
+                                   transition-all duration-300"
+                          placeholder="Enter your last name"
+                          required
+                        />
+                      </div>
+                    </div>
+
                     <div>
                       <label className="block text-sm font-semibold text-slate-300 mb-3">
                         Organization Name <span className="text-red-400">*</span>
@@ -453,7 +455,6 @@ export function OrganizationSetup({
                         required
                       />
                     </div>
-
 
                     <div>
                       <label className="block text-sm font-semibold text-slate-300 mb-3">
