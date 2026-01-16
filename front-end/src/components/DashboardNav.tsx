@@ -137,14 +137,14 @@ const allNavItems = [
     label: 'Potential Deals',
     icon: Briefcase,
     description: 'Review AI-identified opportunities',
-    featureKey: 'potential_deals'
+    featureKey: null
   },
   {
     path: '/clients',
     label: 'Clients',
     icon: UserCircle2,
     description: 'CRM pipeline for saved opportunities',
-    featureKey: 'crm_pipeline'
+    featureKey: null
   },
   {
     path: '/scheduler',
