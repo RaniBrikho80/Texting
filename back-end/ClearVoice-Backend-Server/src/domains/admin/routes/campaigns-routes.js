@@ -929,9 +929,38 @@ router.post('/:campaignId/test-call', authenticateToken, async (req, res) => {
     // Now make the actual Twilio call using TwiML App (like Mike Morse)
     try {
       // Get a DID for this organization
+      console.log('[TestCall] 🔍 Looking up DID for test call:', {
+        phone_number: phone_number,
+        organization_id: campaign.organization_id
+      });
+      
       const fromDID = await getMatchingDID(phone_number, campaign.organization_id);
       
+      console.log('[TestCall] 🔍 DID lookup result:', {
+        fromDID: fromDID,
+        organization_id: campaign.organization_id,
+        found: !!fromDID
+      });
+      
       if (!fromDID) {
+        // Debug: Check what phone numbers exist for this org
+        const { data: orgPhones, error: phoneErr } = await supabase
+          .from('phone_numbers')
+          .select('phone_number, area_code, is_active, status, organization_id')
+          .eq('organization_id', campaign.organization_id);
+        
+        console.log('[TestCall] ❌ No DID found. Debug - Phone numbers for this org:', {
+          organization_id: campaign.organization_id,
+          phoneError: phoneErr?.message,
+          phoneCount: orgPhones?.length || 0,
+          phones: orgPhones?.map(p => ({
+            number: p.phone_number,
+            area_code: p.area_code,
+            is_active: p.is_active,
+            status: p.status
+          }))
+        });
+        
         throw new Error('No suitable DID found for this organization. Please configure phone numbers in the system.');
       }
 

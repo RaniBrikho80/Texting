@@ -1453,25 +1453,35 @@ async function getMatchingDID(toNumber, organization_id, suppressLogs = false) {
 
         // 4. Fallback: Any active DID for the organization
         if (!didToReturn) {
-            if (!DISABLE_DID_LOOKUP_LOGS) console.log(`No specific area code match. Attempting to find any active DID for Org ID: ${organization_id}.`);
+            console.log(`[DID_DEBUG] No specific area code match. Attempting to find any active DID for Org ID: ${organization_id}.`);
             
             // Use simple fallback logic for speed - get any active DID
             const anyOrgDID = await getAnyActiveDIDForOrg(organization_id);
+            console.log(`[DID_DEBUG] getAnyActiveDIDForOrg result: ${anyOrgDID}`);
+            
             if (anyOrgDID) {
-                if (await verifyTwilioDIDOwnership(anyOrgDID, organization_id)) {
+                console.log(`[DID_DEBUG] Checking Twilio ownership for ${anyOrgDID}...`);
+                const twilioOwned = await verifyTwilioDIDOwnership(anyOrgDID, organization_id);
+                console.log(`[DID_DEBUG] Twilio ownership check result: ${twilioOwned}`);
+                
+                if (twilioOwned) {
                     // Quick call limit check - if tables don't exist, allow call
-                    if (!didCallLimitTablesExist || await canDIDMakeCall(anyOrgDID, organization_id, true)) {
-                        if (!DISABLE_DID_LOOKUP_LOGS) console.log(`Using any active DID for organization ${organization_id}: ${anyOrgDID}`);
+                    console.log(`[DID_DEBUG] Checking call limit (tables exist: ${didCallLimitTablesExist})...`);
+                    const canMakeCall = !didCallLimitTablesExist || await canDIDMakeCall(anyOrgDID, organization_id, true);
+                    console.log(`[DID_DEBUG] Can make call: ${canMakeCall}`);
+                    
+                    if (canMakeCall) {
+                        console.log(`[DID_DEBUG] ✅ Using any active DID for organization ${organization_id}: ${anyOrgDID}`);
                         didToReturn = anyOrgDID;
                         didSource = "any active org DID";
                     } else {
-                        if (!DISABLE_DID_LOOKUP_LOGS) console.log(`DID ${anyOrgDID} has reached daily call limit, no available DIDs for organization ${organization_id}.`);
+                        console.log(`[DID_DEBUG] ❌ DID ${anyOrgDID} has reached daily call limit`);
                     }
                 } else {
-                    if (!DISABLE_DID_LOOKUP_LOGS) console.log(`Found an active DID for org ${organization_id} (${anyOrgDID}) but not owned in Twilio.`);
+                    console.log(`[DID_DEBUG] ❌ Found an active DID for org ${organization_id} (${anyOrgDID}) but NOT owned in Twilio.`);
                 }
             } else {
-                if (!DISABLE_DID_LOOKUP_LOGS) console.log(`No active DIDs found for organization ${organization_id} as a last resort.`);
+                console.log(`[DID_DEBUG] ❌ No active DIDs found for organization ${organization_id} as a last resort.`);
             }
         }
 
