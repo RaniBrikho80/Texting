@@ -163,7 +163,7 @@ export function AgentLibraryGrid({
           )}
 
           {/* Cards container with animation and page dots */}
-          <div className="flex-1 overflow-hidden flex">
+          <div className="flex-1 flex">
             {/* Cards grid */}
             <div className="flex-1 px-2">
               <AnimatePresence mode="wait">
