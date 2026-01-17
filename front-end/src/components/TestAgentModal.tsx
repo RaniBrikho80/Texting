@@ -82,6 +82,8 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
   const [isApproving, setIsApproving] = useState(false);
   const [isRequestingChanges, setIsRequestingChanges] = useState(false);
   const [changeMessage, setChangeMessage] = useState('');
+  // Prompt engineer must explicitly opt-in to save agent to library
+  const [saveToLibrary, setSaveToLibrary] = useState(false);
 
   // Polling reference
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -119,6 +121,7 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
       setChangeMessage('');
       setIsApproving(false);
       setIsRequestingChanges(false);
+      setSaveToLibrary(false); // Reset save to library checkbox
       
       // Stop polling when modal closes
       if (pollingIntervalRef.current) {
@@ -331,8 +334,8 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            // ALWAYS save brand new agents to library automatically (no user choice)
-            save_to_library: isReceptionist ? false : isNewAgent
+            // Only save to library when prompt engineer explicitly opts in
+            save_to_library: isReceptionist ? false : saveToLibrary
           })
         }
       );
@@ -340,12 +343,12 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
       if (response.ok) {
         const responseData = await response.json();
         
-        // Enhanced success message for auto-saved agents
+        // Enhanced success message based on save to library choice
         let successMessage = responseData.message || 
           `${campaign.name} has been approved and marked as ready for launch`;
         
-        // Add confirmation about agent library save for new agents
-        if (!isReceptionist && isNewAgent) {
+        // Add confirmation about agent library save if prompt engineer opted in
+        if (!isReceptionist && saveToLibrary) {
           if (responseData.library_error) {
             successMessage += '. Note: There was an issue saving the agent to your library, but the campaign is approved.';
           } else {
@@ -354,7 +357,7 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
         }
         
         // Determine notification type based on actual library save result
-        const notificationType = (!isReceptionist && isNewAgent && responseData.library_error) ? 'warning' : 'success';
+        const notificationType = (!isReceptionist && saveToLibrary && responseData.library_error) ? 'warning' : 'success';
           
         addNotification({
           type: notificationType,
@@ -622,20 +625,30 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
               {/* Approval workflow - Only show to customers, not prompt engineers */}
               {!isPromptEngineer && !campaign.ready_for_launch && (
                 <>
-                  {/* Auto-save notification - show for brand new agents being saved automatically */}
+                  {/* Save to library checkbox - only show for new agents (not reusing existing library agents) */}
                   {!isReceptionist && isNewAgent && (
-                    <div className="bg-green-500/10 border border-green-500/30 rounded-xl p-4">
-                      <div className="flex items-start gap-3">
-                        <CheckCircle2 className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5" />
+                    <div className={`rounded-xl p-4 transition-colors ${
+                      saveToLibrary 
+                        ? 'bg-green-500/10 border border-green-500/30' 
+                        : 'bg-slate-700/30 border border-slate-600/30'
+                    }`}>
+                      <label className="flex items-start gap-3 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={saveToLibrary}
+                          onChange={(e) => setSaveToLibrary(e.target.checked)}
+                          className="mt-1 w-5 h-5 rounded border-slate-500 bg-slate-700 text-green-500 
+                                   focus:ring-green-500/50 focus:ring-offset-0 cursor-pointer"
+                        />
                         <div className="flex-1">
                           <span className="text-white font-medium block mb-1">
-                            Agent will be saved to your library
+                            Save this agent to my library
                           </span>
                           <span className="text-slate-400 text-sm">
-                            When you approve this agent, it will automatically be added to your library for instant reuse in future campaigns.
+                            Enable this to add the agent to your library for instant reuse in future campaigns.
                           </span>
                         </div>
-                      </div>
+                      </label>
                     </div>
                   )}
 

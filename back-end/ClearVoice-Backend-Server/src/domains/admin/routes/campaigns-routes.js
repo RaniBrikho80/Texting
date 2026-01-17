@@ -1506,7 +1506,8 @@ router.get('/:campaignId/participants', authenticateToken, async (req, res) => {
 router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
   try {
     const { campaignId } = req.params;
-    const { save_to_library = true } = req.body;
+    // Default to false - agents should only be saved to library when prompt engineer explicitly requests it
+    const { save_to_library = false } = req.body;
 
     // Get campaign and verify access
     const { data: campaign, error: campaignError } = await supabase
