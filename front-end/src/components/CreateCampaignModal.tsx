@@ -804,9 +804,6 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
           <div className="flex items-center justify-between p-6 border-b border-[#2A3F5F]/70 bg-[#1A2332] flex-shrink-0">
             <div>
               <h2 className="text-xl font-bold text-gray-100">Create Campaign</h2>
-              {currentStep > 1 && (
-                <p className="text-sm text-gray-400">Step {currentStep} of {agentMode === 'reuse' ? '3' : '5'} - Build your outbound campaign</p>
-              )}
             </div>
             <button
               onClick={() => {
