@@ -92,8 +92,6 @@ const allNavItems = [
     description: 'AI-powered SMS campaigns',
     featureKey: null,
     isParent: true,
-    disabled: true,
-    comingSoon: true,
     children: [
       {
         path: '/texting/conversations',
