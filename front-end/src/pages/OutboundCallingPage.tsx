@@ -23,6 +23,7 @@ export function OutboundCallingPage() {
   const [campaignsSuspended, setCampaignsSuspended] = useState(false);
   const [loadingSuspensionStatus, setLoadingSuspensionStatus] = useState(true);
   const [showRequirementsModal, setShowRequirementsModal] = useState(false);
+  const [hasOngoingCampaign, setHasOngoingCampaign] = useState(true); // Default to true to hide button until we know
   
   // Balance Requirements Check
   const [requirementsCheck, setRequirementsCheck] = useState<{
@@ -136,6 +137,11 @@ export function OutboundCallingPage() {
 
     checkSuspensionStatus();
   }, [organization?.id]);
+
+  // Callback to receive campaign status from CampaignDashboard (single source of truth)
+  const handleCampaignStatusChange = useCallback((hasOngoing: boolean) => {
+    setHasOngoingCampaign(hasOngoing);
+  }, []);
 
   // Animation variants
   const pageVariants = {
@@ -353,21 +359,23 @@ export function OutboundCallingPage() {
                 </div>
               </div>
 
-              {/* New Campaign Button */}
-              <motion.button
-                onClick={handleCreateCampaignClick}
-                className="inline-flex items-center gap-3 px-6 py-3.5
-                         bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700
-                         text-white font-semibold rounded-2xl
-                         shadow-lg hover:shadow-xl
-                         transition-all duration-200
-                         focus:outline-none focus:ring-2 focus:ring-emerald-500/50
-                         border border-white/10 cursor-pointer"
-                title="Create a new campaign"
-              >
-                <Plus className="w-5 h-5" />
-                New Campaign
-              </motion.button>
+              {/* New Campaign Button - Only show if no ongoing campaign */}
+              {!hasOngoingCampaign && (
+                <motion.button
+                  onClick={handleCreateCampaignClick}
+                  className="inline-flex items-center gap-3 px-6 py-3.5
+                           bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700
+                           text-white font-semibold rounded-2xl
+                           shadow-lg hover:shadow-xl
+                           transition-all duration-200
+                           focus:outline-none focus:ring-2 focus:ring-emerald-500/50
+                           border border-white/10 cursor-pointer"
+                  title="Create a new campaign"
+                >
+                  <Plus className="w-5 h-5" />
+                  New Campaign
+                </motion.button>
+              )}
             </motion.div>
 
             {/* Suspended Campaigns Banner */}
@@ -459,7 +467,7 @@ export function OutboundCallingPage() {
 
             {/* Campaign Dashboard */}
             <div className="mt-3 md:mt-4">
-              <CampaignDashboard />
+              <CampaignDashboard onCampaignStatusChange={handleCampaignStatusChange} />
             </div>
 
             {/* Manual Dial Section - Hidden */}

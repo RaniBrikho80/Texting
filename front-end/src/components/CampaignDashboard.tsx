@@ -84,7 +84,11 @@ interface CampaignStats {
   completion_percentage: number;
 }
 
-export function CampaignDashboard() {
+interface CampaignDashboardProps {
+  onCampaignStatusChange?: (hasOngoing: boolean) => void;
+}
+
+export function CampaignDashboard({ onCampaignStatusChange }: CampaignDashboardProps = {}) {
   const navigate = useNavigate();
   const { organization } = useOrganization();
   const { systemRole } = useAuth();
@@ -860,6 +864,18 @@ export function CampaignDashboard() {
     setCurrentPage(1);
   }, [searchTerm, statusFilter, dateFilter]);
 
+  // Check if there's any ongoing campaign (draft, active, or paused) - only 1 campaign allowed at a time
+  const hasOngoingCampaign = useMemo(() => {
+    return !!(activeCampaign || draftCampaign || campaigns.some(c => 
+      c.status === 'draft' || c.status === 'active' || c.status === 'paused'
+    ));
+  }, [activeCampaign, draftCampaign, campaigns]);
+
+  // Notify parent component when campaign status changes
+  useEffect(() => {
+    onCampaignStatusChange?.(hasOngoingCampaign);
+  }, [hasOngoingCampaign, onCampaignStatusChange]);
+
   const handleSort = (column: "name" | "created_at" | "status") => {
     if (sortBy === column) {
       setSortOrder(sortOrder === "asc" ? "desc" : "asc");
@@ -1465,35 +1481,23 @@ export function CampaignDashboard() {
               </div>
             </div>
 
-            {/* CTA Button */}
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <div className="relative group">
+            {/* CTA Button - Only show if no ongoing campaign */}
+            {!hasOngoingCampaign && (
+              <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <motion.button
-                  onClick={() => !activeCampaign && setShowCreateModal(true)}
-                  disabled={!!activeCampaign}
-                  whileHover={!activeCampaign ? { scale: 1.05, y: -2 } : {}}
-                  whileTap={!activeCampaign ? { scale: 0.95 } : {}}
-                  className={`inline-flex items-center gap-3 px-8 py-4 rounded-2xl 
+                  onClick={() => setShowCreateModal(true)}
+                  whileHover={{ scale: 1.05, y: -2 }}
+                  whileTap={{ scale: 0.95 }}
+                  className="inline-flex items-center gap-3 px-8 py-4 rounded-2xl 
                            transition-all duration-200 shadow-lg
                            text-lg font-semibold border border-white/10
-                           ${activeCampaign 
-                             ? 'bg-slate-600/50 text-slate-400 cursor-not-allowed' 
-                             : 'bg-gradient-to-r from-emerald-500 to-blue-600 text-white hover:from-emerald-600 hover:to-blue-700 hover:shadow-xl'
-                           }`}
+                           bg-gradient-to-r from-emerald-500 to-blue-600 text-white hover:from-emerald-600 hover:to-blue-700 hover:shadow-xl"
                 >
                   <Plus className="w-6 h-6" />
                   Create New Campaign
                 </motion.button>
-                {activeCampaign && (
-                  <div className={`absolute -bottom-12 left-1/2 transform -translate-x-1/2 whitespace-nowrap
-                               opacity-0 group-hover:opacity-100 transition-opacity duration-200
-                               ${theme === 'dark' ? 'bg-slate-800 text-slate-200 border-slate-600' : 'bg-white text-gray-900 border-gray-300'} text-sm px-4 py-2 rounded-lg
-                               border shadow-xl pointer-events-none z-10`}>
-                    Stop current campaign to create a new one
-                  </div>
-                )}
               </div>
-            </div>
+            )}
           </div>
         </div>
       )}
@@ -1536,18 +1540,21 @@ export function CampaignDashboard() {
                 >
                   <RefreshCcw className="w-6 h-6" />
                 </motion.button>
-                <motion.button
-                  onClick={() => setShowCreateModal(true)}
-                  whileHover={{ scale: 1.05, y: -2 }}
-                  whileTap={{ scale: 0.95 }}
-                  className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 
-                           text-white rounded-xl hover:from-blue-700 hover:to-indigo-700
-                           transition-all duration-200 shadow-lg hover:shadow-xl
-                           font-semibold border border-white/10 hover:border-white/20"
-                >
-                  <Plus className="w-5 h-5 text-white" />
-                  New Campaign
-                </motion.button>
+                {/* Only show New Campaign button if no ongoing campaign */}
+                {!hasOngoingCampaign && (
+                  <motion.button
+                    onClick={() => setShowCreateModal(true)}
+                    whileHover={{ scale: 1.05, y: -2 }}
+                    whileTap={{ scale: 0.95 }}
+                    className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 
+                             text-white rounded-xl hover:from-blue-700 hover:to-indigo-700
+                             transition-all duration-200 shadow-lg hover:shadow-xl
+                             font-semibold border border-white/10 hover:border-white/20"
+                  >
+                    <Plus className="w-5 h-5 text-white" />
+                    New Campaign
+                  </motion.button>
+                )}
               </div>
             </div>
           </div>
