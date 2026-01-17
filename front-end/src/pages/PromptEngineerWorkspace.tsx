@@ -28,7 +28,8 @@ import {
   BookOpen,
   Sparkles,
   BellOff,
-  Bell
+  Bell,
+  X
 } from 'lucide-react';
 import { useNotifications } from '../components/NotificationSystem';
 import { ConfigureAgentModal } from '../components/ConfigureAgentModal';
@@ -227,6 +228,9 @@ export function PromptEngineerWorkspace() {
   const [selectedAgent, setSelectedAgent] = useState<WorkQueueItem | AgentHistoryItem | null>(null);
   const [snoozeMenuOpen, setSnoozeMenuOpen] = useState<string | null>(null);
   const [snoozingItem, setSnoozingItem] = useState<string | null>(null);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [workingHours, setWorkingHours] = useState({ start_hour: 15, end_hour: 22, timezone: 'UTC' });
+  const [savingSettings, setSavingSettings] = useState(false);
   
   // Live countdown timer state - tracks elapsed seconds since data was fetched
   const [countdownTick, setCountdownTick] = useState(0);
@@ -309,6 +313,58 @@ export function PromptEngineerWorkspace() {
     }
   };
   
+  // Fetch working hours settings (master admin only)
+  const fetchWorkingHours = async () => {
+    if (systemRole !== 'master_admin') return;
+    try {
+      const token = localStorage.getItem('auth_token');
+      const response = await fetch('/api/admin/prompt-engineer-shifts/working-hours', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const result = await response.json();
+        if (result.data) {
+          setWorkingHours(result.data);
+        }
+      }
+    } catch (error) {
+      console.error('Failed to fetch working hours:', error);
+    }
+  };
+  
+  // Save working hours settings
+  const handleSaveWorkingHours = async () => {
+    setSavingSettings(true);
+    try {
+      const token = localStorage.getItem('auth_token');
+      const response = await fetch('/api/admin/prompt-engineer-shifts/working-hours', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(workingHours)
+      });
+      
+      if (!response.ok) throw new Error('Failed to save settings');
+      
+      addNotification({
+        type: 'success',
+        title: 'Settings Saved',
+        message: 'Working hours updated successfully'
+      });
+      setShowSettingsModal(false);
+    } catch (error) {
+      addNotification({
+        type: 'error',
+        title: 'Save Failed',
+        message: error instanceof Error ? error.message : 'Could not save settings'
+      });
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+  
   // Live countdown timer - updates every minute
   useEffect(() => {
     if (workQueue.length === 0) return;
@@ -344,6 +400,7 @@ export function PromptEngineerWorkspace() {
       return;
     }
     fetchOrganizations();
+    fetchWorkingHours();
   }, [user, hasAccess]);
 
   const fetchOrganizations = async () => {
@@ -632,6 +689,18 @@ export function PromptEngineerWorkspace() {
             </div>
             
             <div className="flex items-center gap-3">
+              {systemRole === 'master_admin' && (
+                <motion.button
+                  onClick={() => setShowSettingsModal(true)}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  className="p-2 rounded-lg bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 hover:text-white transition-all duration-200"
+                  title="Working Hours Settings"
+                >
+                  <Settings className="w-5 h-5" />
+                </motion.button>
+              )}
+              
               <motion.button
                 onClick={handleRefresh}
                 disabled={refreshing}
@@ -1211,6 +1280,94 @@ export function PromptEngineerWorkspace() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+      
+      {showSettingsModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+          <motion.div 
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-slate-800 border border-slate-700 rounded-xl p-6 max-w-md w-full mx-4"
+          >
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-green-500/20 flex items-center justify-center">
+                  <Clock className="w-5 h-5 text-green-400" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-white">Working Hours</h3>
+                  <p className="text-sm text-slate-400">Configure when alerts are sent</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowSettingsModal(false)}
+                className="p-2 hover:bg-slate-700 rounded-lg text-slate-400 hover:text-white transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-300 mb-2">Start Hour (UTC)</label>
+                <select
+                  value={workingHours.start_hour}
+                  onChange={(e) => setWorkingHours({ ...workingHours, start_hour: parseInt(e.target.value) })}
+                  className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-green-500"
+                >
+                  {Array.from({ length: 24 }, (_, i) => (
+                    <option key={i} value={i}>{i.toString().padStart(2, '0')}:00</option>
+                  ))}
+                </select>
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-slate-300 mb-2">End Hour (UTC)</label>
+                <select
+                  value={workingHours.end_hour}
+                  onChange={(e) => setWorkingHours({ ...workingHours, end_hour: parseInt(e.target.value) })}
+                  className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-green-500"
+                >
+                  {Array.from({ length: 24 }, (_, i) => (
+                    <option key={i} value={i}>{i.toString().padStart(2, '0')}:00</option>
+                  ))}
+                </select>
+              </div>
+              
+              <div className="p-3 bg-slate-700/50 rounded-lg">
+                <p className="text-sm text-slate-400">
+                  Alerts will only be sent between <span className="text-white font-medium">{workingHours.start_hour.toString().padStart(2, '0')}:00</span> and <span className="text-white font-medium">{workingHours.end_hour.toString().padStart(2, '0')}:00 UTC</span>.
+                </p>
+                <p className="text-xs text-slate-500 mt-1">
+                  Default: 15:00-22:00 UTC (10am-5pm EST)
+                </p>
+              </div>
+            </div>
+            
+            <div className="flex gap-3 mt-6">
+              <button
+                onClick={() => setShowSettingsModal(false)}
+                className="flex-1 px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSaveWorkingHours}
+                disabled={savingSettings}
+                className="flex-1 px-4 py-2 bg-green-500 hover:bg-green-600 disabled:bg-green-500/50 text-white rounded-lg transition-colors flex items-center justify-center gap-2"
+              >
+                {savingSettings ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  'Save Settings'
+                )}
+              </button>
+            </div>
+          </motion.div>
         </div>
       )}
     </div>
