@@ -209,7 +209,7 @@ export function AgentLibraryGrid({
                 className="grid grid-cols-3 gap-4 h-full"
               >
                 {currentRowAgents.map((agent) => (
-                  <div key={agent.id} className="aspect-[3/4]">
+                  <div key={agent.id} className="aspect-[4/4.2]">
                     <AgentLibraryCard
                       agent={{
                         id: agent.id,
