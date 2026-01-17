@@ -68,7 +68,7 @@ export function AgentLibraryCard({
         
         {/* Agent name at bottom */}
         <div className="text-center mt-4 w-full">
-          <h3 className="text-lg font-bold text-white group-hover:text-transparent 
+          <h3 className="text-xl font-bold text-white group-hover:text-transparent 
                        group-hover:bg-clip-text group-hover:bg-gradient-to-r 
                        group-hover:from-blue-400 group-hover:to-cyan-300 transition-all
                        truncate px-2">
