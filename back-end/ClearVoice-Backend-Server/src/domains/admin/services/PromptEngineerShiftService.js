@@ -1,6 +1,17 @@
 import { createClient } from '@supabase/supabase-js';
 import { logInfo, logError, logDebug } from '../../../shared/logger.js';
 
+// Default working hours configuration
+const DEFAULT_WORKING_HOURS = {
+    timezone: 'America/New_York',
+    start_hour: 10,  // 10 AM
+    start_minute: 0,
+    end_hour: 17,    // 5 PM
+    end_minute: 0,
+    days_of_week: [1, 2, 3, 4, 5], // Monday-Friday
+    max_snooze_minutes: 240 // 4 hours max
+};
+
 class PromptEngineerShiftService {
     constructor(supabase = null) {
         if (!supabase) {
@@ -325,7 +336,219 @@ class PromptEngineerShiftService {
             throw error;
         }
     }
+
+    // ==================== WORKING HOURS CONFIGURATION ====================
+
+    async getWorkingHoursConfig() {
+        try {
+            const { data, error } = await this.supabase
+                .from('prompt_engineering_settings')
+                .select('*')
+                .eq('setting_key', 'working_hours')
+                .single();
+
+            if (error) {
+                if (error.code === 'PGRST116' || error.message.includes('does not exist')) {
+                    logDebug('PromptEngineerShiftService', 'Settings table not found, using defaults');
+                    return DEFAULT_WORKING_HOURS;
+                }
+                throw error;
+            }
+
+            return data?.setting_value || DEFAULT_WORKING_HOURS;
+        } catch (error) {
+            logDebug('PromptEngineerShiftService', `Error fetching working hours, using defaults: ${error.message}`);
+            return DEFAULT_WORKING_HOURS;
+        }
+    }
+
+    async updateWorkingHoursConfig(config, updatedBy) {
+        try {
+            logInfo('PromptEngineerShiftService', `Updating working hours config by ${updatedBy}`);
+
+            const validatedConfig = {
+                timezone: config.timezone || DEFAULT_WORKING_HOURS.timezone,
+                start_hour: Math.max(0, Math.min(23, parseInt(config.start_hour) || DEFAULT_WORKING_HOURS.start_hour)),
+                start_minute: Math.max(0, Math.min(59, parseInt(config.start_minute) || 0)),
+                end_hour: Math.max(0, Math.min(23, parseInt(config.end_hour) || DEFAULT_WORKING_HOURS.end_hour)),
+                end_minute: Math.max(0, Math.min(59, parseInt(config.end_minute) || 0)),
+                days_of_week: Array.isArray(config.days_of_week) ? config.days_of_week : DEFAULT_WORKING_HOURS.days_of_week,
+                max_snooze_minutes: Math.max(15, Math.min(480, parseInt(config.max_snooze_minutes) || 240))
+            };
+
+            const { data, error } = await this.supabase
+                .from('prompt_engineering_settings')
+                .upsert({
+                    setting_key: 'working_hours',
+                    setting_value: validatedConfig,
+                    updated_by: updatedBy,
+                    updated_at: new Date().toISOString()
+                }, { onConflict: 'setting_key' })
+                .select()
+                .single();
+
+            if (error) {
+                throw new Error(`Failed to update working hours: ${error.message}`);
+            }
+
+            logInfo('PromptEngineerShiftService', 'Working hours config updated successfully');
+            return data?.setting_value || validatedConfig;
+        } catch (error) {
+            logError('PromptEngineerShiftService', `Error updating working hours: ${error.message}`);
+            throw error;
+        }
+    }
+
+    isWithinWorkingHours(config = null) {
+        const settings = config || DEFAULT_WORKING_HOURS;
+        
+        try {
+            const now = new Date();
+            const formatter = new Intl.DateTimeFormat('en-US', {
+                timeZone: settings.timezone,
+                hour: 'numeric',
+                minute: 'numeric',
+                hour12: false,
+                weekday: 'short'
+            });
+            
+            const parts = formatter.formatToParts(now);
+            const hour = parseInt(parts.find(p => p.type === 'hour')?.value || '0');
+            const minute = parseInt(parts.find(p => p.type === 'minute')?.value || '0');
+            const weekday = parts.find(p => p.type === 'weekday')?.value;
+            
+            const dayMap = { 'Sun': 0, 'Mon': 1, 'Tue': 2, 'Wed': 3, 'Thu': 4, 'Fri': 5, 'Sat': 6 };
+            const dayOfWeek = dayMap[weekday] ?? new Date().getDay();
+            
+            if (!settings.days_of_week.includes(dayOfWeek)) {
+                return false;
+            }
+            
+            const currentMinutes = hour * 60 + minute;
+            const startMinutes = settings.start_hour * 60 + (settings.start_minute || 0);
+            const endMinutes = settings.end_hour * 60 + (settings.end_minute || 0);
+            
+            return currentMinutes >= startMinutes && currentMinutes < endMinutes;
+        } catch (error) {
+            logError('PromptEngineerShiftService', `Error checking working hours: ${error.message}`);
+            return true;
+        }
+    }
+
+    // ==================== SNOOZE FUNCTIONALITY ====================
+
+    async snoozeWorkItem(itemType, itemId, durationMinutes, snoozedBy, reason = null) {
+        try {
+            const config = await this.getWorkingHoursConfig();
+            const maxSnooze = config.max_snooze_minutes || 240;
+            
+            const cappedDuration = Math.min(durationMinutes, maxSnooze);
+            const snoozeUntil = new Date(Date.now() + cappedDuration * 60 * 1000);
+
+            logInfo('PromptEngineerShiftService', 
+                `Snoozing ${itemType} ${itemId} for ${cappedDuration} minutes until ${snoozeUntil.toISOString()}`);
+
+            const { data, error } = await this.supabase
+                .from('work_item_snoozes')
+                .upsert({
+                    item_type: itemType,
+                    item_id: itemId,
+                    snooze_until: snoozeUntil.toISOString(),
+                    snoozed_by: snoozedBy,
+                    reason: reason,
+                    created_at: new Date().toISOString()
+                }, { onConflict: 'item_type,item_id' })
+                .select()
+                .single();
+
+            if (error) {
+                if (error.message.includes('does not exist')) {
+                    logDebug('PromptEngineerShiftService', 'Snooze table not found, returning mock success');
+                    return { 
+                        item_type: itemType, 
+                        item_id: itemId, 
+                        snooze_until: snoozeUntil.toISOString(),
+                        duration_minutes: cappedDuration 
+                    };
+                }
+                throw new Error(`Failed to snooze item: ${error.message}`);
+            }
+
+            return { ...data, duration_minutes: cappedDuration };
+        } catch (error) {
+            logError('PromptEngineerShiftService', `Error snoozing work item: ${error.message}`);
+            throw error;
+        }
+    }
+
+    async unsnoozeWorkItem(itemType, itemId) {
+        try {
+            const { error } = await this.supabase
+                .from('work_item_snoozes')
+                .delete()
+                .eq('item_type', itemType)
+                .eq('item_id', itemId);
+
+            if (error && !error.message.includes('does not exist')) {
+                throw new Error(`Failed to unsnooze item: ${error.message}`);
+            }
+
+            logInfo('PromptEngineerShiftService', `Unsnoozed ${itemType} ${itemId}`);
+            return { success: true };
+        } catch (error) {
+            logError('PromptEngineerShiftService', `Error unsnoozing work item: ${error.message}`);
+            throw error;
+        }
+    }
+
+    async getSnoozedItems() {
+        try {
+            const now = new Date().toISOString();
+            
+            const { data, error } = await this.supabase
+                .from('work_item_snoozes')
+                .select('*')
+                .gt('snooze_until', now);
+
+            if (error) {
+                if (error.message.includes('does not exist')) {
+                    return [];
+                }
+                throw error;
+            }
+
+            return data || [];
+        } catch (error) {
+            logDebug('PromptEngineerShiftService', `Error fetching snoozed items: ${error.message}`);
+            return [];
+        }
+    }
+
+    async isItemSnoozed(itemType, itemId) {
+        try {
+            const now = new Date().toISOString();
+            
+            const { data, error } = await this.supabase
+                .from('work_item_snoozes')
+                .select('snooze_until')
+                .eq('item_type', itemType)
+                .eq('item_id', itemId)
+                .gt('snooze_until', now)
+                .maybeSingle();
+
+            if (error) {
+                if (error.message.includes('does not exist')) {
+                    return false;
+                }
+                throw error;
+            }
+
+            return !!data;
+        } catch (error) {
+            return false;
+        }
+    }
 }
 
 export default new PromptEngineerShiftService();
-export { PromptEngineerShiftService };
+export { PromptEngineerShiftService, DEFAULT_WORKING_HOURS };

@@ -26,7 +26,9 @@ import {
   Timer,
   AlertOctagon,
   BookOpen,
-  Sparkles
+  Sparkles,
+  BellOff,
+  Bell
 } from 'lucide-react';
 import { useNotifications } from '../components/NotificationSystem';
 import { ConfigureAgentModal } from '../components/ConfigureAgentModal';
@@ -65,12 +67,24 @@ interface WorkQueueItem {
   intake_session_id?: string;
   // SLA metadata
   age_hours?: number;
+  age_minutes?: number;
   age_days?: number;
   sla_deadline_at?: string;
   sla_status?: 'normal' | 'high' | 'urgent' | 'breach' | 'critical_breach';
   time_remaining_seconds?: number;
   is_overdue?: boolean;
+  // Snooze metadata
+  is_snoozed?: boolean;
+  snooze_until?: string;
 }
+
+// Snooze duration options (in minutes)
+const SNOOZE_OPTIONS = [
+  { label: '30 min', value: 30 },
+  { label: '1 hour', value: 60 },
+  { label: '2 hours', value: 120 },
+  { label: '4 hours (max)', value: 240 },
+];
 
 interface AgentHistoryItem {
   id: string;
@@ -211,11 +225,89 @@ export function PromptEngineerWorkspace() {
   
   const [showConfigureModal, setShowConfigureModal] = useState(false);
   const [selectedAgent, setSelectedAgent] = useState<WorkQueueItem | AgentHistoryItem | null>(null);
+  const [snoozeMenuOpen, setSnoozeMenuOpen] = useState<string | null>(null);
+  const [snoozingItem, setSnoozingItem] = useState<string | null>(null);
   
   // Live countdown timer state - tracks elapsed seconds since data was fetched
   const [countdownTick, setCountdownTick] = useState(0);
 
   const hasAccess = systemRole === 'prompt_engineer' || systemRole === 'master_admin';
+  
+  // Snooze handler
+  const handleSnooze = async (item: WorkQueueItem, durationMinutes: number) => {
+    setSnoozingItem(item.id);
+    setSnoozeMenuOpen(null);
+    
+    try {
+      const token = localStorage.getItem('auth_token');
+      const response = await fetch('/api/admin/prompt-engineer-shifts/snooze', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          item_type: item.type,
+          item_id: item.id,
+          duration_minutes: durationMinutes
+        })
+      });
+      
+      if (!response.ok) throw new Error('Failed to snooze item');
+      
+      const result = await response.json();
+      addNotification({
+        type: 'success',
+        title: 'Item Snoozed',
+        message: `${item.name} snoozed for ${result.data.duration_minutes} minutes`
+      });
+      
+      // Refresh work queue
+      if (selectedOrg) {
+        fetchOrganizationDetail(selectedOrg.id);
+      }
+    } catch (error) {
+      addNotification({
+        type: 'error',
+        title: 'Snooze Failed',
+        message: error instanceof Error ? error.message : 'Could not snooze item'
+      });
+    } finally {
+      setSnoozingItem(null);
+    }
+  };
+  
+  const handleUnsnooze = async (item: WorkQueueItem) => {
+    setSnoozingItem(item.id);
+    
+    try {
+      const token = localStorage.getItem('auth_token');
+      const response = await fetch(`/api/admin/prompt-engineer-shifts/snooze/${item.type}/${item.id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      if (!response.ok) throw new Error('Failed to unsnooze item');
+      
+      addNotification({
+        type: 'success',
+        title: 'Snooze Cancelled',
+        message: `${item.name} alerts resumed`
+      });
+      
+      if (selectedOrg) {
+        fetchOrganizationDetail(selectedOrg.id);
+      }
+    } catch (error) {
+      addNotification({
+        type: 'error',
+        title: 'Unsnooze Failed',
+        message: error instanceof Error ? error.message : 'Could not resume alerts'
+      });
+    } finally {
+      setSnoozingItem(null);
+    }
+  };
   
   // Live countdown timer - updates every minute
   useEffect(() => {
@@ -818,6 +910,54 @@ export function PromptEngineerWorkspace() {
                                   Unread
                                 </span>
                               )}
+                              {item.is_snoozed && (
+                                <span className="flex items-center gap-1 px-2 py-1 rounded bg-slate-600/50 text-slate-300 text-xs">
+                                  <BellOff className="w-3 h-3" />
+                                  Snoozed
+                                </span>
+                              )}
+                              
+                              <div className="relative">
+                                {item.is_snoozed ? (
+                                  <motion.button
+                                    onClick={() => handleUnsnooze(item)}
+                                    disabled={snoozingItem === item.id}
+                                    whileHover={{ scale: 1.05 }}
+                                    whileTap={{ scale: 0.95 }}
+                                    className="flex items-center gap-1 px-3 py-2 bg-slate-700 hover:bg-slate-600 text-slate-300 rounded-lg text-sm transition-colors"
+                                  >
+                                    <Bell className="w-4 h-4" />
+                                    Resume
+                                  </motion.button>
+                                ) : (
+                                  <>
+                                    <motion.button
+                                      onClick={() => setSnoozeMenuOpen(snoozeMenuOpen === item.id ? null : item.id)}
+                                      disabled={snoozingItem === item.id}
+                                      whileHover={{ scale: 1.05 }}
+                                      whileTap={{ scale: 0.95 }}
+                                      className="flex items-center gap-1 px-3 py-2 bg-slate-700 hover:bg-slate-600 text-slate-300 rounded-lg text-sm transition-colors"
+                                    >
+                                      <BellOff className="w-4 h-4" />
+                                      Snooze
+                                    </motion.button>
+                                    {snoozeMenuOpen === item.id && (
+                                      <div className="absolute right-0 mt-1 bg-slate-800 border border-slate-700 rounded-lg shadow-xl z-20 py-1 min-w-[120px]">
+                                        {SNOOZE_OPTIONS.map((option) => (
+                                          <button
+                                            key={option.value}
+                                            onClick={() => handleSnooze(item, option.value)}
+                                            className="w-full px-3 py-2 text-left text-sm text-slate-300 hover:bg-slate-700 hover:text-white transition-colors"
+                                          >
+                                            {option.label}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                              
                               <motion.button
                                 onClick={() => handleOpenAgent(item)}
                                 whileHover={{ scale: 1.05 }}

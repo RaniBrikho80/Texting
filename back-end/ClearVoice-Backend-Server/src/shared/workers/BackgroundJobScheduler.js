@@ -466,9 +466,19 @@ class BackgroundJobScheduler extends EventEmitter {
     }
 
     async checkSLABreaches() {
-        console.log('[BackgroundJobScheduler] Checking SLA breaches...');
+        console.log('[BackgroundJobScheduler] Checking SLA breaches (2-hour SLA)...');
         
         try {
+            // Check working hours - skip alerts outside business hours
+            const isWithinHours = await this.checkWorkingHours();
+            if (!isWithinHours) {
+                console.log('[SLAMonitor] Outside working hours - skipping alerts');
+                return { success: true, skipped: true, reason: 'outside_working_hours' };
+            }
+            
+            // Get snoozed items to filter out
+            const snoozedItems = await this.getSnoozedItemIds();
+            
             // Get all pending work queue items (items without prompts)
             const pendingItems = [];
             
@@ -481,11 +491,15 @@ class BackgroundJobScheduler extends EventEmitter {
             if (campaignsError) {
                 console.error('[SLAMonitor] Error fetching campaigns:', campaignsError.message);
             } else if (campaigns) {
-                campaigns.forEach(c => pendingItems.push({ 
-                    ...c, 
-                    type: 'campaign',
-                    age_hours: this.calculateAgeHours(c.created_at)
-                }));
+                campaigns.forEach(c => {
+                    if (!snoozedItems.has(`campaign:${c.id}`)) {
+                        pendingItems.push({ 
+                            ...c, 
+                            type: 'campaign',
+                            age_minutes: this.calculateAgeMinutes(c.created_at)
+                        });
+                    }
+                });
             }
             
             // Check receptionists without prompt_id
@@ -497,11 +511,15 @@ class BackgroundJobScheduler extends EventEmitter {
             if (receptionistsError) {
                 console.error('[SLAMonitor] Error fetching receptionists:', receptionistsError.message);
             } else if (receptionists) {
-                receptionists.forEach(r => pendingItems.push({ 
-                    ...r, 
-                    type: 'receptionist',
-                    age_hours: this.calculateAgeHours(r.created_at)
-                }));
+                receptionists.forEach(r => {
+                    if (!snoozedItems.has(`receptionist:${r.id}`)) {
+                        pendingItems.push({ 
+                            ...r, 
+                            type: 'receptionist',
+                            age_minutes: this.calculateAgeMinutes(r.created_at)
+                        });
+                    }
+                });
             }
             
             // Check ai_agents without prompt_id
@@ -513,25 +531,30 @@ class BackgroundJobScheduler extends EventEmitter {
             if (customAgentsError) {
                 console.error('[SLAMonitor] Error fetching custom_agents:', customAgentsError.message);
             } else if (customAgents) {
-                customAgents.forEach(a => pendingItems.push({ 
-                    ...a, 
-                    type: 'custom_agent',
-                    age_hours: this.calculateAgeHours(a.created_at)
-                }));
+                customAgents.forEach(a => {
+                    if (!snoozedItems.has(`custom_agent:${a.id}`)) {
+                        pendingItems.push({ 
+                            ...a, 
+                            type: 'custom_agent',
+                            age_minutes: this.calculateAgeMinutes(a.created_at)
+                        });
+                    }
+                });
             }
             
-            // Calculate SLA status for each item
+            // Calculate SLA status for each item (using minutes)
             const itemsWithSLA = pendingItems.map(item => ({
                 ...item,
-                sla_status: this.getSLAStatus(item.age_hours),
-                is_overdue: item.age_hours >= SLA_THRESHOLDS.BREACH
+                sla_status: this.getSLAStatus(item.age_minutes),
+                is_overdue: item.age_minutes >= SLA_THRESHOLDS.BREACH
             }));
             
             // Group by organization and SLA status
             const breachedItems = itemsWithSLA.filter(i => i.sla_status === 'breach' || i.sla_status === 'critical_breach');
             const urgentItems = itemsWithSLA.filter(i => i.sla_status === 'urgent');
             
-            console.log(`[SLAMonitor] Found ${pendingItems.length} pending items, ${breachedItems.length} breached, ${urgentItems.length} urgent`);
+            const snoozedCount = snoozedItems.size;
+            console.log(`[SLAMonitor] Found ${pendingItems.length} pending items (${snoozedCount} snoozed), ${breachedItems.length} breached (2h+), ${urgentItems.length} urgent (1h+)`);
             
             // If there are breached items, trigger alerts
             if (breachedItems.length > 0) {
@@ -541,6 +564,7 @@ class BackgroundJobScheduler extends EventEmitter {
             return {
                 success: true,
                 totalPending: pendingItems.length,
+                snoozed: snoozedCount,
                 breached: breachedItems.length,
                 urgent: urgentItems.length
             };
@@ -550,18 +574,53 @@ class BackgroundJobScheduler extends EventEmitter {
         }
     }
 
-    calculateAgeHours(createdAt) {
+    async checkWorkingHours() {
+        try {
+            // Dynamic import to avoid circular dependency
+            const { default: shiftService } = await import('../domains/admin/services/PromptEngineerShiftService.js');
+            const config = await shiftService.getWorkingHoursConfig();
+            return shiftService.isWithinWorkingHours(config);
+        } catch (error) {
+            console.log('[SLAMonitor] Could not check working hours, defaulting to enabled:', error.message);
+            return true; // Default to enabled if check fails
+        }
+    }
+
+    async getSnoozedItemIds() {
+        try {
+            const now = new Date().toISOString();
+            const { data, error } = await supabase
+                .from('work_item_snoozes')
+                .select('item_type, item_id')
+                .gt('snooze_until', now);
+            
+            if (error) {
+                if (error.message.includes('does not exist')) {
+                    return new Set();
+                }
+                throw error;
+            }
+            
+            return new Set((data || []).map(s => `${s.item_type}:${s.item_id}`));
+        } catch (error) {
+            console.log('[SLAMonitor] Could not fetch snoozed items:', error.message);
+            return new Set();
+        }
+    }
+
+    calculateAgeMinutes(createdAt) {
         const created = new Date(createdAt);
         const now = new Date();
         const diffMs = now - created;
-        return Math.floor(diffMs / (1000 * 60 * 60)); // Convert to hours
+        return Math.floor(diffMs / (1000 * 60)); // Convert to minutes
     }
 
-    getSLAStatus(ageHours) {
-        if (ageHours >= SLA_THRESHOLDS.CRITICAL_BREACH) return 'critical_breach';
-        if (ageHours >= SLA_THRESHOLDS.BREACH) return 'breach';
-        if (ageHours >= SLA_THRESHOLDS.URGENT) return 'urgent';
-        if (ageHours >= SLA_THRESHOLDS.HIGH) return 'high';
+    getSLAStatus(ageMinutes) {
+        // Thresholds are now in minutes for 2-hour SLA
+        if (ageMinutes >= SLA_THRESHOLDS.CRITICAL_BREACH) return 'critical_breach'; // 4+ hours
+        if (ageMinutes >= SLA_THRESHOLDS.BREACH) return 'breach';                   // 2+ hours
+        if (ageMinutes >= SLA_THRESHOLDS.URGENT) return 'urgent';                   // 1+ hour
+        if (ageMinutes >= SLA_THRESHOLDS.HIGH) return 'high';                       // 30+ minutes
         return 'normal';
     }
 
@@ -594,9 +653,9 @@ class BackgroundJobScheduler extends EventEmitter {
             });
         }
 
-        // Check for existing recent alerts to prevent duplicates (4 hour cooldown)
+        // Check for existing recent alerts to prevent duplicates (30 min cooldown for 2h SLA)
         // Uses in-memory fallback if database table doesn't exist
-        const fourHoursAgo = new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString();
+        const cooldownAgo = new Date(Date.now() - ALERT_DEDUP_COOLDOWN_MS).toISOString();
         let recentlyAlertedOrgs = new Set();
         
         // Initialize in-memory tracking if not exists (fallback for missing table)
@@ -605,9 +664,9 @@ class BackgroundJobScheduler extends EventEmitter {
         }
         
         // Clean old entries from in-memory cache
-        const fourHoursAgoMs = Date.now() - 4 * 60 * 60 * 1000;
+        const cooldownAgoMs = Date.now() - ALERT_DEDUP_COOLDOWN_MS;
         for (const [orgId, timestamp] of this.slaAlertCache.entries()) {
-            if (timestamp < fourHoursAgoMs) {
+            if (timestamp < cooldownAgoMs) {
                 this.slaAlertCache.delete(orgId);
             }
         }
@@ -616,7 +675,7 @@ class BackgroundJobScheduler extends EventEmitter {
             const { data: recentAlerts, error } = await supabase
                 .from('sla_alert_log')
                 .select('organization_id, created_at')
-                .gte('created_at', fourHoursAgo);
+                .gte('created_at', cooldownAgo);
             
             if (!error && recentAlerts) {
                 recentlyAlertedOrgs = new Set(recentAlerts.map(a => a.organization_id));
@@ -649,15 +708,15 @@ class BackgroundJobScheduler extends EventEmitter {
             if (items.breached.length > 0) {
                 const orgName = items.orgName || 'Unknown Organization';
                 const oldestItem = items.breached.reduce((oldest, item) => 
-                    item.age_hours > oldest.age_hours ? item : oldest, items.breached[0]);
+                    item.age_minutes > oldest.age_minutes ? item : oldest, items.breached[0]);
                 
-                // Determine escalation tier based on oldest item age
+                // Determine escalation tier based on oldest item age (thresholds in minutes)
                 let escalationTier = 'standard';
                 let severity = 'warning';
-                if (oldestItem.age_hours >= SLA_THRESHOLDS.CRITICAL_BREACH) {
+                if (oldestItem.age_minutes >= SLA_THRESHOLDS.CRITICAL_BREACH) {
                     escalationTier = 'critical';
                     severity = 'critical';
-                } else if (oldestItem.age_hours >= SLA_THRESHOLDS.BREACH) {
+                } else if (oldestItem.age_minutes >= SLA_THRESHOLDS.BREACH) {
                     escalationTier = 'high';
                     severity = 'high';
                 }
@@ -690,7 +749,7 @@ class BackgroundJobScheduler extends EventEmitter {
                         escalation_tier: escalationTier,
                         breached_count: items.breached.length,
                         urgent_count: items.urgent.length,
-                        oldest_age_hours: oldestItem.age_hours,
+                        oldest_age_minutes: oldestItem.age_minutes,
                         sms_sent_count: alertsSent,
                         created_at: new Date().toISOString()
                     });
@@ -702,20 +761,21 @@ class BackgroundJobScheduler extends EventEmitter {
                 this.slaAlertCache.set(orgId, Date.now());
                 
                 // Also create staff notification for dashboard visibility
+                const ageDisplay = this.formatAgeDisplay(oldestItem.age_minutes);
                 try {
                     const { default: StaffNotificationService } = await import('../../../domains/notifications/services/StaffNotificationService.js');
                     const staffService = new StaffNotificationService();
                     await staffService.createNotification({
                         type: 'sla_breach',
                         title: `SLA Breach: ${orgName}`,
-                        message: `${items.breached.length} items overdue (oldest: ${Math.round(oldestItem.age_hours)}h). ${items.urgent.length} urgent.`,
+                        message: `${items.breached.length} items overdue (oldest: ${ageDisplay}). ${items.urgent.length} urgent.`,
                         severity: severity === 'critical' ? 'critical' : 'warning',
                         metadata: {
                             organizationId: orgId,
                             organizationName: orgName,
                             breachedCount: items.breached.length,
                             urgentCount: items.urgent.length,
-                            oldestAgeHours: oldestItem.age_hours,
+                            oldestAgeMinutes: oldestItem.age_minutes,
                             escalationTier,
                             actionUrl: '/prompt-engineer'
                         }
@@ -730,13 +790,25 @@ class BackgroundJobScheduler extends EventEmitter {
         return alertsSent;
     }
 
+    formatAgeDisplay(ageMinutes) {
+        if (ageMinutes >= 1440) { // 24 hours
+            const days = Math.floor(ageMinutes / 1440);
+            const hours = Math.floor((ageMinutes % 1440) / 60);
+            return `${days}d ${hours}h`;
+        } else if (ageMinutes >= 60) {
+            const hours = Math.floor(ageMinutes / 60);
+            const mins = ageMinutes % 60;
+            return `${hours}h ${mins}m`;
+        } else {
+            return `${ageMinutes}m`;
+        }
+    }
+
     buildSLAAlertMessage(orgName, breachedCount, urgentCount, oldestItem, tier) {
         const tierEmoji = tier === 'critical' ? '🚨' : tier === 'high' ? '⚠️' : '📋';
-        const ageDisplay = oldestItem.age_hours >= 24 
-            ? `${Math.floor(oldestItem.age_hours / 24)}d ${Math.round(oldestItem.age_hours % 24)}h`
-            : `${Math.round(oldestItem.age_hours)}h`;
+        const ageDisplay = this.formatAgeDisplay(oldestItem.age_minutes);
         
-        return `${tierEmoji} lojiq SLA Alert: ${orgName} has ${breachedCount} overdue item${breachedCount > 1 ? 's' : ''} (oldest: ${ageDisplay}). ${urgentCount > 0 ? `${urgentCount} urgent. ` : ''}Check prompt-engineer workspace.`;
+        return `${tierEmoji} lojiq SLA Alert: ${orgName} has ${breachedCount} overdue item${breachedCount > 1 ? 's' : ''} (oldest: ${ageDisplay}). ${urgentCount > 0 ? `${urgentCount} urgent. ` : ''}Check PE workspace.`;
     }
 
     async sendSLAAlertSMS(phoneNumber, message) {
