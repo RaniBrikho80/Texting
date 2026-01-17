@@ -301,10 +301,12 @@ class PromptEngineerWorkspaceService {
     
     const allAgents = [];
 
-    const [campaigns, receptionists, customAgents] = await Promise.all([
+    // Fetch from all sources: campaigns, receptionists, custom agents, AND saved agent library
+    const [campaigns, receptionists, customAgents, savedAgents] = await Promise.all([
       type === 'receptionist' || type === 'custom_agent' ? [] : this.getCampaignAgents(organizationId, filters),
       type === 'campaign' || type === 'custom_agent' ? [] : this.getReceptionistAgents(organizationId, filters),
-      type === 'campaign' || type === 'receptionist' ? [] : this.getCustomAgents(organizationId, filters)
+      type === 'campaign' || type === 'receptionist' ? [] : this.getCustomAgents(organizationId, filters),
+      type === 'receptionist' || type === 'custom_agent' ? [] : this.getSavedCampaignAgents(organizationId, filters)
     ]);
 
     const formatAgent = (agent, type) => ({
@@ -314,14 +316,17 @@ class PromptEngineerWorkspaceService {
       status: agent.status,
       configuration_status: agent.configuration_status,
       created_at: agent.created_at,
-      updated_at: agent.updated_at,
-      prompt_preview: agent.system_prompt ? agent.system_prompt.substring(0, 200) + (agent.system_prompt.length > 200 ? '...' : '') : null,
-      organization_id: organizationId
+      updated_at: agent.updated_at || agent.approved_at,
+      prompt_preview: agent.system_prompt || agent.prompt ? 
+        (agent.system_prompt || agent.prompt).substring(0, 200) + ((agent.system_prompt || agent.prompt).length > 200 ? '...' : '') : null,
+      organization_id: organizationId,
+      is_saved_agent: agent.is_saved_agent || false
     });
 
     allAgents.push(...campaigns.map(c => formatAgent(c, 'campaign')));
     allAgents.push(...receptionists.map(r => formatAgent(r, 'receptionist')));
     allAgents.push(...customAgents.map(a => formatAgent(a, 'custom_agent')));
+    allAgents.push(...savedAgents.map(s => formatAgent({ ...s, is_saved_agent: true }, 'campaign')));
 
     allAgents.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
@@ -333,6 +338,40 @@ class PromptEngineerWorkspaceService {
     }
 
     return allAgents.slice(offset, offset + limit);
+  }
+
+  // Fetch saved agents from campaign_agent_library
+  async getSavedCampaignAgents(organizationId, filters = {}) {
+    const { data, error } = await supabase
+      .from('campaign_agent_library')
+      .select(`
+        id,
+        name,
+        description,
+        prompt,
+        approved_at,
+        created_at,
+        use_case_tags,
+        industry,
+        usage_count,
+        performance_metrics
+      `)
+      .eq('organization_id', organizationId)
+      .order('approved_at', { ascending: false });
+
+    if (error) {
+      console.error('Error fetching saved campaign agents:', error);
+      return [];
+    }
+
+    // Map to expected format
+    return (data || []).map(agent => ({
+      ...agent,
+      status: 'saved',
+      configuration_status: 'approved',
+      system_prompt: agent.prompt,
+      is_saved_agent: true
+    }));
   }
 
   async getCampaignAgents(organizationId, filters = {}) {
