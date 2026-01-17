@@ -1489,43 +1489,47 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       </span>
                     </div>
                     
-                    <div className="border-2 border-dashed border-[#3D5573] rounded-xl p-6 text-center bg-[#1A2332]/30">
+                    <div 
+                      className={`border-2 border-dashed border-[#3D5573] rounded-xl p-6 text-center bg-[#1A2332]/30 cursor-pointer hover:border-[#4D6583] transition-colors ${isParsingAI ? 'pointer-events-none opacity-50' : ''}`}
+                      onClick={() => {
+                        if (!isParsingAI && fileInputRef.current) {
+                          fileInputRef.current.click();
+                        }
+                      }}
+                    >
                       <input
                         ref={fileInputRef}
                         type="file"
                         accept=".csv,.xlsx,.xls,.tsv,.txt"
                         onChange={handleLeadListUpload}
                         className="hidden"
-                        id="leadListUpload"
                         disabled={isParsingAI}
                       />
-                      <label htmlFor="leadListUpload" className={`cursor-pointer ${isParsingAI ? 'pointer-events-none opacity-50' : ''}`}>
-                        <div className="flex flex-col items-center gap-2">
-                          {isParsingAI ? (
-                            <div className="flex items-center gap-2">
-                              <div className="w-5 h-5 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin"></div>
-                              <Sparkles className="w-8 h-8 text-emerald-400 animate-pulse" />
-                            </div>
-                          ) : (
-                            <Upload className="w-8 h-8 text-gray-500" />
-                          )}
-                          <p className="text-sm text-gray-300">
-                            {isParsingAI 
-                              ? 'AI is parsing your file...' 
-                              : leadListFile 
-                                ? leadListFile.name 
-                                : 'Click to upload your lead list'
-                            }
+                      <div className="flex flex-col items-center gap-2">
+                        {isParsingAI ? (
+                          <div className="flex items-center gap-2">
+                            <div className="w-5 h-5 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin"></div>
+                            <Sparkles className="w-8 h-8 text-emerald-400 animate-pulse" />
+                          </div>
+                        ) : (
+                          <Upload className="w-8 h-8 text-gray-500" />
+                        )}
+                        <p className="text-sm text-gray-300">
+                          {isParsingAI 
+                            ? 'AI is parsing your file...' 
+                            : leadListFile 
+                              ? leadListFile.name 
+                              : 'Click to upload your lead list'
+                          }
+                        </p>
+                        {!isParsingAI && (
+                          <p className="text-xs text-gray-500">
+                            Supports CSV, Excel, TSV, and text files (max 10MB)<br />
+                            AI automatically detects: names, phone numbers, emails, companies<br />
+                            No specific column format required - just upload your list!
                           </p>
-                          {!isParsingAI && (
-                            <p className="text-xs text-gray-500">
-                              Supports CSV, Excel, TSV, and text files (max 10MB)<br />
-                              AI automatically detects: names, phone numbers, emails, companies<br />
-                              No specific column format required - just upload your list!
-                            </p>
-                          )}
-                        </div>
-                      </label>
+                        )}
+                      </div>
                     </div>
                     
                     {/* AI Parsing Progress */}
