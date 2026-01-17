@@ -243,8 +243,8 @@ export function PromptEngineerWorkspace() {
     setSnoozeMenuOpen(null);
     
     try {
-      const token = localStorage.getItem('auth_token');
-      const response = await fetch('/api/admin/prompt-engineer-shifts/snooze', {
+      const token = localStorage.getItem('jwt_token');
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/prompt-engineer-shifts/snooze`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -263,7 +263,7 @@ export function PromptEngineerWorkspace() {
       addNotification({
         type: 'success',
         title: 'Item Snoozed',
-        message: `${item.name} snoozed for ${result.data.duration_minutes} minutes`
+        message: `${item.name} snoozed for ${result.data?.duration_minutes || durationMinutes} minutes`
       });
       
       // Refresh work queue
@@ -285,8 +285,8 @@ export function PromptEngineerWorkspace() {
     setSnoozingItem(item.id);
     
     try {
-      const token = localStorage.getItem('auth_token');
-      const response = await fetch(`/api/admin/prompt-engineer-shifts/snooze/${item.type}/${item.id}`, {
+      const token = localStorage.getItem('jwt_token');
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/prompt-engineer-shifts/snooze/${item.type}/${item.id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -317,14 +317,18 @@ export function PromptEngineerWorkspace() {
   const fetchWorkingHours = async () => {
     if (systemRole !== 'master_admin') return;
     try {
-      const token = localStorage.getItem('auth_token');
-      const response = await fetch('/api/admin/prompt-engineer-shifts/working-hours', {
+      const token = localStorage.getItem('jwt_token');
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/prompt-engineer-shifts/working-hours`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.ok) {
         const result = await response.json();
         if (result.data) {
-          setWorkingHours(result.data);
+          setWorkingHours({
+            start_hour: result.data.start_hour ?? 15,
+            end_hour: result.data.end_hour ?? 22,
+            timezone: result.data.timezone ?? 'UTC'
+          });
         }
       }
     } catch (error) {
@@ -336,14 +340,20 @@ export function PromptEngineerWorkspace() {
   const handleSaveWorkingHours = async () => {
     setSavingSettings(true);
     try {
-      const token = localStorage.getItem('auth_token');
-      const response = await fetch('/api/admin/prompt-engineer-shifts/working-hours', {
+      const token = localStorage.getItem('jwt_token');
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/prompt-engineer-shifts/working-hours`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify(workingHours)
+        body: JSON.stringify({
+          start_hour: workingHours.start_hour,
+          start_minute: 0,
+          end_hour: workingHours.end_hour,
+          end_minute: 0,
+          timezone: workingHours.timezone
+        })
       });
       
       if (!response.ok) throw new Error('Failed to save settings');
