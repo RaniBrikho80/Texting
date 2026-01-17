@@ -818,8 +818,8 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
 
           {/* Enhanced Progress Indicator - Hidden on step 1 */}
           {currentStep > 1 && (
-            <div className="px-6 py-4 bg-[#1A2332] border-b border-[#2A3F5F]/70">
-              <div className="flex items-center justify-between">
+            <div className="px-8 py-5 bg-gradient-to-r from-slate-800/50 to-slate-900/50 border-b border-cyan-500/10">
+              <div className="flex items-center justify-between max-w-4xl mx-auto">
                 {(agentMode === 'reuse' 
                   ? [
                       { step: 1, label: 'Select Agent', icon: Sparkles },
@@ -828,34 +828,34 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     ]
                   : [
                       { step: 1, label: 'Agent Setup', icon: Sparkles },
-                      { step: 2, label: 'Voice Selection', icon: Mic },
-                      { step: 3, label: 'Campaign Details', icon: Building2 },
-                      { step: 4, label: 'Scheduling & Leads', icon: Calendar },
-                      { step: 5, label: 'Call Configuration', icon: Phone }
+                      { step: 2, label: 'Voice', icon: Mic },
+                      { step: 3, label: 'Details', icon: Building2 },
+                      { step: 4, label: 'Leads', icon: Calendar },
+                      { step: 5, label: 'Config', icon: Phone }
                     ]
                 ).map(({ step, label }, index, array) => (
                   <React.Fragment key={step}>
                     <div className="flex items-center gap-2">
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-medium transition-all duration-300 ${
+                      <div className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold transition-all duration-300 ${
                         currentStep > step 
-                          ? 'bg-[#5B7A9F] text-white ring-2 ring-[#5B7A9F]/50' 
+                          ? 'bg-gradient-to-br from-cyan-500 to-blue-600 text-white shadow-lg shadow-cyan-500/30' 
                           : currentStep === step
-                          ? 'bg-[#5B7A9F] text-white ring-4 ring-[#5B7A9F]/30 shadow-lg shadow-[#5B7A9F]/30'
-                          : 'bg-[#2A3F5F] text-gray-500'
+                          ? 'bg-gradient-to-br from-cyan-400 to-blue-500 text-white ring-4 ring-cyan-500/20 shadow-lg shadow-cyan-500/40'
+                          : 'bg-slate-700/80 text-slate-400 border border-slate-600/50'
                       }`}>
-                        {currentStep > step ? <CheckCircle className="w-5 h-5" /> : step}
+                        {currentStep > step ? <CheckCircle className="w-4 h-4" /> : step}
                       </div>
-                      <span className={`text-sm font-medium transition-colors duration-300 ${
-                        currentStep >= step ? 'text-gray-100' : 'text-gray-500'
+                      <span className={`text-sm font-medium transition-colors duration-300 hidden sm:inline ${
+                        currentStep >= step ? 'text-white' : 'text-slate-500'
                       }`}>
                         {label}
                       </span>
                     </div>
                     {index < array.length - 1 && (
-                      <div className="flex-1 h-0.5 mx-4 relative">
-                        <div className="absolute inset-0 bg-[#2A3F5F]" />
+                      <div className="flex-1 h-0.5 mx-3 relative rounded-full overflow-hidden">
+                        <div className="absolute inset-0 bg-slate-700/60" />
                         <div 
-                          className={`absolute inset-0 bg-gradient-to-r from-[#5B7A9F] to-[#6A8AAF] transition-all duration-500 ${
+                          className={`absolute inset-0 bg-gradient-to-r from-cyan-500 to-blue-500 transition-all duration-500 ${
                             currentStep > step + 1 ? 'w-full' : currentStep === step + 1 ? 'w-1/2' : 'w-0'
                           }`}
                         />
@@ -1988,15 +1988,15 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                         }
                       }}
                       disabled={isValidStep1 || isValidStep2New || isValidStep2Reuse || isValidStep3New || isValidStep4New}
-                      className="px-6 py-2.5 bg-gradient-to-r from-[#5B7A9F] to-[#4A6B8A] 
-                               text-white rounded-xl hover:from-[#6A8AAF] hover:to-[#5B7A9F] 
-                               hover:shadow-lg hover:shadow-[#5B7A9F]/30 hover:scale-105
-                               transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed 
-                               disabled:hover:scale-100 disabled:hover:shadow-none
-                               flex items-center gap-2 font-medium"
+                      className="px-8 py-3 bg-gradient-to-r from-cyan-500 to-blue-600 
+                               text-white rounded-xl hover:from-cyan-400 hover:to-blue-500 
+                               hover:shadow-xl hover:shadow-cyan-500/30 hover:scale-105
+                               transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed 
+                               disabled:hover:scale-100 disabled:hover:shadow-none disabled:from-slate-600 disabled:to-slate-700
+                               flex items-center gap-2 font-semibold text-base"
                     >
                       Next Step
-                      <Zap className="w-4 h-4" />
+                      <Zap className="w-5 h-5" />
                     </button>
                   ) : (
                     <button
@@ -2005,21 +2005,21 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       disabled={loading || 
                                (agentMode === 'new' && (!name.trim() || !targetAudience.trim() || (transferMode === 'phone' && !transferNumber.trim()))) ||
                                (agentMode === 'reuse' && (!selectedAgent || !name.trim() || !targetAudience.trim() || (transferMode === 'phone' && !transferNumber.trim())))}
-                      className="px-6 py-2.5 bg-gradient-to-r from-[#5B7A9F] to-[#4A6B8A] 
-                               text-white rounded-xl hover:from-[#6A8AAF] hover:to-[#5B7A9F] 
-                               hover:shadow-lg hover:shadow-[#5B7A9F]/30 hover:scale-105
-                               transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed 
-                               disabled:hover:scale-100 disabled:hover:shadow-none
-                               flex items-center gap-2 font-medium"
+                      className="px-8 py-3 bg-gradient-to-r from-cyan-500 to-blue-600 
+                               text-white rounded-xl hover:from-cyan-400 hover:to-blue-500 
+                               hover:shadow-xl hover:shadow-cyan-500/30 hover:scale-105
+                               transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed 
+                               disabled:hover:scale-100 disabled:hover:shadow-none disabled:from-slate-600 disabled:to-slate-700
+                               flex items-center gap-2 font-semibold text-base"
                     >
                       {loading || leadListUploading ? (
                         <>
-                          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                          <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
                           {leadListUploading ? 'Uploading...' : 'Creating...'}
                         </>
                       ) : (
                         <>
-                          <Sparkles className="w-4 h-4" />
+                          <Sparkles className="w-5 h-5" />
                           Create Campaign
                         </>
                       )}
