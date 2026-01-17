@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Target, Phone, Zap, Sparkles, Building2, Calendar, Upload, AlertCircle, CheckCircle, Info, Mic, FileText, MessageSquare, Gauge } from 'lucide-react';
+import { X, Phone, Sparkles, Building2, Calendar, Upload, AlertCircle, CheckCircle, Info, Mic, FileText, MessageSquare, Gauge, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useOrganization } from '../lib/context';
 import { useAuth } from '../lib/auth';
@@ -8,7 +8,6 @@ import { TransferModeSettings } from './TransferModeSettings';
 import { VoiceCard, type Voice } from './voice/VoiceCard';
 import { AgentLibraryGrid } from './AgentLibraryGrid';
 import { useVoicePlayer } from '../hooks/useVoicePlayer';
-import { getVoiceAsset } from '../config/voiceAssets';
 import { CampaignIntakeChatbot } from './CampaignIntakeChatbot';
 import { IntakeData } from '../types/campaign-intake.types';
 import { WeeklyCallSchedule, WeeklyScheduleData, getDefaultSchedule, getSimpleScheduleFromWeekly } from './WeeklyCallSchedule';
@@ -1996,7 +1995,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                                flex items-center gap-2 font-semibold text-base"
                     >
                       Next Step
-                      <Zap className="w-5 h-5" />
+                      <ArrowRight className="w-5 h-5" />
                     </button>
                   ) : (
                     <button
