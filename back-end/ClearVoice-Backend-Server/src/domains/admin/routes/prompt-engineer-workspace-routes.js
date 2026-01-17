@@ -57,6 +57,17 @@ router.get('/organizations/:organizationId/work-queue-counts', authenticateToken
   }
 });
 
+router.get('/organizations/:organizationId/agent-library', authenticateToken, requirePromptEngineer, async (req, res) => {
+  try {
+    const { organizationId } = req.params;
+    const agents = await workspaceService.getOrganizationAgentLibrary(organizationId);
+    res.json({ agents });
+  } catch (error) {
+    console.error('Error fetching organization agent library:', error);
+    res.status(500).json({ error: 'Failed to fetch agent library' });
+  }
+});
+
 router.get('/organizations/:organizationId/agents/:agentId/full-prompt', authenticateToken, requirePromptEngineer, async (req, res) => {
   try {
     const { organizationId, agentId } = req.params;

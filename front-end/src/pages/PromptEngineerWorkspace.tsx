@@ -24,7 +24,9 @@ import {
   History,
   AlertTriangle,
   Timer,
-  AlertOctagon
+  AlertOctagon,
+  BookOpen,
+  Sparkles
 } from 'lucide-react';
 import { useNotifications } from '../components/NotificationSystem';
 import { ConfigureAgentModal } from '../components/ConfigureAgentModal';
@@ -80,10 +82,23 @@ interface AgentHistoryItem {
   updated_at: string;
   prompt_preview?: string;
   organization_id: string;
+  is_saved_agent?: boolean;
+}
+
+interface SavedAgent {
+  id: string;
+  name: string;
+  description?: string;
+  industry?: string;
+  use_case_tags?: string[];
+  usage_count?: number;
+  created_at: string;
+  approved_at?: string;
+  prompt_preview?: string;
 }
 
 type MainView = 'organizations' | 'organization-detail';
-type DetailTab = 'work-queue' | 'agent-history';
+type DetailTab = 'work-queue' | 'agent-library' | 'agent-history';
 type HistoryFilter = 'all' | 'campaign' | 'receptionist' | 'custom_agent';
 
 // Helper function to format waiting time
@@ -186,6 +201,7 @@ export function PromptEngineerWorkspace() {
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [selectedOrg, setSelectedOrg] = useState<Organization | null>(null);
   const [workQueue, setWorkQueue] = useState<WorkQueueItem[]>([]);
+  const [agentLibrary, setAgentLibrary] = useState<SavedAgent[]>([]);
   const [agentHistory, setAgentHistory] = useState<AgentHistoryItem[]>([]);
   
   const [loading, setLoading] = useState(true);
@@ -278,11 +294,14 @@ export function PromptEngineerWorkspace() {
       setLoadingDetail(true);
       const token = localStorage.getItem('jwt_token');
       
-      const [workQueueRes, historyRes] = await Promise.all([
+      const [workQueueRes, historyRes, libraryRes] = await Promise.all([
         fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/prompt-engineer-workspace/organizations/${orgId}/work-queue`, {
           headers: { 'Authorization': `Bearer ${token}` }
         }),
         fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/prompt-engineer-workspace/organizations/${orgId}/agent-history`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        }),
+        fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/prompt-engineer-workspace/organizations/${orgId}/agent-library`, {
           headers: { 'Authorization': `Bearer ${token}` }
         })
       ]);
@@ -295,6 +314,11 @@ export function PromptEngineerWorkspace() {
       if (historyRes.ok) {
         const histData = await historyRes.json();
         setAgentHistory(histData.agents || []);
+      }
+      
+      if (libraryRes.ok) {
+        const libData = await libraryRes.json();
+        setAgentLibrary(libData.agents || []);
       }
     } catch (error) {
       console.error('Failed to fetch organization details:', error);
@@ -314,6 +338,7 @@ export function PromptEngineerWorkspace() {
     setMainView('organizations');
     setSelectedOrg(null);
     setWorkQueue([]);
+    setAgentLibrary([]);
     setAgentHistory([]);
   };
 
@@ -682,10 +707,26 @@ export function PromptEngineerWorkspace() {
                   )}
                 </button>
                 <button
+                  onClick={() => setDetailTab('agent-library')}
+                  className={`flex items-center gap-2 px-6 py-4 border-b-2 transition-all duration-200 ${
+                    detailTab === 'agent-library'
+                      ? 'border-purple-400 text-purple-400 bg-purple-400/5'
+                      : 'border-transparent text-slate-400 hover:text-slate-300 hover:bg-slate-700/30'
+                  }`}
+                >
+                  <BookOpen className="w-5 h-5" />
+                  <span className="font-medium">Agent Library</span>
+                  {agentLibrary.length > 0 && (
+                    <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-medium bg-purple-500/20 text-purple-300">
+                      {agentLibrary.length}
+                    </span>
+                  )}
+                </button>
+                <button
                   onClick={() => setDetailTab('agent-history')}
                   className={`flex items-center gap-2 px-6 py-4 border-b-2 transition-all duration-200 ${
                     detailTab === 'agent-history'
-                      ? 'border-green-400 text-green-400 bg-green-400/5'
+                      ? 'border-blue-400 text-blue-400 bg-blue-400/5'
                       : 'border-transparent text-slate-400 hover:text-slate-300 hover:bg-slate-700/30'
                   }`}
                 >
@@ -793,6 +834,89 @@ export function PromptEngineerWorkspace() {
                     })
                   )}
                 </div>
+              ) : detailTab === 'agent-library' ? (
+                <div className="space-y-4">
+                  {agentLibrary.length === 0 ? (
+                    <div className="text-center py-16">
+                      <BookOpen className="w-16 h-16 text-purple-500/50 mx-auto mb-4" />
+                      <h3 className="text-xl font-medium text-white mb-2">No Saved Agents</h3>
+                      <p className="text-slate-400">No reusable agents have been saved for this organization yet.</p>
+                    </div>
+                  ) : (
+                    <div className="grid gap-4">
+                      {agentLibrary.map((agent, index) => (
+                        <motion.div
+                          key={agent.id}
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: index * 0.03 }}
+                          className="bg-slate-800/50 border border-purple-500/20 rounded-xl p-4 hover:bg-slate-700/50 transition-all"
+                        >
+                          <div className="flex items-start justify-between">
+                            <div className="flex items-start gap-4">
+                              <div className="w-12 h-12 rounded-lg bg-purple-500/10 border border-purple-500/30 flex items-center justify-center">
+                                <Sparkles className="w-6 h-6 text-purple-400" />
+                              </div>
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2 mb-1 flex-wrap">
+                                  <h4 className="font-medium text-white">{agent.name}</h4>
+                                  {agent.industry && (
+                                    <span className="px-2 py-0.5 rounded text-xs font-medium bg-slate-700/50 text-slate-400">
+                                      {agent.industry}
+                                    </span>
+                                  )}
+                                  <span className="px-2 py-0.5 rounded text-xs font-medium bg-green-500/20 text-green-400">
+                                    Approved
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-3 text-sm text-slate-400 mb-2 flex-wrap">
+                                  {agent.usage_count !== undefined && agent.usage_count > 0 && (
+                                    <span>Used {agent.usage_count}x</span>
+                                  )}
+                                  {agent.approved_at && (
+                                    <span className="flex items-center gap-1">
+                                      <Calendar className="w-3 h-3" />
+                                      Approved {new Date(agent.approved_at).toLocaleDateString()}
+                                    </span>
+                                  )}
+                                </div>
+                                {agent.description && (
+                                  <p className="text-sm text-slate-400 mb-2">{agent.description}</p>
+                                )}
+                                {agent.use_case_tags && agent.use_case_tags.length > 0 && (
+                                  <div className="flex gap-1 flex-wrap">
+                                    {agent.use_case_tags.slice(0, 4).map((tag, i) => (
+                                      <span key={i} className="px-2 py-0.5 rounded text-xs bg-purple-500/10 text-purple-400 border border-purple-500/20">
+                                        {tag}
+                                      </span>
+                                    ))}
+                                    {agent.use_case_tags.length > 4 && (
+                                      <span className="px-2 py-0.5 rounded text-xs bg-slate-700/50 text-slate-400">
+                                        +{agent.use_case_tags.length - 4} more
+                                      </span>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                            
+                            <div className="flex items-center gap-2">
+                              <motion.button
+                                onClick={() => handleCopyPrompt({ ...agent, type: 'campaign', status: 'saved', configuration_status: 'published', organization_id: selectedOrg?.id || '' } as AgentHistoryItem)}
+                                whileHover={{ scale: 1.05 }}
+                                whileTap={{ scale: 0.95 }}
+                                className="flex items-center gap-2 px-3 py-2 bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 hover:text-purple-200 rounded-lg transition-colors"
+                                title="Copy Prompt"
+                              >
+                                <Copy className="w-4 h-4" />
+                              </motion.button>
+                            </div>
+                          </div>
+                        </motion.div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               ) : (
                 <div className="space-y-4">
                   <div className="flex items-center gap-3 mb-6">
@@ -804,7 +928,7 @@ export function PromptEngineerWorkspace() {
                           onClick={() => setHistoryFilter(filter)}
                           className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
                             historyFilter === filter
-                              ? 'bg-green-500/20 text-green-400 border border-green-500/30'
+                              ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
                               : 'bg-slate-700/50 text-slate-400 hover:text-slate-300 border border-transparent'
                           }`}
                         >
