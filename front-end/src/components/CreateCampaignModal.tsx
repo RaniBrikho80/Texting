@@ -940,18 +940,11 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       
                       {/* Content Overlay */}
                       <div className="relative h-full flex flex-col justify-end p-8">
-                        <div className="flex items-center gap-4 mb-4">
-                          <div className="w-16 h-16 bg-gradient-to-br from-cyan-500 to-blue-600 
-                                       rounded-2xl flex items-center justify-center group-hover:scale-110 
-                                       transition-transform shadow-lg shadow-cyan-500/30">
-                            <Sparkles className="w-8 h-8 text-white" />
-                          </div>
-                          <div>
-                            <h4 className="text-2xl font-bold text-white group-hover:text-cyan-300 transition-colors">
-                              Configure New Agent
-                            </h4>
-                            <p className="text-cyan-400/80 text-sm font-medium">Build from scratch</p>
-                          </div>
+                        <div className="mb-3">
+                          <h4 className="text-3xl font-bold text-white group-hover:text-cyan-300 transition-colors">
+                            Configure New Agent
+                          </h4>
+                          <p className="text-cyan-400/80 text-sm font-medium mt-1">Build from scratch</p>
                         </div>
                         <p className="text-gray-300 text-base leading-relaxed">
                           Set up a new AI agent with custom voice, script, and call configuration tailored for this campaign.
@@ -979,18 +972,11 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       
                       {/* Content Overlay */}
                       <div className="relative h-full flex flex-col justify-end p-8">
-                        <div className="flex items-center gap-4 mb-4">
-                          <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-600 
-                                       rounded-2xl flex items-center justify-center group-hover:scale-110 
-                                       transition-transform shadow-lg shadow-blue-500/30">
-                            <CheckCircle className="w-8 h-8 text-white" />
-                          </div>
-                          <div>
-                            <h4 className="text-2xl font-bold text-white group-hover:text-blue-300 transition-colors">
-                              Use Previous Agent
-                            </h4>
-                            <p className="text-blue-400/80 text-sm font-medium">Select from library</p>
-                          </div>
+                        <div className="mb-3">
+                          <h4 className="text-3xl font-bold text-white group-hover:text-blue-300 transition-colors">
+                            Use Previous Agent
+                          </h4>
+                          <p className="text-blue-400/80 text-sm font-medium mt-1">Select from library</p>
                         </div>
                         <p className="text-gray-300 text-base leading-relaxed">
                           Select a pre-configured, tested agent from your library to speed up campaign launch.
