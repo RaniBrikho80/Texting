@@ -153,17 +153,28 @@ class PromptEngineerWorkspaceService {
       type === 'campaign' || type === 'receptionist' ? [] : this.getCustomAgents(organizationId, filters)
     ]);
 
-    allAgents.push(...campaigns.map(c => ({ ...c, agent_type: 'campaign' })));
-    allAgents.push(...receptionists.map(r => ({ ...r, agent_type: 'receptionist' })));
-    allAgents.push(...customAgents.map(a => ({ ...a, agent_type: 'custom_agent' })));
+    const formatAgent = (agent, type) => ({
+      id: agent.id,
+      type,
+      name: agent.name,
+      status: agent.status,
+      configuration_status: agent.configuration_status,
+      created_at: agent.created_at,
+      updated_at: agent.updated_at,
+      prompt_preview: agent.system_prompt ? agent.system_prompt.substring(0, 200) + (agent.system_prompt.length > 200 ? '...' : '') : null,
+      organization_id: organizationId
+    });
+
+    allAgents.push(...campaigns.map(c => formatAgent(c, 'campaign')));
+    allAgents.push(...receptionists.map(r => formatAgent(r, 'receptionist')));
+    allAgents.push(...customAgents.map(a => formatAgent(a, 'custom_agent')));
 
     allAgents.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
     if (search) {
       const searchLower = search.toLowerCase();
       return allAgents.filter(agent => 
-        agent.name?.toLowerCase().includes(searchLower) ||
-        agent.description?.toLowerCase().includes(searchLower)
+        agent.name?.toLowerCase().includes(searchLower)
       );
     }
 
@@ -284,11 +295,112 @@ class PromptEngineerWorkspaceService {
       this.getUnreadChats(organizationId)
     ]);
 
-    return {
-      pending_configs: [...campaigns, ...receptionists, ...customAgents],
-      change_requests: changeRequests,
-      unread_chats: chats
-    };
+    const allPendingConfigs = [...campaigns, ...receptionists, ...customAgents];
+    const pendingConfigIds = new Set(allPendingConfigs.map(item => item.id));
+    
+    const itemsMap = new Map();
+    
+    allPendingConfigs.forEach(item => {
+      const ageDays = Math.floor((Date.now() - new Date(item.created_at).getTime()) / (1000 * 60 * 60 * 24));
+      let priority = 'normal';
+      if (ageDays >= 3) priority = 'urgent';
+      else if (ageDays >= 1) priority = 'high';
+      
+      const hasChangeRequest = changeRequests.some(cr => cr.agent_id === item.id);
+      const hasUnreadChat = chats.some(c => c.agent_id === item.id);
+
+      itemsMap.set(item.id, {
+        id: item.id,
+        type: item.agent_type,
+        name: item.name,
+        status: item.status,
+        priority,
+        created_at: item.created_at,
+        updated_at: item.updated_at,
+        has_change_request: hasChangeRequest,
+        has_unread_chat: hasUnreadChat,
+        intake_session_id: item.intake_session_id
+      });
+    });
+
+    for (const cr of changeRequests) {
+      if (!pendingConfigIds.has(cr.agent_id)) {
+        const agentInfo = await this.getAgentBasicInfo(cr.agent_id, cr.agent_type, organizationId);
+        if (agentInfo && !itemsMap.has(cr.agent_id)) {
+          itemsMap.set(cr.agent_id, {
+            id: cr.agent_id,
+            type: cr.agent_type,
+            name: agentInfo.name,
+            status: agentInfo.status,
+            priority: 'high',
+            created_at: cr.created_at,
+            updated_at: cr.created_at,
+            has_change_request: true,
+            has_unread_chat: chats.some(c => c.agent_id === cr.agent_id),
+            intake_session_id: null
+          });
+        }
+      }
+    }
+
+    const chatAgentIds = [...new Set(chats.map(c => c.agent_id))];
+    for (const agentId of chatAgentIds) {
+      if (!itemsMap.has(agentId)) {
+        const chat = chats.find(c => c.agent_id === agentId);
+        if (chat) {
+          const agentInfo = await this.getAgentBasicInfo(agentId, chat.agent_type, organizationId);
+          if (agentInfo) {
+            itemsMap.set(agentId, {
+              id: agentId,
+              type: chat.agent_type,
+              name: agentInfo.name,
+              status: agentInfo.status,
+              priority: 'normal',
+              created_at: chat.created_at,
+              updated_at: chat.created_at,
+              has_change_request: false,
+              has_unread_chat: true,
+              intake_session_id: null
+            });
+          }
+        }
+      }
+    }
+
+    const items = Array.from(itemsMap.values());
+    items.sort((a, b) => {
+      const priorityOrder = { urgent: 0, high: 1, normal: 2 };
+      if (priorityOrder[a.priority] !== priorityOrder[b.priority]) {
+        return priorityOrder[a.priority] - priorityOrder[b.priority];
+      }
+      return new Date(a.created_at) - new Date(b.created_at);
+    });
+
+    return { items };
+  }
+
+  async getAgentBasicInfo(agentId, agentType, organizationId) {
+    let tableName;
+    switch (agentType) {
+      case 'campaign': tableName = 'campaigns'; break;
+      case 'receptionist': tableName = 'ai_receptionists'; break;
+      case 'custom_agent': tableName = 'custom_agents'; break;
+      default: return null;
+    }
+
+    const { data, error } = await supabase
+      .from(tableName)
+      .select('id, name, status')
+      .eq('id', agentId)
+      .eq('organization_id', organizationId)
+      .single();
+
+    if (error) {
+      console.error(`Error fetching ${agentType} info:`, error);
+      return null;
+    }
+
+    return data;
   }
 
   async getPendingCampaigns(organizationId) {
@@ -421,6 +533,35 @@ class PromptEngineerWorkspaceService {
     }
 
     return data || [];
+  }
+
+  async getAgentFullPrompt(agentId, agentType, organizationId) {
+    let tableName;
+    switch (agentType) {
+      case 'campaign': tableName = 'campaigns'; break;
+      case 'receptionist': tableName = 'ai_receptionists'; break;
+      case 'custom_agent': tableName = 'custom_agents'; break;
+      default: return null;
+    }
+
+    const { data, error } = await supabase
+      .from(tableName)
+      .select('system_prompt, organization_id')
+      .eq('id', agentId)
+      .eq('organization_id', organizationId)
+      .single();
+
+    if (error) {
+      console.error(`Error fetching ${agentType} prompt:`, error);
+      return null;
+    }
+
+    if (!data || data.organization_id !== organizationId) {
+      console.error(`Unauthorized access attempt: agent ${agentId} does not belong to org ${organizationId}`);
+      return null;
+    }
+
+    return data?.system_prompt || null;
   }
 }
 

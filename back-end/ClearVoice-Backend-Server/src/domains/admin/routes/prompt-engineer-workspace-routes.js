@@ -57,4 +57,21 @@ router.get('/organizations/:organizationId/work-queue-counts', authenticateToken
   }
 });
 
+router.get('/organizations/:organizationId/agents/:agentId/full-prompt', authenticateToken, requirePromptEngineer, async (req, res) => {
+  try {
+    const { organizationId, agentId } = req.params;
+    const { type } = req.query;
+    
+    if (!type || !['campaign', 'receptionist', 'custom_agent'].includes(type)) {
+      return res.status(400).json({ error: 'Valid agent type required (campaign, receptionist, custom_agent)' });
+    }
+    
+    const prompt = await workspaceService.getAgentFullPrompt(agentId, type, organizationId);
+    res.json({ prompt });
+  } catch (error) {
+    console.error('Error fetching agent full prompt:', error);
+    res.status(500).json({ error: 'Failed to fetch agent prompt' });
+  }
+});
+
 export default router;
