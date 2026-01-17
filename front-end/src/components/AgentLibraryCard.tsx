@@ -34,48 +34,46 @@ export function AgentLibraryCard({
     <motion.button
       type="button"
       onClick={() => onSelect?.(agent.id)}
-      className="group relative w-full text-left"
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      whileHover={{ y: -4, scale: 1.02 }}
+      className="group relative w-full h-full text-left"
+      whileHover={{ scale: 1.03 }}
+      whileTap={{ scale: 0.98 }}
       transition={{ duration: 0.2 }}
     >
-      {/* Glassmorphic card - focused on hologram */}
-      <div className={`relative bg-slate-800/60 backdrop-blur-xl rounded-2xl overflow-hidden
-                    shadow-lg group-hover:shadow-2xl transition-all duration-300 p-6
+      {/* Vertical rectangle card */}
+      <div className={`relative h-full bg-slate-800/60 backdrop-blur-xl rounded-2xl overflow-hidden
+                    shadow-lg group-hover:shadow-2xl transition-all duration-300
+                    flex flex-col items-center justify-center p-6
                     ${isSelected 
                       ? 'border-2 border-blue-500 shadow-2xl shadow-blue-500/30' 
-                      : 'border border-slate-700/40 group-hover:shadow-blue-500/10'}`}>
+                      : 'border border-slate-700/40 group-hover:border-slate-600/60 group-hover:shadow-blue-500/10'}`}>
         
-        {/* Selection indicator - top left corner */}
+        {/* Selection indicator - top right corner */}
         {isSelected && (
-          <div className="absolute top-3 left-3 z-10">
-            <motion.div
-              className="w-7 h-7 bg-blue-500 rounded-full flex items-center justify-center shadow-lg shadow-blue-500/50"
-              initial={{ scale: 0, rotate: -180 }}
-              animate={{ scale: 1, rotate: 0 }}
-              transition={{ type: "spring", stiffness: 200 }}
-            >
-              <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-              </svg>
-            </motion.div>
-          </div>
+          <motion.div
+            className="absolute top-3 right-3 z-10 w-7 h-7 bg-blue-500 rounded-full flex items-center justify-center shadow-lg shadow-blue-500/50"
+            initial={{ scale: 0, rotate: -180 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={{ type: "spring", stiffness: 200 }}
+          >
+            <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+            </svg>
+          </motion.div>
         )}
 
-        {/* Card content - centered hologram */}
-        <div className="flex flex-col items-center py-2">
-          {/* Large Hologram - dominant visual element */}
+        {/* Large Hologram - dominant visual element */}
+        <div className="flex-1 flex items-center justify-center">
           <AgentHologram gender={gender} size="xl" animated={true} />
-          
-          {/* Agent name */}
-          <div className="text-center mt-4">
-            <h3 className="text-lg font-bold text-white group-hover:text-transparent 
-                         group-hover:bg-clip-text group-hover:bg-gradient-to-r 
-                         group-hover:from-blue-400 group-hover:to-cyan-300 transition-all">
-              {agent.name}
-            </h3>
-          </div>
+        </div>
+        
+        {/* Agent name at bottom */}
+        <div className="text-center mt-4 w-full">
+          <h3 className="text-lg font-bold text-white group-hover:text-transparent 
+                       group-hover:bg-clip-text group-hover:bg-gradient-to-r 
+                       group-hover:from-blue-400 group-hover:to-cyan-300 transition-all
+                       truncate px-2">
+            {agent.name}
+          </h3>
         </div>
 
         {/* Hover glow effect */}

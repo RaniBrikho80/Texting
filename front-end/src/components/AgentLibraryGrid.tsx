@@ -1,6 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, Star } from 'lucide-react';
+import { Sparkles, Star, ChevronUp, ChevronDown } from 'lucide-react';
 import { AgentLibraryCard } from './AgentLibraryCard';
 
 interface Agent {
@@ -38,6 +38,8 @@ interface AgentLibraryGridProps {
   isMasterAdmin?: boolean;
 }
 
+const CARDS_PER_ROW = 3;
+
 export function AgentLibraryGrid({
   agents,
   loading = false,
@@ -50,6 +52,9 @@ export function AgentLibraryGrid({
   isMasterAdmin = false
 }: AgentLibraryGridProps) {
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(0);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const isScrollingRef = useRef(false);
 
   const handleSelectAgent = (agentId: string) => {
     setSelectedAgentId(agentId);
@@ -63,11 +68,51 @@ export function AgentLibraryGrid({
     });
   }, [agents]);
 
+  const totalPages = Math.ceil(sortedAgents.length / CARDS_PER_ROW);
+
+  const currentRowAgents = useMemo(() => {
+    const start = currentPage * CARDS_PER_ROW;
+    return sortedAgents.slice(start, start + CARDS_PER_ROW);
+  }, [sortedAgents, currentPage]);
+
+  const goToPage = useCallback((page: number) => {
+    if (page >= 0 && page < totalPages && !isScrollingRef.current) {
+      isScrollingRef.current = true;
+      setCurrentPage(page);
+      setTimeout(() => {
+        isScrollingRef.current = false;
+      }, 500);
+    }
+  }, [totalPages]);
+
+  const handleWheel = useCallback((e: WheelEvent) => {
+    e.preventDefault();
+    if (isScrollingRef.current) return;
+
+    if (e.deltaY > 0 && currentPage < totalPages - 1) {
+      goToPage(currentPage + 1);
+    } else if (e.deltaY < 0 && currentPage > 0) {
+      goToPage(currentPage - 1);
+    }
+  }, [currentPage, totalPages, goToPage]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (container) {
+      container.addEventListener('wheel', handleWheel, { passive: false });
+      return () => container.removeEventListener('wheel', handleWheel);
+    }
+  }, [handleWheel]);
+
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [agents.length]);
+
   return (
-    <div className="h-full flex flex-col">
+    <div ref={containerRef} className="h-full flex flex-col">
       {/* Loading State */}
       {loading && (
-        <div className="flex items-center justify-center py-12">
+        <div className="flex items-center justify-center flex-1">
           <div className="w-12 h-12 border-4 border-blue-500/20 border-t-blue-500 rounded-full animate-spin" />
         </div>
       )}
@@ -78,7 +123,7 @@ export function AgentLibraryGrid({
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           className="text-center py-12 px-6 bg-gradient-to-br from-slate-800/40 to-slate-900/40 
-                   rounded-xl border border-slate-700/30"
+                   rounded-xl border border-slate-700/30 flex-1 flex flex-col items-center justify-center"
         >
           <div className="w-16 h-16 bg-gradient-to-br from-amber-500/20 to-orange-500/20 
                         rounded-full flex items-center justify-center mx-auto mb-4 
@@ -97,39 +142,110 @@ export function AgentLibraryGrid({
         </motion.div>
       )}
 
-      {/* Agent Grid - Full height, scrollable */}
+      {/* Paginated Agent Grid */}
       {!loading && sortedAgents.length > 0 && (
-        <motion.div
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 flex-1"
-          layout
-        >
-          <AnimatePresence mode="popLayout">
-            {sortedAgents.map((agent) => (
-              <AgentLibraryCard
-                key={agent.id}
-                agent={{
-                  id: agent.id,
-                  name: agent.name,
-                  voice_gender: agent.voice_settings?.voice_gender || 'male',
-                  industry: agent.industry,
-                  created_at: agent.approved_at,
-                  last_used_at: agent.last_used_at,
-                  total_calls: agent.performance_metrics?.total_connected_calls,
-                  conversion_rate: agent.performance_metrics?.success_rate,
-                  quality_score: agent.performance_metrics?.success_rate
+        <div className="flex-1 flex flex-col relative">
+          {/* Navigation arrows */}
+          {totalPages > 1 && (
+            <>
+              <button
+                onClick={() => goToPage(currentPage - 1)}
+                disabled={currentPage === 0}
+                className={`absolute -top-2 left-1/2 -translate-x-1/2 z-20 p-2 rounded-full
+                         bg-slate-700/80 backdrop-blur-sm border border-slate-600/50
+                         transition-all duration-200
+                         ${currentPage === 0 
+                           ? 'opacity-30 cursor-not-allowed' 
+                           : 'hover:bg-slate-600/80 hover:scale-110 opacity-70 hover:opacity-100'}`}
+              >
+                <ChevronUp className="w-5 h-5 text-white" />
+              </button>
+              <button
+                onClick={() => goToPage(currentPage + 1)}
+                disabled={currentPage === totalPages - 1}
+                className={`absolute -bottom-2 left-1/2 -translate-x-1/2 z-20 p-2 rounded-full
+                         bg-slate-700/80 backdrop-blur-sm border border-slate-600/50
+                         transition-all duration-200
+                         ${currentPage === totalPages - 1 
+                           ? 'opacity-30 cursor-not-allowed' 
+                           : 'hover:bg-slate-600/80 hover:scale-110 opacity-70 hover:opacity-100'}`}
+              >
+                <ChevronDown className="w-5 h-5 text-white" />
+              </button>
+            </>
+          )}
+
+          {/* Page indicator dots */}
+          {totalPages > 1 && (
+            <div className="absolute right-0 top-1/2 -translate-y-1/2 z-20 flex flex-col gap-2 pr-1">
+              {Array.from({ length: totalPages }).map((_, i) => (
+                <button
+                  key={i}
+                  onClick={() => goToPage(i)}
+                  className={`w-2 h-2 rounded-full transition-all duration-300
+                           ${i === currentPage 
+                             ? 'bg-blue-500 scale-125' 
+                             : 'bg-slate-600 hover:bg-slate-500'}`}
+                  aria-label={`Go to row ${i + 1}`}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Cards container with animation */}
+          <div className="flex-1 overflow-hidden px-2">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={currentPage}
+                initial={{ opacity: 0, y: 50 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -50 }}
+                transition={{ 
+                  type: "spring",
+                  stiffness: 300,
+                  damping: 30,
+                  duration: 0.4
                 }}
-                isSelected={selectedAgentId === agent.id}
-                onSelect={handleSelectAgent}
-                onViewDetails={onViewDetails}
-                onEdit={onEdit}
-                onDuplicate={onDuplicate}
-                onArchive={onArchive}
-                onDelete={onDelete}
-                isMasterAdmin={isMasterAdmin}
-              />
-            ))}
-          </AnimatePresence>
-        </motion.div>
+                className="grid grid-cols-3 gap-4 h-full"
+              >
+                {currentRowAgents.map((agent) => (
+                  <div key={agent.id} className="aspect-[3/4]">
+                    <AgentLibraryCard
+                      agent={{
+                        id: agent.id,
+                        name: agent.name,
+                        voice_gender: agent.voice_settings?.voice_gender || 'male',
+                        industry: agent.industry,
+                        created_at: agent.approved_at,
+                        last_used_at: agent.last_used_at,
+                        total_calls: agent.performance_metrics?.total_connected_calls,
+                        conversion_rate: agent.performance_metrics?.success_rate,
+                        quality_score: agent.performance_metrics?.success_rate
+                      }}
+                      isSelected={selectedAgentId === agent.id}
+                      onSelect={handleSelectAgent}
+                      onViewDetails={onViewDetails}
+                      onEdit={onEdit}
+                      onDuplicate={onDuplicate}
+                      onArchive={onArchive}
+                      onDelete={onDelete}
+                      isMasterAdmin={isMasterAdmin}
+                    />
+                  </div>
+                ))}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+
+          {/* Page counter */}
+          {totalPages > 1 && (
+            <div className="text-center pt-3">
+              <span className="text-xs text-slate-500">
+                {currentPage + 1} / {totalPages}
+              </span>
+            </div>
+          )}
+        </div>
       )}
     </div>
   );
