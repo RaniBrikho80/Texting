@@ -360,6 +360,7 @@ const organizationIdMiddleware = async (req, res, next) => {
         '/api/v1/admin/users',       // Master admin user management
         '/api/v1/admin/dids',        // Master admin DID (phone number) management - works across all organizations
         '/api/v1/admin/receptionist-workflow', // Prompt engineer receptionist workflow - works across all organizations
+        '/api/v1/admin/prompt-engineer-workspace', // Prompt engineer workspace - works across all organizations for agent factory
         '/api/v1/master/prompts',    // Master admin prompt management
         '/api/v1/master/reporting/system-summary', // Master admin system-wide reporting
         '/api/v1/master-admin',      // Master admin live campaign stats and monitoring
