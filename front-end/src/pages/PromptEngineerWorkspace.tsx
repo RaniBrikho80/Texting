@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -22,7 +22,9 @@ import {
   ChevronRight,
   Inbox,
   History,
-  AlertTriangle
+  AlertTriangle,
+  Timer,
+  AlertOctagon
 } from 'lucide-react';
 import { useNotifications } from '../components/NotificationSystem';
 import { ConfigureAgentModal } from '../components/ConfigureAgentModal';
@@ -53,6 +55,13 @@ interface WorkQueueItem {
   has_change_request?: boolean;
   has_unread_chat?: boolean;
   intake_session_id?: string;
+  // SLA metadata
+  age_hours?: number;
+  age_days?: number;
+  sla_deadline_at?: string;
+  sla_status?: 'normal' | 'high' | 'urgent' | 'breach' | 'critical_breach';
+  time_remaining_seconds?: number;
+  is_overdue?: boolean;
 }
 
 interface AgentHistoryItem {
@@ -70,6 +79,94 @@ interface AgentHistoryItem {
 type MainView = 'organizations' | 'organization-detail';
 type DetailTab = 'work-queue' | 'agent-history';
 type HistoryFilter = 'all' | 'campaign' | 'receptionist' | 'custom_agent';
+
+// Helper function to format waiting time
+const formatWaitingTime = (ageHours: number | undefined, ageDays: number | undefined): string => {
+  if (ageHours === undefined) return 'Unknown';
+  
+  if (ageDays !== undefined && ageDays >= 1) {
+    const hours = Math.round(ageHours % 24);
+    return `${ageDays}d ${hours}h`;
+  }
+  
+  if (ageHours < 1) {
+    const minutes = Math.round(ageHours * 60);
+    return `${minutes}m`;
+  }
+  
+  return `${Math.round(ageHours)}h`;
+};
+
+// Helper function to format countdown time
+const formatCountdown = (timeRemainingSeconds: number | undefined): string => {
+  if (timeRemainingSeconds === undefined) return '--';
+  
+  const isOverdue = timeRemainingSeconds < 0;
+  const absSeconds = Math.abs(timeRemainingSeconds);
+  
+  const days = Math.floor(absSeconds / (24 * 60 * 60));
+  const hours = Math.floor((absSeconds % (24 * 60 * 60)) / (60 * 60));
+  const minutes = Math.floor((absSeconds % (60 * 60)) / 60);
+  
+  let timeStr = '';
+  if (days > 0) {
+    timeStr = `${days}d ${hours}h`;
+  } else if (hours > 0) {
+    timeStr = `${hours}h ${minutes}m`;
+  } else {
+    timeStr = `${minutes}m`;
+  }
+  
+  return isOverdue ? `Overdue by ${timeStr}` : timeStr;
+};
+
+// SLA status colors and labels
+const getSLAStatusConfig = (slaStatus: string | undefined, isOverdue: boolean | undefined) => {
+  if (isOverdue || slaStatus === 'critical_breach') {
+    return {
+      bgColor: 'bg-red-500/20',
+      textColor: 'text-red-400',
+      borderColor: 'border-red-500/50',
+      label: 'OVERDUE',
+      pulse: true
+    };
+  }
+  
+  switch (slaStatus) {
+    case 'breach':
+      return {
+        bgColor: 'bg-red-500/15',
+        textColor: 'text-red-400',
+        borderColor: 'border-red-400/40',
+        label: 'Breached',
+        pulse: true
+      };
+    case 'urgent':
+      return {
+        bgColor: 'bg-orange-500/15',
+        textColor: 'text-orange-400',
+        borderColor: 'border-orange-400/40',
+        label: 'Urgent',
+        pulse: false
+      };
+    case 'high':
+      return {
+        bgColor: 'bg-yellow-500/15',
+        textColor: 'text-yellow-400',
+        borderColor: 'border-yellow-400/40',
+        label: 'High Priority',
+        pulse: false
+      };
+    default:
+      return {
+        bgColor: 'bg-blue-500/10',
+        textColor: 'text-blue-400',
+        borderColor: 'border-blue-400/30',
+        label: 'Normal',
+        pulse: false
+      };
+  }
+};
 
 export function PromptEngineerWorkspace() {
   const { user, systemRole } = useAuth();
@@ -92,8 +189,40 @@ export function PromptEngineerWorkspace() {
   
   const [showConfigureModal, setShowConfigureModal] = useState(false);
   const [selectedAgent, setSelectedAgent] = useState<WorkQueueItem | AgentHistoryItem | null>(null);
+  
+  // Live countdown timer state - tracks elapsed seconds since data was fetched
+  const [countdownTick, setCountdownTick] = useState(0);
 
   const hasAccess = systemRole === 'prompt_engineer' || systemRole === 'master_admin';
+  
+  // Live countdown timer - updates every minute
+  useEffect(() => {
+    if (workQueue.length === 0) return;
+    
+    const interval = setInterval(() => {
+      setCountdownTick(prev => prev + 60); // Add 60 seconds each tick
+    }, 60000); // Update every minute
+    
+    return () => clearInterval(interval);
+  }, [workQueue.length]);
+  
+  // Reset countdown tick when work queue is refreshed
+  useEffect(() => {
+    setCountdownTick(0);
+  }, [workQueue]);
+  
+  // Calculate live time remaining for an item
+  const getLiveTimeRemaining = useCallback((item: WorkQueueItem): number | undefined => {
+    if (item.time_remaining_seconds === undefined) return undefined;
+    return item.time_remaining_seconds - countdownTick;
+  }, [countdownTick]);
+  
+  // Check if item is overdue based on live countdown
+  const isItemOverdue = useCallback((item: WorkQueueItem): boolean => {
+    const liveRemaining = getLiveTimeRemaining(item);
+    if (liveRemaining === undefined) return item.is_overdue || false;
+    return liveRemaining < 0;
+  }, [getLiveTimeRemaining]);
 
   useEffect(() => {
     if (!hasAccess) {
@@ -539,37 +668,57 @@ export function PromptEngineerWorkspace() {
                   ) : (
                     workQueue.map((item, index) => {
                       const TypeIcon = getTypeIcon(item.type);
+                      const liveTimeRemaining = getLiveTimeRemaining(item);
+                      const liveIsOverdue = isItemOverdue(item);
+                      const slaConfig = getSLAStatusConfig(item.sla_status, liveIsOverdue);
                       return (
                         <motion.div
                           key={item.id}
                           initial={{ opacity: 0, y: 10 }}
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ delay: index * 0.05 }}
-                          className="bg-slate-800/50 border border-slate-700/50 rounded-xl p-4 hover:bg-slate-700/50 transition-all"
+                          className={`bg-slate-800/50 border rounded-xl p-4 hover:bg-slate-700/50 transition-all ${
+                            liveIsOverdue ? 'border-red-500/50' : 'border-slate-700/50'
+                          } ${slaConfig.pulse ? 'animate-pulse' : ''}`}
                         >
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-4">
-                              <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${getPriorityColor(item.priority)}`}>
-                                <TypeIcon className="w-6 h-6" />
+                              <div className={`w-12 h-12 rounded-lg flex items-center justify-center border ${slaConfig.bgColor} ${slaConfig.borderColor}`}>
+                                <TypeIcon className={`w-6 h-6 ${slaConfig.textColor}`} />
                               </div>
                               <div>
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 flex-wrap">
                                   <h4 className="font-medium text-white">{item.name}</h4>
-                                  <span className={`px-2 py-0.5 rounded text-xs font-medium border ${getPriorityColor(item.priority)}`}>
-                                    {item.priority}
+                                  <span className={`px-2 py-0.5 rounded text-xs font-medium border ${slaConfig.bgColor} ${slaConfig.textColor} ${slaConfig.borderColor}`}>
+                                    {slaConfig.label}
                                   </span>
                                 </div>
-                                <div className="flex items-center gap-3 mt-1 text-sm text-slate-400">
+                                <div className="flex items-center gap-3 mt-1 text-sm text-slate-400 flex-wrap">
                                   <span className="capitalize">{getTypeLabel(item.type)}</span>
                                   <span className="flex items-center gap-1">
                                     <Clock className="w-3 h-3" />
-                                    {new Date(item.created_at).toLocaleDateString()}
+                                    Waiting {formatWaitingTime(item.age_hours, item.age_days)}
                                   </span>
+                                  <span className="text-slate-500">|</span>
+                                  <span className={`flex items-center gap-1 ${liveIsOverdue ? 'text-red-400 font-medium' : 'text-slate-400'}`}>
+                                    <Timer className="w-3 h-3" />
+                                    {liveIsOverdue ? (
+                                      <span className="flex items-center gap-1">
+                                        <AlertOctagon className="w-3 h-3" />
+                                        {formatCountdown(liveTimeRemaining)}
+                                      </span>
+                                    ) : (
+                                      <span>Due in {formatCountdown(liveTimeRemaining)}</span>
+                                    )}
+                                  </span>
+                                </div>
+                                <div className="text-xs text-slate-500 mt-1">
+                                  Created {new Date(item.created_at).toLocaleDateString()} at {new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                 </div>
                               </div>
                             </div>
                             
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 flex-wrap justify-end">
                               {item.has_change_request && (
                                 <span className="flex items-center gap-1 px-2 py-1 rounded bg-purple-500/20 text-purple-400 text-xs">
                                   <AlertTriangle className="w-3 h-3" />

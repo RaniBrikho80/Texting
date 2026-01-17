@@ -14,7 +14,57 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
   }
 });
 
+// SLA Configuration (in hours)
+const SLA_THRESHOLDS = {
+  HIGH_PRIORITY: 24,      // 24 hours - marked as high priority
+  URGENT_PRIORITY: 48,    // 48 hours - marked as urgent
+  BREACH: 72,             // 72 hours - SLA breach (overdue)
+  CRITICAL_BREACH: 120    // 120 hours (5 days) - critical escalation
+};
+
 class PromptEngineerWorkspaceService {
+  calculateSLAMetadata(createdAt) {
+    const created = new Date(createdAt);
+    const now = new Date();
+    const ageMs = now.getTime() - created.getTime();
+    const ageHours = ageMs / (1000 * 60 * 60);
+    const ageDays = Math.floor(ageHours / 24);
+    
+    // Calculate deadline (based on BREACH threshold)
+    const deadlineMs = created.getTime() + (SLA_THRESHOLDS.BREACH * 60 * 60 * 1000);
+    const deadline = new Date(deadlineMs);
+    const timeRemainingMs = deadlineMs - now.getTime();
+    const timeRemainingSeconds = Math.floor(timeRemainingMs / 1000);
+    
+    // Determine SLA status
+    let slaStatus = 'normal';
+    let priority = 'normal';
+    
+    if (ageHours >= SLA_THRESHOLDS.CRITICAL_BREACH) {
+      slaStatus = 'critical_breach';
+      priority = 'urgent';
+    } else if (ageHours >= SLA_THRESHOLDS.BREACH) {
+      slaStatus = 'breach';
+      priority = 'urgent';
+    } else if (ageHours >= SLA_THRESHOLDS.URGENT_PRIORITY) {
+      slaStatus = 'urgent';
+      priority = 'urgent';
+    } else if (ageHours >= SLA_THRESHOLDS.HIGH_PRIORITY) {
+      slaStatus = 'high';
+      priority = 'high';
+    }
+    
+    return {
+      age_hours: Math.round(ageHours * 10) / 10,
+      age_days: ageDays,
+      sla_deadline_at: deadline.toISOString(),
+      sla_status: slaStatus,
+      time_remaining_seconds: timeRemainingSeconds,
+      is_overdue: timeRemainingSeconds < 0,
+      priority
+    };
+  }
+
   async getAllOrganizationsWithWorkQueue() {
     const { data: organizations, error: orgError } = await supabase
       .from('organizations')
@@ -301,11 +351,7 @@ class PromptEngineerWorkspaceService {
     const itemsMap = new Map();
     
     allPendingConfigs.forEach(item => {
-      const ageDays = Math.floor((Date.now() - new Date(item.created_at).getTime()) / (1000 * 60 * 60 * 24));
-      let priority = 'normal';
-      if (ageDays >= 3) priority = 'urgent';
-      else if (ageDays >= 1) priority = 'high';
-      
+      const slaMetadata = this.calculateSLAMetadata(item.created_at);
       const hasChangeRequest = changeRequests.some(cr => cr.agent_id === item.id);
       const hasUnreadChat = chats.some(c => c.agent_id === item.id);
 
@@ -314,12 +360,19 @@ class PromptEngineerWorkspaceService {
         type: item.agent_type,
         name: item.name,
         status: item.status,
-        priority,
+        priority: slaMetadata.priority,
         created_at: item.created_at,
         updated_at: item.updated_at,
         has_change_request: hasChangeRequest,
         has_unread_chat: hasUnreadChat,
-        intake_session_id: item.intake_session_id
+        intake_session_id: item.intake_session_id,
+        // SLA metadata
+        age_hours: slaMetadata.age_hours,
+        age_days: slaMetadata.age_days,
+        sla_deadline_at: slaMetadata.sla_deadline_at,
+        sla_status: slaMetadata.sla_status,
+        time_remaining_seconds: slaMetadata.time_remaining_seconds,
+        is_overdue: slaMetadata.is_overdue
       });
     });
 
@@ -327,17 +380,24 @@ class PromptEngineerWorkspaceService {
       if (!pendingConfigIds.has(cr.agent_id)) {
         const agentInfo = await this.getAgentBasicInfo(cr.agent_id, cr.agent_type, organizationId);
         if (agentInfo && !itemsMap.has(cr.agent_id)) {
+          const slaMetadata = this.calculateSLAMetadata(cr.created_at);
           itemsMap.set(cr.agent_id, {
             id: cr.agent_id,
             type: cr.agent_type,
             name: agentInfo.name,
             status: agentInfo.status,
-            priority: 'high',
+            priority: slaMetadata.priority === 'normal' ? 'high' : slaMetadata.priority,
             created_at: cr.created_at,
             updated_at: cr.created_at,
             has_change_request: true,
             has_unread_chat: chats.some(c => c.agent_id === cr.agent_id),
-            intake_session_id: null
+            intake_session_id: null,
+            age_hours: slaMetadata.age_hours,
+            age_days: slaMetadata.age_days,
+            sla_deadline_at: slaMetadata.sla_deadline_at,
+            sla_status: slaMetadata.sla_status,
+            time_remaining_seconds: slaMetadata.time_remaining_seconds,
+            is_overdue: slaMetadata.is_overdue
           });
         }
       }
@@ -350,17 +410,24 @@ class PromptEngineerWorkspaceService {
         if (chat) {
           const agentInfo = await this.getAgentBasicInfo(agentId, chat.agent_type, organizationId);
           if (agentInfo) {
+            const slaMetadata = this.calculateSLAMetadata(chat.created_at);
             itemsMap.set(agentId, {
               id: agentId,
               type: chat.agent_type,
               name: agentInfo.name,
               status: agentInfo.status,
-              priority: 'normal',
+              priority: slaMetadata.priority,
               created_at: chat.created_at,
               updated_at: chat.created_at,
               has_change_request: false,
               has_unread_chat: true,
-              intake_session_id: null
+              intake_session_id: null,
+              age_hours: slaMetadata.age_hours,
+              age_days: slaMetadata.age_days,
+              sla_deadline_at: slaMetadata.sla_deadline_at,
+              sla_status: slaMetadata.sla_status,
+              time_remaining_seconds: slaMetadata.time_remaining_seconds,
+              is_overdue: slaMetadata.is_overdue
             });
           }
         }
