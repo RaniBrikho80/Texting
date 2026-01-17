@@ -914,18 +914,9 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
 
               {/* Step 1: Agent Mode Selection */}
               {currentStep === 1 && agentMode === null && (
-                <div className="space-y-6">
-                  <div className="flex items-center gap-2 mb-4">
-                    <Sparkles className="w-5 h-5 text-[#6A8AAF]" />
-                    <h3 className="text-lg font-semibold text-gray-100">Choose Agent Configuration</h3>
-                  </div>
-
-                  <p className="text-gray-400 mb-6">
-                    Start by selecting whether to configure a new agent or reuse a previously tested agent from your library.
-                  </p>
-
-                  {/* Agent Mode Cards */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="h-full flex flex-col">
+                  {/* Agent Mode Cards - Full Height */}
+                  <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* Configure New Agent Card */}
                     <button
                       type="button"
@@ -933,40 +924,78 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                         setAgentMode('new');
                         setCurrentStep(2);
                       }}
-                      className="p-6 bg-gradient-to-br from-[#2A3F5F] to-[#1E2A3A] border-2 border-[#3D5573] 
-                               hover:border-[#5B7A9F] rounded-xl transition-all duration-200 hover:scale-105
-                               group cursor-pointer text-left"
+                      className="relative overflow-hidden rounded-2xl transition-all duration-300 hover:scale-[1.02]
+                               group cursor-pointer text-left border-2 border-transparent hover:border-cyan-500/50
+                               shadow-lg hover:shadow-2xl hover:shadow-cyan-500/20"
                     >
-                      <div className="flex items-center gap-3 mb-3">
-                        <div className="w-12 h-12 bg-gradient-to-br from-[#5B7A9F] to-[#4A6B8A] 
-                                     rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
-                          <Sparkles className="w-6 h-6 text-white" />
-                        </div>
-                        <h4 className="text-lg font-semibold text-gray-100">Configure New Agent</h4>
+                      {/* Background Image */}
+                      <div className="absolute inset-0">
+                        <img 
+                          src="/attached_assets/generated_images/ai_robot_construction_hologram.png" 
+                          alt="Configure New Agent"
+                          className="w-full h-full object-cover opacity-60 group-hover:opacity-80 group-hover:scale-105 transition-all duration-500"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/70 to-transparent" />
                       </div>
-                      <p className="text-sm text-gray-400">
-                        Set up a new AI agent with custom voice, script, and call configuration for this campaign.
-                      </p>
+                      
+                      {/* Content Overlay */}
+                      <div className="relative h-full flex flex-col justify-end p-8">
+                        <div className="flex items-center gap-4 mb-4">
+                          <div className="w-16 h-16 bg-gradient-to-br from-cyan-500 to-blue-600 
+                                       rounded-2xl flex items-center justify-center group-hover:scale-110 
+                                       transition-transform shadow-lg shadow-cyan-500/30">
+                            <Sparkles className="w-8 h-8 text-white" />
+                          </div>
+                          <div>
+                            <h4 className="text-2xl font-bold text-white group-hover:text-cyan-300 transition-colors">
+                              Configure New Agent
+                            </h4>
+                            <p className="text-cyan-400/80 text-sm font-medium">Build from scratch</p>
+                          </div>
+                        </div>
+                        <p className="text-gray-300 text-base leading-relaxed">
+                          Set up a new AI agent with custom voice, script, and call configuration tailored for this campaign.
+                        </p>
+                      </div>
                     </button>
 
                     {/* Use Previous Agent Card */}
                     <button
                       type="button"
                       onClick={() => setAgentMode('reuse')}
-                      className="p-6 bg-gradient-to-br from-[#2A3F5F] to-[#1E2A3A] border-2 border-[#3D5573] 
-                               hover:border-[#5B7A9F] rounded-xl transition-all duration-200 hover:scale-105
-                               group cursor-pointer text-left"
+                      className="relative overflow-hidden rounded-2xl transition-all duration-300 hover:scale-[1.02]
+                               group cursor-pointer text-left border-2 border-transparent hover:border-blue-500/50
+                               shadow-lg hover:shadow-2xl hover:shadow-blue-500/20"
                     >
-                      <div className="flex items-center gap-3 mb-3">
-                        <div className="w-12 h-12 bg-gradient-to-br from-[#6A8AAF] to-[#5B7A9F] 
-                                     rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
-                          <CheckCircle className="w-6 h-6 text-white" />
-                        </div>
-                        <h4 className="text-lg font-semibold text-gray-100">Use Previous Agent</h4>
+                      {/* Background Image */}
+                      <div className="absolute inset-0">
+                        <img 
+                          src="/attached_assets/generated_images/ai_agent_library_hologram.png" 
+                          alt="Use Previous Agent"
+                          className="w-full h-full object-cover opacity-60 group-hover:opacity-80 group-hover:scale-105 transition-all duration-500"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/70 to-transparent" />
                       </div>
-                      <p className="text-sm text-gray-400">
-                        Select a pre-configured, tested agent from your library to speed up campaign launch.
-                      </p>
+                      
+                      {/* Content Overlay */}
+                      <div className="relative h-full flex flex-col justify-end p-8">
+                        <div className="flex items-center gap-4 mb-4">
+                          <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-600 
+                                       rounded-2xl flex items-center justify-center group-hover:scale-110 
+                                       transition-transform shadow-lg shadow-blue-500/30">
+                            <CheckCircle className="w-8 h-8 text-white" />
+                          </div>
+                          <div>
+                            <h4 className="text-2xl font-bold text-white group-hover:text-blue-300 transition-colors">
+                              Use Previous Agent
+                            </h4>
+                            <p className="text-blue-400/80 text-sm font-medium">Select from library</p>
+                          </div>
+                        </div>
+                        <p className="text-gray-300 text-base leading-relaxed">
+                          Select a pre-configured, tested agent from your library to speed up campaign launch.
+                        </p>
+                      </div>
                     </button>
                   </div>
                 </div>
