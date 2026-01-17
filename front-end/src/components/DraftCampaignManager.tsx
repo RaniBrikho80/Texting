@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Target, Users, Play, Zap, CheckCircle2, AlertCircle, Phone, Trash2, Loader2, Shield } from 'lucide-react';
+import { Users, Play, Zap, CheckCircle2, AlertCircle, Phone, Trash2, Loader2, Shield } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useOrganization } from '../lib/context';
 import { useAuth } from '../lib/auth';
@@ -242,14 +242,14 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
                   transition-all duration-300">
       <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-6">
-          <div className="relative">
-            <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-indigo-600 
-                         rounded-2xl flex items-center justify-center 
-                         shadow-[0_8px_24px_rgba(59,130,246,0.25)]">
-              <Target className="w-8 h-8 text-white" />
-            </div>
-            <div className="absolute -top-1 -right-1 w-6 h-6 bg-blue-500 rounded-full 
-                         flex items-center justify-center animate-pulse">
+          <div className="relative w-20 h-20 overflow-hidden rounded-2xl shadow-[0_8px_24px_rgba(59,130,246,0.25)]">
+            <img 
+              src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/images/StillFrameCampaigns.png" 
+              alt="Campaign Draft" 
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute -top-1 -right-1 w-6 h-6 bg-orange-500 rounded-full 
+                         flex items-center justify-center animate-pulse border-2 border-slate-800">
               <div className="w-2 h-2 bg-white rounded-full"></div>
             </div>
           </div>

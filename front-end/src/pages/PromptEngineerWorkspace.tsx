@@ -10,8 +10,6 @@ import {
   Phone, 
   FileText, 
   Calendar,
-  AlertCircle,
-  PlayCircle,
   RefreshCw,
   Megaphone,
   Bot,
@@ -22,15 +20,12 @@ import {
   ExternalLink,
   Filter,
   ChevronRight,
-  Mail,
-  Users,
   Inbox,
   History,
   AlertTriangle
 } from 'lucide-react';
-import { useNotifications, createCampaignNotification } from '../components/NotificationSystem';
+import { useNotifications } from '../components/NotificationSystem';
 import { ConfigureAgentModal } from '../components/ConfigureAgentModal';
-import { TestAgentModal } from '../components/TestAgentModal';
 
 interface Organization {
   id: string;
@@ -97,7 +92,6 @@ export function PromptEngineerWorkspace() {
   
   const [showConfigureModal, setShowConfigureModal] = useState(false);
   const [selectedAgent, setSelectedAgent] = useState<WorkQueueItem | AgentHistoryItem | null>(null);
-  const [showTestModal, setShowTestModal] = useState(false);
 
   const hasAccess = systemRole === 'prompt_engineer' || systemRole === 'master_admin';
 
@@ -258,8 +252,8 @@ export function PromptEngineerWorkspace() {
     if (!searchQuery.trim()) return organizations;
     const query = searchQuery.toLowerCase();
     return organizations.filter(org => 
-      org.name.toLowerCase().includes(query) ||
-      org.industry.toLowerCase().includes(query)
+      (org.name || '').toLowerCase().includes(query) ||
+      (org.industry || '').toLowerCase().includes(query)
     );
   }, [organizations, searchQuery]);
 
@@ -717,12 +711,11 @@ export function PromptEngineerWorkspace() {
           campaign={{
             id: selectedAgent.id,
             name: selectedAgent.name,
-            status: 'status' in selectedAgent ? selectedAgent.status : 'draft',
-            configuration_status: 'configuration_status' in selectedAgent ? selectedAgent.configuration_status : null,
+            configuration_status: 'configuration_status' in selectedAgent ? (selectedAgent.configuration_status || undefined) : undefined,
             organization: {
               id: selectedOrg.id,
               name: selectedOrg.name,
-              industry: selectedOrg.industry
+              industry: selectedOrg.industry || ''
             }
           }}
           entityType={selectedAgent.type === 'receptionist' ? 'receptionist' : 'campaign'}

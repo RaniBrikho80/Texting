@@ -70,12 +70,12 @@ class PromptEngineerWorkspaceService {
   }
 
   async getCampaignPendingCount(organizationId) {
+    // New agent factory concept: show ALL unconfigured campaigns, not just assigned ones
     const { count, error } = await supabase
       .from('campaigns')
       .select('*', { count: 'exact', head: true })
       .eq('organization_id', organizationId)
-      .eq('agent_configured', false)
-      .not('assigned_prompt_engineer_id', 'is', null);
+      .eq('agent_configured', false);
 
     if (error) {
       console.error('Error fetching campaign pending count:', error);
