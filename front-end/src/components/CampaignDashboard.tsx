@@ -871,10 +871,12 @@ export function CampaignDashboard({ onCampaignStatusChange }: CampaignDashboardP
     ));
   }, [activeCampaign, draftCampaign, campaigns]);
 
-  // Notify parent component when campaign status changes
+  // Notify parent component when campaign status changes (only after initial load)
   useEffect(() => {
-    onCampaignStatusChange?.(hasOngoingCampaign);
-  }, [hasOngoingCampaign, onCampaignStatusChange]);
+    if (!loading) {
+      onCampaignStatusChange?.(hasOngoingCampaign);
+    }
+  }, [hasOngoingCampaign, loading, onCampaignStatusChange]);
 
   const handleSort = (column: "name" | "created_at" | "status") => {
     if (sortBy === column) {
