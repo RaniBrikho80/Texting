@@ -3,7 +3,7 @@ import { Sparkles } from 'lucide-react';
 
 interface AgentHologramProps {
   gender: 'male' | 'female';
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
   animated?: boolean;
 }
 
@@ -14,7 +14,8 @@ export function AgentHologram({ gender, size = 'md', animated = true }: AgentHol
   const sizeClasses = {
     sm: { container: 'w-16 h-16', figure: 'w-10 h-10', glow: 'blur-sm' },
     md: { container: 'w-24 h-24', figure: 'w-14 h-14', glow: 'blur-md' },
-    lg: { container: 'w-32 h-32', figure: 'w-20 h-20', glow: 'blur-lg' }
+    lg: { container: 'w-32 h-32', figure: 'w-20 h-20', glow: 'blur-lg' },
+    xl: { container: 'w-44 h-44', figure: 'w-28 h-28', glow: 'blur-xl' }
   };
 
   const sizes = sizeClasses[size];

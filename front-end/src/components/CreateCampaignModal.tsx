@@ -823,54 +823,56 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
             </button>
           </div>
 
-          {/* Enhanced Progress Indicator */}
-          <div className="px-6 py-4 bg-[#1A2332] border-b border-[#2A3F5F]/70">
-            <div className="flex items-center justify-between">
-              {(agentMode === 'reuse' 
-                ? [
-                    { step: 1, label: 'Select Agent', icon: Sparkles },
-                    { step: 2, label: 'Scheduling & Leads', icon: Calendar },
-                    { step: 3, label: 'Review & Launch', icon: Phone }
-                  ]
-                : [
-                    { step: 1, label: 'Agent Setup', icon: Sparkles },
-                    { step: 2, label: 'Voice Selection', icon: Mic },
-                    { step: 3, label: 'Campaign Details', icon: Building2 },
-                    { step: 4, label: 'Scheduling & Leads', icon: Calendar },
-                    { step: 5, label: 'Call Configuration', icon: Phone }
-                  ]
-              ).map(({ step, label }, index, array) => (
-                <React.Fragment key={step}>
-                  <div className="flex items-center gap-2">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-medium transition-all duration-300 ${
-                      currentStep > step 
-                        ? 'bg-[#5B7A9F] text-white ring-2 ring-[#5B7A9F]/50' 
-                        : currentStep === step
-                        ? 'bg-[#5B7A9F] text-white ring-4 ring-[#5B7A9F]/30 shadow-lg shadow-[#5B7A9F]/30'
-                        : 'bg-[#2A3F5F] text-gray-500'
-                    }`}>
-                      {currentStep > step ? <CheckCircle className="w-5 h-5" /> : step}
+          {/* Enhanced Progress Indicator - Hidden on step 1 */}
+          {currentStep > 1 && (
+            <div className="px-6 py-4 bg-[#1A2332] border-b border-[#2A3F5F]/70">
+              <div className="flex items-center justify-between">
+                {(agentMode === 'reuse' 
+                  ? [
+                      { step: 1, label: 'Select Agent', icon: Sparkles },
+                      { step: 2, label: 'Scheduling & Leads', icon: Calendar },
+                      { step: 3, label: 'Review & Launch', icon: Phone }
+                    ]
+                  : [
+                      { step: 1, label: 'Agent Setup', icon: Sparkles },
+                      { step: 2, label: 'Voice Selection', icon: Mic },
+                      { step: 3, label: 'Campaign Details', icon: Building2 },
+                      { step: 4, label: 'Scheduling & Leads', icon: Calendar },
+                      { step: 5, label: 'Call Configuration', icon: Phone }
+                    ]
+                ).map(({ step, label }, index, array) => (
+                  <React.Fragment key={step}>
+                    <div className="flex items-center gap-2">
+                      <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-medium transition-all duration-300 ${
+                        currentStep > step 
+                          ? 'bg-[#5B7A9F] text-white ring-2 ring-[#5B7A9F]/50' 
+                          : currentStep === step
+                          ? 'bg-[#5B7A9F] text-white ring-4 ring-[#5B7A9F]/30 shadow-lg shadow-[#5B7A9F]/30'
+                          : 'bg-[#2A3F5F] text-gray-500'
+                      }`}>
+                        {currentStep > step ? <CheckCircle className="w-5 h-5" /> : step}
+                      </div>
+                      <span className={`text-sm font-medium transition-colors duration-300 ${
+                        currentStep >= step ? 'text-gray-100' : 'text-gray-500'
+                      }`}>
+                        {label}
+                      </span>
                     </div>
-                    <span className={`text-sm font-medium transition-colors duration-300 ${
-                      currentStep >= step ? 'text-gray-100' : 'text-gray-500'
-                    }`}>
-                      {label}
-                    </span>
-                  </div>
-                  {index < array.length - 1 && (
-                    <div className="flex-1 h-0.5 mx-4 relative">
-                      <div className="absolute inset-0 bg-[#2A3F5F]" />
-                      <div 
-                        className={`absolute inset-0 bg-gradient-to-r from-[#5B7A9F] to-[#6A8AAF] transition-all duration-500 ${
-                          currentStep > step + 1 ? 'w-full' : currentStep === step + 1 ? 'w-1/2' : 'w-0'
-                        }`}
-                      />
-                    </div>
-                  )}
-                </React.Fragment>
-              ))}
+                    {index < array.length - 1 && (
+                      <div className="flex-1 h-0.5 mx-4 relative">
+                        <div className="absolute inset-0 bg-[#2A3F5F]" />
+                        <div 
+                          className={`absolute inset-0 bg-gradient-to-r from-[#5B7A9F] to-[#6A8AAF] transition-all duration-500 ${
+                            currentStep > step + 1 ? 'w-full' : currentStep === step + 1 ? 'w-1/2' : 'w-0'
+                          }`}
+                        />
+                      </div>
+                    )}
+                  </React.Fragment>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Scrollable Content */}
           <div ref={scrollContainerRef} className={`flex-1 min-h-0 flex flex-col ${currentStep === 3 && agentMode === 'new' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
@@ -972,20 +974,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
 
               {/* Premium Holographic Agent Library (when reuse mode is selected) */}
               {currentStep === 1 && agentMode === 'reuse' && (
-                <div className="space-y-6">
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-2">
-                      <Sparkles className="w-5 h-5 text-blue-400" />
-                      <h3 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300">
-                        AI Agent Library
-                      </h3>
-                    </div>
-                  </div>
-
-                  <p className="text-slate-300 mb-6">
-                    Select a holographic AI agent from your library. Each agent is a battle-tested AI personality with proven performance metrics.
-                  </p>
-
+                <div className="h-full flex flex-col">
                   {savedAgents.length > 0 ? (
                     <AgentLibraryGrid
                       agents={savedAgents}
