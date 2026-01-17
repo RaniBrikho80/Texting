@@ -469,8 +469,7 @@ class BackgroundJobScheduler extends EventEmitter {
             const { data: campaigns, error: campaignsError } = await supabase
                 .from('campaigns')
                 .select('id, name, organization_id, created_at, prompt_id')
-                .is('prompt_id', null)
-                .eq('is_deleted', false);
+                .is('prompt_id', null);
             
             if (campaignsError) {
                 console.error('[SLAMonitor] Error fetching campaigns:', campaignsError.message);
@@ -484,10 +483,9 @@ class BackgroundJobScheduler extends EventEmitter {
             
             // Check receptionists without prompt_id
             const { data: receptionists, error: receptionistsError } = await supabase
-                .from('receptionists')
+                .from('receptionist_configs')
                 .select('id, name, organization_id, created_at, prompt_id')
-                .is('prompt_id', null)
-                .eq('is_deleted', false);
+                .is('prompt_id', null);
             
             if (receptionistsError) {
                 console.error('[SLAMonitor] Error fetching receptionists:', receptionistsError.message);
@@ -499,12 +497,11 @@ class BackgroundJobScheduler extends EventEmitter {
                 }));
             }
             
-            // Check custom_agents without prompt_id
+            // Check ai_agents without prompt_id
             const { data: customAgents, error: customAgentsError } = await supabase
-                .from('custom_agents')
+                .from('ai_agents')
                 .select('id, name, organization_id, created_at, prompt_id')
-                .is('prompt_id', null)
-                .eq('is_deleted', false);
+                .is('prompt_id', null);
             
             if (customAgentsError) {
                 console.error('[SLAMonitor] Error fetching custom_agents:', customAgentsError.message);

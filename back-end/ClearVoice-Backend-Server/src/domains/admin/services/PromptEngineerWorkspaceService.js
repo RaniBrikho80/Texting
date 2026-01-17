@@ -126,14 +126,14 @@ class PromptEngineerWorkspaceService {
           .eq('agent_configured', false)
           .order('created_at', { ascending: true }),
         supabase
-          .from('ai_receptionists')
+          .from('receptionist_configs')
           .select('created_at')
           .eq('organization_id', organizationId)
           .eq('agent_configured', false)
           .neq('configuration_status', 'approved')
           .order('created_at', { ascending: true }),
         supabase
-          .from('custom_agents')
+          .from('ai_agents')
           .select('created_at')
           .eq('organization_id', organizationId)
           .eq('is_configured', false)
@@ -145,7 +145,7 @@ class PromptEngineerWorkspaceService {
           .eq('status', 'pending')
           .order('created_at', { ascending: true }),
         supabase
-          .from('prompt_engineer_messages')
+          .from('prompt_engineering_messages')
           .select('created_at')
           .eq('organization_id', organizationId)
           .eq('is_read', false)
@@ -240,7 +240,7 @@ class PromptEngineerWorkspaceService {
 
   async getReceptionistPendingCount(organizationId) {
     const { count, error } = await supabase
-      .from('ai_receptionists')
+      .from('receptionist_configs')
       .select('*', { count: 'exact', head: true })
       .eq('organization_id', organizationId)
       .eq('agent_configured', false)
@@ -255,7 +255,7 @@ class PromptEngineerWorkspaceService {
 
   async getCustomAgentPendingCount(organizationId) {
     const { count, error } = await supabase
-      .from('custom_agents')
+      .from('ai_agents')
       .select('*', { count: 'exact', head: true })
       .eq('organization_id', organizationId)
       .eq('is_configured', false);
@@ -283,7 +283,7 @@ class PromptEngineerWorkspaceService {
 
   async getUnreadChatCount(organizationId) {
     const { count, error } = await supabase
-      .from('prompt_engineer_messages')
+      .from('prompt_engineering_messages')
       .select('*', { count: 'exact', head: true })
       .eq('organization_id', organizationId)
       .eq('is_read', false)
@@ -421,7 +421,7 @@ class PromptEngineerWorkspaceService {
 
   async getReceptionistAgents(organizationId, filters = {}) {
     let query = supabase
-      .from('ai_receptionists')
+      .from('receptionist_configs')
       .select(`
         id,
         name,
@@ -455,7 +455,7 @@ class PromptEngineerWorkspaceService {
 
   async getCustomAgents(organizationId, filters = {}) {
     let query = supabase
-      .from('custom_agents')
+      .from('ai_agents')
       .select(`
         id,
         name,
@@ -652,7 +652,7 @@ class PromptEngineerWorkspaceService {
 
   async getPendingReceptionists(organizationId) {
     const { data, error } = await supabase
-      .from('ai_receptionists')
+      .from('receptionist_configs')
       .select(`
         id,
         name,
@@ -679,7 +679,7 @@ class PromptEngineerWorkspaceService {
 
   async getPendingCustomAgents(organizationId) {
     const { data, error } = await supabase
-      .from('custom_agents')
+      .from('ai_agents')
       .select(`
         id,
         name,
@@ -734,7 +734,7 @@ class PromptEngineerWorkspaceService {
 
   async getUnreadChats(organizationId) {
     const { data, error } = await supabase
-      .from('prompt_engineer_messages')
+      .from('prompt_engineering_messages')
       .select(`
         id,
         agent_id,
