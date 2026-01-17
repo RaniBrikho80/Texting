@@ -7,6 +7,16 @@ const TWILIO_SYNC_INTERVAL = 15000;
 const HEALTH_CHECK_INTERVAL = 30000;
 const DEAL_ARCHIVE_INTERVAL = 60 * 60 * 1000; // Run hourly
 const A2P_STATUS_POLL_INTERVAL = 5 * 60 * 1000; // Run every 5 minutes
+const SLA_MONITOR_INTERVAL = 15 * 60 * 1000; // Run every 15 minutes
+
+// SLA thresholds in hours
+const SLA_THRESHOLDS = {
+    NORMAL: 0,      // Under 24 hours
+    HIGH: 24,       // 24+ hours
+    URGENT: 48,     // 48+ hours
+    BREACH: 72,     // 72+ hours (SLA deadline)
+    CRITICAL_BREACH: 120 // 5+ days
+};
 
 // Check if we're in development mode
 const isDevelopmentMode = (process.env.APP_ENVIRONMENT || 'development') === 'development';
@@ -77,6 +87,9 @@ class BackgroundJobScheduler extends EventEmitter {
 
         // Schedule A2P status polling - runs in both dev and prod to keep registration status updated
         this.scheduleA2PStatusPolling();
+
+        // Schedule SLA monitoring for prompt engineer work queue
+        this.scheduleSLAMonitoring();
 
         console.log('[BackgroundJobScheduler] Background job scheduler started');
         this.emit('started');
@@ -390,6 +403,225 @@ class BackgroundJobScheduler extends EventEmitter {
         const interval = setInterval(runJob, A2P_STATUS_POLL_INTERVAL);
         this.intervals.push({ name: jobName, interval });
         console.log(`[BackgroundJobScheduler] Scheduled ${jobName} every ${A2P_STATUS_POLL_INTERVAL / 1000 / 60} minutes`);
+    }
+
+    scheduleSLAMonitoring() {
+        const jobName = 'sla-monitoring';
+
+        const runJob = async () => {
+            if (!this.isRunning) return;
+
+            if (this.stats.currentlyRunning.has(jobName)) {
+                console.log(`[BackgroundJobScheduler] Skipping ${jobName} - already running`);
+                this.stats.jobsSkipped++;
+                return;
+            }
+
+            if (!supabase) {
+                console.log(`[BackgroundJobScheduler] Skipping ${jobName} - Supabase not initialized`);
+                this.stats.jobsSkipped++;
+                return;
+            }
+
+            this.stats.currentlyRunning.add(jobName);
+            this.stats.jobsScheduled++;
+
+            setImmediate(async () => {
+                try {
+                    const result = await this.checkSLABreaches();
+                    
+                    if (result.success) {
+                        this.stats.jobsCompleted++;
+                        this.emit('jobComplete', { job: jobName, result });
+                    } else {
+                        this.stats.jobsFailed++;
+                        this.emit('jobFailed', { job: jobName, result });
+                    }
+                } catch (error) {
+                    this.stats.jobsFailed++;
+                    console.error(`[BackgroundJobScheduler] ${jobName} error:`, error.message);
+                    this.emit('jobError', { job: jobName, error: error.message });
+                } finally {
+                    this.stats.currentlyRunning.delete(jobName);
+                }
+            });
+        };
+
+        // Run after a 60 second delay on startup (let services initialize)
+        setTimeout(() => {
+            runJob();
+        }, 60000);
+
+        // Then run every 15 minutes
+        const interval = setInterval(runJob, SLA_MONITOR_INTERVAL);
+        this.intervals.push({ name: jobName, interval });
+        console.log(`[BackgroundJobScheduler] Scheduled ${jobName} every ${SLA_MONITOR_INTERVAL / 1000 / 60} minutes`);
+    }
+
+    async checkSLABreaches() {
+        console.log('[BackgroundJobScheduler] Checking SLA breaches...');
+        
+        try {
+            // Get all pending work queue items (items without prompts)
+            const pendingItems = [];
+            
+            // Check campaigns without prompt_id
+            const { data: campaigns, error: campaignsError } = await supabase
+                .from('campaigns')
+                .select('id, name, organization_id, created_at, prompt_id')
+                .is('prompt_id', null)
+                .eq('is_deleted', false);
+            
+            if (campaignsError) {
+                console.error('[SLAMonitor] Error fetching campaigns:', campaignsError.message);
+            } else if (campaigns) {
+                campaigns.forEach(c => pendingItems.push({ 
+                    ...c, 
+                    type: 'campaign',
+                    age_hours: this.calculateAgeHours(c.created_at)
+                }));
+            }
+            
+            // Check receptionists without prompt_id
+            const { data: receptionists, error: receptionistsError } = await supabase
+                .from('receptionists')
+                .select('id, name, organization_id, created_at, prompt_id')
+                .is('prompt_id', null)
+                .eq('is_deleted', false);
+            
+            if (receptionistsError) {
+                console.error('[SLAMonitor] Error fetching receptionists:', receptionistsError.message);
+            } else if (receptionists) {
+                receptionists.forEach(r => pendingItems.push({ 
+                    ...r, 
+                    type: 'receptionist',
+                    age_hours: this.calculateAgeHours(r.created_at)
+                }));
+            }
+            
+            // Check custom_agents without prompt_id
+            const { data: customAgents, error: customAgentsError } = await supabase
+                .from('custom_agents')
+                .select('id, name, organization_id, created_at, prompt_id')
+                .is('prompt_id', null)
+                .eq('is_deleted', false);
+            
+            if (customAgentsError) {
+                console.error('[SLAMonitor] Error fetching custom_agents:', customAgentsError.message);
+            } else if (customAgents) {
+                customAgents.forEach(a => pendingItems.push({ 
+                    ...a, 
+                    type: 'custom_agent',
+                    age_hours: this.calculateAgeHours(a.created_at)
+                }));
+            }
+            
+            // Calculate SLA status for each item
+            const itemsWithSLA = pendingItems.map(item => ({
+                ...item,
+                sla_status: this.getSLAStatus(item.age_hours),
+                is_overdue: item.age_hours >= SLA_THRESHOLDS.BREACH
+            }));
+            
+            // Group by organization and SLA status
+            const breachedItems = itemsWithSLA.filter(i => i.sla_status === 'breach' || i.sla_status === 'critical_breach');
+            const urgentItems = itemsWithSLA.filter(i => i.sla_status === 'urgent');
+            
+            console.log(`[SLAMonitor] Found ${pendingItems.length} pending items, ${breachedItems.length} breached, ${urgentItems.length} urgent`);
+            
+            // If there are breached items, trigger alerts
+            if (breachedItems.length > 0) {
+                await this.triggerSLAAlerts(breachedItems, urgentItems);
+            }
+            
+            return {
+                success: true,
+                totalPending: pendingItems.length,
+                breached: breachedItems.length,
+                urgent: urgentItems.length
+            };
+        } catch (error) {
+            console.error('[SLAMonitor] Error checking SLA breaches:', error);
+            return { success: false, error: error.message };
+        }
+    }
+
+    calculateAgeHours(createdAt) {
+        const created = new Date(createdAt);
+        const now = new Date();
+        const diffMs = now - created;
+        return Math.floor(diffMs / (1000 * 60 * 60)); // Convert to hours
+    }
+
+    getSLAStatus(ageHours) {
+        if (ageHours >= SLA_THRESHOLDS.CRITICAL_BREACH) return 'critical_breach';
+        if (ageHours >= SLA_THRESHOLDS.BREACH) return 'breach';
+        if (ageHours >= SLA_THRESHOLDS.URGENT) return 'urgent';
+        if (ageHours >= SLA_THRESHOLDS.HIGH) return 'high';
+        return 'normal';
+    }
+
+    async triggerSLAAlerts(breachedItems, urgentItems) {
+        // Group by organization
+        const orgGroups = {};
+        [...breachedItems, ...urgentItems].forEach(item => {
+            if (!orgGroups[item.organization_id]) {
+                orgGroups[item.organization_id] = { breached: [], urgent: [] };
+            }
+            if (item.sla_status === 'breach' || item.sla_status === 'critical_breach') {
+                orgGroups[item.organization_id].breached.push(item);
+            } else {
+                orgGroups[item.organization_id].urgent.push(item);
+            }
+        });
+
+        // Check for existing recent alerts to prevent duplicates
+        const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+        const { data: recentAlerts } = await supabase
+            .from('sla_alerts')
+            .select('organization_id, created_at')
+            .gte('created_at', oneHourAgo);
+        
+        const recentlyAlertedOrgs = new Set(recentAlerts?.map(a => a.organization_id) || []);
+        
+        // Create new alerts for organizations not recently alerted
+        const newAlerts = [];
+        for (const [orgId, items] of Object.entries(orgGroups)) {
+            if (recentlyAlertedOrgs.has(orgId)) {
+                console.log(`[SLAMonitor] Skipping alert for org ${orgId} - recently alerted`);
+                continue;
+            }
+            
+            if (items.breached.length > 0) {
+                newAlerts.push({
+                    organization_id: orgId,
+                    alert_type: 'sla_breach',
+                    severity: 'high',
+                    breached_count: items.breached.length,
+                    urgent_count: items.urgent.length,
+                    items: JSON.stringify(items.breached.slice(0, 5).map(i => ({ id: i.id, name: i.name, type: i.type, age_hours: i.age_hours }))),
+                    status: 'pending',
+                    created_at: new Date().toISOString()
+                });
+            }
+        }
+        
+        // Insert alerts if the table exists
+        if (newAlerts.length > 0) {
+            try {
+                const { error } = await supabase.from('sla_alerts').insert(newAlerts);
+                if (error) {
+                    // Table might not exist yet - log and continue
+                    console.log(`[SLAMonitor] Could not insert alerts (table may not exist): ${error.message}`);
+                } else {
+                    console.log(`[SLAMonitor] Created ${newAlerts.length} new SLA alerts`);
+                }
+            } catch (err) {
+                console.log(`[SLAMonitor] Alert table not available: ${err.message}`);
+            }
+        }
+        
+        return newAlerts.length;
     }
 
     getHealth() {
