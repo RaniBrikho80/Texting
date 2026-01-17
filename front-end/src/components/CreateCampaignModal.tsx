@@ -931,7 +931,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       {/* Background Image */}
                       <div className="absolute inset-0">
                         <img 
-                          src="/attached_assets/generated_images/ai_robot_construction_hologram.png" 
+                          src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/images/ai_robot_construction_hologram.png" 
                           alt="Configure New Agent"
                           className="w-full h-full object-cover opacity-60 group-hover:opacity-80 group-hover:scale-105 transition-all duration-500"
                         />
@@ -970,7 +970,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       {/* Background Image */}
                       <div className="absolute inset-0">
                         <img 
-                          src="/attached_assets/generated_images/ai_agent_library_hologram.png" 
+                          src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/images/ai_agent_library_hologram.png" 
                           alt="Use Previous Agent"
                           className="w-full h-full object-cover opacity-60 group-hover:opacity-80 group-hover:scale-105 transition-all duration-500"
                         />
