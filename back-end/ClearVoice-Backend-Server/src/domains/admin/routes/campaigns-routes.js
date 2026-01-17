@@ -1507,12 +1507,13 @@ router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
   try {
     const { campaignId } = req.params;
     // Default to false - agents should only be saved to library when prompt engineer explicitly requests it
-    const { save_to_library = false } = req.body;
+    // agent_name: Custom name for the agent (from AI intake or user input)
+    const { save_to_library = false, agent_name } = req.body;
 
-    // Get campaign and verify access
+    // Get campaign and verify access (include intake_session_id for agent name lookup)
     const { data: campaign, error: campaignError } = await supabase
       .from('campaigns')
-      .select('organization_id, name, assigned_prompt_engineer_id, agent_tested, agent_configured')
+      .select('organization_id, name, assigned_prompt_engineer_id, agent_tested, agent_configured, intake_session_id')
       .eq('id', campaignId)
       .single();
 
@@ -1619,12 +1620,35 @@ router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
         }
 
         if (promptData && voiceConfig && voiceConfig.voice_config) {
-          // Save to agent library
+          // Try to get agent name from:
+          // 1. Directly provided agent_name
+          // 2. Intake session extracted data
+          // 3. Fallback to campaign name + "Agent"
+          let libraryAgentName = agent_name;
+          
+          if (!libraryAgentName && campaign.intake_session_id) {
+            // Try to get agent name from intake session
+            const { data: intakeSession } = await supabase
+              .from('campaign_intake_sessions')
+              .select('extracted_data')
+              .eq('id', campaign.intake_session_id)
+              .single();
+            
+            if (intakeSession?.extracted_data?.agentName) {
+              libraryAgentName = intakeSession.extracted_data.agentName;
+              console.log(`[Agent Library] Retrieved agent name from intake session: "${libraryAgentName}"`);
+            }
+          }
+          
+          // Fallback to campaign name if no agent name found
+          libraryAgentName = libraryAgentName || `${campaign.name} Agent`;
+          console.log(`[Agent Library] Using agent name: "${libraryAgentName}" (custom: ${!!agent_name})`);
+          
           const { error: insertError } = await supabase
             .from('campaign_agent_library')
             .insert({
               organization_id: campaign.organization_id,
-              name: `${campaign.name} Agent`,
+              name: libraryAgentName,
               prompt: promptData.prompt_content,
               voice_config: voiceConfig.voice_config,
               source_campaign_id: campaignId,

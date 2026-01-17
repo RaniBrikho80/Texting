@@ -82,6 +82,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   const [, setIntakeData] = useState<IntakeData | null>(null);
   const [campaignTone, setCampaignTone] = useState('');
   const [complianceNotes, setComplianceNotes] = useState('');
+  const [intakeAgentName, setIntakeAgentName] = useState<string | null>(null);
   
   // Lead List Upload with AI Parsing
   const [leadListFile, setLeadListFile] = useState<File | null>(null);
@@ -341,6 +342,12 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
     setTargetAudience(data.extractedInfo.targetAudience || '');
     setCampaignTone(data.extractedInfo.tone || '');
     setComplianceNotes(data.extractedInfo.complianceNotes || '');
+    
+    // Store the agent name from intake (used when saving to agent library)
+    if (data.agentName) {
+      setIntakeAgentName(data.agentName);
+      console.log('[CreateCampaign] Agent name from intake:', data.agentName);
+    }
     
     setCurrentStep(4);
   };
@@ -609,6 +616,11 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
       // Backend will handle configuration, prompt creation, and workflow state
       if (agentMode === 'reuse' && selectedAgent) {
         campaignData.library_agent_id = selectedAgent.id;
+      }
+
+      // Pass the agent name from AI intake for later use when saving to library
+      if (intakeAgentName) {
+        campaignData.intake_agent_name = intakeAgentName;
       }
 
       // Add scheduled launch fields if provided
@@ -1216,8 +1228,8 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
 
               {/* Step 4 for new agents, Step 2 for reuse: Scheduling & Leads */}
               {((currentStep === 4 && agentMode === 'new') || (currentStep === 2 && agentMode === 'reuse')) && (
-                <div className="space-y-6">
-                  <div className="flex items-center gap-2 mb-4">
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 mb-2">
                     <Calendar className="w-5 h-5 text-[#6A8AAF]" />
                     <h3 className="text-lg font-semibold text-gray-100">Campaign Details & Scheduling</h3>
                   </div>
@@ -1376,53 +1388,22 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     </div>
                   )}
 
-                  {/* Dial Rate Control */}
-                  <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-5 space-y-4">
-                    <h4 className="text-sm font-medium text-gray-300 flex items-center gap-2">
-                      <Gauge className="w-4 h-4 text-orange-500" />
-                      Dial Rate (Calls Per Second)
-                    </h4>
-                    
-                    {cpsBudget && (
-                      <div className="space-y-2">
-                        <div className="flex justify-between text-sm">
-                          <span className="text-gray-400">Organization CPS Budget</span>
-                          <span className="text-white font-medium">
-                            {cpsBudget.used_cps.toFixed(1)} / {cpsBudget.cps_limit} CPS used
-                          </span>
-                        </div>
-                        <div className="h-2 bg-[#2A3F5F] rounded-full overflow-hidden">
-                          <div
-                            className={`h-full rounded-full transition-all ${
-                              (cpsBudget.used_cps / cpsBudget.cps_limit) * 100 > 90 ? 'bg-red-500' : 
-                              (cpsBudget.used_cps / cpsBudget.cps_limit) * 100 > 70 ? 'bg-amber-500' : 
-                              'bg-green-500'
-                            }`}
-                            style={{ width: `${Math.min((cpsBudget.used_cps / cpsBudget.cps_limit) * 100, 100)}%` }}
-                          />
-                        </div>
-                        <div className="flex justify-between text-xs">
-                          <span className="text-gray-500">Used by other campaigns: {cpsBudget.used_cps.toFixed(1)}</span>
-                          <span className="text-green-400">Available: {cpsBudget.available_cps.toFixed(1)} CPS</span>
-                        </div>
-                      </div>
-                    )}
-                    
-                    <div>
-                      <div className="flex items-center gap-2 mb-2">
-                        <label className="text-sm font-medium text-gray-300">
-                          Campaign Dial Rate
-                        </label>
+                  {/* Compact Dial Rate Control */}
+                  <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-3">
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        <Gauge className="w-4 h-4 text-orange-500" />
+                        <span className="text-sm font-medium text-gray-300">Dial Rate</span>
                         <div className="group relative">
-                          <Info className="w-4 h-4 text-gray-500 cursor-help" />
-                          <div className="absolute left-0 bottom-full mb-2 hidden group-hover:block w-72 p-3 bg-[#1A2332] border border-[#3D5573] rounded-lg shadow-xl z-50">
+                          <Info className="w-3.5 h-3.5 text-gray-500 cursor-help" />
+                          <div className="absolute left-0 bottom-full mb-2 hidden group-hover:block w-64 p-2 bg-[#1A2332] border border-[#3D5573] rounded-lg shadow-xl z-50">
                             <p className="text-xs text-gray-300">
-                              <strong>Calls Per Second (CPS)</strong>: Controls how fast the AI agent dials leads. Higher values = more calls per second. Must fit within your organization's CPS budget.
+                              <strong>CPS</strong>: How fast the AI dials leads. Available: {cpsBudget?.available_cps?.toFixed(1) || '—'} CPS
                             </p>
                           </div>
                         </div>
                       </div>
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-3 flex-1 max-w-xs">
                         <input
                           type="range"
                           min="1"
@@ -1434,47 +1415,30 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                             const newRate = Math.min(parseInt(e.target.value), maxCps);
                             setDialRate(Math.max(1, newRate));
                           }}
-                          className="flex-1 h-2 bg-[#2A3F5F] rounded-lg appearance-none cursor-pointer accent-orange-500"
+                          className="flex-1 h-1.5 bg-[#2A3F5F] rounded-lg appearance-none cursor-pointer accent-orange-500"
                         />
-                        <input
-                          type="number"
-                          min="1"
-                          max={Math.max(Math.floor(cpsBudget?.available_cps || 100), 100)}
-                          step="1"
-                          value={dialRate}
-                          onChange={(e) => {
-                            const maxCps = Math.floor(cpsBudget?.available_cps || 100);
-                            const newRate = Math.min(parseInt(e.target.value) || 1, maxCps);
-                            setDialRate(Math.max(1, newRate));
-                          }}
-                          className="w-20 px-3 py-2 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-lg text-white text-center"
-                        />
-                      </div>
-                      <p className="text-xs text-gray-500 mt-2">
-                        {dialRate} calls per second
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Campaign Info */}
-                  <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-4">
-                    <div className="flex items-start gap-3">
-                      <Info className="w-5 h-5 text-[#6A8AAF] flex-shrink-0 mt-0.5" />
-                      <div>
-                        <h4 className="text-sm font-medium text-gray-200 mb-2">Campaign Setup Process</h4>
-                        <p className="text-sm text-gray-400">
-                          {agentMode === 'reuse' 
-                            ? 'Your campaign will be created using the selected pre-configured agent and will be ready to launch immediately after uploading your lead list.'
-                            : 'Your campaign will be created as a draft and assigned to a prompt engineer for setup. They will configure the AI agent and schedule according to your requirements. You\'ll be notified when it\'s ready for testing and launch.'
-                          }
-                        </p>
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="number"
+                            min="1"
+                            max={Math.max(Math.floor(cpsBudget?.available_cps || 100), 100)}
+                            step="1"
+                            value={dialRate}
+                            onChange={(e) => {
+                              const maxCps = Math.floor(cpsBudget?.available_cps || 100);
+                              const newRate = Math.min(parseInt(e.target.value) || 1, maxCps);
+                              setDialRate(Math.max(1, newRate));
+                            }}
+                            className="w-14 px-2 py-1.5 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-lg text-white text-center text-sm"
+                          />
+                          <span className="text-xs text-gray-500">CPS</span>
+                        </div>
                       </div>
                     </div>
                   </div>
-
 
                   {/* Lead List Upload with AI Parsing */}
-                  <div className="space-y-3">
+                  <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <label className="block text-sm font-medium text-gray-300">
                         Lead List *
@@ -1486,7 +1450,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     </div>
                     
                     <div 
-                      className={`border-2 border-dashed border-[#3D5573] rounded-xl p-6 text-center bg-[#1A2332]/30 cursor-pointer hover:border-[#4D6583] transition-colors ${isParsingAI ? 'pointer-events-none opacity-50' : ''}`}
+                      className={`border-2 border-dashed border-[#3D5573] rounded-xl p-4 text-center bg-[#1A2332]/30 cursor-pointer hover:border-[#4D6583] transition-colors ${isParsingAI ? 'pointer-events-none opacity-50' : ''}`}
                       onClick={() => {
                         if (!isParsingAI && fileInputRef.current) {
                           fileInputRef.current.click();
@@ -1642,32 +1606,6 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                         </span>
                       </div>
                     )}
-                  </div>
-
-                  {/* Scheduled Launch Date - Coming Soon */}
-                  <div className="space-y-3 border-t border-[#2A3F5F] pt-6">
-                    <div className="flex items-center gap-2 justify-between">
-                      <div className="flex items-center gap-2">
-                        <Calendar className="w-4 h-4 text-[#6A8AAF]" />
-                        <label className="block text-sm font-medium text-gray-300">
-                          Scheduled Launch Date
-                        </label>
-                      </div>
-                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/20 text-blue-300 border border-blue-400/30">
-                        Coming Soon
-                      </span>
-                    </div>
-                    
-                    <div className="bg-[#1A2332]/50 border border-[#3D5573]/50 rounded-xl p-4 opacity-60">
-                      <div className="flex items-start gap-3">
-                        <Info className="w-5 h-5 text-[#6A8AAF] flex-shrink-0 mt-0.5" />
-                        <div>
-                          <p className="text-sm text-gray-400">
-                            Schedule when this campaign should be ready to launch. This feature will be available soon.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
                   </div>
                 </div>
               )}
