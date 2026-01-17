@@ -138,7 +138,8 @@ import {
   adminUsersRouter,
   campaignAgentsRouter,
   didManagementRouter,
-  promptEngineerShiftsRouter
+  promptEngineerShiftsRouter,
+  promptEngineerWorkspaceRouter
 } from './src/domains/admin/index.js';
 import transferEventLogsRouter from './src/domains/admin/routes/transfer-event-logs-routes.js';
 import receptionistWorkflowRoutes from './src/domains/admin/routes/receptionist-workflow-routes.js';
@@ -1274,6 +1275,7 @@ app.use('/api/v1/admin/receptionist-workflow', authenticateToken, receptionistWo
 app.use('/api/v1/admin/tools', authenticateToken, toolsRouter);
 app.use('/api/v1/admin/dids', authenticateToken, didManagementRouter);
 app.use('/api/v1/admin/prompt-engineer-shifts', authenticateToken, promptEngineerShiftsRouter);
+app.use('/api/v1/admin/prompt-engineer-workspace', promptEngineerWorkspaceRouter);
 app.use('/api/v1/campaign-agents', authenticateToken, campaignAgentsRouter);
 app.use('/api/v1/salesforce/admin', authenticateToken, salesforceAdminRoutes); // Salesforce admin management routes
 app.use('/api/v1/salesforce', salesforceIntakeRoutes); // Salesforce intake webhook (no auth - called by Ultravox)
