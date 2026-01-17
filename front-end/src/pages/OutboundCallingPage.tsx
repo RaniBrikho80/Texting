@@ -24,6 +24,7 @@ export function OutboundCallingPage() {
   const [loadingSuspensionStatus, setLoadingSuspensionStatus] = useState(true);
   const [showRequirementsModal, setShowRequirementsModal] = useState(false);
   const [hasOngoingCampaign, setHasOngoingCampaign] = useState(true); // Default to true to hide button until we know
+  const [campaignStatusLoaded, setCampaignStatusLoaded] = useState(false); // Track when we've received campaign status
   
   // Balance Requirements Check
   const [requirementsCheck, setRequirementsCheck] = useState<{
@@ -141,6 +142,7 @@ export function OutboundCallingPage() {
   // Callback to receive campaign status from CampaignDashboard (single source of truth)
   const handleCampaignStatusChange = useCallback((hasOngoing: boolean) => {
     setHasOngoingCampaign(hasOngoing);
+    setCampaignStatusLoaded(true); // Mark that we've received the campaign status
   }, []);
 
   // Animation variants
@@ -359,8 +361,8 @@ export function OutboundCallingPage() {
                 </div>
               </div>
 
-              {/* New Campaign Button - Only show if no ongoing campaign */}
-              {!hasOngoingCampaign && (
+              {/* New Campaign Button - Only show after status loaded and no ongoing campaign */}
+              {campaignStatusLoaded && !hasOngoingCampaign && (
                 <motion.button
                   onClick={handleCreateCampaignClick}
                   className="inline-flex items-center gap-3 px-6 py-3.5
