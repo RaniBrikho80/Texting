@@ -1503,12 +1503,13 @@ router.get('/:campaignId/participants', authenticateToken, async (req, res) => {
 // ============================================================================
 
 // Approve campaign agent (marks as tested and ready for launch)
+// Auto-saves to agent library when customers accept (not when PE/admin approves)
 router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
   try {
     const { campaignId } = req.params;
-    // Default to false - agents should only be saved to library when prompt engineer explicitly requests it
+    // save_to_library: null means auto-decide based on user role (customers auto-save, PE/admins don't)
     // agent_name: Custom name for the agent (from AI intake or user input)
-    const { save_to_library = false, agent_name } = req.body;
+    const { save_to_library = null, agent_name } = req.body;
 
     // Get campaign and verify access (include intake_session_id for agent name lookup)
     const { data: campaign, error: campaignError } = await supabase
@@ -1565,14 +1566,22 @@ router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
     if (updateError) throw updateError;
 
     console.log(`[Approval] Campaign ${campaign.name} (${campaignId}) approved by user ${req.user.id}`);
-    console.log(`[Approval] Save to library preference: ${save_to_library}`);
+    
+    // Determine if we should auto-save to library:
+    // - If save_to_library is explicitly set (true/false), use that
+    // - Otherwise, auto-save only when CUSTOMERS approve (not PE/admins)
+    const shouldSaveToLibrary = save_to_library !== null 
+      ? save_to_library 
+      : (isCustomer && !isAssignedEngineer && !isMasterAdmin);
+    
+    console.log(`[Approval] Save to library: ${shouldSaveToLibrary} (explicit: ${save_to_library !== null}, isCustomer: ${isCustomer})`);
 
     // Track library save result
     let librarySaved = false;
     let libraryError = null;
 
-    // Save campaign agent to library for reuse (if requested)
-    if (save_to_library) {
+    // Save campaign agent to library for reuse (auto-save for customers, or explicit request)
+    if (shouldSaveToLibrary) {
       try {
         // Use supabase (already has SERVICE_ROLE_KEY) for ALL library queries to bypass RLS
         // (customers may not have read permissions on organization_prompts)
@@ -1644,24 +1653,36 @@ router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
           libraryAgentName = libraryAgentName || `${campaign.name} Agent`;
           console.log(`[Agent Library] Using agent name: "${libraryAgentName}" (custom: ${!!agent_name})`);
           
-          const { error: insertError } = await supabase
+          // Check if this campaign is already in the library (prevent duplicates on re-approval)
+          const { data: existingEntry } = await supabase
             .from('campaign_agent_library')
-            .insert({
-              organization_id: campaign.organization_id,
-              name: libraryAgentName,
-              prompt: promptData.prompt_content,
-              voice_config: voiceConfig.voice_config,
-              source_campaign_id: campaignId,
-              created_by: req.user.id,
-              approved_at: new Date().toISOString()
-            });
-
-          if (insertError) {
-            console.error(`[Agent Library] Failed to insert agent:`, insertError);
-            libraryError = 'Failed to save agent to library';
+            .select('id')
+            .eq('source_campaign_id', campaignId)
+            .maybeSingle();
+          
+          if (existingEntry) {
+            console.log(`[Agent Library] Campaign ${campaignId} already exists in library (id: ${existingEntry.id}), skipping duplicate`);
+            librarySaved = true; // Consider it saved since it already exists
           } else {
-            console.log(`[Agent Library] ✅ Saved agent from campaign ${campaign.name} to library`);
-            librarySaved = true;
+            const { error: insertError } = await supabase
+              .from('campaign_agent_library')
+              .insert({
+                organization_id: campaign.organization_id,
+                name: libraryAgentName,
+                prompt: promptData.prompt_content,
+                voice_config: voiceConfig.voice_config,
+                source_campaign_id: campaignId,
+                created_by: req.user.id,
+                approved_at: new Date().toISOString()
+              });
+
+            if (insertError) {
+              console.error(`[Agent Library] Failed to insert agent:`, insertError);
+              libraryError = 'Failed to save agent to library';
+            } else {
+              console.log(`[Agent Library] ✅ Saved agent from campaign ${campaign.name} to library`);
+              librarySaved = true;
+            }
           }
         } else {
           console.log(`[Agent Library] Skipping save - missing data:`, {
@@ -1692,7 +1713,7 @@ router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
 
     // Build response message with library save status
     let message = 'Campaign agent approved successfully';
-    if (save_to_library) {
+    if (shouldSaveToLibrary) {
       if (librarySaved) {
         message += ' and saved to agent library';
       } else {

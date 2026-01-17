@@ -563,7 +563,7 @@ class BackgroundJobScheduler extends EventEmitter {
         const orgGroups = {};
         [...breachedItems, ...urgentItems].forEach(item => {
             if (!orgGroups[item.organization_id]) {
-                orgGroups[item.organization_id] = { breached: [], urgent: [] };
+                orgGroups[item.organization_id] = { breached: [], urgent: [], orgName: null };
             }
             if (item.sla_status === 'breach' || item.sla_status === 'critical_breach') {
                 orgGroups[item.organization_id].breached.push(item);
@@ -572,17 +572,67 @@ class BackgroundJobScheduler extends EventEmitter {
             }
         });
 
-        // Check for existing recent alerts to prevent duplicates
-        const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-        const { data: recentAlerts } = await supabase
-            .from('sla_alerts')
-            .select('organization_id, created_at')
-            .gte('created_at', oneHourAgo);
+        // Get organization names for better alert messages
+        const orgIds = Object.keys(orgGroups);
+        if (orgIds.length > 0) {
+            const { data: orgs } = await supabase
+                .from('organizations')
+                .select('id, name')
+                .in('id', orgIds);
+            
+            orgs?.forEach(org => {
+                if (orgGroups[org.id]) {
+                    orgGroups[org.id].orgName = org.name;
+                }
+            });
+        }
+
+        // Check for existing recent alerts to prevent duplicates (4 hour cooldown)
+        // Uses in-memory fallback if database table doesn't exist
+        const fourHoursAgo = new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString();
+        let recentlyAlertedOrgs = new Set();
         
-        const recentlyAlertedOrgs = new Set(recentAlerts?.map(a => a.organization_id) || []);
+        // Initialize in-memory tracking if not exists (fallback for missing table)
+        if (!this.slaAlertCache) {
+            this.slaAlertCache = new Map(); // orgId -> timestamp
+        }
         
-        // Create new alerts for organizations not recently alerted
-        const newAlerts = [];
+        // Clean old entries from in-memory cache
+        const fourHoursAgoMs = Date.now() - 4 * 60 * 60 * 1000;
+        for (const [orgId, timestamp] of this.slaAlertCache.entries()) {
+            if (timestamp < fourHoursAgoMs) {
+                this.slaAlertCache.delete(orgId);
+            }
+        }
+        
+        try {
+            const { data: recentAlerts, error } = await supabase
+                .from('sla_alert_log')
+                .select('organization_id, created_at')
+                .gte('created_at', fourHoursAgo);
+            
+            if (!error && recentAlerts) {
+                recentlyAlertedOrgs = new Set(recentAlerts.map(a => a.organization_id));
+            } else {
+                // Table doesn't exist - use in-memory cache instead
+                console.log(`[SLAMonitor] Using in-memory dedup (table may not exist)`);
+                recentlyAlertedOrgs = new Set(this.slaAlertCache.keys());
+            }
+        } catch (err) {
+            // Table doesn't exist - use in-memory cache
+            console.log(`[SLAMonitor] Using in-memory dedup: ${err.message}`);
+            recentlyAlertedOrgs = new Set(this.slaAlertCache.keys());
+        }
+        
+        // Get prompt engineers to notify (users with prompt_engineer or master_admin role)
+        const { data: promptEngineers } = await supabase
+            .from('profiles')
+            .select('id, phone_number, email, full_name')
+            .in('system_role', ['prompt_engineer', 'master_admin'])
+            .not('phone_number', 'is', null);
+        
+        // Create alerts and send SMS for organizations not recently alerted
+        let alertsSent = 0;
         for (const [orgId, items] of Object.entries(orgGroups)) {
             if (recentlyAlertedOrgs.has(orgId)) {
                 console.log(`[SLAMonitor] Skipping alert for org ${orgId} - recently alerted`);
@@ -590,35 +640,124 @@ class BackgroundJobScheduler extends EventEmitter {
             }
             
             if (items.breached.length > 0) {
-                newAlerts.push({
-                    organization_id: orgId,
-                    alert_type: 'sla_breach',
-                    severity: 'high',
-                    breached_count: items.breached.length,
-                    urgent_count: items.urgent.length,
-                    items: JSON.stringify(items.breached.slice(0, 5).map(i => ({ id: i.id, name: i.name, type: i.type, age_hours: i.age_hours }))),
-                    status: 'pending',
-                    created_at: new Date().toISOString()
-                });
-            }
-        }
-        
-        // Insert alerts if the table exists
-        if (newAlerts.length > 0) {
-            try {
-                const { error } = await supabase.from('sla_alerts').insert(newAlerts);
-                if (error) {
-                    // Table might not exist yet - log and continue
-                    console.log(`[SLAMonitor] Could not insert alerts (table may not exist): ${error.message}`);
-                } else {
-                    console.log(`[SLAMonitor] Created ${newAlerts.length} new SLA alerts`);
+                const orgName = items.orgName || 'Unknown Organization';
+                const oldestItem = items.breached.reduce((oldest, item) => 
+                    item.age_hours > oldest.age_hours ? item : oldest, items.breached[0]);
+                
+                // Determine escalation tier based on oldest item age
+                let escalationTier = 'standard';
+                let severity = 'warning';
+                if (oldestItem.age_hours >= SLA_THRESHOLDS.CRITICAL_BREACH) {
+                    escalationTier = 'critical';
+                    severity = 'critical';
+                } else if (oldestItem.age_hours >= SLA_THRESHOLDS.BREACH) {
+                    escalationTier = 'high';
+                    severity = 'high';
                 }
-            } catch (err) {
-                console.log(`[SLAMonitor] Alert table not available: ${err.message}`);
+                
+                // Build SMS message
+                const message = this.buildSLAAlertMessage(orgName, items.breached.length, items.urgent.length, oldestItem, escalationTier);
+                
+                // Send SMS to prompt engineers (if any have phone numbers)
+                if (promptEngineers && promptEngineers.length > 0) {
+                    for (const engineer of promptEngineers) {
+                        if (engineer.phone_number) {
+                            try {
+                                await this.sendSLAAlertSMS(engineer.phone_number, message);
+                                alertsSent++;
+                                console.log(`[SLAMonitor] SMS sent to ${engineer.full_name || engineer.email}`);
+                            } catch (smsError) {
+                                console.error(`[SLAMonitor] Failed to send SMS to ${engineer.phone_number}:`, smsError.message);
+                            }
+                        }
+                    }
+                }
+                
+                // Log the alert to prevent duplicates
+                try {
+                    await supabase.from('sla_alert_log').insert({
+                        organization_id: orgId,
+                        organization_name: orgName,
+                        alert_type: 'sla_breach',
+                        severity,
+                        escalation_tier: escalationTier,
+                        breached_count: items.breached.length,
+                        urgent_count: items.urgent.length,
+                        oldest_age_hours: oldestItem.age_hours,
+                        sms_sent_count: alertsSent,
+                        created_at: new Date().toISOString()
+                    });
+                } catch (err) {
+                    console.log(`[SLAMonitor] Could not log alert (table may not exist): ${err.message}`);
+                }
+                
+                // Update in-memory cache to prevent duplicate alerts
+                this.slaAlertCache.set(orgId, Date.now());
+                
+                // Also create staff notification for dashboard visibility
+                try {
+                    const { default: StaffNotificationService } = await import('../../../domains/notifications/services/StaffNotificationService.js');
+                    const staffService = new StaffNotificationService();
+                    await staffService.createNotification({
+                        type: 'sla_breach',
+                        title: `SLA Breach: ${orgName}`,
+                        message: `${items.breached.length} items overdue (oldest: ${Math.round(oldestItem.age_hours)}h). ${items.urgent.length} urgent.`,
+                        severity: severity === 'critical' ? 'critical' : 'warning',
+                        metadata: {
+                            organizationId: orgId,
+                            organizationName: orgName,
+                            breachedCount: items.breached.length,
+                            urgentCount: items.urgent.length,
+                            oldestAgeHours: oldestItem.age_hours,
+                            escalationTier,
+                            actionUrl: '/prompt-engineer'
+                        }
+                    });
+                } catch (notifErr) {
+                    console.log(`[SLAMonitor] Could not create staff notification: ${notifErr.message}`);
+                }
             }
         }
         
-        return newAlerts.length;
+        console.log(`[SLAMonitor] Sent ${alertsSent} SMS alerts`);
+        return alertsSent;
+    }
+
+    buildSLAAlertMessage(orgName, breachedCount, urgentCount, oldestItem, tier) {
+        const tierEmoji = tier === 'critical' ? '🚨' : tier === 'high' ? '⚠️' : '📋';
+        const ageDisplay = oldestItem.age_hours >= 24 
+            ? `${Math.floor(oldestItem.age_hours / 24)}d ${Math.round(oldestItem.age_hours % 24)}h`
+            : `${Math.round(oldestItem.age_hours)}h`;
+        
+        return `${tierEmoji} lojiq SLA Alert: ${orgName} has ${breachedCount} overdue item${breachedCount > 1 ? 's' : ''} (oldest: ${ageDisplay}). ${urgentCount > 0 ? `${urgentCount} urgent. ` : ''}Check prompt-engineer workspace.`;
+    }
+
+    async sendSLAAlertSMS(phoneNumber, message) {
+        try {
+            // Use Twilio master account to send SMS alerts
+            const accountSid = process.env.TWILIO_ACCOUNT_SID;
+            const authToken = process.env.TWILIO_AUTH_TOKEN;
+            const fromNumber = process.env.LOJIQ_NOTIFICATION_PHONE || process.env.TWILIO_PHONE_NUMBER;
+            
+            if (!accountSid || !authToken || !fromNumber) {
+                console.log('[SLAMonitor] Twilio credentials not configured for SMS alerts');
+                return false;
+            }
+            
+            const twilio = await import('twilio');
+            const client = twilio.default(accountSid, authToken);
+            
+            await client.messages.create({
+                body: message,
+                from: fromNumber,
+                to: phoneNumber
+            });
+            
+            return true;
+        } catch (error) {
+            console.error('[SLAMonitor] SMS send error:', error.message);
+            throw error;
+        }
     }
 
     getHealth() {
