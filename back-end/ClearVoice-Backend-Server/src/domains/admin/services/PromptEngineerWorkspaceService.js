@@ -94,19 +94,123 @@ class PromptEngineerWorkspaceService {
     const [
       pendingConfigs,
       changeRequests,
-      unreadChats
+      unreadChats,
+      slaSummary
     ] = await Promise.all([
       this.getPendingConfigCount(organizationId),
       this.getChangeRequestCount(organizationId),
-      this.getUnreadChatCount(organizationId)
+      this.getUnreadChatCount(organizationId),
+      this.getOrganizationSLASummary(organizationId)
     ]);
 
     return {
       pending_configs: pendingConfigs,
       change_requests: changeRequests,
       unread_chats: unreadChats,
-      total: pendingConfigs + changeRequests + unreadChats
+      total: pendingConfigs + changeRequests + unreadChats,
+      // SLA summary for organization cards
+      ...slaSummary
     };
+  }
+
+  // Get SLA summary for organization cards - shows most urgent status
+  // Includes: pending configs, change requests, and unread chats
+  async getOrganizationSLASummary(organizationId) {
+    try {
+      // Get oldest pending items from ALL work queue types
+      const [campaigns, receptionists, customAgents, changeRequests, unreadChats] = await Promise.all([
+        supabase
+          .from('campaigns')
+          .select('created_at')
+          .eq('organization_id', organizationId)
+          .eq('agent_configured', false)
+          .order('created_at', { ascending: true }),
+        supabase
+          .from('ai_receptionists')
+          .select('created_at')
+          .eq('organization_id', organizationId)
+          .eq('agent_configured', false)
+          .neq('configuration_status', 'approved')
+          .order('created_at', { ascending: true }),
+        supabase
+          .from('custom_agents')
+          .select('created_at')
+          .eq('organization_id', organizationId)
+          .eq('is_configured', false)
+          .order('created_at', { ascending: true }),
+        supabase
+          .from('agent_change_requests')
+          .select('created_at')
+          .eq('organization_id', organizationId)
+          .eq('status', 'pending')
+          .order('created_at', { ascending: true }),
+        supabase
+          .from('prompt_engineer_messages')
+          .select('created_at')
+          .eq('organization_id', organizationId)
+          .eq('is_read', false)
+          .eq('sender_type', 'customer')
+          .order('created_at', { ascending: true })
+      ]);
+
+      // Combine all creation dates from all work queue types
+      const allDates = [
+        ...(campaigns.data || []).map(c => c.created_at),
+        ...(receptionists.data || []).map(r => r.created_at),
+        ...(customAgents.data || []).map(a => a.created_at),
+        ...(changeRequests.data || []).map(cr => cr.created_at),
+        ...(unreadChats.data || []).map(m => m.created_at)
+      ];
+
+      if (allDates.length === 0) {
+        return {
+          most_urgent_status: 'normal',
+          overdue_count: 0,
+          oldest_age_hours: 0,
+          has_urgent: false,
+          has_overdue: false
+        };
+      }
+
+      // Calculate SLA metadata for each item and find most urgent
+      let mostUrgentStatus = 'normal';
+      let overdueCount = 0;
+      let oldestAgeHours = 0;
+      const statusPriority = { 'critical_breach': 5, 'breach': 4, 'urgent': 3, 'high': 2, 'normal': 1 };
+
+      for (const createdAt of allDates) {
+        const sla = this.calculateSLAMetadata(createdAt);
+        
+        if (sla.age_hours > oldestAgeHours) {
+          oldestAgeHours = sla.age_hours;
+        }
+        
+        if (sla.is_overdue) {
+          overdueCount++;
+        }
+        
+        if (statusPriority[sla.sla_status] > statusPriority[mostUrgentStatus]) {
+          mostUrgentStatus = sla.sla_status;
+        }
+      }
+
+      return {
+        most_urgent_status: mostUrgentStatus,
+        overdue_count: overdueCount,
+        oldest_age_hours: Math.round(oldestAgeHours * 10) / 10,
+        has_urgent: statusPriority[mostUrgentStatus] >= statusPriority['urgent'],
+        has_overdue: overdueCount > 0
+      };
+    } catch (error) {
+      console.error('Error getting SLA summary:', error);
+      return {
+        most_urgent_status: 'normal',
+        overdue_count: 0,
+        oldest_age_hours: 0,
+        has_urgent: false,
+        has_overdue: false
+      };
+    }
   }
 
   async getPendingConfigCount(organizationId) {

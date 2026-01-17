@@ -41,6 +41,12 @@ interface Organization {
     change_requests: number;
     unread_chats: number;
     total: number;
+    // SLA summary for organization cards
+    most_urgent_status?: 'normal' | 'high' | 'urgent' | 'breach' | 'critical_breach';
+    overdue_count?: number;
+    oldest_age_hours?: number;
+    has_urgent?: boolean;
+    has_overdue?: boolean;
   };
 }
 
@@ -406,6 +412,31 @@ export function PromptEngineerWorkspace() {
     if (count >= 1) return 'bg-yellow-500 text-black';
     return 'bg-slate-600 text-slate-300';
   };
+  
+  // Get badge color based on SLA urgency status
+  const getSLABadgeColor = (urgentStatus: string | undefined) => {
+    switch (urgentStatus) {
+      case 'critical_breach':
+      case 'breach':
+        return 'bg-red-500 text-white animate-pulse';
+      case 'urgent':
+        return 'bg-orange-500 text-white';
+      case 'high':
+        return 'bg-yellow-500 text-black';
+      default:
+        return 'bg-blue-500 text-white';
+    }
+  };
+  
+  // Format oldest age for display
+  const formatOldestAge = (hours: number | undefined) => {
+    if (!hours) return '';
+    if (hours >= 24) {
+      const days = Math.floor(hours / 24);
+      return `${days}d`;
+    }
+    return `${Math.round(hours)}h`;
+  };
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
@@ -542,9 +573,15 @@ export function PromptEngineerWorkspace() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.05 }}
                   onClick={() => handleSelectOrganization(org)}
-                  className="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-xl p-4
-                           hover:bg-slate-700/50 hover:border-slate-600/50 cursor-pointer transition-all duration-200
-                           group"
+                  className={`bg-slate-800/50 backdrop-blur-sm border rounded-xl p-4
+                           hover:bg-slate-700/50 cursor-pointer transition-all duration-200
+                           group ${
+                             org.work_queue.has_overdue 
+                               ? 'border-red-500/70 hover:border-red-400/70' 
+                               : org.work_queue.has_urgent 
+                                 ? 'border-orange-500/50 hover:border-orange-400/50'
+                                 : 'border-slate-700/50 hover:border-slate-600/50'
+                           }`}
                 >
                   <div className="flex items-start justify-between mb-3">
                     <div className="flex items-center gap-3">
@@ -567,9 +604,18 @@ export function PromptEngineerWorkspace() {
 
                   <div className="flex items-center gap-2 flex-wrap">
                     {org.work_queue.pending_configs > 0 && (
-                      <div className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium ${getWorkQueueBadgeColor(org.work_queue.pending_configs)}`}>
+                      <div className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium ${getSLABadgeColor(org.work_queue.most_urgent_status)}`}>
                         <Settings className="w-3 h-3" />
                         <span>{org.work_queue.pending_configs}</span>
+                        {org.work_queue.oldest_age_hours && org.work_queue.oldest_age_hours >= 24 && (
+                          <span className="text-[10px] opacity-80">({formatOldestAge(org.work_queue.oldest_age_hours)})</span>
+                        )}
+                      </div>
+                    )}
+                    {org.work_queue.has_overdue && (
+                      <div className="flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium bg-red-600 text-white animate-pulse">
+                        <AlertOctagon className="w-3 h-3" />
+                        <span>{org.work_queue.overdue_count} overdue</span>
                       </div>
                     )}
                     {org.work_queue.change_requests > 0 && (
