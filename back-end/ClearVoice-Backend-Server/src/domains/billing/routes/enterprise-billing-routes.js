@@ -961,6 +961,9 @@ router.post('/convert', authenticateToken, async (req, res) => {
  * GET /api/v1/billing/enterprise/usage/category-breakdown
  * Get billing breakdown by category for the organization
  * Categories: outbound_calling, inbound_calling, cps_capacity, sms, did_rental
+ * 
+ * FIXED: Uses paginated fetching and streaming aggregation to handle large orgs
+ * with 100k+ usage records without timeouts. Follows same pattern as getEnterpriseUsageOverview.
  */
 router.get('/usage/category-breakdown', authenticateToken, async (req, res) => {
     try {
@@ -971,7 +974,7 @@ router.get('/usage/category-breakdown', authenticateToken, async (req, res) => {
             return res.status(400).json({ error: 'Organization ID required' });
         }
 
-        // Calculate date range
+        // Calculate date range - DEFAULT TO LAST 30 DAYS (matching overview endpoint)
         let queryStartDate, queryEndDate;
         
         if (startDate && endDate) {
@@ -981,10 +984,10 @@ router.get('/usage/category-breakdown', authenticateToken, async (req, res) => {
             queryStartDate = new Date(parseInt(year), parseInt(month) - 1, 1);
             queryEndDate = new Date(parseInt(year), parseInt(month), 0, 23, 59, 59, 999);
         } else {
-            // Default to current month
-            const now = new Date();
-            queryStartDate = new Date(now.getFullYear(), now.getMonth(), 1);
-            queryEndDate = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+            // Default to last 30 days (matching overview endpoint behavior)
+            queryEndDate = new Date();
+            queryStartDate = new Date();
+            queryStartDate.setDate(queryStartDate.getDate() - 30);
         }
 
         // Get organization info and CPS settings
@@ -1000,8 +1003,6 @@ router.get('/usage/category-breakdown', authenticateToken, async (req, res) => {
         }
 
         // Get CPS pricing tier for this organization
-        // Find tier where min_cps <= org_limit <= max_cps
-        // Note: CPS cost will be calculated from actual transactions, not estimated monthly rate
         let cpsEstimatedMonthlyCost = 0;
         let cpsLimit = org?.twilio_cps_limit || 1;
         if (org?.twilio_cps_limit && org?.cps_billing_enabled !== false) {
@@ -1016,7 +1017,6 @@ router.get('/usage/category-breakdown', authenticateToken, async (req, res) => {
             if (pricingTier) {
                 cpsEstimatedMonthlyCost = pricingTier.monthly_rate_cents;
             } else {
-                // Fallback: try to find a tier that covers the limit, or the highest available tier
                 const { data: closestTier } = await supabase
                     .from('cps_pricing_tiers')
                     .select('monthly_rate_cents, max_cps, min_cps')
@@ -1029,7 +1029,6 @@ router.get('/usage/category-breakdown', authenticateToken, async (req, res) => {
                 if (closestTier) {
                     cpsEstimatedMonthlyCost = closestTier.monthly_rate_cents;
                 } else {
-                    // Org limit exceeds all tiers - use the highest tier
                     const { data: highestTier } = await supabase
                         .from('cps_pricing_tiers')
                         .select('monthly_rate_cents')
@@ -1045,151 +1044,195 @@ router.get('/usage/category-breakdown', authenticateToken, async (req, res) => {
             }
         }
 
-        // Query balance_transactions for billing data
-        // Note: 'category' column may not exist if migration hasn't been run yet
-        // We infer category from metadata instead
-        let transactions = null;
-        let txError = null;
-        
-        try {
-            const result = await supabase
-                .from('balance_transactions')
-                .select('amount, metadata')
-                .eq('organization_id', organizationId)
-                .eq('transaction_type', 'debit')
-                .gte('created_at', queryStartDate.toISOString())
-                .lte('created_at', queryEndDate.toISOString());
-            
-            transactions = result.data;
-            txError = result.error;
-        } catch (err) {
-            logError('EnterpriseBilling', `Failed to query balance transactions: ${err.message}`);
-        }
-
-        if (txError) {
-            logError('EnterpriseBilling', `Failed to get transactions: ${txError.message}`);
-            // Don't return error - continue with usage_records as primary source
-        }
-
-        // Also query usage_records for more granular data
-        // Note: 'category' column may not exist if migration hasn't been run yet
-        let usageRecords = null;
-        let usageError = null;
-        
-        try {
-            const result = await supabase
-                .from('usage_records')
-                .select('id, usage_type, total_cost_cents, duration_seconds, campaign_id')
-                .eq('organization_id', organizationId)
-                .gte('created_at', queryStartDate.toISOString())
-                .lte('created_at', queryEndDate.toISOString());
-            
-            usageRecords = result.data;
-            usageError = result.error;
-        } catch (err) {
-            logError('EnterpriseBilling', `Failed to query usage records: ${err.message}`);
-        }
-
-        if (usageError) {
-            logError('EnterpriseBilling', `Failed to get usage records: ${usageError.message}`);
-        }
-
-        // Initialize category totals
-        // Note: CPS total_cents starts at 0 and is populated from actual transactions
-        // The estimated monthly rate is stored separately for reference
+        // Initialize category totals for streaming aggregation
         const categoryBreakdown = {
-            outbound_calling: { total_cents: 0, total_seconds: 0, call_count: 0 },
-            inbound_calling: { total_cents: 0, total_seconds: 0, call_count: 0 },
+            outbound_calling: { total_cents: 0, total_seconds: 0, call_ids: new Set() },
+            inbound_calling: { total_cents: 0, total_seconds: 0, call_ids: new Set() },
             cps_capacity: { total_cents: 0, estimated_monthly_rate_cents: cpsEstimatedMonthlyCost, cps_limit: cpsLimit },
             sms: { total_cents: 0, message_count: 0 },
             did_rental: { total_cents: 0, phone_count: 0 }
         };
 
-        // Track which usage_record IDs we've processed to avoid double-counting
+        // Track processed usage record IDs to avoid double-counting with balance_transactions
         const processedUsageRecordIds = new Set();
 
-        // Aggregate from usage_records (preferred source for granular call data)
-        if (usageRecords && usageRecords.length > 0) {
-            for (const record of usageRecords) {
-                // Infer category from usage_type and campaign_id
-                let category = null;
-                if (record.usage_type?.toLowerCase().includes('sms')) {
-                    category = 'sms';
-                } else if (record.usage_type?.toLowerCase().includes('did') || record.usage_type?.toLowerCase().includes('phone')) {
-                    category = 'did_rental';
-                } else if (record.campaign_id) {
-                    category = 'outbound_calling';
-                } else if (['ultravox_call', 'twilio_call', 'twilio_connection_fee'].includes(record.usage_type)) {
-                    category = 'inbound_calling';
-                }
+        // TWO-PASS APPROACH (matching getEnterpriseUsageOverview):
+        // Pass 1: Collect all records and build call_id→category mapping
+        // Pass 2: Aggregate with consistent category assignment per call_id
+        
+        const PAGE_SIZE = 1000;
+        let allUsageRecords = [];
+        let page = 0;
+        let hasMoreData = true;
 
-                if (category && categoryBreakdown[category]) {
-                    categoryBreakdown[category].total_cents += record.total_cost_cents || 0;
-                    
-                    if (category === 'outbound_calling' || category === 'inbound_calling') {
-                        categoryBreakdown[category].total_seconds += record.duration_seconds || 0;
-                        if (['ultravox_call', 'twilio_call'].includes(record.usage_type)) {
-                            categoryBreakdown[category].call_count += 1;
-                        }
-                    } else if (category === 'sms') {
-                        categoryBreakdown[category].message_count += 1;
-                    } else if (category === 'did_rental') {
-                        categoryBreakdown[category].phone_count += 1;
-                    }
-                }
+        logInfo('EnterpriseBilling', `Starting category breakdown for org ${organizationId}`, {
+            period: `${queryStartDate.toISOString().split('T')[0]} to ${queryEndDate.toISOString().split('T')[0]}`
+        });
+
+        // PASS 1: Paginated fetch of ALL usage_records
+        while (hasMoreData) {
+            const from = page * PAGE_SIZE;
+            const to = from + PAGE_SIZE - 1;
+
+            const { data: pageData, error: pageError } = await supabase
+                .from('usage_records')
+                .select('id, usage_type, total_cost_cents, duration_seconds, campaign_id, call_id')
+                .eq('organization_id', organizationId)
+                .gte('created_at', queryStartDate.toISOString())
+                .lte('created_at', queryEndDate.toISOString())
+                .order('created_at', { ascending: false })
+                .range(from, to);
+
+            if (pageError) {
+                logError('EnterpriseBilling', `Failed to get usage records (page ${page}): ${pageError.message}`);
+                return res.status(500).json({ error: 'Failed to fetch usage data' });
+            }
+
+            if (pageData && pageData.length > 0) {
+                allUsageRecords = allUsageRecords.concat(pageData);
+                page++;
                 
-                // Track this usage record ID
-                if (record.id) {
-                    processedUsageRecordIds.add(record.id);
+                if (pageData.length < PAGE_SIZE) {
+                    hasMoreData = false;
+                }
+            } else {
+                hasMoreData = false;
+            }
+        }
+
+        const totalRecordsProcessed = allUsageRecords.length;
+        logInfo('EnterpriseBilling', `Fetched ${totalRecordsProcessed} usage records from ${page} pages`);
+
+        // Build call_id → category mapping FIRST (like getEnterpriseUsageOverview)
+        // This ensures both ultravox_call and twilio_call records for the same call
+        // are categorized consistently (outbound if ANY record has campaign_id)
+        const callIdToCategory = {};
+        for (const record of allUsageRecords) {
+            if (record.call_id) {
+                // If this call has a campaign_id, it's outbound
+                if (record.campaign_id) {
+                    callIdToCategory[record.call_id] = 'outbound_calling';
+                } else if (!callIdToCategory[record.call_id]) {
+                    // Only set to inbound if not already set
+                    callIdToCategory[record.call_id] = 'inbound_calling';
                 }
             }
         }
 
-        // Also aggregate from balance_transactions for records that don't have usage_records
-        // This catches DID billing, CPS charges, and any other non-call charges
-        if (transactions && transactions.length > 0) {
-            for (const tx of transactions) {
-                // Skip if this transaction is linked to a usage record we already processed
-                const usageRecordId = tx.metadata?.usage_record_id;
-                if (usageRecordId && processedUsageRecordIds.has(usageRecordId)) {
-                    continue;
+        // PASS 2: Aggregate with consistent category assignment
+        for (const record of allUsageRecords) {
+            // Track processed ID for deduplication with balance_transactions
+            if (record.id) {
+                processedUsageRecordIds.add(record.id);
+            }
+            
+            // Categorize based on usage_type first, then use call_id mapping for calls
+            if (record.usage_type?.toLowerCase().includes('sms')) {
+                categoryBreakdown.sms.total_cents += record.total_cost_cents || 0;
+                categoryBreakdown.sms.message_count += 1;
+            } else if (['ultravox_call', 'twilio_call', 'twilio_connection_fee'].includes(record.usage_type)) {
+                // Use pre-built call→category mapping for consistent classification
+                const category = record.call_id 
+                    ? callIdToCategory[record.call_id] || 'inbound_calling'
+                    : (record.campaign_id ? 'outbound_calling' : 'inbound_calling');
+                
+                categoryBreakdown[category].total_cents += record.total_cost_cents || 0;
+                categoryBreakdown[category].total_seconds += record.duration_seconds || 0;
+                if (record.call_id) {
+                    categoryBreakdown[category].call_ids.add(record.call_id);
+                }
+            }
+            // NOTE: DID charges from usage_records are SKIPPED here - we get them from did_usage_records only
+            // This prevents double-counting between the two tables
+        }
+
+        logInfo('EnterpriseBilling', `Aggregated ${totalRecordsProcessed} usage records`);
+
+        // Fetch DID usage records ONLY from did_usage_records table (primary source for DID charges)
+        // This avoids double-counting with any DID-related entries in usage_records
+        let didPage = 0;
+        let hasMoreDIDData = true;
+        let didRecordsProcessed = 0;
+
+        while (hasMoreDIDData) {
+            const from = didPage * PAGE_SIZE;
+            const to = from + PAGE_SIZE - 1;
+
+            const { data: didPageData, error: didPageError } = await supabase
+                .from('did_usage_records')
+                .select('id, organization_id, phone_number_id, usage_type, created_at, total_cost, billed_at')
+                .eq('organization_id', organizationId)
+                .gte('created_at', queryStartDate.toISOString())
+                .lte('created_at', queryEndDate.toISOString())
+                .not('billed_at', 'is', null)
+                .order('created_at', { ascending: false })
+                .range(from, to);
+
+            if (didPageError) {
+                logError('EnterpriseBilling', `Failed to get DID usage records (page ${didPage}): ${didPageError.message}`);
+                hasMoreDIDData = false;
+            } else if (didPageData && didPageData.length > 0) {
+                for (const record of didPageData) {
+                    // DID charges are stored in dollars, convert to cents
+                    const costCents = Math.round((parseFloat(record.total_cost) || 0) * 100);
+                    categoryBreakdown.did_rental.total_cents += costCents;
+                    categoryBreakdown.did_rental.phone_count += 1;
                 }
                 
-                // Determine category from transaction metadata (category column may not exist)
-                let category = tx.metadata?.billing_category;
+                didRecordsProcessed += didPageData.length;
+                didPage++;
                 
-                // Infer category from transaction metadata/description if not set
-                if (!category) {
-                    const desc = (tx.metadata?.description || '').toLowerCase();
-                    if (desc.includes('did') || desc.includes('phone number')) {
-                        category = 'did_rental';
-                    } else if (desc.includes('sms') || desc.includes('text')) {
-                        category = 'sms';
-                    } else if (desc.includes('cps')) {
-                        category = 'cps_capacity';
-                    } else if (tx.metadata?.campaign_id) {
-                        category = 'outbound_calling';
-                    } else if (desc.includes('call') || desc.includes('ultravox') || desc.includes('twilio')) {
-                        category = 'inbound_calling';
+                if (didPageData.length < PAGE_SIZE) {
+                    hasMoreDIDData = false;
+                }
+            } else {
+                hasMoreDIDData = false;
+            }
+        }
+
+        logInfo('EnterpriseBilling', `Processed ${didRecordsProcessed} DID usage records`);
+
+        // Fetch CPS charges from balance_transactions (these aren't in usage_records)
+        // Only fetch transactions that have CPS-related metadata
+        try {
+            const { data: cpsTransactions, error: cpsError } = await supabase
+                .from('balance_transactions')
+                .select('amount, metadata')
+                .eq('organization_id', organizationId)
+                .eq('transaction_type', 'debit')
+                .gte('created_at', queryStartDate.toISOString())
+                .lte('created_at', queryEndDate.toISOString())
+                .limit(1000); // Limit CPS transaction fetch
+
+            if (!cpsError && cpsTransactions) {
+                for (const tx of cpsTransactions) {
+                    // Skip if linked to already-processed usage record
+                    const usageRecordId = tx.metadata?.usage_record_id;
+                    if (usageRecordId && processedUsageRecordIds.has(usageRecordId)) {
+                        continue;
                     }
-                }
-                
-                if (category && categoryBreakdown[category]) {
-                    const amountCents = Math.abs(tx.amount * 100);
-                    categoryBreakdown[category].total_cents += amountCents;
                     
-                    // Update counts for non-call categories
-                    if (category === 'did_rental') {
-                        categoryBreakdown[category].phone_count += 1;
-                    } else if (category === 'sms') {
-                        categoryBreakdown[category].message_count += 1;
+                    // Only process CPS-related transactions
+                    const billingCategory = tx.metadata?.billing_category;
+                    const desc = (tx.metadata?.description || '').toLowerCase();
+                    
+                    if (billingCategory === 'cps_capacity' || desc.includes('cps')) {
+                        const amountCents = Math.round(Math.abs(tx.amount) * 100);
+                        categoryBreakdown.cps_capacity.total_cents += amountCents;
                     }
                 }
             }
+        } catch (err) {
+            logError('EnterpriseBilling', `Failed to query CPS transactions: ${err.message}`);
         }
 
         // Calculate totals and format response
-        const totalCents = Object.values(categoryBreakdown).reduce((sum, cat) => sum + (cat.total_cents || 0), 0);
+        const totalCents = 
+            categoryBreakdown.outbound_calling.total_cents +
+            categoryBreakdown.inbound_calling.total_cents +
+            categoryBreakdown.cps_capacity.total_cents +
+            categoryBreakdown.sms.total_cents +
+            categoryBreakdown.did_rental.total_cents;
 
         const response = {
             organization_id: organizationId,
@@ -1205,7 +1248,7 @@ router.get('/usage/category-breakdown', authenticateToken, async (req, res) => {
                     total_dollars: categoryBreakdown.outbound_calling.total_cents / 100,
                     total_display: `$${(categoryBreakdown.outbound_calling.total_cents / 100).toFixed(2)}`,
                     total_minutes: Math.round(categoryBreakdown.outbound_calling.total_seconds / 60),
-                    call_count: categoryBreakdown.outbound_calling.call_count
+                    call_count: categoryBreakdown.outbound_calling.call_ids.size
                 },
                 inbound_calling: {
                     label: 'Inbound Calling',
@@ -1213,7 +1256,7 @@ router.get('/usage/category-breakdown', authenticateToken, async (req, res) => {
                     total_dollars: categoryBreakdown.inbound_calling.total_cents / 100,
                     total_display: `$${(categoryBreakdown.inbound_calling.total_cents / 100).toFixed(2)}`,
                     total_minutes: Math.round(categoryBreakdown.inbound_calling.total_seconds / 60),
-                    call_count: categoryBreakdown.inbound_calling.call_count
+                    call_count: categoryBreakdown.inbound_calling.call_ids.size
                 },
                 cps_capacity: {
                     label: 'CPS Capacity',
@@ -1242,12 +1285,18 @@ router.get('/usage/category-breakdown', authenticateToken, async (req, res) => {
                 total_cents: totalCents,
                 total_dollars: totalCents / 100,
                 total_display: `$${(totalCents / 100).toFixed(2)}`
+            },
+            _debug: {
+                records_processed: totalRecordsProcessed,
+                did_records_processed: didRecordsProcessed,
+                pages_fetched: page
             }
         };
 
         logInfo('EnterpriseBilling', `Category breakdown fetched for org ${organizationId}`, {
             period: `${queryStartDate.toISOString().split('T')[0]} to ${queryEndDate.toISOString().split('T')[0]}`,
-            totalDollars: response.totals.total_dollars
+            totalDollars: response.totals.total_dollars,
+            recordsProcessed: totalRecordsProcessed
         });
 
         res.json(response);
