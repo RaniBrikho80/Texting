@@ -7,16 +7,23 @@ const TWILIO_SYNC_INTERVAL = 15000;
 const HEALTH_CHECK_INTERVAL = 30000;
 const DEAL_ARCHIVE_INTERVAL = 60 * 60 * 1000; // Run hourly
 const A2P_STATUS_POLL_INTERVAL = 5 * 60 * 1000; // Run every 5 minutes
-const SLA_MONITOR_INTERVAL = 15 * 60 * 1000; // Run every 15 minutes
+const SLA_MONITOR_INTERVAL = 10 * 60 * 1000; // Run every 10 minutes for 2-hour SLA
 
-// SLA thresholds in hours
+// SLA thresholds in MINUTES for 2-hour SLA
+// Work items must be completed within 2 hours
 const SLA_THRESHOLDS = {
-    NORMAL: 0,      // Under 24 hours
-    HIGH: 24,       // 24+ hours
-    URGENT: 48,     // 48+ hours
-    BREACH: 72,     // 72+ hours (SLA deadline)
-    CRITICAL_BREACH: 120 // 5+ days
+    NORMAL: 0,       // Under 30 minutes
+    HIGH: 30,        // 30+ minutes - getting close
+    URGENT: 60,      // 1+ hour - halfway to breach
+    BREACH: 120,     // 2+ hours - SLA BREACHED
+    CRITICAL_BREACH: 240 // 4+ hours - severely overdue
 };
+
+// Alert deduplication cooldown - shorter for 2-hour SLA
+const ALERT_DEDUP_COOLDOWN_MS = 30 * 60 * 1000; // 30 minutes (alerts every 10 min after breach)
+
+// Maximum snooze duration in minutes (4 hours cap)
+const MAX_SNOOZE_DURATION_MINUTES = 240;
 
 // Check if we're in development mode
 const isDevelopmentMode = (process.env.APP_ENVIRONMENT || 'development') === 'development';
