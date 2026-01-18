@@ -10,6 +10,7 @@ import ActiveCallsDisplay from "../components/ActiveCallsDisplay";
 import { ActiveCallsDetailedViewModal } from "../components/ActiveCallsDetailedViewModal";
 import { useOrganization } from "../lib/context";
 import { useTheme } from "../contexts/ThemeContext";
+import { preloadVoiceVideos } from "../utils/videoPreloader";
 
 export function OutboundCallingPage() {
   const { theme } = useTheme();
@@ -138,6 +139,10 @@ export function OutboundCallingPage() {
 
     checkSuspensionStatus();
   }, [organization?.id]);
+
+  useEffect(() => {
+    preloadVoiceVideos();
+  }, []);
 
   // Callback to receive campaign status from CampaignDashboard (single source of truth)
   const handleCampaignStatusChange = useCallback((hasOngoing: boolean) => {

@@ -6,6 +6,7 @@ import { CustomAgentsTab } from '../components/CustomAgentsTab';
 import { FirstTimeSetupTutorial } from '../components/subscription/FirstTimeSetupTutorial';
 import { VoicemailModal } from '../components/VoicemailModal';
 import { Headphones, Sparkles, Bot, Voicemail } from 'lucide-react';
+import { preloadVoiceVideos } from '../utils/videoPreloader';
 
 type TabType = 'receptionists' | 'custom-agents';
 
@@ -20,6 +21,10 @@ export function InboundCallingPage() {
     if (isFirstTime && setupService === 'receptionist') {
       setShowTutorial(true);
     }
+  }, []);
+
+  useEffect(() => {
+    preloadVoiceVideos();
   }, []);
 
   const pageVariants = {
