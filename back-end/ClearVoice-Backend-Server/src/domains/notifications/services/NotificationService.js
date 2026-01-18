@@ -241,6 +241,58 @@ class NotificationService {
     }
 
     /**
+     * Mark all notifications as read for a user/organization
+     * @param {string} organizationId - Organization ID
+     * @param {string} userId - User ID
+     * @param {Object} filters - Optional filters (type, severity)
+     * @returns {Promise<Object>} Update result with count
+     */
+    async markAllAsRead(organizationId, userId, filters = {}) {
+        try {
+            debugLog('Marking all notifications as read', { organizationId, userId, filters });
+
+            let query = this._getSupabaseClient()
+                .from('notifications')
+                .update({
+                    status: 'read',
+                    read_at: new Date().toISOString()
+                })
+                .eq('organization_id', organizationId)
+                .eq('status', 'unread');
+
+            // Apply user filter - either specific user or null (org-wide)
+            if (userId) {
+                query = query.or(`user_id.eq.${userId},user_id.is.null`);
+            }
+
+            // Apply optional filters
+            if (filters.type) {
+                query = query.eq('type_id', filters.type);
+            }
+            if (filters.severity) {
+                query = query.eq('severity', filters.severity);
+            }
+
+            const { data, error, count } = await query.select();
+
+            if (error) {
+                throw new Error(`Failed to mark all notifications as read: ${error.message}`);
+            }
+
+            const updatedCount = data?.length || 0;
+            debugLog('Marked all notifications as read successfully', { updatedCount });
+            
+            return {
+                success: true,
+                count: updatedCount
+            };
+        } catch (error) {
+            console.error('Failed to mark all notifications as read:', error);
+            throw error;
+        }
+    }
+
+    /**
      * Get notification summary for user/organization
      * @param {string} organizationId - Organization ID
      * @param {string} userId - User ID (optional)

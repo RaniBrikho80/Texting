@@ -155,7 +155,7 @@ export function NotificationsCard() {
                   exit={{ opacity: 0, x: 20, height: 0 }}
                   transition={{ delay: index * 0.05, duration: 0.4 }}
                   className={`relative p-4 rounded-lg border transition-all duration-200
-                           ${notification.read ? 'opacity-60' : ''}
+                           ${notification.is_read ? 'opacity-60' : ''}
                            ${getSeverityColor(notification.severity)}`}
                 >
                   <div className="flex items-start gap-3">

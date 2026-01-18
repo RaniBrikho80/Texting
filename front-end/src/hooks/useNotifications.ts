@@ -146,8 +146,8 @@ export function useNotifications() {
 
   const markAsRead = useCallback(async (notificationId: string) => {
     try {
-      const result = await apiCall(`/${notificationId}/mark-read`, { 
-        method: 'POST' 
+      const result = await apiCall(`/${notificationId}/read`, { 
+        method: 'PUT' 
       });
       
       if (result.success) {

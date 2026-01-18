@@ -177,6 +177,42 @@ router.post('/from-template', authenticateToken, requireAnyPermission(['notifica
 });
 
 /**
+ * POST /api/v1/notifications/mark-all-read
+ * Mark all notifications as read for the current user
+ */
+router.post('/mark-all-read', authenticateToken, async (req, res) => {
+    try {
+        const organizationId = req.user?.organization_id || req.headers['x-organization-id'];
+        const userId = req.user?.id;
+        const filters = req.body || {};
+
+        if (!userId) {
+            return res.status(400).json({
+                success: false,
+                error: 'User ID is required'
+            });
+        }
+
+        if (!organizationId) {
+            return res.status(400).json({
+                success: false,
+                error: 'Organization ID is required'
+            });
+        }
+
+        const result = await notificationService.markAllAsRead(organizationId, userId, filters);
+        res.json({ success: true, count: result.count });
+    } catch (error) {
+        console.error('Error marking all notifications as read:', error);
+        res.status(500).json({
+            success: false,
+            error: 'Failed to mark all notifications as read',
+            details: error.message
+        });
+    }
+});
+
+/**
  * PUT /api/v1/notifications/:id/read
  * Mark notification as read
  */
