@@ -256,6 +256,9 @@ class NotificationService {
 
             if (status) {
                 query = query.eq('status', status);
+            } else {
+                // By default, exclude archived notifications unless explicitly requested
+                query = query.neq('status', 'archived');
             }
 
             if (severity) {
