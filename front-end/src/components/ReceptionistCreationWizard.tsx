@@ -404,6 +404,23 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
     if (currentStep > 0) {
       setIsTransitioning(true);
       await new Promise(resolve => setTimeout(resolve, 150));
+      
+      // If going back from AI Consultation step (step 2) to Name step (step 1),
+      // reset the consultation state so it starts fresh when the user returns
+      // This ensures the AI Consultant uses the updated name if changed
+      const AI_CONSULTATION_STEP = 2;
+      const NAME_STEP = 1;
+      if (currentStep === AI_CONSULTATION_STEP && currentStep - 1 === NAME_STEP) {
+        setConsultationState({
+          messages: [],
+          sessionId: null,
+          phase: 'connecting',
+          extractedData: null
+        });
+        // Also clear the intake session ID since we're restarting the consultation
+        updateFormData({ intakeSessionId: undefined });
+      }
+      
       setCurrentStep(prev => prev - 1);
       setIsTransitioning(false);
     }
