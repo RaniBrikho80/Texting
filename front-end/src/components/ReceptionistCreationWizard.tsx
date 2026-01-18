@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ArrowRight, ArrowLeft, CheckCircle2, Sparkles, Settings, Mic, Bot, User, AlertCircle, MessageSquare } from 'lucide-react';
+import { X, ArrowRight, ArrowLeft, CheckCircle2, Sparkles, Settings, Mic, Bot, User, AlertCircle, MessageSquare, Clock } from 'lucide-react';
 import { VoiceCard } from './voice/VoiceCard';
 import type { Voice as VoiceModalVoice } from './voice/VoiceCard';
 import { useVoicePlayer } from '../hooks/useVoicePlayer';
@@ -9,6 +9,7 @@ import { PersonalityStep } from './PersonalityStep';
 import { PhoneNumberStep } from './PhoneNumberStep';
 import { ConfigurationStep } from './ConfigurationStep';
 import { AIConsultationStep } from './AIConsultationStep';
+import { BusinessHoursStep } from './BusinessHoursStep';
 import type { BehaviorMode } from './TimeGridSelector';
 import { useAuth } from '../lib/auth';
 
@@ -111,6 +112,12 @@ const WIZARD_STEPS: WizardStep[] = [
     title: 'Configure Settings',
     subtitle: 'Fine-tune advanced behaviors',
     icon: Settings
+  },
+  {
+    id: 'business_hours',
+    title: 'Business Hours',
+    subtitle: 'Set operating hours and after-hours behavior',
+    icon: Clock
   },
   {
     id: 'phone',
@@ -562,7 +569,9 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
         return isMasterAdmin && consultationState.phase === 'complete';
       case 3: // Configuration
         return true; // Configuration step is always valid
-      case 4: // Phone Number & Summary
+      case 4: // Business Hours
+        return true; // Business hours step is always valid (has sensible defaults)
+      case 5: // Phone Number & Summary
         return formData.selectedPhoneNumber && formData.selectedPhoneId; // Must have both phone number and ID selected
       default:
         return false;
@@ -935,6 +944,13 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                 )}
 
                 {currentStep === 4 && (
+                  <BusinessHoursStep
+                    formData={formData}
+                    onChange={updateFormData}
+                  />
+                )}
+
+                {currentStep === 5 && (
                   <PhoneNumberStep
                     formData={formData}
                     voices={voices}
