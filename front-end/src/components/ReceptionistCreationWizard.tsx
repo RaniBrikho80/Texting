@@ -49,6 +49,13 @@ interface VIPNumber {
   is_active: boolean;
 }
 
+interface BusinessLineSettings {
+  originalBusinessLine?: string;
+  humanTransferNumber?: string;
+  transferExtension?: string;
+  transferMethod?: 'direct' | 'extension' | 'ring_group' | 'cell';
+}
+
 interface CreateReceptionistData {
   name: string;
   voiceId: string;
@@ -79,6 +86,7 @@ interface CreateReceptionistData {
   transcriptSummaryEnabled?: boolean;
   enableCallRecording?: boolean;
   intakeSessionId?: string;
+  businessLineSettings?: BusinessLineSettings;
 }
 
 interface WizardStep {
@@ -531,7 +539,8 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
           transcriptSummaryEnabled: formData.transcriptSummaryEnabled ?? false,
           enableCallRecording: formData.enableCallRecording ?? true,
           agentType: agentType,
-          intakeSessionId: formData.intakeSessionId
+          intakeSessionId: formData.intakeSessionId,
+          businessLineSettings: formData.businessLineSettings
         })
       });
 

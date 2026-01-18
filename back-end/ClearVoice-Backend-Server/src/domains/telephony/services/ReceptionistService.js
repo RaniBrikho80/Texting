@@ -227,7 +227,8 @@ class ReceptionistService {
                 transcriptSummaryEnabled = false,
                 enableCallRecording = true,
                 agentType = 'receptionist',
-                intakeSessionId = null // AI Consultant session ID for linking
+                intakeSessionId = null, // AI Consultant session ID for linking
+                businessLineSettings = null // Original business line and human transfer settings
             } = data;
             
             // Check if creating from library agent
@@ -492,6 +493,7 @@ class ReceptionistService {
                 },
                 voicemail_enabled: voicemailEnabled,
                 context_memory_enabled: contextMemoryEnabled,
+                business_line_settings: businessLineSettings,
                 vip_transfers_enabled: vipTransfersEnabled,
                 transcript_summary_enabled: transcriptSummaryEnabled,
                 enable_call_recording: enableCallRecording,

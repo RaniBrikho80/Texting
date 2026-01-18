@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Settings, MessageSquare, Phone, Route, Zap, Star, Edit2, X, Voicemail, Clock, HardDrive, Mail, Users, Plus, Trash2, AlertCircle } from 'lucide-react';
+import { Settings, MessageSquare, Phone, Route, Zap, Star, Edit2, X, Voicemail, Clock, HardDrive, Mail, Users, Plus, Trash2, AlertCircle, UserCheck } from 'lucide-react';
 import { PhoneBookModal } from './PhoneBookModal';
+import { Toggle } from './ui/Toggle';
 import { 
   BehaviorMode,
   createDefaultBehaviorGrid,
@@ -30,6 +31,13 @@ interface VIPNumber {
   transfer_to_name?: string;
   notes?: string;
   is_active: boolean;
+}
+
+interface BusinessLineSettings {
+  originalBusinessLine?: string;
+  humanTransferNumber?: string;
+  transferExtension?: string;
+  transferMethod?: 'direct' | 'extension' | 'ring_group' | 'cell';
 }
 
 interface CreateReceptionistData {
@@ -61,6 +69,7 @@ interface CreateReceptionistData {
   vipNumbers?: VIPNumber[];
   transcriptSummaryEnabled?: boolean;
   enableCallRecording?: boolean;
+  businessLineSettings?: BusinessLineSettings;
 }
 
 interface ConfigurationStepProps {
@@ -97,6 +106,26 @@ export function ConfigurationStep({
   );
   const [transcriptSummaryEnabled, setTranscriptSummaryEnabled] = useState(formData.transcriptSummaryEnabled ?? false);
   const [enableCallRecording, setEnableCallRecording] = useState(formData.enableCallRecording ?? true);
+  const [businessLineSettings, setBusinessLineSettings] = useState<BusinessLineSettings>(
+    formData.businessLineSettings || {
+      originalBusinessLine: '',
+      humanTransferNumber: '',
+      transferExtension: '',
+      transferMethod: 'direct'
+    }
+  );
+  
+  const handleBusinessLineChange = (updates: Partial<BusinessLineSettings>) => {
+    const newSettings = { ...businessLineSettings, ...updates };
+    setBusinessLineSettings(newSettings);
+    onChange({ businessLineSettings: newSettings });
+  };
+  
+  const normalizePhone = (phone: string) => phone.replace(/\D/g, '');
+  
+  const transferLoopWarning = businessLineSettings.originalBusinessLine && 
+    businessLineSettings.humanTransferNumber &&
+    normalizePhone(businessLineSettings.originalBusinessLine) === normalizePhone(businessLineSettings.humanTransferNumber);
   
   const behaviorSchedule: BehaviorMode[][] = (() => {
     if (formData.behaviorSchedule && formData.behaviorSchedule.length === 7) {
@@ -260,80 +289,199 @@ export function ConfigurationStep({
         </div>
       </motion.div>
 
-      {/* VIP Transfers Section */}
+      {/* Business Line & Human Transfers Section */}
       <motion.div 
         variants={itemVariants}
         className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 
                  shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
       >
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 bg-gradient-to-br from-yellow-500/20 to-amber-500/20 
-                       rounded-xl flex items-center justify-center border border-yellow-400/30">
-            <Star className="w-5 h-5 text-yellow-400" />
+          <div className="w-10 h-10 bg-gradient-to-br from-indigo-500/20 to-blue-500/20 
+                       rounded-xl flex items-center justify-center border border-indigo-400/30">
+            <Phone className="w-5 h-5 text-indigo-400" />
           </div>
-          <h3 className="text-lg font-bold text-white">VIP Transfer Settings</h3>
+          <div>
+            <h3 className="text-lg font-bold text-white">Business Line & Human Transfers</h3>
+            <p className="text-xs text-slate-400 mt-0.5">Configure your main business number and how calls transfer to your team</p>
+          </div>
         </div>
 
         <div className="space-y-6">
-          <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
-            <div className="flex items-center gap-3">
-              <input
-                type="checkbox"
-                id="vipTransfers"
-                checked={vipTransfersEnabled}
-                onChange={(e) => handleVipTransfersToggle(e.target.checked)}
-                className="w-4 h-4 text-yellow-600 bg-slate-600 border-slate-500 rounded focus:ring-yellow-500 cursor-pointer"
-              />
-              <div>
-                <label htmlFor="vipTransfers" className="text-sm font-medium text-slate-300 cursor-pointer">
-                  Enable VIP Transfer Detection
-                </label>
-                <p className="text-xs text-slate-400 mt-1">
-                  Automatically transfer VIP callers to designated numbers
-                </p>
-              </div>
-            </div>
+          {/* Original Business Line */}
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-slate-300">
+              Your Current Business Number
+            </label>
+            <p className="text-xs text-slate-400 mb-2">
+              This is the number customers call today. You'll set up call forwarding from this number to your AI receptionist.
+            </p>
+            <input
+              type="tel"
+              value={businessLineSettings.originalBusinessLine || ''}
+              onChange={(e) => handleBusinessLineChange({ originalBusinessLine: formatPhoneNumber(e.target.value) })}
+              placeholder="(555) 123-4567"
+              className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-white placeholder-slate-500 focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50"
+            />
           </div>
 
-          {vipTransfersEnabled && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              className="mt-4 space-y-4"
-            >
-              {/* Existing VIP Numbers List */}
-              {vipNumbers.length > 0 && (
-                <div className="space-y-2">
-                  <p className="text-sm font-medium text-slate-300">Configured VIP Numbers:</p>
-                  {vipNumbers.map((vip) => (
-                    <div 
-                      key={vip.id} 
-                      className="flex items-center justify-between p-3 bg-slate-700/50 rounded-lg border border-slate-600/50"
-                    >
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <Star className="w-4 h-4 text-yellow-400" />
-                          <span className="text-white font-medium">{vip.name || 'VIP Caller'}</span>
-                          <span className="text-slate-400 text-sm">({vip.phone_number})</span>
-                        </div>
-                        <p className="text-xs text-slate-400 mt-1">
-                          Transfers to: {vip.transfer_to_name || vip.transfer_to}
-                        </p>
-                      </div>
-                      <button
-                        onClick={() => handleRemoveVipNumber(vip.id)}
-                        className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
+          {/* Human Transfer Destination */}
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-slate-300">
+              Human Transfer Destination
+            </label>
+            <p className="text-xs text-slate-400 mb-2">
+              When the AI needs to transfer to a human, where should it send the call? This must be different from your forwarded business line to avoid loops.
+            </p>
+            
+            {/* Transfer Method Selection */}
+            <div className="flex flex-wrap gap-2 mb-3">
+              {[
+                { id: 'direct', label: 'Direct Line' },
+                { id: 'cell', label: 'Cell Phone' },
+                { id: 'extension', label: 'Extension' },
+                { id: 'ring_group', label: 'Ring Group' }
+              ].map((method) => (
+                <button
+                  key={method.id}
+                  type="button"
+                  onClick={() => handleBusinessLineChange({ transferMethod: method.id as BusinessLineSettings['transferMethod'] })}
+                  className={`px-3 py-1.5 text-sm rounded-lg border transition-all ${
+                    businessLineSettings.transferMethod === method.id
+                      ? 'bg-indigo-500/20 border-indigo-500 text-indigo-300'
+                      : 'bg-slate-700/30 border-slate-600/50 text-slate-400 hover:border-slate-500'
+                  }`}
+                >
+                  {method.label}
+                </button>
+              ))}
+            </div>
+            
+            <div className="flex gap-3">
+              <input
+                type="tel"
+                value={businessLineSettings.humanTransferNumber || ''}
+                onChange={(e) => handleBusinessLineChange({ humanTransferNumber: formatPhoneNumber(e.target.value) })}
+                placeholder="(555) 987-6543"
+                className={`flex-1 px-4 py-3 bg-slate-700/50 border rounded-xl text-white placeholder-slate-500 focus:ring-2 focus:ring-indigo-500/50 ${
+                  transferLoopWarning ? 'border-red-500/50' : 'border-slate-600/50 focus:border-indigo-500/50'
+                }`}
+              />
+              {businessLineSettings.transferMethod === 'extension' && (
+                <input
+                  type="text"
+                  value={businessLineSettings.transferExtension || ''}
+                  onChange={(e) => handleBusinessLineChange({ transferExtension: e.target.value })}
+                  placeholder="Ext. 101"
+                  className="w-28 px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-white placeholder-slate-500 focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50"
+                />
               )}
+            </div>
+            
+            {/* Transfer Loop Warning */}
+            {transferLoopWarning && (
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex items-start gap-2 p-3 bg-red-500/10 border border-red-500/30 rounded-lg mt-2"
+              >
+                <AlertCircle className="w-4 h-4 text-red-400 mt-0.5 flex-shrink-0" />
+                <div>
+                  <p className="text-sm text-red-400 font-medium">Transfer Loop Detected</p>
+                  <p className="text-xs text-red-400/80 mt-0.5">
+                    The transfer number matches your forwarded business line. This will create an infinite loop. 
+                    Please use a different number like a direct line, cell phone, or extension.
+                  </p>
+                </div>
+              </motion.div>
+            )}
+          </div>
+        </div>
+      </motion.div>
 
-              {/* Add VIP Number Form */}
-              {showVIPForm ? (
-                <div className="bg-slate-700/30 rounded-xl p-4 border border-yellow-500/30 space-y-4">
+      {/* VIP Transfers Section */}
+      <motion.div 
+        variants={itemVariants}
+        className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 
+                 shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
+      >
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-gradient-to-br from-amber-500/20 to-yellow-500/20 
+                         rounded-xl flex items-center justify-center border border-amber-400/30">
+              <Star className="w-5 h-5 text-amber-400" />
+            </div>
+            <div>
+              <h3 className="text-lg font-bold text-white">VIP Transfers</h3>
+              <p className="text-xs text-slate-400 mt-0.5">Route important callers to designated contacts</p>
+            </div>
+          </div>
+          <Toggle
+            enabled={vipTransfersEnabled}
+            onChange={handleVipTransfersToggle}
+            size="md"
+          />
+        </div>
+
+        {vipTransfersEnabled && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            className="space-y-4"
+          >
+            {/* Existing VIP Numbers List */}
+            {vipNumbers.length > 0 ? (
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-slate-300">Configured VIP Numbers:</p>
+                {vipNumbers.map((vip) => (
+                  <div 
+                    key={vip.id} 
+                    className="flex items-center justify-between p-3 bg-slate-700/50 rounded-lg border border-slate-600/50"
+                  >
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2">
+                        <Star className="w-4 h-4 text-amber-400" />
+                        <span className="text-white font-medium">{vip.name || 'VIP Caller'}</span>
+                        <span className="text-slate-400 text-sm">({vip.phone_number})</span>
+                      </div>
+                      <p className="text-xs text-slate-400 mt-1">
+                        Transfers to: {vip.transfer_to_name || vip.transfer_to}
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => handleRemoveVipNumber(vip.id)}
+                      className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : !showVIPForm && (
+              <div className="flex flex-col items-center py-8 px-4 bg-slate-700/20 rounded-xl border border-dashed border-slate-600/50">
+                <div className="w-16 h-16 bg-gradient-to-br from-amber-500/10 to-yellow-500/10 rounded-2xl flex items-center justify-center mb-4 border border-amber-400/20">
+                  <UserCheck className="w-8 h-8 text-amber-400/60" />
+                </div>
+                <h4 className="text-sm font-medium text-slate-300 mb-1">No VIP Numbers Yet</h4>
+                <p className="text-xs text-slate-500 text-center max-w-xs mb-4">
+                  Add phone numbers of your most important callers so they're automatically transferred to the right person.
+                </p>
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => setShowVIPForm(true)}
+                  className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-600 to-yellow-600 
+                           text-white rounded-lg hover:from-amber-700 hover:to-yellow-700 
+                           transition-all duration-200 shadow-lg hover:shadow-xl font-medium text-sm"
+                >
+                  <Plus className="w-4 h-4" />
+                  Add Your First VIP
+                </motion.button>
+              </div>
+            )}
+
+            {/* Add VIP Number Form */}
+            {showVIPForm ? (
+              <div className="bg-slate-700/30 rounded-xl p-4 border border-amber-500/30 space-y-4">
                   <div className="flex items-center justify-between">
                     <h4 className="text-sm font-medium text-white">Add VIP Number</h4>
                     <button
@@ -415,22 +563,21 @@ export function ConfigurationStep({
                     </button>
                   </div>
                 </div>
-              ) : (
+              ) : vipNumbers.length > 0 && (
                 <motion.button
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   onClick={() => setShowVIPForm(true)}
-                  className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-yellow-600 to-amber-600 
-                           text-white rounded-lg hover:from-yellow-700 hover:to-amber-700 
-                           transition-all duration-200 shadow-lg hover:shadow-xl font-medium"
+                  className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-600 to-yellow-600 
+                           text-white rounded-lg hover:from-amber-700 hover:to-yellow-700 
+                           transition-all duration-200 shadow-lg hover:shadow-xl font-medium text-sm"
                 >
                   <Plus className="w-4 h-4" />
-                  Add VIP Number
+                  Add Another VIP
                 </motion.button>
               )}
-            </motion.div>
-          )}
-        </div>
+          </motion.div>
+        )}
       </motion.div>
 
       {/* Call Routing Section */}
@@ -452,23 +599,23 @@ export function ConfigurationStep({
           <div className="space-y-4">
             <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
               <div className="flex items-center gap-3">
-                <input
-                  type="checkbox"
-                  id="voicemail"
-                  checked={voicemailEnabled}
-                  onChange={(e) => handleVoicemailToggle(e.target.checked)}
-                  className="w-4 h-4 text-blue-600 bg-slate-600 border-slate-500 rounded focus:ring-blue-500"
-                />
+                <div className="w-8 h-8 bg-indigo-500/20 rounded-lg flex items-center justify-center border border-indigo-400/30">
+                  <MessageSquare className="w-4 h-4 text-indigo-400" />
+                </div>
                 <div>
-                  <label htmlFor="voicemail" className="text-sm font-medium text-slate-300">
-                    Enable Voicemail Recording
-                  </label>
-                  <p className="text-xs text-slate-400 mt-1">
+                  <span className="text-sm font-medium text-slate-300">
+                    Voicemail Recording
+                  </span>
+                  <p className="text-xs text-slate-400 mt-0.5">
                     Record messages when calls cannot be transferred
                   </p>
                 </div>
               </div>
-              <MessageSquare className="w-5 h-5 text-blue-400" />
+              <Toggle
+                enabled={voicemailEnabled}
+                onChange={handleVoicemailToggle}
+                size="md"
+              />
             </div>
 
             {voicemailEnabled && (
@@ -502,9 +649,9 @@ export function ConfigurationStep({
                 onClick={() => setShowPhoneBookModal(true)}
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 
-                         text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 
-                         transition-all duration-200 shadow-lg hover:shadow-xl font-medium"
+                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 
+                         text-white rounded-lg hover:from-indigo-700 hover:to-blue-700 
+                         transition-all duration-200 shadow-lg hover:shadow-xl font-medium text-sm"
               >
                 <Route className="w-4 h-4" />
                 Contact Book
@@ -708,7 +855,7 @@ export function ConfigurationStep({
         {/* Email Notification Settings */}
         <div className="mt-6 pt-6 border-t border-slate-600/50">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-8 h-8 bg-gradient-to-br from-indigo-500/20 to-purple-500/20 
+            <div className="w-8 h-8 bg-gradient-to-br from-indigo-500/20 to-blue-500/20 
                          rounded-lg flex items-center justify-center border border-indigo-400/30">
               <Users className="w-4 h-4 text-indigo-400" />
             </div>
@@ -790,9 +937,9 @@ export function ConfigurationStep({
                  shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
       >
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 bg-gradient-to-br from-cyan-500/20 to-blue-500/20 
-                       rounded-xl flex items-center justify-center border border-cyan-400/30">
-            <Zap className="w-5 h-5 text-cyan-400" />
+          <div className="w-10 h-10 bg-gradient-to-br from-indigo-500/20 to-blue-500/20 
+                       rounded-xl flex items-center justify-center border border-indigo-400/30">
+            <Zap className="w-5 h-5 text-indigo-400" />
           </div>
           <h3 className="text-lg font-bold text-white">Advanced Features</h3>
         </div>
@@ -801,28 +948,29 @@ export function ConfigurationStep({
           <div className="space-y-4">
             <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
               <div>
-                <label className="text-sm font-medium text-slate-300">Call Recording Access</label>
-                <p className="text-xs text-slate-400 mt-1">Enable access to call recordings in call history</p>
+                <span className="text-sm font-medium text-slate-300">Call Recording Access</span>
+                <p className="text-xs text-slate-400 mt-0.5">Enable access to call recordings in call history</p>
               </div>
-              <input
-                type="checkbox"
-                checked={enableCallRecording}
-                onChange={(e) => {
-                  setEnableCallRecording(e.target.checked);
-                  onChange({ enableCallRecording: e.target.checked });
+              <Toggle
+                enabled={enableCallRecording}
+                onChange={(enabled) => {
+                  setEnableCallRecording(enabled);
+                  onChange({ enableCallRecording: enabled });
                 }}
-                className="w-4 h-4 text-cyan-600 bg-slate-600 border-slate-500 rounded focus:ring-cyan-500"
+                size="sm"
               />
             </div>
 
             <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
               <div>
-                <label className="text-sm font-medium text-slate-300">Appointment Booking</label>
-                <p className="text-xs text-slate-400 mt-1">Advanced scheduling capabilities</p>
+                <span className="text-sm font-medium text-slate-300">Appointment Booking</span>
+                <p className="text-xs text-slate-400 mt-0.5">Advanced scheduling capabilities</p>
               </div>
-              <input
-                type="checkbox"
-                className="w-4 h-4 text-cyan-600 bg-slate-600 border-slate-500 rounded focus:ring-cyan-500"
+              <Toggle
+                enabled={false}
+                onChange={() => {}}
+                size="sm"
+                disabled
               />
             </div>
           </div>
@@ -830,34 +978,34 @@ export function ConfigurationStep({
           <div className="space-y-4">
             <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
               <div>
-                <label className="text-sm font-medium text-slate-300">Transcript Summary</label>
-                <p className="text-xs text-slate-400 mt-1">Enable call transcripts in call logs</p>
+                <span className="text-sm font-medium text-slate-300">Transcript Summary</span>
+                <p className="text-xs text-slate-400 mt-0.5">Enable call transcripts in call logs</p>
               </div>
-              <input
-                type="checkbox"
-                checked={transcriptSummaryEnabled}
-                onChange={(e) => {
-                  setTranscriptSummaryEnabled(e.target.checked);
-                  onChange({ transcriptSummaryEnabled: e.target.checked });
+              <Toggle
+                enabled={transcriptSummaryEnabled}
+                onChange={(enabled) => {
+                  setTranscriptSummaryEnabled(enabled);
+                  onChange({ transcriptSummaryEnabled: enabled });
                 }}
-                className="w-4 h-4 text-cyan-600 bg-slate-600 border-slate-500 rounded focus:ring-cyan-500"
+                size="sm"
               />
             </div>
 
             <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50 opacity-60">
               <div>
                 <div className="flex items-center gap-2">
-                  <label className="text-sm font-medium text-slate-400">Context Memory</label>
+                  <span className="text-sm font-medium text-slate-400">Context Memory</span>
                   <span className="inline-flex items-center px-2 py-0.5 bg-slate-600/50 text-slate-400 border border-slate-500/50 rounded-full text-xs font-medium">
                     Coming Soon
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 mt-1">Remember conversation context throughout the call</p>
+                <p className="text-xs text-slate-500 mt-0.5">Remember conversation context throughout the call</p>
               </div>
-              <input
-                type="checkbox"
+              <Toggle
+                enabled={false}
+                onChange={() => {}}
+                size="sm"
                 disabled
-                className="w-4 h-4 text-slate-600 bg-slate-700 border-slate-600 rounded cursor-not-allowed"
               />
             </div>
           </div>
