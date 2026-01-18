@@ -1,38 +1,57 @@
 import { VOICE_ASSETS } from '../config/voiceAssets';
 
 const preloadedVideos = new Set<string>();
-let isPreloading = false;
+const failedVideos = new Set<string>();
+const videoElements: HTMLVideoElement[] = [];
+let preloadPromise: Promise<void> | null = null;
 
-export function preloadVoiceVideos(): void {
-  if (isPreloading || preloadedVideos.size === Object.keys(VOICE_ASSETS).length) {
-    return;
+export function preloadVoiceVideos(): Promise<void> {
+  if (preloadPromise) {
+    return preloadPromise;
   }
 
-  isPreloading = true;
+  const allUrls = Object.values(VOICE_ASSETS).map(a => a.videoUrl);
+  const urlsToLoad = allUrls.filter(url => !preloadedVideos.has(url) && !failedVideos.has(url));
 
-  Object.values(VOICE_ASSETS).forEach((asset) => {
-    if (preloadedVideos.has(asset.videoUrl)) {
-      return;
-    }
+  if (urlsToLoad.length === 0) {
+    return Promise.resolve();
+  }
 
-    const video = document.createElement('video');
-    video.preload = 'auto';
-    video.muted = true;
-    video.playsInline = true;
+  preloadPromise = new Promise<void>((resolve) => {
+    let pending = urlsToLoad.length;
 
-    video.onloadeddata = () => {
-      preloadedVideos.add(asset.videoUrl);
+    const onComplete = () => {
+      pending--;
+      if (pending === 0) {
+        preloadPromise = null;
+        resolve();
+      }
     };
 
-    video.onerror = () => {
-      console.warn(`Failed to preload video: ${asset.voiceId}`);
-    };
+    urlsToLoad.forEach((url) => {
+      const video = document.createElement('video');
+      video.preload = 'auto';
+      video.muted = true;
+      video.playsInline = true;
+      video.style.display = 'none';
 
-    video.src = asset.videoUrl;
-    video.load();
+      video.onloadeddata = () => {
+        preloadedVideos.add(url);
+        onComplete();
+      };
+
+      video.onerror = () => {
+        failedVideos.add(url);
+        onComplete();
+      };
+
+      video.src = url;
+      video.load();
+      videoElements.push(video);
+    });
   });
 
-  isPreloading = false;
+  return preloadPromise;
 }
 
 export function isVideoPreloaded(videoUrl: string): boolean {
