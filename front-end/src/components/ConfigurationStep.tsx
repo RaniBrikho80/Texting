@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Settings, MessageSquare, Phone, Route, Zap, Star, Edit2, X, Copy, Building2, Headphones, Voicemail, Clock, HardDrive, Mail, Users } from 'lucide-react';
+import { Settings, MessageSquare, Phone, Route, Zap, Star, Edit2, X, Copy, Building2, Headphones, Voicemail, Clock, HardDrive, Mail, Users, Plus, Trash2, AlertCircle } from 'lucide-react';
 import { PhoneBookModal } from './PhoneBookModal';
 import { 
   TimeGridSelector, 
@@ -31,6 +31,16 @@ interface NotificationSettings {
   customEmail?: string;
 }
 
+interface VIPNumber {
+  id: string;
+  phone_number: string;
+  name?: string;
+  transfer_to: string;
+  transfer_to_name?: string;
+  notes?: string;
+  is_active: boolean;
+}
+
 interface CreateReceptionistData {
   name: string;
   voiceId: string;
@@ -57,6 +67,7 @@ interface CreateReceptionistData {
   phoneBookData?: any;
   contextMemoryEnabled?: boolean;
   vipTransfersEnabled?: boolean;
+  vipNumbers?: VIPNumber[];
   transcriptSummaryEnabled?: boolean;
   enableCallRecording?: boolean;
 }
@@ -76,7 +87,17 @@ export function ConfigurationStep({
   const [voicemailEnabled, setVoicemailEnabled] = useState(formData.transferSettings.voicemailEnabled);
   const [showPhoneBookModal, setShowPhoneBookModal] = useState(false);
   const [phoneBookData, setPhoneBookData] = useState(formData.phoneBookData || null);
-  const [showVIPModal, setShowVIPModal] = useState(false);
+  const [showVIPForm, setShowVIPForm] = useState(false);
+  const [vipNumbers, setVipNumbers] = useState<VIPNumber[]>(formData.vipNumbers || []);
+  const [newVipNumber, setNewVipNumber] = useState<Partial<VIPNumber>>({
+    phone_number: '',
+    name: '',
+    transfer_to: '',
+    transfer_to_name: '',
+    notes: '',
+    is_active: true
+  });
+  const [vipFormError, setVipFormError] = useState('');
   const [afterHoursSettings, setAfterHoursSettings] = useState<AfterHoursSettings>(
     formData.afterHoursSettings || { action: 'ai_available' }
   );
@@ -127,6 +148,60 @@ export function ConfigurationStep({
   const handleVipTransfersToggle = (enabled: boolean) => {
     setVipTransfersEnabled(enabled);
     onChange({ vipTransfersEnabled: enabled });
+  };
+
+  const formatPhoneNumber = (phone: string) => {
+    const cleaned = phone.replace(/\D/g, '');
+    if (cleaned.length === 10) {
+      return `(${cleaned.slice(0, 3)}) ${cleaned.slice(3, 6)}-${cleaned.slice(6)}`;
+    } else if (cleaned.length === 11 && cleaned.startsWith('1')) {
+      return `+1 (${cleaned.slice(1, 4)}) ${cleaned.slice(4, 7)}-${cleaned.slice(7)}`;
+    }
+    return phone;
+  };
+
+  const handleAddVipNumber = () => {
+    setVipFormError('');
+    
+    if (!newVipNumber.phone_number) {
+      setVipFormError('VIP phone number is required');
+      return;
+    }
+    if (!newVipNumber.transfer_to) {
+      setVipFormError('Transfer to number is required');
+      return;
+    }
+
+    const vipEntry: VIPNumber = {
+      id: `temp-${Date.now()}`,
+      phone_number: formatPhoneNumber(newVipNumber.phone_number || ''),
+      name: newVipNumber.name || '',
+      transfer_to: formatPhoneNumber(newVipNumber.transfer_to || ''),
+      transfer_to_name: newVipNumber.transfer_to_name || '',
+      notes: newVipNumber.notes || '',
+      is_active: true
+    };
+
+    const updatedVipNumbers = [...vipNumbers, vipEntry];
+    setVipNumbers(updatedVipNumbers);
+    onChange({ vipNumbers: updatedVipNumbers });
+    
+    // Reset form
+    setNewVipNumber({
+      phone_number: '',
+      name: '',
+      transfer_to: '',
+      transfer_to_name: '',
+      notes: '',
+      is_active: true
+    });
+    setShowVIPForm(false);
+  };
+
+  const handleRemoveVipNumber = (id: string) => {
+    const updatedVipNumbers = vipNumbers.filter(v => v.id !== id);
+    setVipNumbers(updatedVipNumbers);
+    onChange({ vipNumbers: updatedVipNumbers });
   };
 
   const handlePhoneBookSave = (data: { totalEntries: number; categories: number; entries: any[] }) => {
@@ -329,19 +404,135 @@ export function ConfigurationStep({
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
-              className="mt-4"
+              className="mt-4 space-y-4"
             >
-              <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={() => setShowVIPModal(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-yellow-600 to-amber-600 
-                         text-white rounded-lg hover:from-yellow-700 hover:to-amber-700 
-                         transition-all duration-200 shadow-lg hover:shadow-xl font-medium"
-              >
-                <Route className="w-4 h-4" />
-                Manage VIP Routes
-              </motion.button>
+              {/* Existing VIP Numbers List */}
+              {vipNumbers.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-sm font-medium text-slate-300">Configured VIP Numbers:</p>
+                  {vipNumbers.map((vip) => (
+                    <div 
+                      key={vip.id} 
+                      className="flex items-center justify-between p-3 bg-slate-700/50 rounded-lg border border-slate-600/50"
+                    >
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <Star className="w-4 h-4 text-yellow-400" />
+                          <span className="text-white font-medium">{vip.name || 'VIP Caller'}</span>
+                          <span className="text-slate-400 text-sm">({vip.phone_number})</span>
+                        </div>
+                        <p className="text-xs text-slate-400 mt-1">
+                          Transfers to: {vip.transfer_to_name || vip.transfer_to}
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => handleRemoveVipNumber(vip.id)}
+                        className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Add VIP Number Form */}
+              {showVIPForm ? (
+                <div className="bg-slate-700/30 rounded-xl p-4 border border-yellow-500/30 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-sm font-medium text-white">Add VIP Number</h4>
+                    <button
+                      onClick={() => {
+                        setShowVIPForm(false);
+                        setVipFormError('');
+                      }}
+                      className="p-1 hover:bg-slate-600/50 rounded-lg transition-colors"
+                    >
+                      <X className="w-4 h-4 text-slate-400" />
+                    </button>
+                  </div>
+
+                  {vipFormError && (
+                    <div className="flex items-center gap-2 p-2 bg-red-500/10 border border-red-500/30 rounded-lg">
+                      <AlertCircle className="w-4 h-4 text-red-400" />
+                      <span className="text-sm text-red-400">{vipFormError}</span>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs text-slate-400 mb-1">VIP Phone Number *</label>
+                      <input
+                        type="tel"
+                        placeholder="(555) 123-4567"
+                        value={newVipNumber.phone_number || ''}
+                        onChange={(e) => setNewVipNumber(prev => ({ ...prev, phone_number: e.target.value }))}
+                        className="w-full px-3 py-2 bg-slate-600/50 border border-slate-500/50 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500/50"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-slate-400 mb-1">VIP Name (optional)</label>
+                      <input
+                        type="text"
+                        placeholder="John Smith"
+                        value={newVipNumber.name || ''}
+                        onChange={(e) => setNewVipNumber(prev => ({ ...prev, name: e.target.value }))}
+                        className="w-full px-3 py-2 bg-slate-600/50 border border-slate-500/50 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500/50"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-slate-400 mb-1">Transfer To Number *</label>
+                      <input
+                        type="tel"
+                        placeholder="(555) 987-6543"
+                        value={newVipNumber.transfer_to || ''}
+                        onChange={(e) => setNewVipNumber(prev => ({ ...prev, transfer_to: e.target.value }))}
+                        className="w-full px-3 py-2 bg-slate-600/50 border border-slate-500/50 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500/50"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-slate-400 mb-1">Transfer To Name (optional)</label>
+                      <input
+                        type="text"
+                        placeholder="Sales Team"
+                        value={newVipNumber.transfer_to_name || ''}
+                        onChange={(e) => setNewVipNumber(prev => ({ ...prev, transfer_to_name: e.target.value }))}
+                        className="w-full px-3 py-2 bg-slate-600/50 border border-slate-500/50 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500/50"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end gap-2">
+                    <button
+                      onClick={() => {
+                        setShowVIPForm(false);
+                        setVipFormError('');
+                      }}
+                      className="px-3 py-1.5 text-sm text-slate-300 hover:bg-slate-600/50 rounded-lg transition-colors"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={handleAddVipNumber}
+                      className="px-3 py-1.5 text-sm bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg transition-colors"
+                    >
+                      Add VIP Number
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => setShowVIPForm(true)}
+                  className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-yellow-600 to-amber-600 
+                           text-white rounded-lg hover:from-yellow-700 hover:to-amber-700 
+                           transition-all duration-200 shadow-lg hover:shadow-xl font-medium"
+                >
+                  <Plus className="w-4 h-4" />
+                  Add VIP Number
+                </motion.button>
+              )}
             </motion.div>
           )}
         </div>
@@ -901,40 +1092,6 @@ export function ConfigurationStep({
         onSave={handlePhoneBookSave}
       />
 
-      {/* VIP Numbers Modal - Show info message during creation */}
-      {showVIPModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[9999] p-4">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="bg-slate-800 rounded-2xl p-6 max-w-lg w-full shadow-2xl border border-slate-700/50"
-          >
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-2xl font-bold text-white">VIP Numbers</h2>
-              <button
-                onClick={() => setShowVIPModal(false)}
-                className="p-2 hover:bg-slate-700/50 rounded-lg transition-colors"
-              >
-                <X className="w-6 h-6 text-slate-400 hover:text-white" />
-              </button>
-            </div>
-            
-            <div className="text-center py-8">
-              <Star className="w-16 h-16 text-amber-400 mx-auto mb-4 opacity-50" />
-              <p className="text-slate-300 text-lg mb-2">VIP Numbers Available After Creation</p>
-              <p className="text-slate-400 text-sm">
-                Complete the receptionist setup first, then you can add VIP numbers from the configuration settings.
-              </p>
-              <button
-                onClick={() => setShowVIPModal(false)}
-                className="mt-6 px-6 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors"
-              >
-                Got it
-              </button>
-            </div>
-          </motion.div>
-        </div>
-      )}
     </motion.div>
   );
 }

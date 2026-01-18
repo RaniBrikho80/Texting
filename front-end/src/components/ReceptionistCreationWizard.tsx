@@ -38,6 +38,16 @@ interface AfterHoursSettings {
   transferNumber?: string;
 }
 
+interface VIPNumber {
+  id: string;
+  phone_number: string;
+  name?: string;
+  transfer_to: string;
+  transfer_to_name?: string;
+  notes?: string;
+  is_active: boolean;
+}
+
 interface CreateReceptionistData {
   name: string;
   voiceId: string;
@@ -64,6 +74,7 @@ interface CreateReceptionistData {
   phoneBookData?: any;
   contextMemoryEnabled?: boolean;
   vipTransfersEnabled?: boolean;
+  vipNumbers?: VIPNumber[];
   transcriptSummaryEnabled?: boolean;
   enableCallRecording?: boolean;
   intakeSessionId?: string;
@@ -509,6 +520,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
           voicemailEnabled: formData.transferSettings.voicemailEnabled,
           contextMemoryEnabled: formData.contextMemoryEnabled,
           vipTransfersEnabled: formData.vipTransfersEnabled,
+          vipNumbers: formData.vipNumbers,
           transcriptSummaryEnabled: formData.transcriptSummaryEnabled ?? false,
           enableCallRecording: formData.enableCallRecording ?? true,
           agentType: agentType,

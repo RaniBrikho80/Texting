@@ -223,6 +223,7 @@ class ReceptionistService {
                 voicemailEnabled = true,
                 contextMemoryEnabled = true,
                 vipTransfersEnabled = false,
+                vipNumbers = [], // VIP numbers to create after receptionist config
                 transcriptSummaryEnabled = false,
                 enableCallRecording = true,
                 agentType = 'receptionist',
@@ -647,12 +648,68 @@ class ReceptionistService {
                 });
             }
 
+            // Create VIP numbers if provided and VIP transfers are enabled
+            let vipNumbersResult = null;
+            if (vipTransfersEnabled && vipNumbers && vipNumbers.length > 0) {
+                try {
+                    logInfo('ReceptionistService', 'Creating VIP numbers during receptionist setup', {
+                        organizationId,
+                        receptionistConfigId: config.id,
+                        vipCount: vipNumbers.length
+                    });
+
+                    const vipEntries = vipNumbers.map(vip => ({
+                        organization_id: organizationId,
+                        receptionist_config_id: config.id,
+                        phone_number: vip.phone_number,
+                        name: vip.name || null,
+                        transfer_to: vip.transfer_to,
+                        transfer_to_name: vip.transfer_to_name || null,
+                        notes: vip.notes || null,
+                        is_active: vip.is_active !== false,
+                        bypass_ai: true,
+                        priority: 100
+                    }));
+
+                    const { data: createdVipNumbers, error: vipError } = await this.supabase
+                        .from('vip_numbers')
+                        .insert(vipEntries)
+                        .select();
+
+                    if (vipError) {
+                        logWarn('ReceptionistService', 'Failed to create VIP numbers', {
+                            organizationId,
+                            receptionistConfigId: config.id,
+                            error: vipError.message
+                        });
+                    } else {
+                        vipNumbersResult = {
+                            success: true,
+                            count: createdVipNumbers?.length || 0
+                        };
+                        logInfo('ReceptionistService', 'VIP numbers created successfully', {
+                            organizationId,
+                            receptionistConfigId: config.id,
+                            count: createdVipNumbers?.length || 0
+                        });
+                    }
+                } catch (vipError) {
+                    logWarn('ReceptionistService', 'Error creating VIP numbers', {
+                        organizationId,
+                        receptionistConfigId: config.id,
+                        error: vipError.message
+                    });
+                    // Don't fail receptionist creation if VIP number creation fails
+                }
+            }
+
             return {
                 success: true,
                 agent,
                 config,
                 prompt: finalPrompt,
-                phoneBook: phoneBookResult
+                phoneBook: phoneBookResult,
+                vipNumbers: vipNumbersResult
             };
         } catch (error) {
             logError('Error creating receptionist:', error);
