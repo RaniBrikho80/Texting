@@ -20,12 +20,12 @@ export function Toggle({
   disabled = false
 }: ToggleProps) {
   const sizes = {
-    sm: { track: 'w-8 h-4', thumb: 'w-3 h-3', translate: 'translate-x-4' },
-    md: { track: 'w-11 h-6', thumb: 'w-5 h-5', translate: 'translate-x-5' },
-    lg: { track: 'w-14 h-7', thumb: 'w-6 h-6', translate: 'translate-x-7' }
+    sm: { track: 'w-8 h-4', thumb: 'w-3 h-3', translateX: 16 },
+    md: { track: 'w-11 h-6', thumb: 'w-5 h-5', translateX: 20 },
+    lg: { track: 'w-14 h-7', thumb: 'w-6 h-6', translateX: 28 }
   };
 
-  const { track, thumb, translate } = sizes[size];
+  const { track, thumb, translateX } = sizes[size];
 
   return (
     <button
@@ -44,15 +44,13 @@ export function Toggle({
         }`}
       >
         <motion.div
-          layout
+          animate={{ x: enabled ? translateX : 2 }}
           transition={{
             type: "spring",
             stiffness: 500,
             damping: 30
           }}
-          className={`${thumb} rounded-full bg-white shadow-md ${
-            enabled ? translate : 'translate-x-0.5'
-          }`}
+          className={`${thumb} rounded-full bg-white shadow-md`}
         />
       </div>
       {(label || description) && (
