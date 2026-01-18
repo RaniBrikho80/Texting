@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bell, AlertCircle, CheckCircle2, Info, X, Eye, Settings, ExternalLink, Clock, Shield, Zap, CreditCard, BarChart3, RefreshCcw } from 'lucide-react';
+import { Bell, AlertCircle, CheckCircle2, Info, X, Eye, Settings, ExternalLink, Clock, Shield, Zap, CreditCard, BarChart3, RefreshCcw, AlertTriangle } from 'lucide-react';
 import { CardWrapper } from './CardWrapper';
 import { useNotifications, Notification } from '../../hooks/useNotifications';
+import { useNavigate } from 'react-router-dom';
 
 export function NotificationsCard() {
   const {
@@ -13,6 +14,7 @@ export function NotificationsCard() {
     lastFetchTime,
     markAsRead,
     markAllAsRead,
+    archiveNotification,
     refetch
   } = useNotifications();
 
@@ -79,7 +81,29 @@ export function NotificationsCard() {
     markAllAsRead();
   };
 
+  const handleDismiss = (id: string) => {
+    archiveNotification(id);
+  };
+
+  const navigate = useNavigate();
+
+  const isLowBalanceNotification = (notification: Notification) => {
+    return notification.type === 'billing' && 
+           (notification.subtype === 'low_balance' || notification.subtype === 'low_balance_warning');
+  };
+
+  // Separate low balance notifications from regular ones
+  const { lowBalanceNotification, regularNotifications } = useMemo(() => {
+    const lowBalance = notifications.find(n => isLowBalanceNotification(n));
+    const regular = notifications.filter(n => !isLowBalanceNotification(n));
+    return { lowBalanceNotification: lowBalance, regularNotifications: regular };
+  }, [notifications]);
+
   const unreadCount = summary?.total_unread || 0;
+
+  const handleAddFunds = () => {
+    navigate('/admin?tab=billing');
+  };
 
   return (
     <CardWrapper
@@ -103,7 +127,41 @@ export function NotificationsCard() {
       error={error}
       onRefresh={refetch}
     >
-      {notifications.length === 0 ? (
+      {/* Low Balance Banner - persistent, non-dismissible */}
+      {lowBalanceNotification && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-4 p-4 rounded-lg border-2 border-amber-500/50 bg-gradient-to-r from-amber-500/20 to-orange-500/20"
+        >
+          <div className="flex items-start gap-3">
+            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-amber-500/30 flex items-center justify-center">
+              <AlertTriangle className="w-5 h-5 text-amber-400" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h4 className="text-sm font-semibold text-amber-200">
+                {lowBalanceNotification.title}
+              </h4>
+              <p className="text-xs text-amber-300/80 mt-1">
+                {lowBalanceNotification.message}
+              </p>
+              <motion.button
+                onClick={handleAddFunds}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                className="mt-3 inline-flex items-center gap-2 px-4 py-2 
+                         bg-amber-500 hover:bg-amber-400 text-black font-semibold
+                         rounded-lg text-sm transition-all duration-200 shadow-lg"
+              >
+                <CreditCard className="w-4 h-4" />
+                Add Funds
+              </motion.button>
+            </div>
+          </div>
+        </motion.div>
+      )}
+
+      {regularNotifications.length === 0 && !lowBalanceNotification ? (
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -117,6 +175,14 @@ export function NotificationsCard() {
               Last checked: {lastFetchTime.toLocaleTimeString()}
             </p>
           )}
+        </motion.div>
+      ) : regularNotifications.length === 0 ? (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="text-center py-4"
+        >
+          <p className="text-theme-secondary text-sm">No other notifications</p>
         </motion.div>
       ) : (
         <div className="space-y-3 max-h-96 overflow-y-auto pr-2">
@@ -143,7 +209,7 @@ export function NotificationsCard() {
           )}
           
           <AnimatePresence>
-            {notifications.map((notification, index) => {
+            {regularNotifications.map((notification, index) => {
               const SeverityIcon = getSeverityIcon(notification.severity);
               const TypeIcon = getTypeIcon(notification.type, notification.subtype);
               
@@ -231,6 +297,20 @@ export function NotificationsCard() {
                               title="Mark as read"
                             >
                               <Eye className="w-3 h-3" />
+                            </motion.button>
+                          )}
+                          
+                          {/* X button to dismiss - hide for low balance notifications */}
+                          {!isLowBalanceNotification(notification) && (
+                            <motion.button
+                              onClick={() => handleDismiss(notification.id)}
+                              whileHover={{ scale: 1.1 }}
+                              whileTap={{ scale: 0.9 }}
+                              className="p-1 text-theme-tertiary hover:text-red-400 rounded 
+                                       transition-colors"
+                              title="Dismiss notification"
+                            >
+                              <X className="w-3 h-3" />
                             </motion.button>
                           )}
                         </div>

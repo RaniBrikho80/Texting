@@ -96,6 +96,119 @@ class NotificationService {
     }
 
     /**
+     * Get a notification by ID
+     * @param {string} notificationId - Notification ID
+     * @returns {Promise<Object|null>} Notification or null
+     */
+    async getNotificationById(notificationId) {
+        try {
+            const { data, error } = await this._getSupabaseClient()
+                .from('notifications')
+                .select('*')
+                .eq('id', notificationId)
+                .single();
+
+            if (error) {
+                if (error.code === 'PGRST116') {
+                    return null; // Not found
+                }
+                console.error('Error fetching notification by ID:', error);
+                return null;
+            }
+
+            return data;
+        } catch (error) {
+            console.error('Failed to get notification by ID:', error);
+            return null;
+        }
+    }
+
+    /**
+     * Find an active (unarchived) notification by type for an organization
+     * Used for deduplication to prevent creating multiple of the same type
+     * @param {string} organizationId - Organization ID
+     * @param {string} typeId - Notification type ID
+     * @returns {Promise<Object|null>} Existing notification or null
+     */
+    async findActiveNotificationByType(organizationId, typeId) {
+        try {
+            debugLog('Finding active notification by type', { organizationId, typeId });
+
+            const { data, error } = await this._getSupabaseClient()
+                .from('notifications')
+                .select('*')
+                .eq('organization_id', organizationId)
+                .eq('type_id', typeId)
+                .neq('status', 'archived')
+                .order('created_at', { ascending: false })
+                .limit(1);
+
+            if (error) {
+                console.error('Error finding active notification:', error);
+                return null;
+            }
+
+            return data && data.length > 0 ? data[0] : null;
+        } catch (error) {
+            console.error('Failed to find active notification by type:', error);
+            return null;
+        }
+    }
+
+    /**
+     * Update notification message and metadata
+     * Used for updating existing notifications (e.g., updating balance amount)
+     * @param {string} notificationId - Notification ID
+     * @param {string} message - New message
+     * @param {Object} metadataUpdates - Metadata updates to merge
+     * @returns {Promise<Object>} Update result
+     */
+    async updateNotificationMessage(notificationId, message, metadataUpdates = {}) {
+        try {
+            debugLog('Updating notification message', { notificationId });
+
+            // First get current metadata
+            const { data: existing, error: fetchError } = await this._getSupabaseClient()
+                .from('notifications')
+                .select('metadata')
+                .eq('id', notificationId)
+                .single();
+
+            if (fetchError) {
+                throw new Error(`Failed to fetch notification: ${fetchError.message}`);
+            }
+
+            const updatedMetadata = {
+                ...(existing?.metadata || {}),
+                ...metadataUpdates
+            };
+
+            const { data, error } = await this._getSupabaseClient()
+                .from('notifications')
+                .update({
+                    message,
+                    metadata: updatedMetadata,
+                    updated_at: new Date().toISOString()
+                })
+                .eq('id', notificationId)
+                .select();
+
+            if (error) {
+                throw new Error(`Failed to update notification: ${error.message}`);
+            }
+
+            debugLog('Notification updated successfully', { notificationId });
+            return {
+                success: true,
+                notification: data?.[0]
+            };
+        } catch (error) {
+            console.error('Failed to update notification message:', error);
+            throw error;
+        }
+    }
+
+    /**
      * Get notifications for a user or organization
      * @param {Object} filters - Filter criteria
      * @param {string} filters.organizationId - Organization ID (required)
@@ -258,6 +371,9 @@ class NotificationService {
         try {
             debugLog('Marking all notifications as read', { organizationId, userId, filters });
 
+            // Non-dismissible notification types that should not be marked as read
+            const nonDismissibleTypes = ['low_balance_warning', 'balance_exhausted', 'critical_balance'];
+
             let query = this._getSupabaseClient()
                 .from('notifications')
                 .update({
@@ -266,6 +382,11 @@ class NotificationService {
                 })
                 .eq('organization_id', organizationId)
                 .eq('status', 'unread');
+
+            // Exclude non-dismissible notification types - they must stay visible until resolved
+            nonDismissibleTypes.forEach(type => {
+                query = query.neq('type_id', type);
+            });
 
             // Apply user filter - either specific user or null (org-wide)
             if (userId) {

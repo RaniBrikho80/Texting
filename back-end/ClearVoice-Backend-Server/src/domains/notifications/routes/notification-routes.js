@@ -21,8 +21,9 @@ const broadcastService = new BroadcastNotificationService();
  */
 router.get('/', authenticateToken, async (req, res) => {
     try {
-        // Extract organization ID from multiple sources
-        const organizationId = req.user?.organization_id || req.params.organizationId || req.body.organizationId || req.query.organizationId || req.headers['x-organization-id'];
+        // Extract organization ID - prioritize explicit sources over user's default org
+        // This allows master admins to view notifications for any org they're viewing
+        const organizationId = req.headers['x-organization-id'] || req.query.organizationId || req.params.organizationId || req.body.organizationId || req.user?.organization_id;
         const userId = req.user?.id;
         
         if (!organizationId) {
@@ -59,8 +60,8 @@ router.get('/', authenticateToken, async (req, res) => {
  */
 router.get('/summary', authenticateToken, async (req, res) => {
     try {
-        // Extract organization ID from multiple sources
-        const organizationId = req.user?.organization_id || req.params.organizationId || req.body.organizationId || req.query.organizationId || req.headers['x-organization-id'];
+        // Extract organization ID - prioritize explicit sources over user's default org
+        const organizationId = req.headers['x-organization-id'] || req.query.organizationId || req.params.organizationId || req.body.organizationId || req.user?.organization_id;
         const userId = req.user?.id;
         
         if (!organizationId) {
@@ -182,7 +183,8 @@ router.post('/from-template', authenticateToken, requireAnyPermission(['notifica
  */
 router.post('/mark-all-read', authenticateToken, async (req, res) => {
     try {
-        const organizationId = req.user?.organization_id || req.headers['x-organization-id'];
+        // Extract organization ID - prioritize explicit sources over user's default org
+        const organizationId = req.headers['x-organization-id'] || req.query.organizationId || req.body.organizationId || req.user?.organization_id;
         const userId = req.user?.id;
         const filters = req.body || {};
 
@@ -214,7 +216,7 @@ router.post('/mark-all-read', authenticateToken, async (req, res) => {
 
 /**
  * PUT /api/v1/notifications/:id/read
- * Mark notification as read
+ * Mark notification as read (except for non-dismissible notifications like low_balance_warning)
  */
 router.put('/:id/read', authenticateToken, async (req, res) => {
     try {
@@ -226,6 +228,25 @@ router.put('/:id/read', authenticateToken, async (req, res) => {
                 success: false,
                 error: 'User ID is required'
             });
+        }
+
+        // Check if this is a non-dismissible notification type (they should stay visible)
+        const notification = await notificationService.getNotificationById(notificationId);
+        if (notification) {
+            const nonDismissibleTypes = ['low_balance_warning', 'balance_exhausted', 'critical_balance'];
+            if (nonDismissibleTypes.includes(notification.type_id)) {
+                return res.status(403).json({
+                    success: false,
+                    error: 'This notification cannot be marked as read. Please add funds to resolve this alert.'
+                });
+            }
+            // Also check metadata for dismissible flag
+            if (notification.metadata?.dismissible === false) {
+                return res.status(403).json({
+                    success: false,
+                    error: 'This notification cannot be marked as read.'
+                });
+            }
         }
 
         const result = await notificationService.markAsRead(notificationId, userId);
@@ -242,7 +263,7 @@ router.put('/:id/read', authenticateToken, async (req, res) => {
 
 /**
  * PUT /api/v1/notifications/:id/archive
- * Mark notification as archived
+ * Mark notification as archived (except for non-dismissible notifications like low_balance_warning)
  */
 router.put('/:id/archive', authenticateToken, async (req, res) => {
     try {
@@ -254,6 +275,25 @@ router.put('/:id/archive', authenticateToken, async (req, res) => {
                 success: false,
                 error: 'User ID is required'
             });
+        }
+
+        // Check if this is a non-dismissible notification type
+        const notification = await notificationService.getNotificationById(notificationId);
+        if (notification) {
+            const nonDismissibleTypes = ['low_balance_warning', 'balance_exhausted', 'critical_balance'];
+            if (nonDismissibleTypes.includes(notification.type_id)) {
+                return res.status(403).json({
+                    success: false,
+                    error: 'This notification cannot be dismissed. Please add funds to resolve this alert.'
+                });
+            }
+            // Also check metadata for dismissible flag
+            if (notification.metadata?.dismissible === false) {
+                return res.status(403).json({
+                    success: false,
+                    error: 'This notification cannot be dismissed.'
+                });
+            }
         }
 
         const result = await notificationService.markAsArchived(notificationId, userId);

@@ -201,6 +201,36 @@ export function useNotifications() {
     }
   }, [apiCall, fetchNotifications, fetchSummary]);
 
+  const archiveNotification = useCallback(async (notificationId: string) => {
+    try {
+      const result = await apiCall(`/${notificationId}/archive`, { 
+        method: 'PUT' 
+      });
+      
+      if (result.success) {
+        // Remove from local state
+        setNotifications(prev => prev.filter(n => n.id !== notificationId));
+        
+        // Update summary
+        setSummary(prev => {
+          if (!prev) return prev;
+          const notification = notifications.find(n => n.id === notificationId);
+          const wasUnread = notification && !notification.is_read;
+          return {
+            ...prev,
+            total_unread: wasUnread ? Math.max(0, prev.total_unread - 1) : prev.total_unread
+          };
+        });
+        
+        console.log('[Notifications] Archived:', notificationId);
+      }
+    } catch (err) {
+      console.error('[Notifications] Failed to archive:', err);
+      setError('Failed to dismiss notification');
+      setTimeout(() => setError(null), 3000);
+    }
+  }, [apiCall, notifications]);
+
   const refetch = useCallback(async () => {
     await Promise.all([
       fetchNotifications(),
@@ -241,6 +271,7 @@ export function useNotifications() {
     fetchSummary,
     markAsRead,
     markAllAsRead,
+    archiveNotification,
     refetch
   };
 }
