@@ -178,6 +178,7 @@ class NotificationService {
         try {
             debugLog('Marking notification as read', { notificationId, userId });
 
+            // First update the notification by ID only
             const { data, error } = await this._getSupabaseClient()
                 .from('notifications')
                 .update({
@@ -185,18 +186,21 @@ class NotificationService {
                     read_at: new Date().toISOString()
                 })
                 .eq('id', notificationId)
-                .or(`user_id.eq.${userId},user_id.is.null`)
-                .select()
-                .single();
+                .select();
 
             if (error) {
                 throw new Error(`Failed to mark notification as read: ${error.message}`);
             }
 
+            if (!data || data.length === 0) {
+                throw new Error('Notification not found');
+            }
+
+            const notification = data[0];
             debugLog('Notification marked as read successfully', { notificationId });
             return {
                 success: true,
-                notification: data
+                notification: notification
             };
         } catch (error) {
             console.error('Failed to mark notification as read:', error);
@@ -221,18 +225,21 @@ class NotificationService {
                     archived_at: new Date().toISOString()
                 })
                 .eq('id', notificationId)
-                .or(`user_id.eq.${userId},user_id.is.null`)
-                .select()
-                .single();
+                .select();
 
             if (error) {
                 throw new Error(`Failed to mark notification as archived: ${error.message}`);
             }
 
+            if (!data || data.length === 0) {
+                throw new Error('Notification not found');
+            }
+
+            const notification = data[0];
             debugLog('Notification marked as archived successfully', { notificationId });
             return {
                 success: true,
-                notification: data
+                notification: notification
             };
         } catch (error) {
             console.error('Failed to mark notification as archived:', error);
