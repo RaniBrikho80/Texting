@@ -2219,9 +2219,10 @@ function setAutoProvisioningCooldown(organizationId, durationMs = 60 * 60 * 1000
 /**
  * Check if an organization needs Twilio provisioning
  * @param {string} organizationId - Organization ID
+ * @param {boolean} forceReProvision - If true, will return needsProvisioning=true even if credentials exist (used for credential failures)
  * @returns {Promise<{needsProvisioning: boolean, orgName: string|null}>}
  */
-async function checkOrgNeedsTwilioProvisioning(organizationId) {
+async function checkOrgNeedsTwilioProvisioning(organizationId, forceReProvision = false) {
     try {
         const { data: org, error } = await supabase
             .from('organizations')
@@ -2230,13 +2231,26 @@ async function checkOrgNeedsTwilioProvisioning(organizationId) {
             .single();
 
         if (error || !org) {
+            console.log(`[checkOrgNeedsTwilioProvisioning] Org ${organizationId} not found or error:`, error?.message);
             return { needsProvisioning: false, orgName: null };
         }
 
         // Check if Twilio credentials are missing or incomplete
-        const needsProvisioning = !org.twilio_account_sid || 
+        const credentialsMissing = !org.twilio_account_sid || 
                                    !org.twilio_auth_token || 
                                    !org.twiml_app_sid;
+        
+        // Force re-provision if credentials exist but are invalid/corrupted
+        const needsProvisioning = credentialsMissing || forceReProvision;
+        
+        console.log(`[checkOrgNeedsTwilioProvisioning] Org ${organizationId} (${org.name}):`, {
+            credentialsMissing,
+            forceReProvision,
+            needsProvisioning,
+            hasAccountSid: !!org.twilio_account_sid,
+            hasAuthToken: !!org.twilio_auth_token,
+            hasTwimlAppSid: !!org.twiml_app_sid
+        });
         
         return { needsProvisioning, orgName: org.name };
     } catch (error) {
@@ -2336,7 +2350,8 @@ async function searchAvailableDIDs(organization_id, filters = {}, userId = null)
                 
                 // Check cooldown before attempting auto-provisioning
                 if (!isAutoProvisioningOnCooldown(organization_id)) {
-                    const { needsProvisioning, orgName } = await checkOrgNeedsTwilioProvisioning(organization_id);
+                    // Pass forceReProvision=true since we know credentials are invalid
+                    const { needsProvisioning, orgName } = await checkOrgNeedsTwilioProvisioning(organization_id, true);
                     
                     if (needsProvisioning && orgName) {
                         console.log(`🔄 [searchAvailableDIDs] Organization needs Twilio provisioning, attempting auto-fix...`);
@@ -2391,7 +2406,8 @@ async function searchAvailableDIDs(organization_id, filters = {}, userId = null)
                 
                 // Check cooldown before attempting auto-provisioning
                 if (!isAutoProvisioningOnCooldown(organization_id)) {
-                    const { needsProvisioning, orgName } = await checkOrgNeedsTwilioProvisioning(organization_id);
+                    // Pass forceReProvision=true since we know credentials are invalid/corrupted
+                    const { needsProvisioning, orgName } = await checkOrgNeedsTwilioProvisioning(organization_id, true);
                     
                     if (needsProvisioning && orgName) {
                         console.log(`🔄 [searchAvailableDIDs] Organization needs Twilio provisioning (from result), attempting auto-fix...`);
