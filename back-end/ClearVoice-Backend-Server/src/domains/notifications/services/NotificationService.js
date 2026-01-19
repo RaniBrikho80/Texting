@@ -364,6 +364,78 @@ class NotificationService {
     }
 
     /**
+     * Archive all dismissible notifications for an organization
+     * @param {string} organizationId - Organization ID
+     * @param {string} userId - User ID (for audit trail)
+     * @returns {Promise<Object>} Update result with count
+     */
+    async archiveAllDismissible(organizationId, userId) {
+        try {
+            debugLog('Archiving all dismissible notifications', { organizationId, userId });
+
+            // Non-dismissible notification types that should never be archived
+            const nonDismissibleTypes = ['low_balance_warning', 'balance_exhausted', 'critical_balance'];
+
+            // First, get all notifications that could be archived to check metadata
+            const { data: notifications, error: fetchError } = await this._getSupabaseClient()
+                .from('notifications')
+                .select('id, type_id, metadata')
+                .eq('organization_id', organizationId)
+                .neq('status', 'archived');
+
+            if (fetchError) {
+                throw new Error(`Failed to fetch notifications: ${fetchError.message}`);
+            }
+
+            // Filter out non-dismissible notifications
+            const dismissibleIds = notifications
+                .filter(n => {
+                    // Skip non-dismissible types
+                    if (nonDismissibleTypes.includes(n.type_id)) return false;
+                    // Skip if metadata explicitly marks as non-dismissible
+                    if (n.metadata?.dismissible === false) return false;
+                    return true;
+                })
+                .map(n => n.id);
+
+            if (dismissibleIds.length === 0) {
+                return {
+                    success: true,
+                    archivedCount: 0,
+                    message: 'No notifications to archive'
+                };
+            }
+
+            // Archive all dismissible notifications
+            const { error: updateError } = await this._getSupabaseClient()
+                .from('notifications')
+                .update({
+                    status: 'archived',
+                    archived_at: new Date().toISOString()
+                })
+                .in('id', dismissibleIds);
+
+            if (updateError) {
+                throw new Error(`Failed to archive notifications: ${updateError.message}`);
+            }
+
+            debugLog('Archived all dismissible notifications', { 
+                organizationId, 
+                archivedCount: dismissibleIds.length 
+            });
+
+            return {
+                success: true,
+                archivedCount: dismissibleIds.length,
+                message: `Archived ${dismissibleIds.length} notifications`
+            };
+        } catch (error) {
+            console.error('Failed to archive all dismissible notifications:', error);
+            throw error;
+        }
+    }
+
+    /**
      * Mark all notifications as read for a user/organization
      * @param {string} organizationId - Organization ID
      * @param {string} userId - User ID

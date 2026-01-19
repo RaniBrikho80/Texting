@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bell, AlertCircle, CheckCircle2, Info, X, Eye, Settings, ExternalLink, Clock, Shield, Zap, CreditCard, BarChart3, RefreshCcw, AlertTriangle } from 'lucide-react';
+import { Bell, AlertCircle, CheckCircle2, Info, X, Eye, Settings, ExternalLink, Clock, Shield, Zap, CreditCard, BarChart3, RefreshCcw, AlertTriangle, Trash2 } from 'lucide-react';
 import { CardWrapper } from './CardWrapper';
 import { useNotifications, Notification } from '../../hooks/useNotifications';
 import { useNavigate } from 'react-router-dom';
@@ -15,8 +15,11 @@ export function NotificationsCard() {
     markAsRead,
     markAllAsRead,
     archiveNotification,
+    archiveAll,
     refetch
   } = useNotifications();
+
+  const [clearingAll, setClearingAll] = useState(false);
 
   const getSeverityIcon = (severity: Notification['severity']) => {
     switch (severity) {
@@ -105,6 +108,16 @@ export function NotificationsCard() {
     navigate('/admin?tab=billing');
   };
 
+  const handleClearAll = async () => {
+    if (clearingAll) return;
+    setClearingAll(true);
+    try {
+      await archiveAll();
+    } finally {
+      setClearingAll(false);
+    }
+  };
+
   return (
     <CardWrapper
       title={
@@ -186,25 +199,42 @@ export function NotificationsCard() {
         </motion.div>
       ) : (
         <div className="space-y-3 max-h-96 overflow-y-auto pr-2">
-          {/* Mark All Read Button */}
-          {unreadCount > 0 && (
+          {/* Action Buttons */}
+          {(unreadCount > 0 || regularNotifications.length > 0) && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               className="flex items-center justify-between p-3 bg-slate-700/30 rounded-lg border border-slate-600/50"
             >
               <span className="text-theme-secondary text-sm font-medium">
-                {unreadCount} unread notification{unreadCount !== 1 ? 's' : ''}
+                {regularNotifications.length} notification{regularNotifications.length !== 1 ? 's' : ''}
+                {unreadCount > 0 && ` (${unreadCount} unread)`}
               </span>
-              <motion.button
-                onClick={handleMarkAllRead}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className="text-blue-400 hover:text-blue-300 text-sm font-medium
-                         px-3 py-1 rounded-md hover:bg-blue-500/20 transition-all duration-200"
-              >
-                Mark all read
-              </motion.button>
+              <div className="flex items-center gap-2">
+                {unreadCount > 0 && (
+                  <motion.button
+                    onClick={handleMarkAllRead}
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    className="text-blue-400 hover:text-blue-300 text-sm font-medium
+                             px-3 py-1 rounded-md hover:bg-blue-500/20 transition-all duration-200"
+                  >
+                    Mark all read
+                  </motion.button>
+                )}
+                <motion.button
+                  onClick={handleClearAll}
+                  disabled={clearingAll}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  className="flex items-center gap-1.5 text-red-400 hover:text-red-300 text-sm font-medium
+                           px-3 py-1 rounded-md hover:bg-red-500/20 transition-all duration-200
+                           disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  {clearingAll ? 'Clearing...' : 'Clear All'}
+                </motion.button>
+              </div>
             </motion.div>
           )}
           

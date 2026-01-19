@@ -309,6 +309,48 @@ router.put('/:id/archive', authenticateToken, async (req, res) => {
 });
 
 /**
+ * PUT /api/v1/notifications/archive-all
+ * Archive all dismissible notifications for the current user/organization
+ */
+router.put('/archive-all', authenticateToken, async (req, res) => {
+    try {
+        const userId = req.user?.id;
+        const organizationId = req.headers['x-organization-id'] || req.query.organizationId || req.user?.organization_id;
+
+        if (!userId) {
+            return res.status(400).json({
+                success: false,
+                error: 'User ID is required'
+            });
+        }
+
+        if (!organizationId) {
+            return res.status(400).json({
+                success: false,
+                error: 'Organization ID is required'
+            });
+        }
+
+        const result = await notificationService.archiveAllDismissible(organizationId, userId);
+
+        console.log(`[Notifications] Archived ${result.archivedCount} notifications for org ${organizationId}`);
+
+        res.json({
+            success: true,
+            message: result.message,
+            archived_count: result.archivedCount
+        });
+    } catch (error) {
+        console.error('Error archiving all notifications:', error);
+        res.status(500).json({
+            success: false,
+            error: 'Failed to archive all notifications',
+            details: error.message
+        });
+    }
+});
+
+/**
  * DELETE /api/v1/notifications/:id
  * Delete notification (admin only)
  */

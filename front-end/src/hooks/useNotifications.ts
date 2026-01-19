@@ -231,6 +231,29 @@ export function useNotifications() {
     }
   }, [apiCall, notifications]);
 
+  const archiveAll = useCallback(async () => {
+    try {
+      const result = await apiCall('/archive-all', {
+        method: 'PUT',
+      });
+      
+      if (result.success) {
+        // Refresh all data to get updated state
+        await Promise.all([
+          fetchNotifications(),
+          fetchSummary()
+        ]);
+        console.log('[Notifications] Archived all notifications:', result.archived_count);
+        return result;
+      }
+    } catch (err) {
+      console.error('[Notifications] Failed to archive all:', err);
+      setError('Failed to clear all notifications');
+      setTimeout(() => setError(null), 3000);
+      throw err;
+    }
+  }, [apiCall, fetchNotifications, fetchSummary]);
+
   const refetch = useCallback(async () => {
     await Promise.all([
       fetchNotifications(),
@@ -272,6 +295,7 @@ export function useNotifications() {
     markAsRead,
     markAllAsRead,
     archiveNotification,
+    archiveAll,
     refetch
   };
 }
