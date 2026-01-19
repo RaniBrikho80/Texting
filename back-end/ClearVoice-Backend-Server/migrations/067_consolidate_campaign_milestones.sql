@@ -15,12 +15,21 @@ ALTER TABLE campaigns
 ADD COLUMN IF NOT EXISTS last_milestone_progress INTEGER DEFAULT 0;
 
 -- Step 1c: Backfill last_milestone_progress for existing campaigns to prevent retroactive milestone floods
+-- Progress = (leads with attempts / total leads) * 100
 UPDATE campaigns c
 SET last_milestone_progress = COALESCE(
     (
-        SELECT ROUND((COUNT(l.id)::numeric / NULLIF(c.total_leads, 0)) * 100)
-        FROM leads l
-        WHERE l.campaign_id = c.id AND l.campaign_attempts > 0
+        SELECT CASE 
+            WHEN total_count = 0 THEN 0
+            ELSE ROUND((attempted_count::numeric / total_count) * 100)
+        END
+        FROM (
+            SELECT 
+                COUNT(*) as total_count,
+                COUNT(*) FILTER (WHERE campaign_attempts > 0) as attempted_count
+            FROM leads l
+            WHERE l.campaign_id = c.id
+        ) counts
     ),
     0
 )
