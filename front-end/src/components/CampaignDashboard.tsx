@@ -21,6 +21,7 @@ import {
   MessageCircle,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Filter,
   ArrowUpDown,
   Wrench,
@@ -156,6 +157,7 @@ export function CampaignDashboard({ onCampaignStatusChange }: CampaignDashboardP
   const [sortBy, setSortBy] = useState<"name" | "created_at" | "status">("created_at");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [selectedCampaign, setSelectedCampaign] = useState<Campaign | null>(null);
+  const [allCampaignsExpanded, setAllCampaignsExpanded] = useState(false);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
 
   // Check balance requirements
@@ -1504,7 +1506,7 @@ export function CampaignDashboard({ onCampaignStatusChange }: CampaignDashboardP
         </div>
       )}
 
-      {/* Enhanced All Campaigns Table */}
+      {/* Enhanced All Campaigns Table - Collapsible */}
       {campaigns.length > 0 && (
         <div
           className={`${theme === 'dark' ? 'bg-slate-800/50 border-slate-700/50' : 'bg-white/80 border-gray-200/70'} backdrop-blur-xl rounded-3xl border overflow-hidden
@@ -1512,8 +1514,11 @@ export function CampaignDashboard({ onCampaignStatusChange }: CampaignDashboardP
                       hover:shadow-[0_16px_48px_rgba(0,0,0,0.5)]
                       transition-all duration-300`}
         >
-          <div className={`p-4 sm:p-6 md:p-8 border-b ${theme === 'dark' ? 'border-slate-600/50 bg-slate-800/30' : 'border-gray-200 bg-gray-50/50'} backdrop-blur-sm`}>
-            <div className="flex flex-col sm:flex-row items-start sm:items-center sm:justify-between gap-4 mb-4 sm:mb-6">
+          <div 
+            className={`p-4 sm:p-6 md:p-8 ${allCampaignsExpanded ? `border-b ${theme === 'dark' ? 'border-slate-600/50' : 'border-gray-200'}` : ''} ${theme === 'dark' ? 'bg-slate-800/30' : 'bg-gray-50/50'} backdrop-blur-sm cursor-pointer`}
+            onClick={() => setAllCampaignsExpanded(!allCampaignsExpanded)}
+          >
+            <div className="flex flex-col sm:flex-row items-start sm:items-center sm:justify-between gap-4">
               <div className="flex items-center gap-3 sm:gap-4">
                 <div
                   className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-purple-500/20 to-indigo-500/20 
@@ -1533,7 +1538,7 @@ export function CampaignDashboard({ onCampaignStatusChange }: CampaignDashboardP
               </div>
               <div className="flex items-center gap-2 sm:gap-4 w-full sm:w-auto">
                 <motion.button
-                  onClick={() => fetchCampaigns()}
+                  onClick={(e) => { e.stopPropagation(); fetchCampaigns(); }}
                   whileHover={{ scale: 1.1, rotate: 45 }}
                   whileTap={{ scale: 0.95 }}
                   className={`p-3 ${theme === 'dark' ? 'text-slate-400 hover:text-white hover:bg-slate-700/50 hover:border-slate-500/50' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100 hover:border-gray-300'} rounded-xl
@@ -1545,7 +1550,7 @@ export function CampaignDashboard({ onCampaignStatusChange }: CampaignDashboardP
                 {/* Only show New Campaign button if no ongoing campaign */}
                 {!hasOngoingCampaign && (
                   <motion.button
-                    onClick={() => setShowCreateModal(true)}
+                    onClick={(e) => { e.stopPropagation(); setShowCreateModal(true); }}
                     whileHover={{ scale: 1.05, y: -2 }}
                     whileTap={{ scale: 0.95 }}
                     className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 
@@ -1557,10 +1562,19 @@ export function CampaignDashboard({ onCampaignStatusChange }: CampaignDashboardP
                     New Campaign
                   </motion.button>
                 )}
+                <motion.div
+                  animate={{ rotate: allCampaignsExpanded ? 180 : 0 }}
+                  transition={{ duration: 0.2 }}
+                  className={`p-2 ${theme === 'dark' ? 'text-slate-400' : 'text-gray-500'}`}
+                >
+                  <ChevronDown className="w-5 h-5 sm:w-6 sm:h-6" />
+                </motion.div>
               </div>
             </div>
           </div>
 
+          {allCampaignsExpanded && (
+          <>
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
@@ -1765,6 +1779,8 @@ export function CampaignDashboard({ onCampaignStatusChange }: CampaignDashboardP
                 </div>
               </div>
             </div>
+          )}
+          </>
           )}
         </div>
       )}
