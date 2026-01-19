@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Clock, Phone, Voicemail, MessageSquare, Zap, ChevronDown, ChevronUp, Settings2 } from 'lucide-react';
+import { Clock, Phone, Voicemail, MessageSquare, Zap, ChevronDown, ChevronUp, Settings2, Calendar, PhoneForwarded, Sparkles, Trash2, RotateCcw } from 'lucide-react';
 import { 
   TimeGridSelector, 
   BehaviorMode,
@@ -198,11 +198,81 @@ export function BusinessHoursStep({ formData, onChange }: BusinessHoursStepProps
     setBehaviorSchedule(newSchedule);
   };
   
+  const getScheduleSummary = useMemo(() => {
+    const formatTime = (time: string) => {
+      const [hour, minute] = time.split(':').map(Number);
+      const period = hour >= 12 ? 'PM' : 'AM';
+      const displayHour = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
+      return minute === 0 ? `${displayHour}${period}` : `${displayHour}:${minute.toString().padStart(2, '0')}${period}`;
+    };
+    
+    const hours = selectedPreset === 'custom' ? customHours : createBusinessHoursFromPreset(selectedPreset);
+    
+    if (selectedPreset === '24_7') {
+      return { hours: 'Available 24/7', days: 'Every day' };
+    }
+    
+    const openDays = DAYS.filter(day => !hours[day]?.closed);
+    const closedDays = DAYS.filter(day => hours[day]?.closed);
+    
+    if (openDays.length === 0) {
+      return { hours: 'Closed', days: 'All days' };
+    }
+    
+    const firstOpenDay = hours[openDays[0]];
+    const hoursSummary = firstOpenDay?.open && firstOpenDay?.close 
+      ? `${formatTime(firstOpenDay.open)} - ${formatTime(firstOpenDay.close)}`
+      : 'Custom';
+    
+    let daysSummary = '';
+    if (openDays.length === 7) {
+      daysSummary = 'Every day';
+    } else if (openDays.length === 5 && closedDays.includes('saturday') && closedDays.includes('sunday')) {
+      daysSummary = 'Mon - Fri';
+    } else if (openDays.length === 6 && closedDays.includes('sunday')) {
+      daysSummary = 'Mon - Sat';
+    } else {
+      daysSummary = openDays.map(d => d.slice(0, 3).charAt(0).toUpperCase() + d.slice(1, 3)).join(', ');
+    }
+    
+    return { hours: hoursSummary, days: daysSummary };
+  }, [selectedPreset, customHours]);
+  
+  const getAfterHoursSummary = useMemo(() => {
+    switch (afterHoursSettings.action) {
+      case 'voicemail': return { label: 'Voicemail', icon: <Voicemail className="w-4 h-4" /> };
+      case 'transfer': return { label: 'Transfer Call', icon: <PhoneForwarded className="w-4 h-4" /> };
+      case 'custom_message': return { label: 'Custom Message', icon: <MessageSquare className="w-4 h-4" /> };
+      case 'ai_available': return { label: 'AI Active', icon: <Zap className="w-4 h-4" /> };
+      default: return { label: 'Voicemail', icon: <Voicemail className="w-4 h-4" /> };
+    }
+  }, [afterHoursSettings.action]);
+  
   const handlePresetChange = (preset: HoursPreset) => {
     setSelectedPreset(preset);
     if (preset !== 'custom') {
       setCustomHours(createBusinessHoursFromPreset(preset));
     }
+  };
+  
+  // Quick-fill actions for Advanced Schedule Editor
+  const fillWeekdays = (behavior: BehaviorMode) => {
+    const newSchedule = behaviorSchedule.map((day, idx) => {
+      if (idx < 5) {
+        return day.map((_, slotIdx) => slotIdx >= 18 && slotIdx <= 33 ? behavior : day[slotIdx]);
+      }
+      return day;
+    });
+    handleBehaviorScheduleChange(newSchedule);
+  };
+  
+  const clearSchedule = () => {
+    handleBehaviorScheduleChange(createDefaultBehaviorGrid());
+  };
+  
+  const resetToPreset = () => {
+    setHasAdvancedEdits(false);
+    setBehaviorSchedule(createBehaviorGridFromPreset(selectedPreset, afterHoursSettings.action));
   };
   
   const handleDayHoursChange = (day: string, field: 'open' | 'close' | 'closed', value: string | boolean) => {
@@ -230,7 +300,66 @@ export function BusinessHoursStep({ formData, onChange }: BusinessHoursStepProps
         <p className="text-sm text-slate-400">When is your business open for calls?</p>
       </div>
       
-      <div className="grid grid-cols-2 gap-3">
+      {/* Schedule Summary Card */}
+      <motion.div 
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="relative overflow-hidden rounded-xl bg-gradient-to-r from-slate-800/80 to-slate-800/60 
+                   border border-slate-700/50 backdrop-blur-xl p-4
+                   shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.05)]"
+      >
+        <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 via-transparent to-amber-500/5" />
+        <div className="relative flex flex-wrap items-center gap-6">
+          {/* Operating Hours */}
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-gradient-to-br from-indigo-500/20 to-blue-500/20 
+                         rounded-xl flex items-center justify-center border border-indigo-400/30">
+              <Calendar className="w-5 h-5 text-indigo-400" />
+            </div>
+            <div>
+              <div className="text-xs text-slate-500 uppercase tracking-wider">Operating Hours</div>
+              <div className="text-sm font-semibold text-white">{getScheduleSummary.days}</div>
+              <div className="text-xs text-slate-400">{getScheduleSummary.hours}</div>
+            </div>
+          </div>
+          
+          {/* Divider */}
+          <div className="hidden sm:block w-px h-12 bg-gradient-to-b from-transparent via-slate-600 to-transparent" />
+          
+          {/* After Hours Behavior */}
+          {selectedPreset !== '24_7' && (
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-gradient-to-br from-amber-500/20 to-orange-500/20 
+                           rounded-xl flex items-center justify-center border border-amber-400/30">
+                <span className="text-amber-400">{getAfterHoursSummary.icon}</span>
+              </div>
+              <div>
+                <div className="text-xs text-slate-500 uppercase tracking-wider">After Hours</div>
+                <div className="text-sm font-semibold text-white">{getAfterHoursSummary.label}</div>
+                {afterHoursSettings.action === 'transfer' && afterHoursSettings.transferNumber && (
+                  <div className="text-xs text-slate-400">{afterHoursSettings.transferNumber}</div>
+                )}
+              </div>
+            </div>
+          )}
+          
+          {selectedPreset === '24_7' && (
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-gradient-to-br from-emerald-500/20 to-green-500/20 
+                           rounded-xl flex items-center justify-center border border-emerald-400/30">
+                <Zap className="w-5 h-5 text-emerald-400" />
+              </div>
+              <div>
+                <div className="text-xs text-slate-500 uppercase tracking-wider">AI Status</div>
+                <div className="text-sm font-semibold text-emerald-400">Always Active</div>
+                <div className="text-xs text-slate-400">No after-hours needed</div>
+              </div>
+            </div>
+          )}
+        </div>
+      </motion.div>
+      
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {PRESETS.map((preset) => (
           <motion.button
             key={preset.id}
@@ -238,14 +367,14 @@ export function BusinessHoursStep({ formData, onChange }: BusinessHoursStepProps
             onClick={() => handlePresetChange(preset.id)}
             className={`relative p-4 rounded-xl border text-left transition-all ${
               selectedPreset === preset.id
-                ? 'border-indigo-500 bg-indigo-500/10 ring-2 ring-indigo-500/30'
+                ? 'border-indigo-500 bg-indigo-500/10 ring-2 ring-indigo-500/30 shadow-[0_0_20px_rgba(99,102,241,0.15)]'
                 : 'border-slate-600/50 bg-slate-800/30 hover:border-slate-500/70 hover:bg-slate-700/30'
             }`}
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
           >
             <div className="flex items-start gap-3">
-              <div className={`p-2 rounded-lg ${selectedPreset === preset.id ? 'bg-indigo-500/20 text-indigo-400' : 'bg-slate-700/50 text-slate-400'}`}>
+              <div className={`p-2 rounded-lg transition-colors ${selectedPreset === preset.id ? 'bg-indigo-500/20 text-indigo-400' : 'bg-slate-700/50 text-slate-400'}`}>
                 {preset.icon}
               </div>
               <div>
@@ -319,11 +448,24 @@ export function BusinessHoursStep({ formData, onChange }: BusinessHoursStepProps
       
       {selectedPreset !== '24_7' && (
         <>
-          <div className="border-t border-slate-700/50 pt-6">
-            <h3 className="text-lg font-semibold text-white mb-1">After Hours Behavior</h3>
-            <p className="text-sm text-slate-400 mb-4">What should happen when calls come in outside business hours?</p>
+          <motion.div 
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="relative bg-gradient-to-b from-amber-500/5 to-transparent rounded-2xl p-5 
+                       border border-amber-500/20 backdrop-blur-sm"
+          >
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 bg-gradient-to-br from-amber-500/20 to-orange-500/20 
+                           rounded-xl flex items-center justify-center border border-amber-400/30">
+                <Clock className="w-5 h-5 text-amber-400" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-white">After Hours Behavior</h3>
+                <p className="text-sm text-slate-400">What happens outside business hours?</p>
+              </div>
+            </div>
             
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {afterHoursOptions.map((option) => (
                 <motion.button
                   key={option.id}
@@ -331,14 +473,14 @@ export function BusinessHoursStep({ formData, onChange }: BusinessHoursStepProps
                   onClick={() => setAfterHoursSettings(prev => ({ ...prev, action: option.id as AfterHoursSettings['action'] }))}
                   className={`relative p-4 rounded-xl border text-left transition-all ${
                     afterHoursSettings.action === option.id
-                      ? 'border-amber-500 bg-amber-500/10 ring-2 ring-amber-500/30'
+                      ? 'border-amber-500 bg-amber-500/10 ring-2 ring-amber-500/30 shadow-[0_0_20px_rgba(245,158,11,0.15)]'
                       : 'border-slate-600/50 bg-slate-800/30 hover:border-slate-500/70 hover:bg-slate-700/30'
                   }`}
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                 >
                   <div className="flex items-start gap-3">
-                    <div className={`p-2 rounded-lg ${afterHoursSettings.action === option.id ? 'bg-amber-500/20 text-amber-400' : 'bg-slate-700/50 text-slate-400'}`}>
+                    <div className={`p-2 rounded-lg transition-colors ${afterHoursSettings.action === option.id ? 'bg-amber-500/20 text-amber-400' : 'bg-slate-700/50 text-slate-400'}`}>
                       {option.icon}
                     </div>
                     <div>
@@ -348,9 +490,56 @@ export function BusinessHoursStep({ formData, onChange }: BusinessHoursStepProps
                       <div className="text-xs text-slate-500 mt-0.5">{option.description}</div>
                     </div>
                   </div>
+                  {afterHoursSettings.action === option.id && (
+                    <motion.div
+                      layoutId="afterhours-indicator"
+                      className="absolute top-2 right-2 w-2 h-2 bg-amber-500 rounded-full"
+                    />
+                  )}
                 </motion.button>
               ))}
             </div>
+            
+            {/* Call Flow Preview */}
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="mt-4 p-3 bg-slate-900/50 rounded-xl border border-slate-700/30"
+            >
+              <div className="flex items-center gap-2 text-xs text-slate-500 mb-2">
+                <Phone className="w-3 h-3" />
+                <span className="uppercase tracking-wider">Call Flow Preview</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <div className="flex items-center gap-1.5 px-2 py-1 bg-slate-700/50 rounded-lg text-slate-300">
+                  <Clock className="w-3 h-3 text-amber-400" />
+                  <span>After Hours Call</span>
+                </div>
+                <div className="text-amber-400">→</div>
+                <div className="flex items-center gap-1.5 px-2 py-1 bg-amber-500/20 rounded-lg text-amber-400 border border-amber-500/30">
+                  {getAfterHoursSummary.icon}
+                  <span>{getAfterHoursSummary.label}</span>
+                </div>
+                {afterHoursSettings.action === 'transfer' && afterHoursSettings.transferNumber && (
+                  <>
+                    <div className="text-slate-500">→</div>
+                    <div className="flex items-center gap-1.5 px-2 py-1 bg-slate-700/50 rounded-lg text-slate-300">
+                      <PhoneForwarded className="w-3 h-3 text-emerald-400" />
+                      <span>{afterHoursSettings.transferNumber}</span>
+                    </div>
+                  </>
+                )}
+                {afterHoursSettings.action === 'voicemail' && (
+                  <>
+                    <div className="text-slate-500">→</div>
+                    <div className="flex items-center gap-1.5 px-2 py-1 bg-slate-700/50 rounded-lg text-slate-300">
+                      <MessageSquare className="w-3 h-3 text-blue-400" />
+                      <span>Email Notification</span>
+                    </div>
+                  </>
+                )}
+              </div>
+            </motion.div>
             
             <AnimatePresence>
               {afterHoursSettings.action === 'transfer' && (
@@ -405,7 +594,7 @@ export function BusinessHoursStep({ formData, onChange }: BusinessHoursStepProps
                 </motion.div>
               )}
             </AnimatePresence>
-          </div>
+          </motion.div>
         </>
       )}
       
@@ -413,11 +602,18 @@ export function BusinessHoursStep({ formData, onChange }: BusinessHoursStepProps
         <button
           type="button"
           onClick={() => setShowAdvanced(!showAdvanced)}
-          className="flex items-center gap-2 text-sm text-slate-400 hover:text-slate-300 transition-colors"
+          className="flex items-center gap-2 text-sm text-slate-400 hover:text-slate-300 transition-colors group"
         >
-          <Settings2 className="w-4 h-4" />
-          Advanced Schedule Editor
-          {showAdvanced ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          <div className="p-1.5 rounded-lg bg-slate-700/50 group-hover:bg-slate-600/50 transition-colors">
+            <Settings2 className="w-4 h-4" />
+          </div>
+          <span className="font-medium">Advanced Schedule Editor</span>
+          {hasAdvancedEdits && (
+            <span className="px-2 py-0.5 text-xs bg-amber-500/20 text-amber-400 rounded-full border border-amber-500/30">
+              Custom
+            </span>
+          )}
+          {showAdvanced ? <ChevronUp className="w-4 h-4 ml-auto" /> : <ChevronDown className="w-4 h-4 ml-auto" />}
         </button>
         
         <AnimatePresence>
@@ -428,36 +624,108 @@ export function BusinessHoursStep({ formData, onChange }: BusinessHoursStepProps
               exit={{ opacity: 0, height: 0 }}
               className="mt-4 overflow-hidden"
             >
-              <div className="bg-slate-800/30 rounded-xl p-4 border border-slate-700/50">
-                <p className="text-sm text-slate-400 mb-4">
-                  Click and drag to paint different behaviors for specific time blocks. This gives you fine-grained control over what the AI does at different times.
-                </p>
+              <div className="relative bg-gradient-to-b from-slate-800/60 to-slate-800/40 rounded-2xl p-5 
+                            border border-slate-700/50 backdrop-blur-xl
+                            shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.05)]">
                 
-                <div className="flex flex-wrap gap-2 mb-4">
-                  {Object.entries(BEHAVIOR_COLORS).map(([mode, config]) => (
-                    <button
-                      key={mode}
+                {/* Toolbar */}
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-700/50">
+                  {/* Behavior Palette */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs text-slate-500 uppercase tracking-wider mr-2">Paint:</span>
+                    {Object.entries(BEHAVIOR_COLORS).map(([mode, config]) => (
+                      <motion.button
+                        key={mode}
+                        type="button"
+                        onClick={() => setSelectedBehavior(mode as BehaviorMode)}
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${
+                          selectedBehavior === mode 
+                            ? `${config.bg} text-white ring-2 ${config.ring} shadow-lg` 
+                            : 'bg-slate-700/50 text-slate-400 hover:bg-slate-600/50 border border-slate-600/50'
+                        }`}
+                      >
+                        <div className={`w-2 h-2 rounded-full ${config.bg}`} />
+                        {config.label}
+                      </motion.button>
+                    ))}
+                  </div>
+                  
+                  {/* Quick Actions */}
+                  <div className="flex items-center gap-2">
+                    <motion.button
                       type="button"
-                      onClick={() => setSelectedBehavior(mode as BehaviorMode)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                        selectedBehavior === mode 
-                          ? `${config.bg} text-white ring-2 ${config.ring}` 
-                          : 'bg-slate-700/50 text-slate-400 hover:bg-slate-600/50'
-                      }`}
+                      onClick={() => fillWeekdays(selectedBehavior)}
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium 
+                               bg-indigo-500/20 text-indigo-400 rounded-lg border border-indigo-500/30
+                               hover:bg-indigo-500/30 transition-colors"
+                      title="Fill weekdays 9AM-5PM with selected behavior"
                     >
-                      {config.label}
-                    </button>
-                  ))}
+                      <Sparkles className="w-3 h-3" />
+                      Fill Weekdays
+                    </motion.button>
+                    
+                    <motion.button
+                      type="button"
+                      onClick={resetToPreset}
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium 
+                               bg-slate-700/50 text-slate-400 rounded-lg border border-slate-600/50
+                               hover:bg-slate-600/50 hover:text-slate-300 transition-colors"
+                      title="Reset to match your preset selection"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      Reset
+                    </motion.button>
+                    
+                    <motion.button
+                      type="button"
+                      onClick={clearSchedule}
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium 
+                               bg-slate-700/50 text-slate-400 rounded-lg border border-slate-600/50
+                               hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/30 transition-colors"
+                      title="Clear all painted behaviors"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      Clear
+                    </motion.button>
+                  </div>
                 </div>
                 
-                <TimeGridSelector
-                  value={behaviorSchedule}
-                  onChange={(val) => handleBehaviorScheduleChange(val as BehaviorMode[][])}
-                  multiBehaviorMode={true}
-                  selectedBehavior={selectedBehavior}
-                  onBehaviorChange={setSelectedBehavior}
-                  showLegend={false}
-                />
+                {/* Instructions */}
+                <p className="text-sm text-slate-400 mb-4 flex items-center gap-2">
+                  <span className="w-6 h-6 rounded-full bg-indigo-500/20 flex items-center justify-center text-indigo-400 text-xs font-bold">?</span>
+                  Click and drag to paint behaviors. Each block is 30 minutes.
+                </p>
+                
+                {/* Grid */}
+                <div className="rounded-xl overflow-hidden border border-slate-700/30">
+                  <TimeGridSelector
+                    value={behaviorSchedule}
+                    onChange={(val) => handleBehaviorScheduleChange(val as BehaviorMode[][])}
+                    multiBehaviorMode={true}
+                    selectedBehavior={selectedBehavior}
+                    onBehaviorChange={setSelectedBehavior}
+                    showLegend={false}
+                  />
+                </div>
+                
+                {/* Legend */}
+                <div className="mt-4 pt-4 border-t border-slate-700/30 flex flex-wrap items-center gap-4">
+                  <span className="text-xs text-slate-500">Legend:</span>
+                  {Object.entries(BEHAVIOR_COLORS).map(([mode, config]) => (
+                    <div key={mode} className="flex items-center gap-1.5 text-xs text-slate-400">
+                      <div className={`w-3 h-3 rounded ${config.bg}`} />
+                      {config.label}
+                    </div>
+                  ))}
+                </div>
               </div>
             </motion.div>
           )}

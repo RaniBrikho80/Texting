@@ -4,9 +4,7 @@ import { Settings, MessageSquare, Phone, Route, Zap, Star, Edit2, X, Voicemail, 
 import { PhoneBookModal } from './PhoneBookModal';
 import { Toggle } from './ui/Toggle';
 import { 
-  BehaviorMode,
-  createDefaultBehaviorGrid,
-  convertBooleanGridToBehaviorGrid
+  BehaviorMode
 } from './TimeGridSelector';
 
 interface AfterHoursSettings {
@@ -127,16 +125,6 @@ export function ConfigurationStep({
     businessLineSettings.humanTransferNumber &&
     normalizePhone(businessLineSettings.originalBusinessLine) === normalizePhone(businessLineSettings.humanTransferNumber);
   
-  const behaviorSchedule: BehaviorMode[][] = (() => {
-    if (formData.behaviorSchedule && formData.behaviorSchedule.length === 7) {
-      return formData.behaviorSchedule;
-    }
-    if (formData.receptionistOperationHoursGrid && formData.receptionistOperationHoursGrid.length === 7) {
-      return convertBooleanGridToBehaviorGrid(formData.receptionistOperationHoursGrid);
-    }
-    return createDefaultBehaviorGrid();
-  })();
-
   const handleVipTransfersToggle = (enabled: boolean) => {
     setVipTransfersEnabled(enabled);
     onChange({ vipTransfersEnabled: enabled });
@@ -227,22 +215,12 @@ export function ConfigurationStep({
     onChange({ notificationSettings: newSettings });
   };
 
-  // Helper to detect which behaviors are painted on the grid
-  const getPaintedBehaviors = (): Set<BehaviorMode> => {
-    const behaviors = new Set<BehaviorMode>();
-    for (const day of behaviorSchedule) {
-      for (const slot of day) {
-        behaviors.add(slot);
-      }
-    }
-    return behaviors;
-  };
-
-  const paintedBehaviors = getPaintedBehaviors();
-  const hasVoicemailSlots = paintedBehaviors.has('voicemail');
-  const hasCustomMessageSlots = paintedBehaviors.has('custom_message');
-  const hasTransferSlots = paintedBehaviors.has('transfer');
-  const hasConfigurableBehaviors = hasVoicemailSlots || hasCustomMessageSlots || hasTransferSlots;
+  // Derive behavior settings from afterHoursSettings (configured in BusinessHoursStep)
+  const afterHoursAction = formData.afterHoursSettings?.action || 'voicemail';
+  const isAiAvailable24x7 = afterHoursAction === 'ai_available';
+  const hasVoicemailBehavior = afterHoursAction === 'voicemail';
+  const hasCustomMessageBehavior = afterHoursAction === 'custom_message';
+  const hasTransferBehavior = afterHoursAction === 'transfer';
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -709,21 +687,21 @@ export function ConfigurationStep({
           Configure behavior settings and notification preferences
         </p>
 
-        {/* Behavior-specific settings - only show when those behaviors are painted on the grid */}
+        {/* Behavior-specific settings based on after-hours action selected in Business Hours step */}
         <div className="space-y-4">
-          {!hasConfigurableBehaviors && (
+          {isAiAvailable24x7 && (
             <div className="p-4 bg-emerald-500/10 border border-emerald-400/30 rounded-xl">
               <div className="flex items-center gap-2 text-emerald-400">
                 <Zap className="w-4 h-4" />
                 <span className="text-sm font-medium">AI Available 24/7</span>
               </div>
               <p className="text-xs text-slate-400 mt-2">
-                Your AI receptionist will answer calls at any time with full capabilities. Paint Voicemail, Custom Message, or Transfer behaviors on the schedule above to configure additional settings.
+                Your AI receptionist will answer calls at any time with full capabilities. You can change the after-hours behavior in the Business Hours step.
               </p>
             </div>
           )}
 
-          {hasVoicemailSlots && (
+          {hasVoicemailBehavior && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
@@ -733,7 +711,7 @@ export function ConfigurationStep({
               <div className="flex items-center gap-2 mb-2">
                 <Voicemail className="w-4 h-4 text-amber-400" />
                 <span className="text-sm font-medium text-slate-300">Voicemail Settings</span>
-                <span className="text-xs text-slate-500 ml-2">(for amber time slots)</span>
+                <span className="text-xs text-slate-500 ml-2">(after-hours behavior)</span>
               </div>
 
               <div className="space-y-2">
@@ -795,7 +773,7 @@ export function ConfigurationStep({
             </motion.div>
           )}
 
-          {hasCustomMessageSlots && (
+          {hasCustomMessageBehavior && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
@@ -805,7 +783,7 @@ export function ConfigurationStep({
               <div className="flex items-center gap-2 mb-2">
                 <MessageSquare className="w-4 h-4 text-purple-400" />
                 <span className="text-sm font-medium text-slate-300">Custom Message Settings</span>
-                <span className="text-xs text-slate-500 ml-2">(for purple time slots)</span>
+                <span className="text-xs text-slate-500 ml-2">(after-hours behavior)</span>
               </div>
               <label className="block text-sm font-medium text-slate-300">
                 Custom Message
@@ -823,7 +801,7 @@ export function ConfigurationStep({
             </motion.div>
           )}
 
-          {hasTransferSlots && (
+          {hasTransferBehavior && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
