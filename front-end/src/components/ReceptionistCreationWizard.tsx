@@ -841,15 +841,14 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
         {/* Step Content */}
         <div ref={contentRef} className="flex-1 overflow-y-auto bg-slate-800/20 px-4 py-3 sm:px-8 sm:py-4">
           <AnimatePresence mode="wait">
-            {!isTransitioning && (
-              <motion.div
-                key={currentStep}
-                variants={stepContentVariants}
-                initial="initial"
-                animate="animate"
-                exit="exit"
-                className="h-full"
-              >
+            <motion.div
+              key={currentStep}
+              variants={stepContentVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              className="min-h-full"
+            >
                 {/* Balance Requirements Warning */}
                 {!requirementsCheck.loading && !requirementsCheck.meetsAllRequirements && (
                   <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4 mb-6 max-w-6xl mx-auto">
@@ -1008,8 +1007,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                     billingModel={organization?.billing_model}
                   />
                 )}
-              </motion.div>
-            )}
+            </motion.div>
           </AnimatePresence>
         </div>
 
