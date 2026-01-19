@@ -346,6 +346,11 @@ class EmailService {
         const color = severityColors[severity] || severityColors.info;
         const dashboardUrl = `${this.productionUrl}/dashboard`;
 
+        // Handle end_of_day_deals with custom summary content
+        if (alertType === 'end_of_day_deals' && data.summaryHtml) {
+            return this._generateEndOfDayDealsEmailHtml({ title, organizationName, data, dashboardUrl });
+        }
+
         const preheaderText = `${title} - ${message.substring(0, 100)}...`;
 
         return `
@@ -386,6 +391,57 @@ class EmailService {
                 </div>
                 <div class="footer">
                     <p style="margin: 0 0 10px 0; color: #94a3b8; font-size: 11px;">You are receiving this email because you are a member of ${organizationName || 'an organization'} on lojiq.ai and have notification preferences enabled for this type of alert.</p>
+                    <p style="margin: 0 0 10px 0;"><a href="${this.unsubscribeUrl}" style="color: #64748b; text-decoration: underline;">Manage email preferences</a> | <a href="${this.productionUrl}/support" style="color: #64748b; text-decoration: underline;">Contact Support</a></p>
+                    <p style="margin: 0;">© ${new Date().getFullYear()} lojiq.ai. All rights reserved.</p>
+                </div>
+            </div>
+        </body>
+        </html>
+        `;
+    }
+
+    _generateEndOfDayDealsEmailHtml({ title, organizationName, data, dashboardUrl }) {
+        const preheaderText = `${data.totalDeals || 0} potential deals detected today. Top campaign: ${data.topCampaign || 'N/A'}`;
+        const dealsUrl = `${dashboardUrl}/deals`;
+
+        return `
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>${title}</title>
+            <style>
+                body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; margin: 0 auto; padding: 20px; background-color: #f3f4f6; }
+                .container { background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.1); max-width: 800px; margin: 0 auto; }
+                .header { background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); color: white; padding: 24px; text-align: center; }
+                .header h1 { margin: 0 0 8px 0; font-size: 24px; }
+                .header .date { font-size: 14px; opacity: 0.9; }
+                .header .org-name { font-size: 14px; opacity: 0.9; margin-top: 4px; }
+                .content { padding: 24px; }
+                .button { display: inline-block; background-color: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; margin: 20px 0; font-weight: 600; }
+                .footer { padding: 20px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; }
+                .preheader { display: none !important; visibility: hidden; opacity: 0; color: transparent; height: 0; width: 0; max-height: 0; max-width: 0; overflow: hidden; mso-hide: all; }
+                table { border-collapse: collapse; }
+            </style>
+        </head>
+        <body>
+            <div class="preheader">${preheaderText}</div>
+            <div class="container">
+                <div class="header">
+                    <h1>${title}</h1>
+                    <div class="date">${data.date || new Date().toLocaleDateString()}</div>
+                    <div class="org-name">${organizationName || 'lojiq.ai'}</div>
+                </div>
+                <div class="content">
+                    ${data.summaryHtml}
+                    <div style="text-align: center; margin-top: 24px;">
+                        <a href="${dealsUrl}" class="button" style="color: #ffffff !important; text-decoration: none;">View All Deals</a>
+                    </div>
+                    <p style="color: #64748b; font-size: 14px; text-align: center; margin-top: 16px;">This is your daily end-of-day deals summary from lojiq.ai</p>
+                </div>
+                <div class="footer">
+                    <p style="margin: 0 0 10px 0; color: #94a3b8; font-size: 11px;">You are receiving this email because you are a member of ${organizationName || 'an organization'} on lojiq.ai and have notification preferences enabled for End of Day Deals Summary.</p>
                     <p style="margin: 0 0 10px 0;"><a href="${this.unsubscribeUrl}" style="color: #64748b; text-decoration: underline;">Manage email preferences</a> | <a href="${this.productionUrl}/support" style="color: #64748b; text-decoration: underline;">Contact Support</a></p>
                     <p style="margin: 0;">© ${new Date().getFullYear()} lojiq.ai. All rights reserved.</p>
                 </div>

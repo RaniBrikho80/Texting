@@ -2,11 +2,13 @@ import { EventEmitter } from 'events';
 import TwilioSyncWorker from './TwilioSyncWorker.js';
 import { queueManager } from './WorkerQueue.js';
 import { createClient } from '@supabase/supabase-js';
+import { endOfDayDealsService } from '../../domains/notifications/services/EndOfDayDealsService.js';
 
 const TWILIO_SYNC_INTERVAL = 15000;
 const HEALTH_CHECK_INTERVAL = 30000;
 const DEAL_ARCHIVE_INTERVAL = 60 * 60 * 1000; // Run hourly
 const A2P_STATUS_POLL_INTERVAL = 5 * 60 * 1000; // Run every 5 minutes
+const END_OF_DAY_DEALS_CHECK_INTERVAL = 15 * 60 * 1000; // Run every 15 minutes to check for organizations at end of business
 
 // Check if we're in development mode
 const isDevelopmentMode = (process.env.APP_ENVIRONMENT || 'development') === 'development';
@@ -77,6 +79,9 @@ class BackgroundJobScheduler extends EventEmitter {
 
         // Schedule A2P status polling - runs in both dev and prod to keep registration status updated
         this.scheduleA2PStatusPolling();
+
+        // Schedule end-of-day deals summary notifications
+        this.scheduleEndOfDayDealsSummary();
 
         console.log('[BackgroundJobScheduler] Background job scheduler started');
         this.emit('started');
@@ -390,6 +395,58 @@ class BackgroundJobScheduler extends EventEmitter {
         const interval = setInterval(runJob, A2P_STATUS_POLL_INTERVAL);
         this.intervals.push({ name: jobName, interval });
         console.log(`[BackgroundJobScheduler] Scheduled ${jobName} every ${A2P_STATUS_POLL_INTERVAL / 1000 / 60} minutes`);
+    }
+
+    scheduleEndOfDayDealsSummary() {
+        const jobName = 'end-of-day-deals-summary';
+
+        const runJob = async () => {
+            if (!this.isRunning) return;
+
+            if (this.stats.currentlyRunning.has(jobName)) {
+                console.log(`[BackgroundJobScheduler] Skipping ${jobName} - already running`);
+                this.stats.jobsSkipped++;
+                return;
+            }
+
+            this.stats.currentlyRunning.add(jobName);
+            this.stats.jobsScheduled++;
+
+            try {
+                console.log(`[${jobName}] Checking for organizations ready for end-of-day deals summary...`);
+
+                const results = await endOfDayDealsService.processAllOrganizations();
+
+                const successCount = results.filter(r => r.success).length;
+                const skippedCount = results.filter(r => r.skipped).length;
+                const failedCount = results.filter(r => !r.success && !r.skipped).length;
+
+                console.log(`[${jobName}] Completed: sent=${successCount}, skipped=${skippedCount}, failed=${failedCount}`);
+
+                this.stats.jobsCompleted++;
+                this.emit('jobComplete', { 
+                    job: jobName, 
+                    result: { sent: successCount, skipped: skippedCount, failed: failedCount } 
+                });
+
+            } catch (error) {
+                this.stats.jobsFailed++;
+                console.error(`[BackgroundJobScheduler] ${jobName} error:`, error.message);
+                this.emit('jobError', { job: jobName, error: error.message });
+            } finally {
+                this.stats.currentlyRunning.delete(jobName);
+            }
+        };
+
+        // Run after a 60 second delay on startup
+        setTimeout(() => {
+            runJob();
+        }, 60000);
+
+        // Then run every 15 minutes to catch organizations at their end-of-business time
+        const interval = setInterval(runJob, END_OF_DAY_DEALS_CHECK_INTERVAL);
+        this.intervals.push({ name: jobName, interval });
+        console.log(`[BackgroundJobScheduler] Scheduled ${jobName} every ${END_OF_DAY_DEALS_CHECK_INTERVAL / 1000 / 60} minutes`);
     }
 
     getHealth() {

@@ -11,7 +11,8 @@ const ALERT_TYPE_TO_NOTIFICATION_TYPE = {
     campaign_started: 'org_campaign_started',
     card_charge_failed: 'org_card_charge_failed',
     card_data_missing: 'org_card_data_missing',
-    receptionist_live: 'org_receptionist_live'
+    receptionist_live: 'org_receptionist_live',
+    end_of_day_deals: 'org_end_of_day_deals'
 };
 
 const ALERT_SEVERITIES = {
@@ -22,7 +23,8 @@ const ALERT_SEVERITIES = {
     campaign_started: 'info',
     card_charge_failed: 'critical',
     card_data_missing: 'critical',
-    receptionist_live: 'success'
+    receptionist_live: 'success',
+    end_of_day_deals: 'info'
 };
 
 const ALERT_MESSAGES = {
@@ -33,7 +35,8 @@ const ALERT_MESSAGES = {
     campaign_started: (data) => `Campaign Started: "${data.campaignName || 'Campaign'}" has been launched.`,
     card_charge_failed: (data) => `Payment Failed: Card charge of $${data.amount?.toFixed(2) || '0.00'} was declined. Reason: ${data.reason || 'Unknown'}`,
     card_data_missing: (data) => `Payment Setup Required: ${data.message || 'No valid payment method on file. Please update your billing information.'}`,
-    receptionist_live: (data) => `Receptionist Active: "${data.receptionistName || 'Your receptionist'}" is now live and accepting calls.`
+    receptionist_live: (data) => `Receptionist Active: "${data.receptionistName || 'Your receptionist'}" is now live and accepting calls.`,
+    end_of_day_deals: (data) => `End of Day Summary: ${data.totalDeals || 0} potential deals detected today. Top campaign: ${data.topCampaign || 'N/A'}.`
 };
 
 const ALERT_TITLES = {
@@ -44,7 +47,8 @@ const ALERT_TITLES = {
     campaign_started: 'Campaign Started',
     card_charge_failed: 'Payment Failed',
     card_data_missing: 'Payment Method Required',
-    receptionist_live: 'Receptionist Active'
+    receptionist_live: 'Receptionist Active',
+    end_of_day_deals: 'End of Day Deals Summary'
 };
 
 class OrganizationAlertService {
@@ -140,7 +144,8 @@ class OrganizationAlertService {
                 recipients,
                 message,
                 setting.delivery_method,
-                inAppNotifications
+                inAppNotifications,
+                data
             );
 
             await this._logAlertTrigger(organizationId, alertType, setting.id, data, recipients.length);
@@ -325,7 +330,7 @@ class OrganizationAlertService {
         }
     }
 
-    async _deliverToRecipients(organizationId, alertType, settingId, recipients, message, deliveryMethod, inAppNotifications) {
+    async _deliverToRecipients(organizationId, alertType, settingId, recipients, message, deliveryMethod, inAppNotifications, data = {}) {
         const results = [];
         const notificationMap = new Map(inAppNotifications.map(n => [n.userId, n.notificationId]));
 
@@ -335,7 +340,7 @@ class OrganizationAlertService {
             if (deliveryMethod === 'email' || deliveryMethod === 'both') {
                 if (recipient.email) {
                     const emailResult = await this._sendEmail(
-                        organizationId, alertType, settingId, recipient, message, notificationId
+                        organizationId, alertType, settingId, recipient, message, notificationId, data
                     );
                     results.push(emailResult);
                 }
@@ -354,7 +359,7 @@ class OrganizationAlertService {
         return results;
     }
 
-    async _sendEmail(organizationId, alertType, settingId, recipient, message, notificationId) {
+    async _sendEmail(organizationId, alertType, settingId, recipient, message, notificationId, alertData = {}) {
         try {
             logDebug('OrgAlertService', 'Sending email alert', { 
                 alertType, 
@@ -371,7 +376,7 @@ class OrganizationAlertService {
                 title,
                 message,
                 organizationName,
-                data: { severity }
+                data: { severity, ...alertData }
             });
 
             const status = result.success ? 'sent' : 'failed';

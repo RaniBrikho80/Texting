@@ -9,7 +9,8 @@ const ALERT_TYPES = [
     { type: 'campaign_started', displayName: 'Campaign Started', description: 'Get notified when a campaign starts', hasThreshold: false },
     { type: 'card_charge_failed', displayName: 'Card Charge Failed', description: 'Get notified when a payment charge fails', hasThreshold: false },
     { type: 'card_data_missing', displayName: 'Missing/Invalid Card Data', description: 'Get notified when card data is missing or invalid', hasThreshold: false },
-    { type: 'receptionist_live', displayName: 'Receptionist Goes Live', description: 'Get notified when a receptionist is activated', hasThreshold: false }
+    { type: 'receptionist_live', displayName: 'Receptionist Goes Live', description: 'Get notified when a receptionist is activated', hasThreshold: false },
+    { type: 'end_of_day_deals', displayName: 'End of Day Deals Summary', description: 'Daily summary of potential deals with AI-ranked top performers sent at end of business hours', hasThreshold: false, isScheduled: true }
 ];
 
 class OrganizationNotificationSettingsService {
