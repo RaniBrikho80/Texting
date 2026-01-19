@@ -152,12 +152,44 @@ function parseTimeRange(range) {
   };
 }
 
+// In-memory cache for organization summary metrics (20 second TTL)
+const orgSummaryCache = new Map();
+const ORG_SUMMARY_CACHE_TTL_MS = 20000;
+const MAX_CACHE_SIZE = 100; // Prevent unbounded growth
+
+// Cache cleanup helper - removes expired entries and enforces max size
+function cleanupCache(cache, ttlMs) {
+  const now = Date.now();
+  for (const [key, value] of cache) {
+    if (now - value.timestamp > ttlMs) {
+      cache.delete(key);
+    }
+  }
+  // If still over max size, remove oldest entries
+  if (cache.size > MAX_CACHE_SIZE) {
+    const entries = Array.from(cache.entries()).sort((a, b) => a[1].timestamp - b[1].timestamp);
+    const toRemove = entries.slice(0, cache.size - MAX_CACHE_SIZE);
+    for (const [key] of toRemove) {
+      cache.delete(key);
+    }
+  }
+}
+
 // Main function to aggregate all metrics for a single organization
 export async function getReportingSummary(organization_id, range = '30days') {
   if (!organization_id) {
     throw new Error('organization_id is required for multi-tenant reporting');
   }
   
+  // Check cache first
+  const cacheKey = `${organization_id}-${range}`;
+  const cached = orgSummaryCache.get(cacheKey);
+  if (cached && (Date.now() - cached.timestamp) < ORG_SUMMARY_CACHE_TTL_MS) {
+    logDebug('Reporting', `Using cached org summary for ${organization_id}, range: ${range}`);
+    return cached.data;
+  }
+  
+  const startTime = Date.now();
   const { startDate, endDate } = parseTimeRange(range);
   logDebug('Reporting', `Fetching summary for organization: ${organization_id}, range: ${range} (${startDate} to ${endDate})`);
   
@@ -254,7 +286,7 @@ export async function getReportingSummary(organization_id, range = '30days') {
   const totalCalls = talkTimeMetrics.total_calls || 0;
   const avgDurationSec = talkTimeMetrics.avg_call_sec || 0;
   
-  return {
+  const result = {
     transfers: transfersMetrics,
     potential_deals: potentialDealsMetrics,
     talk_time: talkTimeMetrics,
@@ -273,9 +305,25 @@ export async function getReportingSummary(organization_id, range = '30days') {
       subscription_plan: subscriptionPlan
     }
   };
+  
+  // Cache the result and cleanup old entries
+  orgSummaryCache.set(cacheKey, {
+    data: result,
+    timestamp: Date.now()
+  });
+  cleanupCache(orgSummaryCache, ORG_SUMMARY_CACHE_TTL_MS);
+  
+  logInfo('Reporting', `Org summary fetched for ${organization_id} in ${Date.now() - startTime}ms`);
+  
+  return result;
 }
 
+// In-memory cache for campaign metrics (15 second TTL)
+const campaignMetricsCache = new Map();
+const CAMPAIGN_CACHE_TTL_MS = 15000;
+
 // Function to aggregate metrics for a specific campaign
+// Uses optimized RPC when available, falls back to parallel queries
 export async function getCampaignReportingSummary(organization_id, campaign_id) {
   if (!organization_id) {
     throw new Error('organization_id is required for campaign reporting');
@@ -284,6 +332,15 @@ export async function getCampaignReportingSummary(organization_id, campaign_id) 
     throw new Error('campaign_id is required for campaign reporting');
   }
   
+  // Check cache first
+  const cacheKey = `${organization_id}-${campaign_id}`;
+  const cached = campaignMetricsCache.get(cacheKey);
+  if (cached && (Date.now() - cached.timestamp) < CAMPAIGN_CACHE_TTL_MS) {
+    logDebug('Reporting', `Using cached campaign metrics for ${campaign_id}`);
+    return cached.data;
+  }
+  
+  const startTime = Date.now();
   logDebug('Reporting', `Fetching campaign summary for org: ${organization_id}, campaign: ${campaign_id}`);
   
   try {
@@ -300,95 +357,132 @@ export async function getCampaignReportingSummary(organization_id, campaign_id) 
       throw new Error('Campaign not found or does not belong to organization');
     }
     
-    logDebug('Reporting', `Campaign verified: ${campaign.name}, status: ${campaign.status}`);
+    logDebug('Reporting', `Campaign verified: ${campaign.name}, status: ${campaign.status} (${Date.now() - startTime}ms)`);
     
-    // Use efficient count queries instead of fetching all rows
-    // 1. Get total call count
-    const { count: totalCalls, error: countError } = await supabase
-      .from('calls')
-      .select('*', { count: 'exact', head: true })
-      .eq('campaign_id', campaign_id)
-      .eq('organization_id', organization_id);
+    let metrics;
     
-    if (countError) {
-      logError('Reporting', 'Error counting campaign calls:', countError);
-      throw countError;
+    // Try optimized RPC first (single DB call) + parallel KPI query since RPC doesn't include it
+    try {
+      const rpcStartTime = Date.now();
+      const [rpcResult, kpiCountResult] = await Promise.all([
+        supabase.rpc('get_campaign_dashboard_metrics', {
+          p_org_id: organization_id,
+          p_campaign_id: campaign_id,
+          p_start_ts: null,
+          p_end_ts: null
+        }),
+        supabase.from('calls').select('*', { count: 'exact', head: true })
+          .eq('campaign_id', campaign_id).eq('organization_id', organization_id).eq('kpi_achieved', true)
+      ]);
+      
+      if (rpcResult.error) {
+        throw rpcResult.error;
+      }
+      
+      // Log KPI query errors but don't fail - just report 0
+      if (kpiCountResult.error) {
+        logError('Reporting', 'RPC KPI count query failed:', kpiCountResult.error);
+      }
+      
+      const rpcMetrics = Array.isArray(rpcResult.data) ? rpcResult.data[0] : rpcResult.data;
+      
+      if (rpcMetrics) {
+        const avgDuration = Number(rpcMetrics.avg_duration_sec) || 0;
+        const totalCalls = Number(rpcMetrics.total_calls) || 0;
+        const totalDurationSec = Math.round(avgDuration * totalCalls);
+        const totalKpiAchieved = kpiCountResult.error ? 0 : (kpiCountResult.count || 0);
+        
+        metrics = {
+          total_calls: totalCalls,
+          avg_duration_sec: Math.round(avgDuration),
+          total_duration_sec: totalDurationSec,
+          minutes_used: Math.round(totalDurationSec / 60),
+          transfers_completed: Number(rpcMetrics.transfers_completed) || 0,
+          intent_identified: Number(rpcMetrics.intent_identified) || 0,
+          kpi_achieved: totalKpiAchieved,
+          success_rate: totalCalls > 0 ? Math.round((totalKpiAchieved / totalCalls) * 100) : 0
+        };
+        
+        logDebug('Reporting', `RPC metrics loaded in ${Date.now() - rpcStartTime}ms: ${totalCalls} calls`);
+      } else {
+        throw new Error('RPC returned no data');
+      }
+    } catch (rpcError) {
+      // Fall back to parallel queries if RPC unavailable
+      logDebug('Reporting', `RPC unavailable, using parallel queries: ${rpcError.message}`);
+      
+      const parallelStartTime = Date.now();
+      const [
+        callsResult,
+        transfersResult,
+        intentsResult,
+        kpiResult,
+        durationResult
+      ] = await Promise.all([
+        supabase.from('calls').select('*', { count: 'exact', head: true })
+          .eq('campaign_id', campaign_id).eq('organization_id', organization_id),
+        supabase.from('call_transfers').select('*', { count: 'exact', head: true })
+          .eq('campaign_id', campaign_id).eq('organization_id', organization_id),
+        supabase.from('calls').select('*', { count: 'exact', head: true })
+          .eq('campaign_id', campaign_id).eq('organization_id', organization_id).eq('intent_identified', true),
+        supabase.from('calls').select('*', { count: 'exact', head: true })
+          .eq('campaign_id', campaign_id).eq('organization_id', organization_id).eq('kpi_achieved', true),
+        supabase.from('calls').select('duration')
+          .eq('campaign_id', campaign_id).eq('organization_id', organization_id)
+          .not('duration', 'is', null).limit(10000)
+      ]);
+      
+      // Log any query errors but continue with available data
+      if (callsResult.error) logError('Reporting', 'Fallback calls query failed:', callsResult.error);
+      if (transfersResult.error) logError('Reporting', 'Fallback transfers query failed:', transfersResult.error);
+      if (intentsResult.error) logError('Reporting', 'Fallback intents query failed:', intentsResult.error);
+      if (kpiResult.error) logError('Reporting', 'Fallback kpi query failed:', kpiResult.error);
+      if (durationResult.error) logError('Reporting', 'Fallback duration query failed:', durationResult.error);
+      
+      const totalCalls = callsResult.count || 0;
+      const transfersCompleted = transfersResult.count || 0;
+      const totalIntents = intentsResult.count || 0;
+      const totalKpiAchieved = kpiResult.count || 0;
+      const durationData = durationResult.data || [];
+      
+      const totalDurationSec = durationData.reduce((sum, c) => sum + (c.duration || 0), 0);
+      const avgDurationSec = durationData.length > 0 
+        ? Math.round(totalDurationSec / durationData.length) : 0;
+      
+      metrics = {
+        total_calls: totalCalls,
+        avg_duration_sec: avgDurationSec,
+        total_duration_sec: totalDurationSec,
+        minutes_used: Math.round(totalDurationSec / 60),
+        transfers_completed: transfersCompleted,
+        intent_identified: totalIntents,
+        kpi_achieved: totalKpiAchieved,
+        success_rate: totalCalls > 0 ? Math.round((totalKpiAchieved / totalCalls) * 100) : 0
+      };
+      
+      logDebug('Reporting', `Parallel queries completed in ${Date.now() - parallelStartTime}ms`);
     }
     
-    // 2. Get duration data for completed calls (need actual data for avg calculation)
-    const { data: completedCalls, error: durationError } = await supabase
-      .from('calls')
-      .select('duration')
-      .eq('campaign_id', campaign_id)
-      .eq('organization_id', organization_id)
-      .eq('status', 'completed')
-      .not('duration', 'is', null);
-    
-    if (durationError) {
-      logError('Reporting', 'Error fetching call durations:', durationError);
-      throw durationError;
-    }
-    
-    const totalDurationSec = completedCalls?.reduce((sum, call) => sum + (call.duration || 0), 0) || 0;
-    const avgDurationSec = completedCalls && completedCalls.length > 0 
-      ? Math.round(totalDurationSec / completedCalls.length) 
-      : 0;
-    
-    // 3. Count ALL transfer attempts using call_transfers table (single source of truth)
-    const { count: transfersCompleted, error: transferError } = await supabase
-      .from('call_transfers')
-      .select('*', { count: 'exact', head: true })
-      .eq('campaign_id', campaign_id)
-      .eq('organization_id', organization_id);
-    
-    if (transferError) {
-      logError('Reporting', 'Error counting transfers:', transferError);
-    }
-    
-    // 4. Count intents identified (using AI-detected intent_identified column)
-    const { count: totalIntents, error: intentError } = await supabase
-      .from('calls')
-      .select('*', { count: 'exact', head: true })
-      .eq('campaign_id', campaign_id)
-      .eq('organization_id', organization_id)
-      .eq('intent_identified', true);
-    
-    if (intentError) {
-      logError('Reporting', 'Error counting intents:', intentError);
-    }
-    
-    // 5. Count KPIs achieved
-    const { count: totalKpiAchieved, error: kpiError } = await supabase
-      .from('calls')
-      .select('*', { count: 'exact', head: true })
-      .eq('campaign_id', campaign_id)
-      .eq('organization_id', organization_id)
-      .eq('kpi_achieved', true);
-    
-    if (kpiError) {
-      logError('Reporting', 'Error counting KPIs:', kpiError);
-    }
-    
-    logDebug('Reporting', `Campaign metrics: ${totalCalls || 0} calls, ${totalIntents || 0} intents, ${transfersCompleted || 0} transfers`);
-    
-    return {
+    const result = {
       campaign: {
         id: campaign.id,
         name: campaign.name,
         created_at: campaign.created_at,
         status: campaign.status
       },
-      metrics: {
-        total_calls: totalCalls || 0,
-        avg_duration_sec: avgDurationSec,
-        total_duration_sec: totalDurationSec,
-        minutes_used: Math.round(totalDurationSec / 60),
-        transfers_completed: transfersCompleted || 0,
-        intent_identified: totalIntents || 0,
-        kpi_achieved: totalKpiAchieved || 0,
-        success_rate: (totalCalls || 0) > 0 ? Math.round(((totalKpiAchieved || 0) / (totalCalls || 1)) * 100) : 0
-      }
+      metrics
     };
+    
+    // Cache the result and cleanup old entries
+    campaignMetricsCache.set(cacheKey, {
+      data: result,
+      timestamp: Date.now()
+    });
+    cleanupCache(campaignMetricsCache, CAMPAIGN_CACHE_TTL_MS);
+    
+    logInfo('Reporting', `Campaign metrics for ${campaign_id}: ${metrics.total_calls} calls, ${metrics.intent_identified} intents, ${metrics.transfers_completed} transfers (total: ${Date.now() - startTime}ms)`);
+    
+    return result;
   } catch (error) {
     logError('Reporting', 'Error fetching campaign reporting summary:', error);
     throw error;
