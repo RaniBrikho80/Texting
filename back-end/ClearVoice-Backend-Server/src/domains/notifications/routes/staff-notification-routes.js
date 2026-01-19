@@ -153,6 +153,179 @@ router.get('/test-email/types', authenticateToken, requireMasterAdmin, async (re
   }
 });
 
+router.get('/test-email/org/:orgId/recipients', authenticateToken, requireMasterAdmin, async (req, res) => {
+  try {
+    const { orgId } = req.params;
+
+    const { data: org, error: orgError } = await supabaseAdmin
+      .from('organizations')
+      .select('id, organization_name')
+      .eq('id', orgId)
+      .single();
+
+    if (orgError || !org) {
+      return res.status(404).json({ error: 'Organization not found' });
+    }
+
+    const { data: roles } = await supabaseAdmin
+      .from('roles')
+      .select('id, name')
+      .eq('organization_id', orgId)
+      .order('name');
+
+    const { data: notificationSettings } = await supabaseAdmin
+      .from('notification_settings')
+      .select(`
+        id,
+        notification_type,
+        email_enabled,
+        sms_enabled,
+        notification_recipients (
+          id,
+          role_id,
+          user_id,
+          roles:role_id (name),
+          users:user_id (email, full_name)
+        )
+      `)
+      .eq('organization_id', orgId);
+
+    const { data: orgUsers } = await supabaseAdmin
+      .from('organization_memberships')
+      .select(`
+        user_id,
+        role_id,
+        users:user_id (id, email, full_name),
+        roles:role_id (id, name)
+      `)
+      .eq('organization_id', orgId);
+
+    res.json({
+      success: true,
+      organization: org,
+      roles: roles || [],
+      notificationSettings: notificationSettings || [],
+      users: (orgUsers || []).map(m => ({
+        id: m.users?.id,
+        email: m.users?.email,
+        fullName: m.users?.full_name,
+        roleId: m.role_id,
+        roleName: m.roles?.name
+      })).filter(u => u.id && u.email)
+    });
+  } catch (error) {
+    console.error('[TestEmail] Error fetching org recipients:', error);
+    res.status(500).json({ error: 'Failed to fetch organization recipients' });
+  }
+});
+
+router.post('/test-email/send-to-org', authenticateToken, requireMasterAdmin, async (req, res) => {
+  try {
+    const { organizationId, notificationTypes, recipientMode, roleIds, customEmail } = req.body;
+
+    if (!organizationId) {
+      return res.status(400).json({ error: 'Organization ID is required' });
+    }
+
+    if (!notificationTypes || notificationTypes.length === 0) {
+      return res.status(400).json({ error: 'At least one notification type is required' });
+    }
+
+    const { data: org } = await supabaseAdmin
+      .from('organizations')
+      .select('id, organization_name, billing_email, balance')
+      .eq('id', organizationId)
+      .single();
+
+    if (!org) {
+      return res.status(404).json({ error: 'Organization not found' });
+    }
+
+    let recipientEmails = [];
+
+    if (recipientMode === 'custom' && customEmail) {
+      recipientEmails = [customEmail];
+    } else if (recipientMode === 'all' || recipientMode === 'roles') {
+      let query = supabaseAdmin
+        .from('organization_memberships')
+        .select(`
+          user_id,
+          role_id,
+          users:user_id (email)
+        `)
+        .eq('organization_id', organizationId);
+
+      if (recipientMode === 'roles' && roleIds && roleIds.length > 0) {
+        query = query.in('role_id', roleIds);
+      }
+
+      const { data: members } = await query;
+      recipientEmails = (members || [])
+        .map(m => m.users?.email)
+        .filter(email => email);
+    }
+
+    if (recipientEmails.length === 0) {
+      return res.status(400).json({ error: 'No recipients found for the selected criteria' });
+    }
+
+    console.log(`[TestEmail] Master Admin ${req.user.email} sending test emails to org ${org.organization_name}`, {
+      notificationTypes,
+      recipientMode,
+      recipientCount: recipientEmails.length
+    });
+
+    const results = [];
+    const testData = {
+      organizationId: org.id,
+      organizationName: org.organization_name,
+      billingEmail: org.billing_email,
+      balance: org.balance,
+      sentBy: req.user.email
+    };
+
+    for (const typeId of notificationTypes) {
+      const validType = AVAILABLE_NOTIFICATION_TYPES.find(t => t.id === typeId);
+      if (!validType) continue;
+
+      for (const email of recipientEmails) {
+        const result = await emailService.sendTestEmail({
+          to: email,
+          notificationType: typeId,
+          testData
+        });
+
+        results.push({
+          notificationType: typeId,
+          typeName: validType.name,
+          recipientEmail: email,
+          success: result.success,
+          error: result.error,
+          simulated: result.simulated || false
+        });
+      }
+    }
+
+    const successCount = results.filter(r => r.success).length;
+
+    res.json({
+      success: successCount > 0,
+      message: `Sent ${successCount} of ${results.length} test emails to ${org.organization_name}`,
+      results,
+      summary: {
+        total: results.length,
+        successful: successCount,
+        failed: results.length - successCount,
+        recipientCount: recipientEmails.length,
+        typeCount: notificationTypes.length
+      }
+    });
+  } catch (error) {
+    console.error('[TestEmail] Error sending to org:', error);
+    res.status(500).json({ error: 'Failed to send test emails to organization' });
+  }
+});
+
 router.post('/test-email/send', authenticateToken, requireMasterAdmin, async (req, res) => {
   try {
     const { notificationType, recipientEmail, organizationId } = req.body;
