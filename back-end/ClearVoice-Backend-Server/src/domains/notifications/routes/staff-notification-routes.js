@@ -155,7 +155,7 @@ router.get('/test-email/types', authenticateToken, requireMasterAdmin, async (re
 
 router.post('/test-email/send', authenticateToken, requireMasterAdmin, async (req, res) => {
   try {
-    const { notificationType, recipientEmail } = req.body;
+    const { notificationType, recipientEmail, organizationId } = req.body;
 
     if (!notificationType) {
       return res.status(400).json({ error: 'Notification type is required' });
@@ -175,18 +175,39 @@ router.post('/test-email/send', authenticateToken, requireMasterAdmin, async (re
       });
     }
 
+    let testData = {
+      organizationName: 'Test Organization',
+      sentBy: req.user.email
+    };
+
+    if (organizationId) {
+      const { data: org } = await supabaseAdmin
+        .from('organizations')
+        .select('id, organization_name, billing_email, balance')
+        .eq('id', organizationId)
+        .single();
+
+      if (org) {
+        testData = {
+          ...testData,
+          organizationId: org.id,
+          organizationName: org.organization_name,
+          billingEmail: org.billing_email,
+          balance: org.balance
+        };
+      }
+    }
+
     console.log(`[TestEmail] Master Admin ${req.user.email} sending test email`, {
       notificationType,
-      targetEmail
+      targetEmail,
+      organizationId: organizationId || 'none'
     });
 
     const result = await emailService.sendTestEmail({
       to: targetEmail,
       notificationType,
-      testData: {
-        organizationName: 'Test Organization',
-        sentBy: req.user.email
-      }
+      testData
     });
 
     if (result.success) {
