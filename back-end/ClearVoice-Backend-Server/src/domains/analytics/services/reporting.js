@@ -164,7 +164,7 @@ export async function getReportingSummary(organization_id, range = '30days') {
   // Fetch organization data to get subscription plan info
   const { data: orgData, error: orgError } = await supabase
     .from('organizations')
-    .select('enterprise_billing_config, bypass_payment')
+    .select('enterprise_billing_config, bypass_payment, service_type, plan_tier, billing_model')
     .eq('id', organization_id)
     .single();
     
@@ -176,6 +176,31 @@ export async function getReportingSummary(organization_id, range = '30days') {
     } 
     // Also check enterprise_billing_config for enterprise billing models (per_minute, itemized, enterprise)
     else if (['per_minute', 'itemized', 'enterprise'].includes(orgData.enterprise_billing_config?.billing_model)) {
+      subscriptionPlan = 'Enterprise';
+    }
+    // Check for subscription-based organizations with service_type and plan_tier
+    else if (orgData.service_type && orgData.plan_tier) {
+      // Format service type for display (capitalize first letter)
+      const serviceTypeDisplay = {
+        'receptionist': 'Receptionist',
+        'outbound': 'Outbound',
+        'custom_agents': 'Custom Agents',
+        'inbound': 'Inbound'
+      }[orgData.service_type] || orgData.service_type;
+      
+      // Format plan tier for display
+      const planTierDisplay = {
+        'trial': 'Trial',
+        'starter': 'Starter',
+        'basic': 'Basic',
+        'professional': 'Professional',
+        'enterprise': 'Enterprise'
+      }[orgData.plan_tier] || orgData.plan_tier;
+      
+      subscriptionPlan = `${serviceTypeDisplay} ${planTierDisplay}`;
+    }
+    // Fallback check for billing_model
+    else if (orgData.billing_model === 'balance' || orgData.billing_model === 'enterprise') {
       subscriptionPlan = 'Enterprise';
     }
   }
