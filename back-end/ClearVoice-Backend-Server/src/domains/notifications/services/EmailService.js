@@ -17,7 +17,7 @@ class EmailService {
 
         this.sendGridConfigured = false;
         this.fromEmail = process.env.SENDGRID_FROM_EMAIL || 'noreply@lojiq.ai';
-        this.fromName = process.env.SENDGRID_FROM_NAME || 'LoJiQ.ai';
+        this.fromName = process.env.SENDGRID_FROM_NAME || 'lojiq.ai';
 
         this._initializeSendGrid();
     }
@@ -88,7 +88,7 @@ class EmailService {
     }
 
     async sendAlertEmail({ to, alertType, title, message, organizationName, data = {} }) {
-        const subject = `${title} - ${organizationName || 'LoJiQ.ai'}`;
+        const subject = `${title} - ${organizationName || 'lojiq.ai'}`;
         const html = this._generateAlertEmailHtml({ title, message, organizationName, alertType, data });
         const text = this._generateAlertEmailText({ title, message, organizationName, data });
 
@@ -110,7 +110,7 @@ class EmailService {
         try {
             logInfo('EmailService', 'Sending welcome email', { userId: user.id, email: user.email });
 
-            const subject = 'Welcome to LoJiQ.ai!';
+            const subject = 'Welcome to lojiq.ai!';
             const html = this._generateWelcomeEmailHtml(user);
             const text = this._generateWelcomeEmailText(user);
 
@@ -145,7 +145,7 @@ class EmailService {
             
             logInfo('EmailService', 'Sending organization invitation email', { recipientEmail, organizationName });
 
-            const subject = `You've been invited to join ${organizationName} on LoJiQ.ai`;
+            const subject = `You've been invited to join ${organizationName} on lojiq.ai`;
             const html = this._generateInvitationEmailHtml(params);
             const text = this._generateInvitationEmailText(params);
 
@@ -353,7 +353,7 @@ class EmailService {
             <div class="container">
                 <div class="header">
                     <h1 style="margin: 0;">${title}</h1>
-                    <div class="org-name">${organizationName || 'LoJiQ.ai'}</div>
+                    <div class="org-name">${organizationName || 'lojiq.ai'}</div>
                 </div>
                 <div class="content">
                     <div class="message">
@@ -362,10 +362,10 @@ class EmailService {
                     <div style="text-align: center;">
                         <a href="${dashboardUrl}" class="button">View Dashboard</a>
                     </div>
-                    <p style="color: #64748b; font-size: 14px; text-align: center;">This is an automated notification from LoJiQ.ai</p>
+                    <p style="color: #64748b; font-size: 14px; text-align: center;">This is an automated notification from lojiq.ai</p>
                 </div>
                 <div class="footer">
-                    <p style="margin: 0;">© ${new Date().getFullYear()} LoJiQ.ai. All rights reserved.</p>
+                    <p style="margin: 0;">© ${new Date().getFullYear()} lojiq.ai. All rights reserved.</p>
                 </div>
             </div>
         </body>
@@ -378,15 +378,15 @@ class EmailService {
 
         return `
 ${title}
-${organizationName || 'LoJiQ.ai'}
+${organizationName || 'lojiq.ai'}
 
 ${message}
 
 View your dashboard: ${dashboardUrl}
 
 ---
-This is an automated notification from LoJiQ.ai
-© ${new Date().getFullYear()} LoJiQ.ai. All rights reserved.
+This is an automated notification from lojiq.ai
+© ${new Date().getFullYear()} lojiq.ai. All rights reserved.
         `.trim();
     }
 
@@ -400,7 +400,7 @@ This is an automated notification from LoJiQ.ai
         <head>
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>Welcome to LoJiQ.ai</title>
+            <title>Welcome to lojiq.ai</title>
             <style>
                 body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; }
                 .header { background-color: #2563eb; color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0; }
@@ -411,11 +411,11 @@ This is an automated notification from LoJiQ.ai
         </head>
         <body>
             <div class="header">
-                <h1>Welcome to LoJiQ.ai!</h1>
+                <h1>Welcome to lojiq.ai!</h1>
             </div>
             <div class="content">
                 <h2>Hi ${userName}!</h2>
-                <p>Welcome to LoJiQ.ai! We're excited to have you join our platform for intelligent voice communication solutions.</p>
+                <p>Welcome to lojiq.ai! We're excited to have you join our platform for intelligent voice communication solutions.</p>
                 
                 <p>Your account has been successfully created and is ready to use. Here's what you can do next:</p>
                 
@@ -431,11 +431,11 @@ This is an automated notification from LoJiQ.ai
                 
                 <p>If you need any help getting started, our support team is here to assist you.</p>
                 
-                <p>Best regards,<br>The LoJiQ.ai Team</p>
+                <p>Best regards,<br>The lojiq.ai Team</p>
             </div>
             <div class="footer">
                 <p>If you didn't create this account, please ignore this email or contact our support team.</p>
-                <p>© ${new Date().getFullYear()} LoJiQ.ai. All rights reserved.</p>
+                <p>© ${new Date().getFullYear()} lojiq.ai. All rights reserved.</p>
             </div>
         </body>
         </html>
@@ -447,11 +447,11 @@ This is an automated notification from LoJiQ.ai
         const dashboardUrl = `${process.env.FRONTEND_URL || 'https://app.lojiq.ai'}/dashboard`;
 
         return `
-Welcome to LoJiQ.ai!
+Welcome to lojiq.ai!
 
 Hi ${userName}!
 
-Welcome to LoJiQ.ai! We're excited to have you join our platform for intelligent voice communication solutions.
+Welcome to lojiq.ai! We're excited to have you join our platform for intelligent voice communication solutions.
 
 Your account has been successfully created and is ready to use. Here's what you can do next:
 
@@ -464,11 +464,11 @@ Get started here: ${dashboardUrl}
 If you need any help getting started, our support team is here to assist you.
 
 Best regards,
-The LoJiQ.ai Team
+The lojiq.ai Team
 
 ---
 If you didn't create this account, please ignore this email or contact our support team.
-© ${new Date().getFullYear()} LoJiQ.ai. All rights reserved.
+© ${new Date().getFullYear()} lojiq.ai. All rights reserved.
         `.trim();
     }
 
@@ -482,7 +482,7 @@ If you didn't create this account, please ignore this email or contact our suppo
         <head>
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>Organization Invitation - LoJiQ.ai</title>
+            <title>Organization Invitation - lojiq.ai</title>
             <style>
                 body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; }
                 .header { background-color: #2563eb; color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0; }
@@ -496,24 +496,24 @@ If you didn't create this account, please ignore this email or contact our suppo
                 <h1>You're Invited!</h1>
             </div>
             <div class="content">
-                <h2>Join ${organizationName} on LoJiQ.ai</h2>
-                <p><strong>${inviterName}</strong> has invited you to join <strong>${organizationName}</strong> on LoJiQ.ai.</p>
+                <h2>Join ${organizationName} on lojiq.ai</h2>
+                <p><strong>${inviterName}</strong> has invited you to join <strong>${organizationName}</strong> on lojiq.ai.</p>
                 
-                <p>LoJiQ.ai is an intelligent voice communication platform that helps teams manage calls, leads, and customer interactions more effectively.</p>
+                <p>lojiq.ai is an intelligent voice communication platform that helps teams manage calls, leads, and customer interactions more effectively.</p>
                 
                 <div style="text-align: center;">
                     <a href="${acceptUrl}" class="button">Accept Invitation</a>
                 </div>
                 
-                <p>This invitation is specifically for <strong>${recipientEmail}</strong>. If you don't have a LoJiQ.ai account yet, one will be created for you when you accept this invitation.</p>
+                <p>This invitation is specifically for <strong>${recipientEmail}</strong>. If you don't have a lojiq.ai account yet, one will be created for you when you accept this invitation.</p>
                 
                 <p>If you have any questions, feel free to reach out to ${inviterName} or our support team.</p>
                 
-                <p>Best regards,<br>The LoJiQ.ai Team</p>
+                <p>Best regards,<br>The lojiq.ai Team</p>
             </div>
             <div class="footer">
                 <p>If you didn't expect this invitation, you can safely ignore this email.</p>
-                <p>© ${new Date().getFullYear()} LoJiQ.ai. All rights reserved.</p>
+                <p>© ${new Date().getFullYear()} lojiq.ai. All rights reserved.</p>
             </div>
         </body>
         </html>
@@ -525,24 +525,24 @@ If you didn't create this account, please ignore this email or contact our suppo
         const acceptUrl = `${process.env.FRONTEND_URL || 'https://app.lojiq.ai'}/accept-invitation?token=${invitationToken}`;
 
         return `
-You're Invited to Join ${organizationName} on LoJiQ.ai!
+You're Invited to Join ${organizationName} on lojiq.ai!
 
-${inviterName} has invited you to join ${organizationName} on LoJiQ.ai.
+${inviterName} has invited you to join ${organizationName} on lojiq.ai.
 
-LoJiQ.ai is an intelligent voice communication platform that helps teams manage calls, leads, and customer interactions more effectively.
+lojiq.ai is an intelligent voice communication platform that helps teams manage calls, leads, and customer interactions more effectively.
 
 Accept your invitation here: ${acceptUrl}
 
-This invitation is specifically for ${recipientEmail}. If you don't have a LoJiQ.ai account yet, one will be created for you when you accept this invitation.
+This invitation is specifically for ${recipientEmail}. If you don't have a lojiq.ai account yet, one will be created for you when you accept this invitation.
 
 If you have any questions, feel free to reach out to ${inviterName} or our support team.
 
 Best regards,
-The LoJiQ.ai Team
+The lojiq.ai Team
 
 ---
 If you didn't expect this invitation, you can safely ignore this email.
-© ${new Date().getFullYear()} LoJiQ.ai. All rights reserved.
+© ${new Date().getFullYear()} lojiq.ai. All rights reserved.
         `.trim();
     }
 }
