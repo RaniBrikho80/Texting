@@ -49,7 +49,11 @@ router.get('/', authenticateToken, requireMasterAdmin, async (req, res) => {
                 disposition,
                 organization_id,
                 lead_id,
-                campaign_id
+                campaign_id,
+                transfer_recording_url,
+                transfer_recording_duration,
+                transfer_recording_sid,
+                transfer_recording_captured_at
             `, { count: 'exact' });
 
         if (organization_id) {
@@ -143,9 +147,7 @@ router.get('/', authenticateToken, requireMasterAdmin, async (req, res) => {
                 ai_recording_duration: callData.duration || null,
                 ai_summary: callData.call_summary || null,
                 ultravox_call_id: callData.ultravox_call_id || null,
-                transfer_recording_url: null,
-                transfer_recording_duration: null,
-                has_dual_recordings: false
+                has_dual_recordings: !!(callData.recording_url && transfer.transfer_recording_url)
             };
         });
 
@@ -195,6 +197,9 @@ router.get('/summary', authenticateToken, requireMasterAdmin, async (req, res) =
                 query = query.lte('transfer_timestamp', end_date);
             }
 
+            if (baseFilters.hasRecording) {
+                query = query.not('transfer_recording_url', 'is', null);
+            }
             if (baseFilters.isCompleted) {
                 query = query.eq('transfer_status', 'completed');
             }
@@ -202,8 +207,9 @@ router.get('/summary', authenticateToken, requireMasterAdmin, async (req, res) =
             return query;
         };
 
-        const [totalResult, completedResult] = await Promise.all([
+        const [totalResult, withRecordingResult, completedResult] = await Promise.all([
             buildQuery(),
+            buildQuery({ hasRecording: true }),
             buildQuery({ isCompleted: true })
         ]);
 
@@ -211,9 +217,11 @@ router.get('/summary', authenticateToken, requireMasterAdmin, async (req, res) =
             success: true,
             data: {
                 totalTransfers: totalResult.count || 0,
-                transfersWithRecording: 0,
+                transfersWithRecording: withRecordingResult.count || 0,
                 completedTransfers: completedResult.count || 0,
-                recordingCaptureRate: 0
+                recordingCaptureRate: totalResult.count > 0 
+                    ? Math.round((withRecordingResult.count / totalResult.count) * 100) 
+                    : 0
             }
         });
     } catch (error) {
