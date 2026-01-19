@@ -26,7 +26,7 @@ SECURITY DEFINER
 AS $$
   WITH calls_filtered AS (
     SELECT 
-      duration_seconds,
+      duration,
       intent_identified,
       transfer_status
     FROM calls
@@ -40,7 +40,7 @@ AS $$
       COUNT(*) AS total_calls,
       COUNT(*) FILTER (WHERE intent_identified = true) AS intent_identified,
       COUNT(*) FILTER (WHERE transfer_status = 'completed') AS transfers_completed,
-      COALESCE(AVG(duration_seconds) FILTER (WHERE duration_seconds IS NOT NULL), 0) AS avg_duration_sec
+      COALESCE(AVG(duration) FILTER (WHERE duration IS NOT NULL), 0) AS avg_duration_sec
     FROM calls_filtered
   ),
   leads_agg AS (
