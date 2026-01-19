@@ -6,6 +6,9 @@ import {
   Route,
   Navigate,
 } from "react-router-dom";
+import { preloadCriticalImages } from "./lib/imagePreloader";
+
+preloadCriticalImages();
 import { SubscriptionGate } from "./components/subscription/SubscriptionGate.tsx";
 import { TermsGate } from "./components/legal/TermsGate.tsx";
 import { UserDashboard } from "./pages/UserDashboard.tsx";
