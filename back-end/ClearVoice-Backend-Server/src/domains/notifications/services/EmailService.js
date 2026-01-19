@@ -18,7 +18,9 @@ class EmailService {
         this.sendGridConfigured = false;
         this.fromEmail = process.env.SENDGRID_FROM_EMAIL || 'noreply@lojiq.ai';
         this.fromName = process.env.SENDGRID_FROM_NAME || 'lojiq.ai';
+        this.replyToEmail = process.env.SENDGRID_REPLY_TO_EMAIL || 'support@lojiq.ai';
         this.productionUrl = 'https://app.lojiq.ai';
+        this.unsubscribeUrl = `${this.productionUrl}/email-preferences`;
 
         this._initializeSendGrid();
     }
@@ -46,15 +48,27 @@ class EmailService {
                 return { success: true, simulated: true, reason: 'not_configured' };
             }
 
+            // Generate unique Message-ID for tracking
+            const messageId = `<${Date.now()}.${Math.random().toString(36).substr(2, 9)}@lojiq.ai>`;
+
             const msg = {
                 to,
                 from: {
                     email: this.fromEmail,
                     name: this.fromName
                 },
+                replyTo: {
+                    email: this.replyToEmail,
+                    name: 'lojiq.ai Support'
+                },
                 subject,
                 text: text || this._stripHtml(html),
-                html
+                html,
+                headers: {
+                    'X-Entity-Ref-ID': messageId,
+                    'List-Unsubscribe': `<${this.unsubscribeUrl}>`,
+                    'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'
+                }
             };
 
             const [response] = await sgMail.send(msg);
@@ -332,6 +346,8 @@ class EmailService {
         const color = severityColors[severity] || severityColors.info;
         const dashboardUrl = `${this.productionUrl}/dashboard`;
 
+        const preheaderText = `${title} - ${message.substring(0, 100)}...`;
+
         return `
         <!DOCTYPE html>
         <html>
@@ -346,11 +362,14 @@ class EmailService {
                 .content { padding: 30px; }
                 .message { background-color: #f8fafc; padding: 20px; border-radius: 6px; margin: 20px 0; border-left: 4px solid ${color}; }
                 .button { display: inline-block; background-color: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; margin: 20px 0; }
-                .footer { padding: 20px; text-align: center; font-size: 14px; color: #64748b; border-top: 1px solid #e2e8f0; }
+                .footer { padding: 20px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; }
                 .org-name { font-size: 14px; opacity: 0.9; margin-top: 5px; }
+                .preheader { display: none !important; visibility: hidden; opacity: 0; color: transparent; height: 0; width: 0; max-height: 0; max-width: 0; overflow: hidden; mso-hide: all; }
             </style>
         </head>
         <body>
+            <!-- Preheader text for email preview -->
+            <div class="preheader">${preheaderText}</div>
             <div class="container">
                 <div class="header">
                     <h1 style="margin: 0;">${title}</h1>
@@ -366,6 +385,8 @@ class EmailService {
                     <p style="color: #64748b; font-size: 14px; text-align: center;">This is an automated notification from lojiq.ai</p>
                 </div>
                 <div class="footer">
+                    <p style="margin: 0 0 10px 0; color: #94a3b8; font-size: 11px;">You are receiving this email because you are a member of ${organizationName || 'an organization'} on lojiq.ai and have notification preferences enabled for this type of alert.</p>
+                    <p style="margin: 0 0 10px 0;"><a href="${this.unsubscribeUrl}" style="color: #64748b; text-decoration: underline;">Manage email preferences</a> | <a href="${this.productionUrl}/support" style="color: #64748b; text-decoration: underline;">Contact Support</a></p>
                     <p style="margin: 0;">© ${new Date().getFullYear()} lojiq.ai. All rights reserved.</p>
                 </div>
             </div>
@@ -387,6 +408,12 @@ View your dashboard: ${dashboardUrl}
 
 ---
 This is an automated notification from lojiq.ai
+
+You are receiving this email because you are a member of ${organizationName || 'an organization'} on lojiq.ai and have notification preferences enabled for this type of alert.
+
+To manage your email preferences, visit: ${this.unsubscribeUrl}
+To contact support, visit: ${this.productionUrl}/support
+
 © ${new Date().getFullYear()} lojiq.ai. All rights reserved.
         `.trim();
     }
@@ -394,6 +421,7 @@ This is an automated notification from lojiq.ai
     _generateWelcomeEmailHtml(user) {
         const userName = `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'there';
         const dashboardUrl = `${this.productionUrl}/dashboard`;
+        const preheaderText = `Welcome to lojiq.ai! Your account is ready. Get started with AI-powered voice communication.`;
 
         return `
         <!DOCTYPE html>
@@ -407,10 +435,13 @@ This is an automated notification from lojiq.ai
                 .header { background-color: #2563eb; color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0; }
                 .content { background-color: #f8fafc; padding: 30px; border-radius: 0 0 8px 8px; }
                 .button { display: inline-block; background-color: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; margin: 20px 0; }
-                .footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid #e2e8f0; font-size: 14px; color: #64748b; }
+                .footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b; text-align: center; }
+                .preheader { display: none !important; visibility: hidden; opacity: 0; color: transparent; height: 0; width: 0; max-height: 0; max-width: 0; overflow: hidden; mso-hide: all; }
             </style>
         </head>
         <body>
+            <!-- Preheader text for email preview -->
+            <div class="preheader">${preheaderText}</div>
             <div class="header">
                 <h1>Welcome to lojiq.ai!</h1>
             </div>
@@ -435,8 +466,10 @@ This is an automated notification from lojiq.ai
                 <p>Best regards,<br>The lojiq.ai Team</p>
             </div>
             <div class="footer">
-                <p>If you didn't create this account, please ignore this email or contact our support team.</p>
-                <p>© ${new Date().getFullYear()} lojiq.ai. All rights reserved.</p>
+                <p style="margin: 0 0 10px 0; color: #94a3b8; font-size: 11px;">You are receiving this email because you created an account on lojiq.ai.</p>
+                <p style="margin: 0 0 10px 0;"><a href="${this.unsubscribeUrl}" style="color: #64748b; text-decoration: underline;">Manage email preferences</a> | <a href="${this.productionUrl}/support" style="color: #64748b; text-decoration: underline;">Contact Support</a></p>
+                <p style="margin: 0 0 10px 0;">If you didn't create this account, please ignore this email or <a href="${this.productionUrl}/support" style="color: #64748b; text-decoration: underline;">contact our support team</a>.</p>
+                <p style="margin: 0;">© ${new Date().getFullYear()} lojiq.ai. All rights reserved.</p>
             </div>
         </body>
         </html>
@@ -468,6 +501,11 @@ Best regards,
 The lojiq.ai Team
 
 ---
+You are receiving this email because you created an account on lojiq.ai.
+
+To manage your email preferences, visit: ${this.unsubscribeUrl}
+To contact support, visit: ${this.productionUrl}/support
+
 If you didn't create this account, please ignore this email or contact our support team.
 © ${new Date().getFullYear()} lojiq.ai. All rights reserved.
         `.trim();
@@ -476,6 +514,7 @@ If you didn't create this account, please ignore this email or contact our suppo
     _generateInvitationEmailHtml(params) {
         const { recipientEmail, inviterName, organizationName, invitationToken } = params;
         const acceptUrl = `${this.productionUrl}/accept-invitation?token=${invitationToken}`;
+        const preheaderText = `${inviterName} has invited you to join ${organizationName} on lojiq.ai. Accept to get started!`;
 
         return `
         <!DOCTYPE html>
@@ -489,10 +528,13 @@ If you didn't create this account, please ignore this email or contact our suppo
                 .header { background-color: #2563eb; color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0; }
                 .content { background-color: #f8fafc; padding: 30px; border-radius: 0 0 8px 8px; }
                 .button { display: inline-block; background-color: #10b981; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; margin: 20px 0; }
-                .footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid #e2e8f0; font-size: 14px; color: #64748b; }
+                .footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b; text-align: center; }
+                .preheader { display: none !important; visibility: hidden; opacity: 0; color: transparent; height: 0; width: 0; max-height: 0; max-width: 0; overflow: hidden; mso-hide: all; }
             </style>
         </head>
         <body>
+            <!-- Preheader text for email preview -->
+            <div class="preheader">${preheaderText}</div>
             <div class="header">
                 <h1>You're Invited!</h1>
             </div>
@@ -513,8 +555,10 @@ If you didn't create this account, please ignore this email or contact our suppo
                 <p>Best regards,<br>The lojiq.ai Team</p>
             </div>
             <div class="footer">
-                <p>If you didn't expect this invitation, you can safely ignore this email.</p>
-                <p>© ${new Date().getFullYear()} lojiq.ai. All rights reserved.</p>
+                <p style="margin: 0 0 10px 0; color: #94a3b8; font-size: 11px;">You are receiving this email because ${inviterName} invited you to join ${organizationName} on lojiq.ai.</p>
+                <p style="margin: 0 0 10px 0;"><a href="${this.productionUrl}/support" style="color: #64748b; text-decoration: underline;">Contact Support</a></p>
+                <p style="margin: 0 0 10px 0;">If you didn't expect this invitation, you can safely ignore this email.</p>
+                <p style="margin: 0;">© ${new Date().getFullYear()} lojiq.ai. All rights reserved.</p>
             </div>
         </body>
         </html>
@@ -542,6 +586,10 @@ Best regards,
 The lojiq.ai Team
 
 ---
+You are receiving this email because ${inviterName} invited you to join ${organizationName} on lojiq.ai.
+
+To contact support, visit: ${this.productionUrl}/support
+
 If you didn't expect this invitation, you can safely ignore this email.
 © ${new Date().getFullYear()} lojiq.ai. All rights reserved.
         `.trim();
