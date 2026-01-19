@@ -167,9 +167,18 @@ export async function getReportingSummary(organization_id, range = '30days') {
     .select('enterprise_billing_config, bypass_payment, service_type, plan_tier, billing_model')
     .eq('id', organization_id)
     .single();
+  
+  if (orgError) {
+    logError('Reporting', `Error fetching organization data for plan info:`, orgError);
+  }
     
   let subscriptionPlan = 'Standard';
   if (orgData) {
+    // Normalize field values to lowercase for consistent matching
+    const serviceType = (orgData.service_type || '').toLowerCase();
+    const planTier = (orgData.plan_tier || '').toLowerCase();
+    const billingModel = (orgData.billing_model || '').toLowerCase();
+    
     // Organizations with bypass_payment enabled are Enterprise trial customers
     if (orgData.bypass_payment === true) {
       subscriptionPlan = 'Enterprise';
@@ -179,14 +188,14 @@ export async function getReportingSummary(organization_id, range = '30days') {
       subscriptionPlan = 'Enterprise';
     }
     // Check for subscription-based organizations with service_type and plan_tier
-    else if (orgData.service_type && orgData.plan_tier) {
+    else if (serviceType && planTier) {
       // Format service type for display (capitalize first letter)
       const serviceTypeDisplay = {
         'receptionist': 'Receptionist',
         'outbound': 'Outbound',
         'custom_agents': 'Custom Agents',
         'inbound': 'Inbound'
-      }[orgData.service_type] || orgData.service_type;
+      }[serviceType] || serviceType.charAt(0).toUpperCase() + serviceType.slice(1);
       
       // Format plan tier for display
       const planTierDisplay = {
@@ -195,12 +204,22 @@ export async function getReportingSummary(organization_id, range = '30days') {
         'basic': 'Basic',
         'professional': 'Professional',
         'enterprise': 'Enterprise'
-      }[orgData.plan_tier] || orgData.plan_tier;
+      }[planTier] || planTier.charAt(0).toUpperCase() + planTier.slice(1);
       
       subscriptionPlan = `${serviceTypeDisplay} ${planTierDisplay}`;
     }
+    // Handle case where only service_type is present
+    else if (serviceType) {
+      const serviceTypeDisplay = {
+        'receptionist': 'Receptionist',
+        'outbound': 'Outbound',
+        'custom_agents': 'Custom Agents',
+        'inbound': 'Inbound'
+      }[serviceType] || serviceType.charAt(0).toUpperCase() + serviceType.slice(1);
+      subscriptionPlan = serviceTypeDisplay;
+    }
     // Fallback check for billing_model
-    else if (orgData.billing_model === 'balance' || orgData.billing_model === 'enterprise') {
+    else if (billingModel === 'balance' || billingModel === 'enterprise') {
       subscriptionPlan = 'Enterprise';
     }
   }
