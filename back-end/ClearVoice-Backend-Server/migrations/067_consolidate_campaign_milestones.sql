@@ -93,18 +93,57 @@ AND NOT EXISTS (
     )
 );
 
--- Step 4: Delete old recipients for campaign_90_percent and campaign_completed
+-- Step 4: Add Organization Admin as default recipient for campaign_milestones without recipients
+DO $$
+DECLARE
+    setting_record RECORD;
+    org_admin_role_id UUID;
+BEGIN
+    -- Loop through all campaign_milestones settings that have no recipients
+    FOR setting_record IN 
+        SELECT ons.id AS setting_id, ons.organization_id
+        FROM organization_notification_settings ons
+        LEFT JOIN notification_recipients nr ON nr.notification_setting_id = ons.id
+        WHERE ons.alert_type = 'campaign_milestones'
+        AND nr.id IS NULL
+    LOOP
+        -- Find the organization_admin role for this organization
+        SELECT id INTO org_admin_role_id
+        FROM roles
+        WHERE organization_id = setting_record.organization_id
+          AND slug = 'organization_admin'
+        LIMIT 1;
+        
+        -- If we found an org admin role, add it as a recipient
+        IF org_admin_role_id IS NOT NULL THEN
+            INSERT INTO notification_recipients (
+                notification_setting_id,
+                recipient_type,
+                role_id,
+                created_at
+            ) VALUES (
+                setting_record.setting_id,
+                'role',
+                org_admin_role_id,
+                NOW()
+            )
+            ON CONFLICT DO NOTHING;
+        END IF;
+    END LOOP;
+END $$;
+
+-- Step 5: Delete old recipients for campaign_90_percent and campaign_completed
 DELETE FROM notification_recipients 
 WHERE notification_setting_id IN (
     SELECT id FROM organization_notification_settings 
     WHERE alert_type IN ('campaign_90_percent', 'campaign_completed')
 );
 
--- Step 5: Delete old campaign_90_percent and campaign_completed settings
+-- Step 6: Delete old campaign_90_percent and campaign_completed settings
 DELETE FROM organization_notification_settings 
 WHERE alert_type IN ('campaign_90_percent', 'campaign_completed');
 
--- Step 6: Add index on milestones column for efficient querying
+-- Step 7: Add index on milestones column for efficient querying
 CREATE INDEX IF NOT EXISTS idx_org_notification_settings_milestones 
 ON organization_notification_settings USING gin (milestones) 
 WHERE milestones IS NOT NULL;
