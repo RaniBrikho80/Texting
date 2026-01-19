@@ -2378,6 +2378,51 @@ async function searchAvailableDIDs(organization_id, filters = {}, userId = null)
             }
         }
         
+        // Also check for credential errors in returned result (not just exceptions)
+        // Some adapters return { success: false, error: '...' } instead of throwing
+        if (searchResult && !searchResult.success && searchResult.error && !attemptedAutoProvisioning) {
+            const isCredentialError = searchResult.error.includes('Invalid Twilio credentials') ||
+                                      searchResult.error.includes('No active carrier configuration') ||
+                                      searchResult.error.includes('Twilio credentials not configured') ||
+                                      searchResult.error.includes('Failed to decrypt');
+            
+            if (isCredentialError) {
+                console.warn(`⚠️ [searchAvailableDIDs] Credential error in result for org ${organization_id}: ${searchResult.error}`);
+                
+                // Check cooldown before attempting auto-provisioning
+                if (!isAutoProvisioningOnCooldown(organization_id)) {
+                    const { needsProvisioning, orgName } = await checkOrgNeedsTwilioProvisioning(organization_id);
+                    
+                    if (needsProvisioning && orgName) {
+                        console.log(`🔄 [searchAvailableDIDs] Organization needs Twilio provisioning (from result), attempting auto-fix...`);
+                        
+                        // Set cooldown immediately to prevent concurrent attempts
+                        setAutoProvisioningCooldown(organization_id);
+                        attemptedAutoProvisioning = true;
+                        
+                        const provisioningSuccess = await attemptAutoProvisioning(organization_id, orgName);
+                        
+                        if (provisioningSuccess) {
+                            // Clear the DID service cache for this org so it picks up new credentials
+                            didService.carrierAdapters?.delete(`${organization_id}-Twilio`);
+                            
+                            console.log(`🔄 [searchAvailableDIDs] Retrying search after successful provisioning (from result)...`);
+                            
+                            // Retry the search
+                            try {
+                                searchResult = await didService.searchAvailableNumbers(organization_id, filters);
+                            } catch (retryError) {
+                                console.error(`❌ [searchAvailableDIDs] Search failed even after provisioning:`, retryError.message);
+                                // Return original failed result rather than throwing
+                            }
+                        }
+                    }
+                } else {
+                    console.log(`⏳ [searchAvailableDIDs] Auto-provisioning on cooldown for org ${organization_id}`);
+                }
+            }
+        }
+        
         // Log the raw search result
         if (!DISABLE_DID_LOOKUP_LOGS) {
             console.log(`📋 [searchAvailableDIDs] Search result:`, {
