@@ -576,7 +576,7 @@ class AdminBillingService {
         organizationId,
         amount,
         description || 'Admin credit adjustment',
-        'admin_credit',
+        'manual',
         null,
         adminId,
         {
@@ -629,7 +629,7 @@ class AdminBillingService {
         organizationId,
         amount,
         description || 'Manual charge by admin',
-        'admin_charge',
+        'manual',
         null,
         {
           applied_by: adminId,
@@ -683,7 +683,7 @@ class AdminBillingService {
         organizationId,
         amount,
         description || `Miscellaneous fee: ${feeType}`,
-        'fee',
+        'manual',
         null,
         {
           applied_by: adminId,
@@ -744,7 +744,7 @@ class AdminBillingService {
           created_at,
           organizations!inner(name)
         `, { count: 'exact' })
-        .in('reference_type', ['admin_credit', 'admin_charge', 'fee', 'manual_adjustment'])
+        .in('reference_type', ['admin_credit', 'admin_charge', 'fee', 'manual_adjustment', 'manual'])
         .order('created_at', { ascending: false });
 
       if (organizationId) {
