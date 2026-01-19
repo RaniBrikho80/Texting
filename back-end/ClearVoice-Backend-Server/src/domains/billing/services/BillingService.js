@@ -1649,6 +1649,12 @@ class BillingService {
             }
 
             console.log(`✅ Created DID usage record for ${usageType}: $${totalCost.toFixed(2)} for organization ${organizationId}`);
+            
+            // For non-autoBill (subscription) orgs, check if pending charges exceed threshold
+            if (!autoBill) {
+                await this.checkAndProcessPendingDIDCharges(organizationId);
+            }
+            
             return {
                 success: true,
                 usageRecordId: data.id,
@@ -1660,6 +1666,127 @@ class BillingService {
         } catch (error) {
             console.error(`Failed to create usage record for organization ${organizationId}:`, error);
             throw error;
+        }
+    }
+
+    /**
+     * Get pending DID charges for a subscription organization
+     * @param {string} organizationId - Organization ID
+     * @returns {Promise<Object>} Pending charges total and records
+     */
+    async getPendingDIDCharges(organizationId) {
+        try {
+            const { data: records, error } = await this.supabase
+                .from('did_usage_records')
+                .select('id, total_cost, usage_type, phone_number_id, created_at')
+                .eq('organization_id', organizationId)
+                .is('billed_at', null);
+
+            if (error) {
+                throw new Error(`Failed to get pending DID charges: ${error.message}`);
+            }
+
+            const totalPending = (records || []).reduce((sum, r) => sum + (r.total_cost || 0), 0);
+            return {
+                records: records || [],
+                totalPending,
+                count: (records || []).length
+            };
+        } catch (error) {
+            console.error(`Failed to get pending DID charges for org ${organizationId}:`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Check and process pending DID charges if they exceed the threshold
+     * Auto-charges the customer's card when pending charges exceed $50
+     * @param {string} organizationId - Organization ID
+     * @param {number} threshold - Threshold in dollars (default $50)
+     * @returns {Promise<Object|null>} Charge result or null if not triggered
+     */
+    async checkAndProcessPendingDIDCharges(organizationId, threshold = 50) {
+        try {
+            const pending = await this.getPendingDIDCharges(organizationId);
+            
+            if (pending.totalPending < threshold) {
+                return null; // Not enough to trigger auto-charge
+            }
+
+            console.log(`[BillingService] 💳 Pending DID charges ($${pending.totalPending.toFixed(2)}) exceed threshold ($${threshold}), triggering auto-charge for org ${organizationId}`);
+
+            // Get organization to check if it's a subscription org with Stripe customer
+            const { data: org, error: orgError } = await this.supabase
+                .from('organizations')
+                .select('id, name, billing_model, stripe_customer_id_live, stripe_customer_id_test')
+                .eq('id', organizationId)
+                .single();
+
+            if (orgError || !org) {
+                console.warn(`[BillingService] Cannot find org ${organizationId} for auto-charge`);
+                return null;
+            }
+
+            // Only process subscription organizations
+            if (org.billing_model !== 'subscription') {
+                console.log(`[BillingService] Org ${organizationId} is not subscription model, skipping auto-charge`);
+                return null;
+            }
+
+            // Get the appropriate Stripe customer ID
+            const stripeSecretKey = process.env.STRIPE_SECRET_KEY || '';
+            const isLiveMode = stripeSecretKey.startsWith('sk_live_');
+            const stripeCustomerId = isLiveMode ? org.stripe_customer_id_live : org.stripe_customer_id_test;
+
+            if (!stripeCustomerId) {
+                console.warn(`[BillingService] No Stripe customer ID for subscription org ${organizationId}`);
+                return null;
+            }
+
+            // Use the static import from top of file
+            const stripeService = new StripeService();
+
+            // Execute subscription DID charge (doesn't add credits, just charges for DID costs)
+            const chargeResult = await stripeService.chargeSubscriptionDIDCosts(
+                organizationId,
+                pending.totalPending,
+                stripeCustomerId,
+                { recordCount: pending.records.length }
+            );
+
+            if (chargeResult.success) {
+                // Mark all pending records as billed
+                const recordIds = pending.records.map(r => r.id);
+                const now = new Date().toISOString();
+
+                const { error: updateError } = await this.supabase
+                    .from('did_usage_records')
+                    .update({ billed_at: now })
+                    .in('id', recordIds);
+
+                if (updateError) {
+                    console.error(`[BillingService] Failed to mark DID records as billed:`, updateError);
+                } else {
+                    console.log(`[BillingService] ✅ Marked ${recordIds.length} DID usage records as billed`);
+                }
+
+                return {
+                    success: true,
+                    chargedAmount: pending.totalPending,
+                    recordsBilled: recordIds.length,
+                    paymentIntentId: chargeResult.paymentIntentId
+                };
+            } else {
+                console.error(`[BillingService] Auto-charge failed for org ${organizationId}:`, chargeResult.error);
+                return {
+                    success: false,
+                    error: chargeResult.error,
+                    pendingAmount: pending.totalPending
+                };
+            }
+        } catch (error) {
+            console.error(`[BillingService] Error processing pending DID charges for org ${organizationId}:`, error);
+            return null;
         }
     }
 
