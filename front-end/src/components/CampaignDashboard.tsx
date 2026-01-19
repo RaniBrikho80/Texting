@@ -1546,16 +1546,6 @@ export function CampaignDashboard({ onCampaignStatusChange }: CampaignDashboardP
                 </div>
               </div>
               <div className="flex items-center gap-2 sm:gap-4 w-full sm:w-auto">
-                <motion.button
-                  onClick={(e) => { e.stopPropagation(); fetchCampaigns(); }}
-                  whileHover={{ scale: 1.1, rotate: 45 }}
-                  whileTap={{ scale: 0.95 }}
-                  className={`p-3 ${theme === 'dark' ? 'text-slate-400 hover:text-white hover:bg-slate-700/50 hover:border-slate-500/50' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100 hover:border-gray-300'} rounded-xl
-                           transition-all duration-200 shadow-sm hover:shadow-lg
-                           border border-transparent`}
-                >
-                  <RefreshCcw className="w-6 h-6" />
-                </motion.button>
                 {/* Only show New Campaign button if no ongoing campaign */}
                 {!hasOngoingCampaign && (
                   <motion.button
