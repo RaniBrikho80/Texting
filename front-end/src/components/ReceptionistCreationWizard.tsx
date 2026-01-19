@@ -12,7 +12,7 @@ import { AIConsultationStep } from './AIConsultationStep';
 import { BusinessHoursStep } from './BusinessHoursStep';
 import type { BehaviorMode } from './TimeGridSelector';
 import { useAuth } from '../lib/auth';
-import { useWizardNavigation } from '../contexts/WizardNavigationContext';
+import { useWizardNavigation, useNavigationGuard } from '../contexts/WizardNavigationContext';
 
 interface Voice {
   id: string;
@@ -201,6 +201,18 @@ export function ReceptionistCreationWizard({
 
   // Navigation guard context - track wizard state for navigation warnings
   const { setWizardState, clearWizardState } = useWizardNavigation();
+  const { guardNavigation, shouldBlockNavigation } = useNavigationGuard();
+
+  // Guarded close handler - shows confirmation dialog if user has unsaved progress
+  const handleGuardedClose = () => {
+    if (shouldBlockNavigation()) {
+      guardNavigation(() => {
+        onClose();
+      });
+    } else {
+      onClose();
+    }
+  };
 
   // Update wizard navigation state when wizard opens/closes or step changes
   useEffect(() => {
@@ -761,7 +773,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                 </div>
               </div>
               <button
-                onClick={onClose}
+                onClick={handleGuardedClose}
                 className="p-3 sm:p-4 text-slate-300 hover:text-white rounded-lg sm:rounded-xl hover:bg-slate-700/50
                          transition-all duration-200 shadow-lg hover:shadow-xl"
               >
@@ -1004,7 +1016,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
         <div className="p-4 sm:p-6 border-t border-slate-700/50 bg-slate-800/30 backdrop-blur-sm flex-shrink-0">
           <div className="flex justify-between">
             <button
-              onClick={onClose}
+              onClick={handleGuardedClose}
               className="px-3 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm text-slate-300 hover:text-white bg-slate-700/50 hover:bg-slate-600/50 
                        border border-slate-600/50 hover:border-slate-500/50 
                        rounded-lg sm:rounded-xl transition-all duration-200 font-medium
