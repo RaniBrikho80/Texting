@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { 
   Mail, Send, CheckCircle, XCircle, Loader2, AlertTriangle,
-  Building2, Search, X, Square, CheckSquare, Bell, Users, UserCheck
+  Building2, Search, X, Square, CheckSquare, Bell, Users, UserCheck, RefreshCw
 } from 'lucide-react';
 
 interface NotificationType {
@@ -61,6 +61,8 @@ const TestEmailPanel: React.FC = () => {
   const [loadingOrgDetails, setLoadingOrgDetails] = useState(false);
   const [results, setResults] = useState<SendResult[]>([]);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [backfillLoading, setBackfillLoading] = useState(false);
+  const [backfillResult, setBackfillResult] = useState<{ success: boolean; message: string; orgsUpdated?: number } | null>(null);
 
   useEffect(() => {
     fetchNotificationTypes();
@@ -291,6 +293,44 @@ const TestEmailPanel: React.FC = () => {
       setMessage({ type: 'error', text: 'Failed to send test emails' });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const runBackfillDefaultRecipients = async () => {
+    setBackfillLoading(true);
+    setBackfillResult(null);
+
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/staff-notifications/backfill-default-recipients`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${getToken()}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.success) {
+        const orgsUpdated = data.results?.filter((r: { updated: boolean }) => r.updated)?.length || 0;
+        setBackfillResult({
+          success: true,
+          message: `Backfill completed successfully. ${orgsUpdated} organization(s) updated.`,
+          orgsUpdated
+        });
+      } else {
+        setBackfillResult({
+          success: false,
+          message: data.error || data.details || 'Failed to run backfill'
+        });
+      }
+    } catch (error) {
+      setBackfillResult({
+        success: false,
+        message: 'Failed to connect to the server'
+      });
+    } finally {
+      setBackfillLoading(false);
     }
   };
 
@@ -797,6 +837,68 @@ const TestEmailPanel: React.FC = () => {
             </div>
           </div>
         </div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4 }}
+          className="mt-6 bg-slate-800/60 backdrop-blur-xl border border-slate-700/50 rounded-xl p-6"
+        >
+          <div className="flex items-center gap-4 mb-4">
+            <div className="w-10 h-10 bg-gradient-to-br from-orange-500 to-amber-600 rounded-lg flex items-center justify-center">
+              <RefreshCw className="w-5 h-5 text-white" />
+            </div>
+            <div>
+              <h3 className="text-lg font-semibold text-white">Backfill Default Recipients</h3>
+              <p className="text-sm text-slate-400">Add Organization Admins as default recipients for all organizations</p>
+            </div>
+          </div>
+
+          <p className="text-sm text-slate-300 mb-4">
+            This will scan all active organizations and add the Organization Admin role as a default recipient for any notification settings that don't have recipients configured.
+          </p>
+
+          {backfillResult && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className={`mb-4 p-4 rounded-lg flex items-center gap-3 ${
+                backfillResult.success
+                  ? 'bg-emerald-500/10 border border-emerald-500/50'
+                  : 'bg-red-500/10 border border-red-500/50'
+              }`}
+            >
+              {backfillResult.success ? (
+                <CheckCircle className="w-5 h-5 text-emerald-400" />
+              ) : (
+                <XCircle className="w-5 h-5 text-red-400" />
+              )}
+              <span className={backfillResult.success ? 'text-emerald-300' : 'text-red-300'}>
+                {backfillResult.message}
+              </span>
+            </motion.div>
+          )}
+
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={runBackfillDefaultRecipients}
+            disabled={backfillLoading}
+            className="py-3 px-6 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 rounded-xl text-white font-medium flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+          >
+            {backfillLoading ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin" />
+                Running Backfill...
+              </>
+            ) : (
+              <>
+                <RefreshCw className="w-5 h-5" />
+                Run Backfill
+              </>
+            )}
+          </motion.button>
+        </motion.div>
       </div>
     </div>
   );
