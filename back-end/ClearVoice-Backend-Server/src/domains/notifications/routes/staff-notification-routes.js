@@ -213,26 +213,28 @@ router.get('/test-email/org/:orgId/recipients', authenticateToken, requireMaster
       .eq('organization_id', orgId);
 
     const { data: orgUsers } = await supabaseAdmin
-      .from('organization_memberships')
+      .from('users')
       .select(`
-        user_id,
-        role_id,
-        users:user_id (id, email, full_name),
-        roles:role_id (id, name)
+        id, email, full_name,
+        user_roles!user_roles_user_id_fkey!inner(
+          organization_id,
+          role_id,
+          roles(id, name)
+        )
       `)
-      .eq('organization_id', orgId);
+      .eq('user_roles.organization_id', orgId);
 
     res.json({
       success: true,
       organization: org,
       roles: roles || [],
       notificationSettings: notificationSettings || [],
-      users: (orgUsers || []).map(m => ({
-        id: m.users?.id,
-        email: m.users?.email,
-        fullName: m.users?.full_name,
-        roleId: m.role_id,
-        roleName: m.roles?.name
+      users: (orgUsers || []).map(u => ({
+        id: u.id,
+        email: u.email,
+        fullName: u.full_name,
+        roleId: u.user_roles?.[0]?.role_id,
+        roleName: u.user_roles?.[0]?.roles?.name
       })).filter(u => u.id && u.email)
     });
   } catch (error) {
@@ -266,7 +268,7 @@ router.post('/test-email/send-to-org', authenticateToken, requireMasterAdmin, as
 
     const { data: org } = await supabaseAdmin
       .from('organizations')
-      .select('id, organization_name, billing_email, balance')
+      .select('id, name, billing_email, balance')
       .eq('id', organizationId)
       .single();
 
@@ -280,21 +282,23 @@ router.post('/test-email/send-to-org', authenticateToken, requireMasterAdmin, as
       recipientEmails = [customEmail.trim().toLowerCase()];
     } else if (recipientMode === 'all' || recipientMode === 'roles') {
       let query = supabaseAdmin
-        .from('organization_memberships')
+        .from('users')
         .select(`
-          user_id,
-          role_id,
-          users:user_id (email)
+          id, email,
+          user_roles!user_roles_user_id_fkey!inner(
+            organization_id,
+            role_id
+          )
         `)
-        .eq('organization_id', organizationId);
+        .eq('user_roles.organization_id', organizationId);
 
       if (recipientMode === 'roles' && roleIds && roleIds.length > 0) {
-        query = query.in('role_id', roleIds);
+        query = query.in('user_roles.role_id', roleIds);
       }
 
-      const { data: members } = await query;
-      recipientEmails = (members || [])
-        .map(m => m.users?.email)
+      const { data: users } = await query;
+      recipientEmails = (users || [])
+        .map(u => u.email)
         .filter(email => email);
     }
 
@@ -302,7 +306,7 @@ router.post('/test-email/send-to-org', authenticateToken, requireMasterAdmin, as
       return res.status(400).json({ error: 'No recipients found for the selected criteria' });
     }
 
-    console.log(`[TestEmail] Master Admin ${req.user.email} sending test emails to org ${org.organization_name}`, {
+    console.log(`[TestEmail] Master Admin ${req.user.email} sending test emails to org ${org.name}`, {
       notificationTypes,
       recipientMode,
       recipientCount: recipientEmails.length
@@ -311,7 +315,7 @@ router.post('/test-email/send-to-org', authenticateToken, requireMasterAdmin, as
     const results = [];
     const testData = {
       organizationId: org.id,
-      organizationName: org.organization_name,
+      organizationName: org.name,
       billingEmail: org.billing_email,
       balance: org.balance,
       sentBy: req.user.email
