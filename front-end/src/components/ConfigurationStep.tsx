@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Settings, MessageSquare, Phone, Route, Zap, Star, Edit2, X, Voicemail, Clock, HardDrive, Mail, Users, Plus, Trash2, AlertCircle, UserCheck } from 'lucide-react';
+import { Settings, MessageSquare, Phone, Route, Zap, Star, Edit2, X, Voicemail, Mail, Users, Plus, Trash2, AlertCircle, UserCheck } from 'lucide-react';
 import { PhoneBookModal } from './PhoneBookModal';
 import { Toggle } from './ui/Toggle';
 import { 
@@ -702,75 +702,15 @@ export function ConfigurationStep({
           )}
 
           {hasVoicemailBehavior && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="space-y-4 p-4 bg-slate-700/30 rounded-xl border border-slate-600/50"
-            >
-              <div className="flex items-center gap-2 mb-2">
-                <Voicemail className="w-4 h-4 text-amber-400" />
-                <span className="text-sm font-medium text-slate-300">Voicemail Settings</span>
-                <span className="text-xs text-slate-500 ml-2">(after-hours behavior)</span>
+            <div className="p-4 bg-amber-500/10 border border-amber-400/30 rounded-xl">
+              <div className="flex items-center gap-2 text-amber-400">
+                <Voicemail className="w-4 h-4" />
+                <span className="text-sm font-medium">Voicemail Active After Hours</span>
               </div>
-
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-slate-300">
-                  Voicemail Greeting Message
-                </label>
-                <textarea
-                  value={afterHoursSettings.voicemailGreeting || ''}
-                  onChange={(e) => handleAfterHoursChange({ voicemailGreeting: e.target.value })}
-                  placeholder="Please leave your message after the tone, and we will get back to you as soon as possible."
-                  className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-slate-200 placeholder-slate-500 focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500/50 resize-none"
-                  rows={3}
-                />
-                <p className="text-xs text-slate-500">
-                  This message will be read to callers before they leave a voicemail
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <label className="flex items-center gap-2 text-sm font-medium text-slate-300">
-                    <Clock className="w-4 h-4 text-slate-400" />
-                    Max Duration (seconds)
-                  </label>
-                  <input
-                    type="number"
-                    min={30}
-                    max={600}
-                    value={afterHoursSettings.voicemailMaxDuration || 180}
-                    onChange={(e) => handleAfterHoursChange({ voicemailMaxDuration: parseInt(e.target.value) || 180 })}
-                    className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-slate-200 focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500/50"
-                  />
-                  <p className="text-xs text-slate-500">
-                    Maximum recording length (30-600 seconds)
-                  </p>
-                </div>
-
-                <div className="space-y-2">
-                  <label className="flex items-center gap-2 text-sm font-medium text-slate-300">
-                    <HardDrive className="w-4 h-4 text-slate-400" />
-                    Storage Quota
-                  </label>
-                  <select
-                    value={afterHoursSettings.voicemailQuota || 100}
-                    onChange={(e) => handleAfterHoursChange({ voicemailQuota: parseInt(e.target.value) })}
-                    className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-slate-200 focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500/50"
-                  >
-                    <option value={50}>50 voicemails</option>
-                    <option value={100}>100 voicemails</option>
-                    <option value={250}>250 voicemails</option>
-                    <option value={500}>500 voicemails</option>
-                    <option value={-1}>Unlimited</option>
-                  </select>
-                  <p className="text-xs text-slate-500">
-                    Max voicemails to store before auto-deletion of oldest
-                  </p>
-                </div>
-              </div>
-            </motion.div>
+              <p className="text-xs text-slate-400 mt-2">
+                Voicemail will capture messages outside business hours. Configure greeting and settings in the Business Hours step.
+              </p>
+            </div>
           )}
 
           {hasCustomMessageBehavior && (

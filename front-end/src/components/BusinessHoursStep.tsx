@@ -13,6 +13,8 @@ interface AfterHoursSettings {
   customMessage?: string;
   transferNumber?: string;
   voicemailGreeting?: string;
+  voicemailMaxDuration?: number;
+  voicemailQuota?: number;
 }
 
 interface BusinessHoursData {
@@ -581,16 +583,50 @@ export function BusinessHoursStep({ formData, onChange }: BusinessHoursStepProps
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: 'auto' }}
                   exit={{ opacity: 0, height: 0 }}
-                  className="mt-4"
+                  className="mt-4 space-y-4"
                 >
-                  <label className="block text-sm text-slate-400 mb-2">Voicemail greeting (optional)</label>
-                  <textarea
-                    value={afterHoursSettings.voicemailGreeting || ''}
-                    onChange={(e) => setAfterHoursSettings(prev => ({ ...prev, voicemailGreeting: e.target.value }))}
-                    placeholder="Leave your greeting blank to use the default, or customize it here..."
-                    rows={2}
-                    className="w-full px-4 py-3 bg-slate-800/50 border border-slate-600/50 rounded-xl text-white placeholder:text-slate-500 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 resize-none"
-                  />
+                  <div>
+                    <label className="block text-sm text-slate-400 mb-2">Voicemail greeting (optional)</label>
+                    <textarea
+                      value={afterHoursSettings.voicemailGreeting || ''}
+                      onChange={(e) => setAfterHoursSettings(prev => ({ ...prev, voicemailGreeting: e.target.value }))}
+                      placeholder="Leave your greeting blank to use the default, or customize it here..."
+                      rows={2}
+                      className="w-full px-4 py-3 bg-slate-800/50 border border-slate-600/50 rounded-xl text-white placeholder:text-slate-500 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 resize-none"
+                    />
+                  </div>
+                  
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm text-slate-400 mb-2">Max Duration</label>
+                      <select
+                        value={afterHoursSettings.voicemailMaxDuration || 180}
+                        onChange={(e) => setAfterHoursSettings(prev => ({ ...prev, voicemailMaxDuration: parseInt(e.target.value) }))}
+                        className="w-full px-4 py-3 bg-slate-800/50 border border-slate-600/50 rounded-xl text-white focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
+                      >
+                        <option value={60}>1 minute</option>
+                        <option value={120}>2 minutes</option>
+                        <option value={180}>3 minutes</option>
+                        <option value={300}>5 minutes</option>
+                        <option value={600}>10 minutes</option>
+                      </select>
+                    </div>
+                    
+                    <div>
+                      <label className="block text-sm text-slate-400 mb-2">Storage Limit</label>
+                      <select
+                        value={afterHoursSettings.voicemailQuota || 100}
+                        onChange={(e) => setAfterHoursSettings(prev => ({ ...prev, voicemailQuota: parseInt(e.target.value) }))}
+                        className="w-full px-4 py-3 bg-slate-800/50 border border-slate-600/50 rounded-xl text-white focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
+                      >
+                        <option value={50}>50 voicemails</option>
+                        <option value={100}>100 voicemails</option>
+                        <option value={250}>250 voicemails</option>
+                        <option value={500}>500 voicemails</option>
+                        <option value={-1}>Unlimited</option>
+                      </select>
+                    </div>
+                  </div>
                 </motion.div>
               )}
             </AnimatePresence>
