@@ -4859,11 +4859,14 @@ class CallTracker {
                     });
                 }
 
+                // Build webhook base URL for recording callback
+                const webhookBaseUrl = process.env.BASE_URL || 'https://clearaivoice.com';
+                
                 await orgClientForConnect.calls(request.callSid).update({
                     twiml: `
                         <Response>
                             <Say>Connecting you now. Please hold.</Say>
-                            <Dial callerId="${displayCallerId}">
+                            <Dial callerId="${displayCallerId}" record="record-from-answer-dual" recordingStatusCallback="${webhookBaseUrl}/api/v1/telephony/transfer-recording-status?call_sid=${request.callSid}&amp;org_id=${organization_id}" recordingStatusCallbackMethod="POST" recordingStatusCallbackEvent="completed">
                                 <Number>${transferPhoneNumber}</Number>
                             </Dial>
                         </Response>
@@ -5225,11 +5228,14 @@ class CallTracker {
                         `Failed to get Twilio client for org ${organization_id}.`,
                     );
                 }
+                // Build webhook base URL for recording callback  
+                const softphoneWebhookBaseUrl = process.env.BASE_URL || 'https://clearaivoice.com';
+                
                 await orgClientForConnect.calls(request.callSid).update({
                     twiml: `
                         <Response>
                             <Say>Connecting you with an agent now.</Say>
-                            <Dial callerId="${request.originalCallerNumber}">
+                            <Dial callerId="${request.originalCallerNumber}" record="record-from-answer-dual" recordingStatusCallback="${softphoneWebhookBaseUrl}/api/v1/telephony/transfer-recording-status?call_sid=${request.callSid}&amp;org_id=${organization_id}" recordingStatusCallbackMethod="POST" recordingStatusCallbackEvent="completed">
                                 <Client>
                                     ${agent.clientName}
                                 </Client>
@@ -6552,7 +6558,8 @@ class CallTracker {
 
                     const isOutboundCampaignCall = !!campaign_id;
 
-                    // Check if call is in an active warm transfer (don't force-end conferences with people talking)
+                    // Check if call is in an active warm transfer OR has been successfully transferred
+                    // Don't force-end calls that have been transferred - they should continue until the rep hangs up
                     const isInWarmTransfer =
                         transfer_status &&
                         [
@@ -6560,15 +6567,70 @@ class CallTracker {
                             "in-progress",
                             "rep-connected",
                             "conference-active",
+                            "completed", // Transfer completed successfully - rep is talking to lead
+                            "connected", // Rep is connected and talking
                         ].includes(transfer_status);
+                    
+                    // Also check if the call's database status indicates it was transferred
+                    const wasTransferred = currentStatus === "transferred" || transfer_status === "completed";
 
-                    // Apply 10-minute limit ONLY to outbound campaign calls that are NOT in warm transfer
-                    const maxCampaignCallDuration = 10 * 60 * 1000; // 10 minutes for campaign calls
+                    // Apply 10-minute limit ONLY to outbound campaign calls that are NOT in warm transfer and NOT transferred
+                    const maxCampaignCallDuration = 10 * 60 * 1000; // 10 minutes for campaign calls (pre-transfer)
+                    const maxTransferredCallDuration = 60 * 60 * 1000; // 60 minutes for transferred calls (rep talking to lead)
                     const maxGeneralCallDuration = 30 * 60 * 1000; // 30 minutes safety net for other calls
+
+                    // Skip force-ending for transferred calls - let them run up to 60 minutes
+                    if (wasTransferred || isInWarmTransfer) {
+                        if (callAge > maxTransferredCallDuration) {
+                            logWarn(
+                                "MONITOR_CALLS",
+                                `🛑 FORCE-ENDING TRANSFERRED CALL: ${callSid} has exceeded 60-minute limit.`,
+                                {
+                                    callSid,
+                                    organization_id,
+                                    campaign_id,
+                                    transfer_status,
+                                    call_age_minutes: Math.round(callAge / 60000),
+                                    reason: "Exceeded 60-minute max duration for transferred calls",
+                                },
+                            );
+                            // Force end after 60 minutes even for transferred calls
+                            try {
+                                const orgClient =
+                                    await getTwilioClientForOrganization(
+                                        organization_id,
+                                    );
+                                if (orgClient) {
+                                    await orgClient
+                                        .calls(callSid)
+                                        .update({ status: "completed" });
+                                }
+                            } catch (twilioError) {
+                                logWarn(
+                                    "MONITOR_CALLS",
+                                    `Failed to end transferred Twilio call ${callSid}: ${twilioError.message}`,
+                                );
+                            }
+                            await this.updateCallStatus(
+                                callSid,
+                                "completed",
+                                {
+                                    duration: Math.floor(callAge / 1000),
+                                    notes: "Force-ended: exceeded 60-minute max duration for transferred calls",
+                                },
+                                organization_id,
+                            );
+                        } else {
+                            logTrace(
+                                "MONITOR_CALLS",
+                                `Skipping transferred call ${callSid} - ${Math.round(callAge / 60000)} min elapsed (max: 60 min for transfers)`,
+                            );
+                        }
+                        continue;
+                    }
 
                     if (
                         isOutboundCampaignCall &&
-                        !isInWarmTransfer &&
                         callAge > maxCampaignCallDuration
                     ) {
                         logWarn(
@@ -6580,7 +6642,7 @@ class CallTracker {
                                 campaign_id,
                                 ultravox_call_id,
                                 call_age_minutes: Math.round(callAge / 60000),
-                                reason: "Exceeded 10-minute max duration for outbound campaign calls",
+                                reason: "Exceeded 10-minute max duration for outbound campaign calls (not transferred)",
                             },
                         );
 

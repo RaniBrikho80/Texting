@@ -98,6 +98,7 @@ import voicemailTwiMLRoutes from './src/domains/telephony/routes/voicemail-twiml
 import timeBasedRoutingRoutes from './src/domains/telephony/routes/time-based-routing-routes.js';
 import callRecordingRoutes from './src/domains/telephony/routes/call-recording-routes.js';
 import callHistoryRoutes from './src/domains/telephony/routes/call-history-routes.js';
+import transferRecordingRoutes from './src/domains/telephony/routes/transfer-recording-routes.js';
 import phoneBookRoutes from './src/domains/telephony/routes/phone-book-routes.js';
 import vipNumbersRoutes from './src/domains/telephony/routes/vip-numbers.js';
 import zoomRoutes from './src/domains/telephony/routes/zoom-routes.js';
@@ -139,7 +140,8 @@ import {
   campaignAgentsRouter,
   didManagementRouter,
   promptEngineerShiftsRouter,
-  promptEngineerWorkspaceRouter
+  promptEngineerWorkspaceRouter,
+  callTransferMetricsRouter
 } from './src/domains/admin/index.js';
 import transferEventLogsRouter from './src/domains/admin/routes/transfer-event-logs-routes.js';
 import receptionistWorkflowRoutes from './src/domains/admin/routes/receptionist-workflow-routes.js';
@@ -1277,6 +1279,7 @@ app.use('/api/v1/admin/tools', authenticateToken, toolsRouter);
 app.use('/api/v1/admin/dids', authenticateToken, didManagementRouter);
 app.use('/api/v1/admin/prompt-engineer-shifts', authenticateToken, promptEngineerShiftsRouter);
 app.use('/api/v1/admin/prompt-engineer-workspace', promptEngineerWorkspaceRouter);
+app.use('/api/v1/admin/call-transfer-metrics', callTransferMetricsRouter);
 app.use('/api/v1/campaign-agents', authenticateToken, campaignAgentsRouter);
 app.use('/api/v1/salesforce/admin', authenticateToken, salesforceAdminRoutes); // Salesforce admin management routes
 app.use('/api/v1/salesforce', salesforceIntakeRoutes); // Salesforce intake webhook (no auth - called by Ultravox)
@@ -1408,6 +1411,9 @@ app.use('/api/v1/telephony/recordings', callRecordingRoutes);
 
 // Add call history management routes (requires authentication)
 app.use('/api/v1/telephony/call-history', callHistoryRoutes);
+
+// Add transfer recording routes (webhook endpoint - no auth, plus authenticated getter)
+app.use('/api/v1/telephony', transferRecordingRoutes);
 
 // Add phone book management routes (requires authentication)
 app.use('/api/v1/telephony', authenticateToken, phoneBookRoutes);

@@ -25,3 +25,4 @@ export { default as campaignAgentsRouter } from './routes/campaign-agents-routes
 export { default as didManagementRouter } from './routes/did-management-routes.js';
 export { default as promptEngineerShiftsRouter } from './routes/prompt-engineer-shifts-routes.js';
 export { default as promptEngineerWorkspaceRouter } from './routes/prompt-engineer-workspace-routes.js';
+export { default as callTransferMetricsRouter } from './routes/call-transfer-metrics-routes.js';

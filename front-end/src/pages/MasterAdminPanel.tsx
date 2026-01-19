@@ -20,6 +20,7 @@ import ReceptionistManagement from './MasterAdmin/Receptionists/ReceptionistMana
 import SystemUsersManager from './MasterAdmin/Users/SystemUsersManager';
 import TransferEventLogsDashboard from './MasterAdmin/Telephony/TransferEventLogsDashboard';
 import CPSManagement from './MasterAdmin/Telephony/CPSManagement';
+import CallTransferMetrics from './MasterAdmin/Telephony/CallTransferMetrics';
 import DIDManager from '../components/admin/DIDManager';
 import AITextingOversight from './MasterAdmin/Texting/AITextingOversight';
 import PromotionalCodesManager from './MasterAdmin/Billing/PromotionalCodesManager';
@@ -186,6 +187,14 @@ const sidebarItems: SidebarItem[] = [
     description: 'Manage calls-per-second limits',
     color: 'orange',
     section: 'telephony'
+  },
+  {
+    id: 'call-transfer-metrics',
+    label: 'Call Transfer Metrics',
+    icon: BarChart3,
+    description: 'Analyze call transfers with dual recordings',
+    color: 'purple',
+    section: 'telephony'
   }
 ];
 
@@ -203,6 +212,7 @@ const SECTION_ROUTES: { id: string; path: string }[] = [
   { id: 'did-management', path: '/master-admin/telephony/did-management' },
   { id: 'transfer-logs', path: '/master-admin/telephony/transfer-logs' },
   { id: 'cps-management', path: '/master-admin/telephony/cps-management' },
+  { id: 'call-transfer-metrics', path: '/master-admin/telephony/call-transfer-metrics' },
   { id: 'texting-oversight', path: '/master-admin/texting/oversight' },
   { id: 'overview', path: '/master-admin/overview' },
   { id: 'campaigns', path: '/master-admin/campaigns' },
@@ -310,6 +320,8 @@ const MasterAdminPanel: React.FC = () => {
         return <TransferEventLogsDashboard />;
       case 'cps-management':
         return <CPSManagement />;
+      case 'call-transfer-metrics':
+        return <CallTransferMetrics />;
       default:
         return <SystemOverview />;
     }
