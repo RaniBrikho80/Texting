@@ -37,6 +37,7 @@ export interface Organization {
   is_development_org?: boolean;
   is_lojiq_internal?: boolean;
   bypass_payment?: boolean;
+  billing_model?: 'subscription' | 'enterprise';
 }
 
 export interface User {

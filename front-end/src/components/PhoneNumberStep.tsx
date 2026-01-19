@@ -53,9 +53,10 @@ interface PhoneNumberStepProps {
   onChange: (updates: Partial<CreateReceptionistData>) => void;
   voices: Voice[];
   organizationId: string;
+  billingModel?: 'subscription' | 'enterprise';
 }
 
-export function PhoneNumberStep({ formData, onChange, voices, organizationId }: PhoneNumberStepProps) {
+export function PhoneNumberStep({ formData, onChange, voices, organizationId, billingModel }: PhoneNumberStepProps) {
   const [phoneNumbers, setPhoneNumbers] = useState<PhoneNumber[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -450,6 +451,7 @@ export function PhoneNumberStep({ formData, onChange, voices, organizationId }: 
         onClose={() => setShowSearchModal(false)}
         onPurchase={handlePurchaseNumber}
         onPurchaseComplete={handlePurchaseComplete}
+        billingModel={billingModel}
       />
     </motion.div>
   );

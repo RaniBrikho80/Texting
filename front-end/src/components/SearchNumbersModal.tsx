@@ -25,6 +25,7 @@ interface SearchNumbersModalProps {
   onPurchase: (phoneNumbers: string[]) => Promise<BulkPurchaseResponse>;
   onPurchaseComplete?: () => void;
   organizationId: string;
+  billingModel?: 'subscription' | 'balance' | 'hybrid' | 'enterprise';
 }
 
 type Step = 'search' | 'review' | 'processing' | 'success';
@@ -40,7 +41,7 @@ interface PurchaseResult {
   error?: string;
 }
 
-export function SearchNumbersModal({ isOpen, onClose, onPurchase, onPurchaseComplete, organizationId }: SearchNumbersModalProps) {
+export function SearchNumbersModal({ isOpen, onClose, onPurchase, onPurchaseComplete, organizationId, billingModel }: SearchNumbersModalProps) {
   // Mode state
   const [mode, setMode] = useState<Mode>('search');
   
@@ -886,6 +887,20 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, onPurchaseComp
                     Monthly charges will be added to your bill starting next month.
                   </p>
                 </div>
+
+                {billingModel === 'subscription' && (
+                  <div className="flex items-start gap-3 p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl">
+                    <AlertCircle className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
+                    <div className="flex-1">
+                      <p className="text-amber-200 font-semibold mb-1">Subscription Billing Notice</p>
+                      <p className="text-amber-300/80 text-sm">
+                        You are on a subscription plan. Phone number provisioning costs (${totalFirstMonth.toFixed(2)} setup + ${totalMonthlyCost.toFixed(2)}/month) 
+                        will be added to your next subscription invoice. If your pending charges exceed $50, your card may be charged immediately 
+                        to prevent service interruption.
+                      </p>
+                    </div>
+                  </div>
+                )}
               </motion.div>
             )}
 

@@ -560,6 +560,7 @@ export function DIDManagement() {
         onClose={handleModalClose}
         onPurchase={handlePurchaseNumber}
         onPurchaseComplete={handlePurchaseComplete}
+        billingModel={organization?.billing_model}
       />
     </motion.div>
   );

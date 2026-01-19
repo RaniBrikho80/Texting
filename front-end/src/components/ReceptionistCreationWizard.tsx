@@ -1005,6 +1005,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                     voices={voices}
                     organizationId={organization?.id || ''}
                     onChange={updateFormData}
+                    billingModel={organization?.billing_model}
                   />
                 )}
               </motion.div>
