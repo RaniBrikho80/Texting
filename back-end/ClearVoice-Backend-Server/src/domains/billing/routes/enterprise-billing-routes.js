@@ -1066,7 +1066,9 @@ router.get('/usage/category-breakdown', authenticateToken, async (req, res) => {
         const processedUsageRecordIds = new Set();
 
         // OPTIMIZED: Run all queries in parallel, fetch only needed fields
+        // NOTE: Supabase defaults to 1000 rows - must use range() for large datasets
         // For call records, we need call_id for proper categorization
+        const MAX_ROWS = 100000; // Explicit large limit to override Supabase default
         const [callResult, smsResult, didResult, cpsResult] = await Promise.all([
             // Call usage records (outbound + inbound) - need call_id for dedup
             supabase
@@ -1075,7 +1077,8 @@ router.get('/usage/category-breakdown', authenticateToken, async (req, res) => {
                 .eq('organization_id', organizationId)
                 .gte('created_at', startDateISO)
                 .lte('created_at', endDateISO)
-                .in('usage_type', ['ultravox_call', 'twilio_call', 'twilio_connection_fee']),
+                .in('usage_type', ['ultravox_call', 'twilio_call', 'twilio_connection_fee'])
+                .range(0, MAX_ROWS - 1),
 
             // SMS usage records
             supabase
@@ -1084,7 +1087,8 @@ router.get('/usage/category-breakdown', authenticateToken, async (req, res) => {
                 .eq('organization_id', organizationId)
                 .gte('created_at', startDateISO)
                 .lte('created_at', endDateISO)
-                .ilike('usage_type', '%sms%'),
+                .ilike('usage_type', '%sms%')
+                .range(0, MAX_ROWS - 1),
 
             // DID usage records
             supabase
@@ -1093,7 +1097,8 @@ router.get('/usage/category-breakdown', authenticateToken, async (req, res) => {
                 .eq('organization_id', organizationId)
                 .gte('created_at', startDateISO)
                 .lte('created_at', endDateISO)
-                .not('billed_at', 'is', null),
+                .not('billed_at', 'is', null)
+                .range(0, MAX_ROWS - 1),
 
             // CPS charges from balance_transactions
             supabase
@@ -1103,6 +1108,7 @@ router.get('/usage/category-breakdown', authenticateToken, async (req, res) => {
                 .eq('transaction_type', 'debit')
                 .gte('created_at', startDateISO)
                 .lte('created_at', endDateISO)
+                .range(0, MAX_ROWS - 1)
         ]);
 
         // Check for query errors and handle them appropriately
