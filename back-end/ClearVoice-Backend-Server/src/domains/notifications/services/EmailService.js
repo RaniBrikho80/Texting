@@ -18,6 +18,7 @@ class EmailService {
         this.sendGridConfigured = false;
         this.fromEmail = process.env.SENDGRID_FROM_EMAIL || 'noreply@lojiq.ai';
         this.fromName = process.env.SENDGRID_FROM_NAME || 'lojiq.ai';
+        this.productionUrl = 'https://app.lojiq.ai';
 
         this._initializeSendGrid();
     }
@@ -329,7 +330,7 @@ class EmailService {
 
         const severity = data.severity || 'info';
         const color = severityColors[severity] || severityColors.info;
-        const dashboardUrl = `${process.env.FRONTEND_URL || 'https://app.lojiq.ai'}/dashboard`;
+        const dashboardUrl = `${this.productionUrl}/dashboard`;
 
         return `
         <!DOCTYPE html>
@@ -360,7 +361,7 @@ class EmailService {
                         <p style="margin: 0;">${message}</p>
                     </div>
                     <div style="text-align: center;">
-                        <a href="${dashboardUrl}" class="button">View Dashboard</a>
+                        <a href="${dashboardUrl}" class="button" style="color: #ffffff !important; text-decoration: none;">View Dashboard</a>
                     </div>
                     <p style="color: #64748b; font-size: 14px; text-align: center;">This is an automated notification from lojiq.ai</p>
                 </div>
@@ -374,7 +375,7 @@ class EmailService {
     }
 
     _generateAlertEmailText({ title, message, organizationName, data }) {
-        const dashboardUrl = `${process.env.FRONTEND_URL || 'https://app.lojiq.ai'}/dashboard`;
+        const dashboardUrl = `${this.productionUrl}/dashboard`;
 
         return `
 ${title}
@@ -392,7 +393,7 @@ This is an automated notification from lojiq.ai
 
     _generateWelcomeEmailHtml(user) {
         const userName = `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'there';
-        const dashboardUrl = `${process.env.FRONTEND_URL || 'https://app.lojiq.ai'}/dashboard`;
+        const dashboardUrl = `${this.productionUrl}/dashboard`;
 
         return `
         <!DOCTYPE html>
@@ -426,7 +427,7 @@ This is an automated notification from lojiq.ai
                 </ul>
                 
                 <div style="text-align: center;">
-                    <a href="${dashboardUrl}" class="button">Get Started</a>
+                    <a href="${dashboardUrl}" class="button" style="color: #ffffff !important; text-decoration: none;">Get Started</a>
                 </div>
                 
                 <p>If you need any help getting started, our support team is here to assist you.</p>
@@ -444,7 +445,7 @@ This is an automated notification from lojiq.ai
 
     _generateWelcomeEmailText(user) {
         const userName = `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'there';
-        const dashboardUrl = `${process.env.FRONTEND_URL || 'https://app.lojiq.ai'}/dashboard`;
+        const dashboardUrl = `${this.productionUrl}/dashboard`;
 
         return `
 Welcome to lojiq.ai!
@@ -474,7 +475,7 @@ If you didn't create this account, please ignore this email or contact our suppo
 
     _generateInvitationEmailHtml(params) {
         const { recipientEmail, inviterName, organizationName, invitationToken } = params;
-        const acceptUrl = `${process.env.FRONTEND_URL || 'https://app.lojiq.ai'}/accept-invitation?token=${invitationToken}`;
+        const acceptUrl = `${this.productionUrl}/accept-invitation?token=${invitationToken}`;
 
         return `
         <!DOCTYPE html>
@@ -502,7 +503,7 @@ If you didn't create this account, please ignore this email or contact our suppo
                 <p>lojiq.ai is an intelligent voice communication platform that helps teams manage calls, leads, and customer interactions more effectively.</p>
                 
                 <div style="text-align: center;">
-                    <a href="${acceptUrl}" class="button">Accept Invitation</a>
+                    <a href="${acceptUrl}" class="button" style="color: #ffffff !important; text-decoration: none;">Accept Invitation</a>
                 </div>
                 
                 <p>This invitation is specifically for <strong>${recipientEmail}</strong>. If you don't have a lojiq.ai account yet, one will be created for you when you accept this invitation.</p>
@@ -522,7 +523,7 @@ If you didn't create this account, please ignore this email or contact our suppo
 
     _generateInvitationEmailText(params) {
         const { recipientEmail, inviterName, organizationName, invitationToken } = params;
-        const acceptUrl = `${process.env.FRONTEND_URL || 'https://app.lojiq.ai'}/accept-invitation?token=${invitationToken}`;
+        const acceptUrl = `${this.productionUrl}/accept-invitation?token=${invitationToken}`;
 
         return `
 You're Invited to Join ${organizationName} on lojiq.ai!
