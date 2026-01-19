@@ -39,6 +39,7 @@ interface SendResult {
 }
 
 type RecipientMode = 'all' | 'roles' | 'custom';
+type TargetMode = 'direct' | 'organization';
 
 const TestEmailPanel: React.FC = () => {
   const [notificationTypes, setNotificationTypes] = useState<NotificationType[]>([]);
@@ -50,6 +51,8 @@ const TestEmailPanel: React.FC = () => {
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
   const [recipientMode, setRecipientMode] = useState<RecipientMode>('all');
   const [customEmail, setCustomEmail] = useState('');
+  const [directEmail, setDirectEmail] = useState('');
+  const [targetMode, setTargetMode] = useState<TargetMode>('direct');
   const [typeSearchTerm, setTypeSearchTerm] = useState('');
   const [orgSearchTerm, setOrgSearchTerm] = useState('');
   const [loading, setLoading] = useState(false);
@@ -163,6 +166,7 @@ const TestEmailPanel: React.FC = () => {
   const deselectAllRoles = () => setSelectedRoles([]);
 
   const getRecipientCount = () => {
+    if (targetMode === 'direct') return directEmail ? 1 : 0;
     if (recipientMode === 'custom') return customEmail ? 1 : 0;
     if (recipientMode === 'all') return orgUsers.length;
     if (recipientMode === 'roles') {
@@ -177,21 +181,81 @@ const TestEmailPanel: React.FC = () => {
       return;
     }
 
-    if (!selectedOrgId) {
-      setMessage({ type: 'error', text: 'Please select an organization' });
-      return;
-    }
+    if (targetMode === 'direct') {
+      if (!directEmail) {
+        setMessage({ type: 'error', text: 'Please enter an email address' });
+        return;
+      }
+      await sendDirectEmail();
+    } else {
+      if (!selectedOrgId) {
+        setMessage({ type: 'error', text: 'Please select an organization' });
+        return;
+      }
 
-    if (recipientMode === 'roles' && selectedRoles.length === 0) {
-      setMessage({ type: 'error', text: 'Please select at least one role' });
-      return;
-    }
+      if (recipientMode === 'roles' && selectedRoles.length === 0) {
+        setMessage({ type: 'error', text: 'Please select at least one role' });
+        return;
+      }
 
-    if (recipientMode === 'custom' && !customEmail) {
-      setMessage({ type: 'error', text: 'Please enter a recipient email' });
-      return;
+      if (recipientMode === 'custom' && !customEmail) {
+        setMessage({ type: 'error', text: 'Please enter a recipient email' });
+        return;
+      }
+      await sendOrgEmail();
     }
+  };
 
+  const sendDirectEmail = async () => {
+    setLoading(true);
+    setMessage(null);
+    setResults([]);
+
+    try {
+      const sendResults: SendResult[] = [];
+      
+      for (const typeId of selectedTypes) {
+        const validType = notificationTypes.find(t => t.id === typeId);
+        if (!validType) continue;
+
+        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/staff-notifications/test-email/send`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${getToken()}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            recipientEmail: directEmail,
+            notificationType: typeId
+          })
+        });
+
+        const data = await response.json();
+
+        sendResults.push({
+          notificationType: typeId,
+          typeName: validType.name,
+          recipientEmail: directEmail,
+          success: response.ok && data.success,
+          error: data.error,
+          simulated: data.simulated
+        });
+      }
+
+      setResults(sendResults);
+      const successCount = sendResults.filter(r => r.success).length;
+      setMessage({
+        type: successCount > 0 ? 'success' : 'error',
+        text: `Sent ${successCount} of ${sendResults.length} test emails to ${directEmail}`
+      });
+    } catch (error) {
+      setMessage({ type: 'error', text: 'Failed to send test emails' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const sendOrgEmail = async () => {
     setLoading(true);
     setMessage(null);
     setResults([]);
@@ -377,80 +441,140 @@ const TestEmailPanel: React.FC = () => {
             className="bg-slate-800/60 backdrop-blur-xl border border-slate-700/50 rounded-xl p-6"
           >
             <h3 className="text-lg font-semibold text-white flex items-center gap-2 mb-4">
-              <Building2 className="w-5 h-5 text-purple-400" />
-              Target Organization
+              <Users className="w-5 h-5 text-purple-400" />
+              Target Recipients
             </h3>
 
-            <div className="relative mb-4">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <input
-                type="text"
-                value={orgSearchTerm}
-                onChange={(e) => setOrgSearchTerm(e.target.value)}
-                placeholder="Search organizations..."
-                className="w-full pl-10 pr-10 py-2.5 bg-slate-700/50 border border-slate-600/50 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
-              />
-            </div>
-
-            <div className="space-y-2 max-h-48 overflow-y-auto pr-2 mb-4">
-              {loadingOrgs ? (
-                <div className="flex items-center justify-center py-4">
-                  <Loader2 className="w-5 h-5 text-purple-400 animate-spin" />
+            <div className="grid grid-cols-2 gap-3 mb-4">
+              <button
+                onClick={() => setTargetMode('direct')}
+                className={`p-3 rounded-lg border text-left transition-all ${
+                  targetMode === 'direct'
+                    ? 'bg-purple-500/20 border-purple-500/50'
+                    : 'bg-slate-700/30 border-slate-600/30 hover:bg-slate-700/50'
+                }`}
+              >
+                <div className="flex items-center gap-2 mb-1">
+                  <Mail className={`w-4 h-4 ${targetMode === 'direct' ? 'text-purple-400' : 'text-slate-400'}`} />
+                  <span className={`font-medium text-sm ${targetMode === 'direct' ? 'text-purple-300' : 'text-white'}`}>
+                    Direct Email
+                  </span>
                 </div>
-              ) : filteredOrgs.length === 0 ? (
-                <p className="text-sm text-slate-400 text-center py-4">No organizations found</p>
-              ) : (
-                filteredOrgs.slice(0, 20).map((org) => {
-                  const isSelected = selectedOrgId === org.id;
-                  return (
-                    <div
-                      key={org.id}
-                      onClick={() => setSelectedOrgId(isSelected ? '' : org.id)}
-                      className={`p-3 rounded-lg border cursor-pointer transition-all ${
-                        isSelected
-                          ? 'bg-purple-500/20 border-purple-500/50'
-                          : 'bg-slate-700/30 border-slate-600/30 hover:bg-slate-700/50'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        {isSelected ? (
-                          <CheckSquare className="w-5 h-5 text-purple-400" />
-                        ) : (
-                          <Square className="w-5 h-5 text-slate-500" />
-                        )}
-                        <span className={`text-sm ${isSelected ? 'text-purple-300' : 'text-white'}`}>
-                          {org.organization_name}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-              {filteredOrgs.length > 20 && (
-                <p className="text-xs text-slate-500 text-center pt-2">
-                  Showing 20 of {filteredOrgs.length} - use search to find more
-                </p>
-              )}
+                <p className="text-xs text-slate-400">Send to a specific email</p>
+              </button>
+
+              <button
+                onClick={() => setTargetMode('organization')}
+                className={`p-3 rounded-lg border text-left transition-all ${
+                  targetMode === 'organization'
+                    ? 'bg-purple-500/20 border-purple-500/50'
+                    : 'bg-slate-700/30 border-slate-600/30 hover:bg-slate-700/50'
+                }`}
+              >
+                <div className="flex items-center gap-2 mb-1">
+                  <Building2 className={`w-4 h-4 ${targetMode === 'organization' ? 'text-purple-400' : 'text-slate-400'}`} />
+                  <span className={`font-medium text-sm ${targetMode === 'organization' ? 'text-purple-300' : 'text-white'}`}>
+                    Organization
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400">Send to org users or roles</p>
+              </button>
             </div>
 
-            {selectedOrg && (
-              <div className="bg-purple-500/10 border border-purple-500/30 rounded-lg p-3">
-                <p className="text-sm text-purple-300">
-                  Selected: <strong>{selectedOrg.organization_name}</strong>
-                </p>
-                {loadingOrgDetails ? (
-                  <p className="text-xs text-purple-200/60 mt-1">Loading recipients...</p>
-                ) : (
-                  <p className="text-xs text-purple-200/60 mt-1">
-                    {orgUsers.length} users, {orgRoles.length} roles
-                  </p>
+            {targetMode === 'direct' ? (
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm text-slate-300 mb-2">Email Address</label>
+                  <input
+                    type="email"
+                    value={directEmail}
+                    onChange={(e) => setDirectEmail(e.target.value)}
+                    placeholder="Enter recipient email..."
+                    className="w-full px-4 py-2.5 bg-slate-700/50 border border-slate-600/50 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+                  />
+                </div>
+                {directEmail && (
+                  <div className="bg-purple-500/10 border border-purple-500/30 rounded-lg p-3">
+                    <p className="text-sm text-purple-300">
+                      Will send to: <strong>{directEmail}</strong>
+                    </p>
+                  </div>
                 )}
               </div>
+            ) : (
+              <>
+                <div className="relative mb-4">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <input
+                    type="text"
+                    value={orgSearchTerm}
+                    onChange={(e) => setOrgSearchTerm(e.target.value)}
+                    placeholder="Search organizations..."
+                    className="w-full pl-10 pr-10 py-2.5 bg-slate-700/50 border border-slate-600/50 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+                  />
+                </div>
+
+                <div className="space-y-2 max-h-48 overflow-y-auto pr-2 mb-4">
+                  {loadingOrgs ? (
+                    <div className="flex items-center justify-center py-4">
+                      <Loader2 className="w-5 h-5 text-purple-400 animate-spin" />
+                    </div>
+                  ) : filteredOrgs.length === 0 ? (
+                    <p className="text-sm text-slate-400 text-center py-4">No organizations found</p>
+                  ) : (
+                    filteredOrgs.slice(0, 20).map((org) => {
+                      const isSelected = selectedOrgId === org.id;
+                      return (
+                        <div
+                          key={org.id}
+                          onClick={() => setSelectedOrgId(isSelected ? '' : org.id)}
+                          className={`p-3 rounded-lg border cursor-pointer transition-all ${
+                            isSelected
+                              ? 'bg-purple-500/20 border-purple-500/50'
+                              : 'bg-slate-700/30 border-slate-600/30 hover:bg-slate-700/50'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3">
+                            {isSelected ? (
+                              <CheckSquare className="w-5 h-5 text-purple-400" />
+                            ) : (
+                              <Square className="w-5 h-5 text-slate-500" />
+                            )}
+                            <span className={`text-sm ${isSelected ? 'text-purple-300' : 'text-white'}`}>
+                              {org.organization_name}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                  {filteredOrgs.length > 20 && (
+                    <p className="text-xs text-slate-500 text-center pt-2">
+                      Showing 20 of {filteredOrgs.length} - use search to find more
+                    </p>
+                  )}
+                </div>
+
+                {selectedOrg && (
+                  <div className="bg-purple-500/10 border border-purple-500/30 rounded-lg p-3">
+                    <p className="text-sm text-purple-300">
+                      Selected: <strong>{selectedOrg.organization_name}</strong>
+                    </p>
+                    {loadingOrgDetails ? (
+                      <p className="text-xs text-purple-200/60 mt-1">Loading recipients...</p>
+                    ) : (
+                      <p className="text-xs text-purple-200/60 mt-1">
+                        {orgUsers.length} users, {orgRoles.length} roles
+                      </p>
+                    )}
+                  </div>
+                )}
+              </>
             )}
           </motion.div>
         </div>
 
-        {selectedOrgId && (
+        {targetMode === 'organization' && selectedOrgId && (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
