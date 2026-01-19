@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { authenticateToken, requirePromptEngineer, requireMasterAdmin } from '../../../shared/middleware/auth.js';
 import SMSDeliveryService from '../services/SMSDeliveryService.js';
 import emailService from '../services/EmailService.js';
+import { organizationNotificationSettingsService } from '../services/OrganizationNotificationSettingsService.js';
 
 const router = express.Router();
 const supabaseAdmin = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
@@ -625,6 +626,27 @@ This nudge was sent by ${senderEmail}.
   } catch (error) {
     console.error('[StaffNudge] Error:', error);
     res.status(500).json({ error: 'Failed to send nudge' });
+  }
+});
+
+// --- Backfill default Organization Admin recipients for all organizations ---
+router.post('/backfill-default-recipients', authenticateToken, requireMasterAdmin, async (req, res) => {
+  try {
+    console.log('[StaffNotifications] Starting backfill of default notification recipients');
+    
+    const result = await organizationNotificationSettingsService.backfillDefaultRecipients();
+    
+    res.json({
+      success: true,
+      message: 'Backfill completed successfully',
+      results: result.results
+    });
+  } catch (error) {
+    console.error('[StaffNotifications] Error during backfill:', error);
+    res.status(500).json({ 
+      error: 'Failed to backfill default recipients',
+      details: error.message 
+    });
   }
 });
 

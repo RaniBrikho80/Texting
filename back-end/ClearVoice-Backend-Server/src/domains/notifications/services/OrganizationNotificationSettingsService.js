@@ -39,18 +39,21 @@ class OrganizationNotificationSettingsService {
 
     async _getOrganizationAdminRole(organizationId) {
         try {
-            const { data: role, error } = await this._getSupabaseClient()
+            // Check for both 'organization_admin' and 'org_admin' slugs as organizations may use either
+            const { data: roles, error } = await this._getSupabaseClient()
                 .from('roles')
                 .select('id, name, slug')
                 .eq('organization_id', organizationId)
-                .eq('slug', 'organization_admin')
-                .single();
+                .in('slug', ['organization_admin', 'org_admin'])
+                .limit(1);
 
-            if (error && error.code !== 'PGRST116') {
+            if (error) {
                 logWarn('OrgNotificationSettings', 'Error fetching organization_admin role', { organizationId, error: error.message });
+                return null;
             }
 
-            return role || null;
+            // Return the first matching role, or null if none found
+            return roles?.[0] || null;
         } catch (error) {
             logWarn('OrgNotificationSettings', 'Failed to fetch organization_admin role', { organizationId, error: error.message });
             return null;
@@ -510,6 +513,130 @@ class OrganizationNotificationSettingsService {
             logError('OrgNotificationSettings', 'Error initializing settings', { organizationId, error: error.message });
             throw error;
         }
+    }
+
+    /**
+     * Backfill default Organization Admin recipients for all organizations
+     * This adds the organization_admin role as a recipient for all alert types
+     * where no recipients are currently configured
+     */
+    async backfillDefaultRecipients() {
+        try {
+            logInfo('OrgNotificationSettings', 'Starting backfill of default recipients for all organizations');
+
+            // Get all organizations
+            const { data: organizations, error: orgsError } = await this._getSupabaseClient()
+                .from('organizations')
+                .select('id, name')
+                .eq('status', 'active');
+
+            if (orgsError) throw orgsError;
+
+            const results = {
+                totalOrganizations: organizations?.length || 0,
+                processed: 0,
+                updated: 0,
+                skipped: 0,
+                errors: []
+            };
+
+            for (const org of organizations || []) {
+                try {
+                    const orgResult = await this._backfillRecipientsForOrganization(org.id);
+                    results.processed++;
+                    
+                    if (orgResult.updated > 0) {
+                        results.updated++;
+                        logInfo('OrgNotificationSettings', `Backfilled ${orgResult.updated} settings for org`, { 
+                            organizationId: org.id, 
+                            organizationName: org.name 
+                        });
+                    } else {
+                        results.skipped++;
+                    }
+                } catch (orgError) {
+                    results.errors.push({ organizationId: org.id, error: orgError.message });
+                    logError('OrgNotificationSettings', 'Error backfilling org', { organizationId: org.id, error: orgError.message });
+                }
+            }
+
+            logInfo('OrgNotificationSettings', 'Backfill completed', results);
+            return { success: true, results };
+
+        } catch (error) {
+            logError('OrgNotificationSettings', 'Error during backfill', { error: error.message });
+            throw error;
+        }
+    }
+
+    async _backfillRecipientsForOrganization(organizationId) {
+        const result = { updated: 0, skipped: 0 };
+
+        // Get the organization_admin role
+        const orgAdminRole = await this._getOrganizationAdminRole(organizationId);
+        if (!orgAdminRole) {
+            logDebug('OrgNotificationSettings', 'No organization_admin role found for org', { organizationId });
+            return result;
+        }
+
+        // Get all notification settings for this organization
+        const { data: settings, error: settingsError } = await this._getSupabaseClient()
+            .from('organization_notification_settings')
+            .select(`
+                id,
+                alert_type,
+                notification_recipients (id)
+            `)
+            .eq('organization_id', organizationId);
+
+        if (settingsError) throw settingsError;
+
+        // If no settings exist, initialize them first
+        if (!settings || settings.length === 0) {
+            await this._initializeDefaultSettings(organizationId);
+            return { updated: ALERT_TYPES.length, skipped: 0 };
+        }
+
+        // For each setting without recipients, add the org admin role
+        for (const setting of settings) {
+            if (!setting.notification_recipients || setting.notification_recipients.length === 0) {
+                // Check if org admin recipient already exists (shouldn't, but be safe)
+                const { data: existingRecipient } = await this._getSupabaseClient()
+                    .from('notification_recipients')
+                    .select('id')
+                    .eq('notification_setting_id', setting.id)
+                    .eq('recipient_type', 'role')
+                    .eq('role_id', orgAdminRole.id)
+                    .single();
+
+                if (!existingRecipient) {
+                    const { error: insertError } = await this._getSupabaseClient()
+                        .from('notification_recipients')
+                        .insert({
+                            notification_setting_id: setting.id,
+                            recipient_type: 'role',
+                            role_id: orgAdminRole.id,
+                            created_at: new Date().toISOString()
+                        });
+
+                    if (insertError) {
+                        logWarn('OrgNotificationSettings', 'Failed to add default recipient', { 
+                            settingId: setting.id, 
+                            alertType: setting.alert_type,
+                            error: insertError.message 
+                        });
+                    } else {
+                        result.updated++;
+                    }
+                } else {
+                    result.skipped++;
+                }
+            } else {
+                result.skipped++;
+            }
+        }
+
+        return result;
     }
 }
 

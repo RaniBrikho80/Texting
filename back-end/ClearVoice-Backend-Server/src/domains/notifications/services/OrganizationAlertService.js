@@ -103,11 +103,19 @@ class OrganizationAlertService {
                 return { success: false, reason: 'cooldown' };
             }
 
-            const recipients = await this._resolveRecipients(setting.notification_recipients, organizationId);
+            let recipients = await this._resolveRecipients(setting.notification_recipients, organizationId);
             
+            // Fallback to Organization Admins if no recipients configured
             if (recipients.length === 0) {
-                logWarn('OrgAlertService', 'No recipients configured for alert', { organizationId, alertType });
-                return { success: false, reason: 'no_recipients' };
+                logInfo('OrgAlertService', 'No recipients configured, falling back to Organization Admins', { organizationId, alertType });
+                recipients = await this._getOrganizationAdminUsers(organizationId);
+                
+                if (recipients.length === 0) {
+                    logWarn('OrgAlertService', 'No recipients configured and no Organization Admins found', { organizationId, alertType });
+                    return { success: false, reason: 'no_recipients' };
+                }
+                
+                logInfo('OrgAlertService', 'Using Organization Admins as fallback recipients', { organizationId, adminCount: recipients.length });
             }
 
             const message = setting.custom_message || this._generateMessage(alertType, data);
@@ -266,6 +274,55 @@ class OrganizationAlertService {
             .in('id', Array.from(userIds));
 
         return users || [];
+    }
+
+    async _getOrganizationAdminUsers(organizationId) {
+        try {
+            // First, find the organization_admin role for this org
+            const { data: adminRole, error: roleError } = await this._getSupabaseClient()
+                .from('roles')
+                .select('id')
+                .eq('organization_id', organizationId)
+                .in('slug', ['organization_admin', 'org_admin'])
+                .single();
+
+            if (roleError || !adminRole) {
+                logDebug('OrgAlertService', 'No organization_admin role found', { organizationId });
+                return [];
+            }
+
+            // Get users with this role
+            const { data: userRoles, error: userRolesError } = await this._getSupabaseClient()
+                .from('user_roles')
+                .select('user_id')
+                .eq('organization_id', organizationId)
+                .eq('role_id', adminRole.id)
+                .eq('is_active', true);
+
+            if (userRolesError || !userRoles || userRoles.length === 0) {
+                logDebug('OrgAlertService', 'No users found with organization_admin role', { organizationId });
+                return [];
+            }
+
+            const userIds = userRoles.map(ur => ur.user_id);
+
+            // Get user details
+            const { data: users, error: usersError } = await this._getSupabaseClient()
+                .from('users')
+                .select('id, email, full_name, username')
+                .in('id', userIds);
+
+            if (usersError) {
+                logWarn('OrgAlertService', 'Error fetching admin user details', { organizationId, error: usersError.message });
+                return [];
+            }
+
+            return users || [];
+
+        } catch (error) {
+            logError('OrgAlertService', 'Error getting organization admin users', { organizationId, error: error.message });
+            return [];
+        }
     }
 
     async _deliverToRecipients(organizationId, alertType, settingId, recipients, message, deliveryMethod, inAppNotifications) {
