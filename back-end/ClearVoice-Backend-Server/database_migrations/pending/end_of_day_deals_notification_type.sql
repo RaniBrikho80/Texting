@@ -23,7 +23,7 @@ VALUES (
     'End of Day Deals Summary',
     'Daily summary of potential deals detected by AI, including metrics and top 10 ranked deals',
     'info',
-    ARRAY['email'],
+    ARRAY['email']::delivery_channel[],
     'Daily Deals Summary - {{date}}',
     'Your daily summary of {{totalDeals}} potential deals is ready. Top campaign: {{topCampaign}}',
     '{"date": "Summary date", "totalDeals": "Total deals detected", "topCampaign": "Top performing campaign"}',
