@@ -6,7 +6,7 @@ import IndustryTemplateService from '../../organizations/services/IndustryTempla
 import OrganizationService from '../../organizations/services/OrganizationService.js';
 import OrganizationAdminService from '../../organizations/services/OrganizationAdminService.js';
 import SubscriptionService from '../../billing/services/SubscriptionService.js';
-import EmailService from '../../notifications/services/EmailService.js';
+import emailService from '../../notifications/services/EmailService.js';
 import BusinessIntelligenceService from '../../organizations/services/BusinessIntelligenceService.js';
 import { logInfo, logError, logWarn, logDebug } from '../../../../logger.js';
 import {
@@ -45,7 +45,7 @@ class LegalOnboardingService {
         this.organizationService = new OrganizationService();
         this.organizationAdminService = new OrganizationAdminService();
         this.subscriptionService = SubscriptionService;
-        this.emailService = new EmailService();
+        this.emailService = emailService;
         this.businessIntelligenceService = new BusinessIntelligenceService();
         
         this.legalValidationService = new LegalValidationService();

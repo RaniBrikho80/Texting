@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { logInfo, logError, logDebug, logWarn } from '../../../shared/logger.js';
 import { smsDeliveryService } from './SMSDeliveryService.js';
+import emailService from './EmailService.js';
 
 const ALERT_TYPE_TO_NOTIFICATION_TYPE = {
     low_balance: 'org_low_balance',
@@ -303,11 +304,32 @@ class OrganizationAlertService {
                 recipientEmail: recipient.email 
             });
 
+            const organizationName = await this._getOrganizationName(organizationId);
+            const title = ALERT_TITLES[alertType] || 'Alert';
+            const severity = ALERT_SEVERITIES[alertType] || 'info';
+
+            const result = await emailService.sendAlertEmail({
+                to: recipient.email,
+                alertType,
+                title,
+                message,
+                organizationName,
+                data: { severity }
+            });
+
+            const status = result.success ? 'sent' : 'failed';
+
             if (notificationId) {
-                await this._updateNotificationDelivery(notificationId, 'email', 'sent');
+                await this._updateNotificationDelivery(notificationId, 'email', status, result.error);
             }
 
-            return { success: true, channel: 'email', recipient: recipient.email };
+            return { 
+                success: result.success, 
+                channel: 'email', 
+                recipient: recipient.email,
+                simulated: result.simulated || false,
+                error: result.error
+            };
 
         } catch (error) {
             logError('OrgAlertService', 'Email delivery failed', { 
@@ -321,6 +343,20 @@ class OrganizationAlertService {
             }
 
             return { success: false, channel: 'email', recipient: recipient.email, error: error.message };
+        }
+    }
+
+    async _getOrganizationName(organizationId) {
+        try {
+            const { data: org } = await this._getSupabaseClient()
+                .from('organizations')
+                .select('name')
+                .eq('id', organizationId)
+                .single();
+            return org?.name || 'Your Organization';
+        } catch (error) {
+            logWarn('OrgAlertService', 'Could not get organization name', { organizationId });
+            return 'Your Organization';
         }
     }
 

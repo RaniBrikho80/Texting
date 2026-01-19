@@ -2,10 +2,23 @@ import express from 'express';
 import { createClient } from '@supabase/supabase-js';
 import { authenticateToken, requirePromptEngineer, requireMasterAdmin } from '../../../shared/middleware/auth.js';
 import SMSDeliveryService from '../services/SMSDeliveryService.js';
+import emailService from '../services/EmailService.js';
 
 const router = express.Router();
 const supabaseAdmin = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 const smsService = new SMSDeliveryService();
+
+const AVAILABLE_NOTIFICATION_TYPES = [
+  { id: 'low_balance', name: 'Low Balance Warning', description: 'Alert when account balance falls below threshold' },
+  { id: 'potential_deal', name: 'Potential Deal Detected', description: 'Alert when AI detects a potential sales opportunity' },
+  { id: 'call_transfer', name: 'Call Transferred', description: 'Alert when a call is transferred' },
+  { id: 'campaign_milestones', name: 'Campaign Milestone Reached', description: 'Alert when campaign reaches progress milestones' },
+  { id: 'campaign_started', name: 'Campaign Started', description: 'Alert when a new campaign is launched' },
+  { id: 'card_charge_failed', name: 'Payment Failed', description: 'Alert when a card charge is declined' },
+  { id: 'card_data_missing', name: 'Payment Method Required', description: 'Alert when no valid payment method is on file' },
+  { id: 'receptionist_live', name: 'Receptionist Active', description: 'Alert when an AI receptionist goes live' },
+  { id: 'voicemail_received', name: 'New Voicemail', description: 'Alert when a new voicemail is received' }
+];
 
 router.get('/', authenticateToken, requirePromptEngineer, async (req, res) => {
   try {
@@ -125,6 +138,121 @@ router.delete('/clear-all', authenticateToken, requirePromptEngineer, async (req
   } catch (error) {
     console.error('[StaffNotifications] Error:', error);
     res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+router.get('/test-email/types', authenticateToken, requireMasterAdmin, async (req, res) => {
+  try {
+    res.json({ 
+      success: true, 
+      notificationTypes: AVAILABLE_NOTIFICATION_TYPES 
+    });
+  } catch (error) {
+    console.error('[TestEmail] Error fetching notification types:', error);
+    res.status(500).json({ error: 'Failed to fetch notification types' });
+  }
+});
+
+router.post('/test-email/send', authenticateToken, requireMasterAdmin, async (req, res) => {
+  try {
+    const { notificationType, recipientEmail } = req.body;
+
+    if (!notificationType) {
+      return res.status(400).json({ error: 'Notification type is required' });
+    }
+
+    const targetEmail = recipientEmail || req.user.email;
+
+    if (!targetEmail) {
+      return res.status(400).json({ error: 'No recipient email provided' });
+    }
+
+    const validType = AVAILABLE_NOTIFICATION_TYPES.find(t => t.id === notificationType);
+    if (!validType) {
+      return res.status(400).json({ 
+        error: 'Invalid notification type',
+        validTypes: AVAILABLE_NOTIFICATION_TYPES.map(t => t.id)
+      });
+    }
+
+    console.log(`[TestEmail] Master Admin ${req.user.email} sending test email`, {
+      notificationType,
+      targetEmail
+    });
+
+    const result = await emailService.sendTestEmail({
+      to: targetEmail,
+      notificationType,
+      testData: {
+        organizationName: 'Test Organization',
+        sentBy: req.user.email
+      }
+    });
+
+    if (result.success) {
+      console.log(`[TestEmail] Test email sent successfully to ${targetEmail}`);
+      res.json({ 
+        success: true, 
+        message: `Test email for "${validType.name}" sent to ${targetEmail}`,
+        simulated: result.simulated || false
+      });
+    } else {
+      console.error(`[TestEmail] Failed to send test email:`, result.error);
+      res.status(500).json({ 
+        success: false, 
+        error: result.error || 'Failed to send test email'
+      });
+    }
+  } catch (error) {
+    console.error('[TestEmail] Error sending test email:', error);
+    res.status(500).json({ error: 'Failed to send test email' });
+  }
+});
+
+router.post('/test-email/send-all', authenticateToken, requireMasterAdmin, async (req, res) => {
+  try {
+    const { recipientEmail } = req.body;
+    const targetEmail = recipientEmail || req.user.email;
+
+    if (!targetEmail) {
+      return res.status(400).json({ error: 'No recipient email provided' });
+    }
+
+    console.log(`[TestEmail] Master Admin ${req.user.email} sending all test emails to ${targetEmail}`);
+
+    const results = [];
+    for (const notificationType of AVAILABLE_NOTIFICATION_TYPES) {
+      const result = await emailService.sendTestEmail({
+        to: targetEmail,
+        notificationType: notificationType.id,
+        testData: {
+          organizationName: 'Test Organization',
+          sentBy: req.user.email
+        }
+      });
+
+      results.push({
+        notificationType: notificationType.id,
+        name: notificationType.name,
+        success: result.success,
+        error: result.error,
+        simulated: result.simulated || false
+      });
+    }
+
+    const successCount = results.filter(r => r.success).length;
+    const failedCount = results.filter(r => !r.success).length;
+
+    console.log(`[TestEmail] Batch complete: ${successCount} sent, ${failedCount} failed`);
+
+    res.json({
+      success: failedCount === 0,
+      message: `Sent ${successCount} of ${results.length} test emails to ${targetEmail}`,
+      results
+    });
+  } catch (error) {
+    console.error('[TestEmail] Error sending all test emails:', error);
+    res.status(500).json({ error: 'Failed to send test emails' });
   }
 });
 

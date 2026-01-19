@@ -3,7 +3,7 @@ import OrganizationService from '../../organizations/services/OrganizationServic
 import OrganizationAdminService from '../../organizations/services/OrganizationAdminService.js';
 import IndustryTemplateService from '../../organizations/services/IndustryTemplateService.js';
 import RBACService from '../../organizations/services/RBACService.js';
-import EmailService from '../../notifications/services/EmailService.js';
+import emailService from '../../notifications/services/EmailService.js';
 import SubscriptionService from '../../billing/services/SubscriptionService.js';
 import BusinessIntelligenceService from '../../organizations/services/BusinessIntelligenceService.js';
 import { provisionVoicemailNumber } from '../../telephony/services/dids.js';
@@ -37,7 +37,7 @@ class OnboardingService {
         this.organizationAdminService = new OrganizationAdminService();
         this.industryTemplateService = new IndustryTemplateService();
         this.rbacService = new RBACService();
-        this.emailService = new EmailService();
+        this.emailService = emailService;
         this.subscriptionService = SubscriptionService;
         this.businessIntelligenceService = new BusinessIntelligenceService();
         this.legalOnboardingService = new LegalOnboardingService();

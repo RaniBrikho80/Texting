@@ -1,12 +1,9 @@
+import sgMail from '@sendgrid/mail';
 import { createClient } from '@supabase/supabase-js';
+import { logInfo, logError, logDebug, logWarn } from '../../../shared/logger.js';
 
-/**
- * Email Service - Handles email notifications and templates
- * Currently focused on welcome emails and onboarding flows
- */
 class EmailService {
     constructor() {
-        // Initialize Supabase client
         this.supabase = createClient(
             process.env.SUPABASE_URL,
             process.env.SUPABASE_SERVICE_ROLE_KEY,
@@ -17,158 +14,384 @@ class EmailService {
                 }
             }
         );
+
+        this.sendGridConfigured = false;
+        this.fromEmail = process.env.SENDGRID_FROM_EMAIL || 'noreply@lojiq.ai';
+        this.fromName = process.env.SENDGRID_FROM_NAME || 'LoJiQ.ai';
+
+        this._initializeSendGrid();
     }
 
-    /**
-     * Send welcome email to a new user
-     * @param {Object} user - User object containing id, email, and metadata
-     * @param {string} user.id - User ID
-     * @param {string} user.email - User email
-     * @param {string} user.first_name - User's first name
-     * @param {string} user.last_name - User's last name
-     * @returns {Promise<Object>} Result of the email sending operation
-     */
-    async sendWelcomeEmail(user) {
+    _initializeSendGrid() {
+        const apiKey = process.env.SENDGRID_API_KEY;
+        if (apiKey) {
+            sgMail.setApiKey(apiKey);
+            this.sendGridConfigured = true;
+            logInfo('EmailService', 'SendGrid initialized successfully');
+        } else {
+            logWarn('EmailService', 'SENDGRID_API_KEY not set - emails will be simulated');
+        }
+    }
+
+    async sendEmail({ to, subject, html, text, templateData = {} }) {
         try {
-            console.log(`[EmailService] Sending welcome email to user ${user.id} (${user.email})`);
-
-            // For now, we'll use a simple approach that leverages Supabase's built-in email templates
-            // In production, you might want to use a service like SendGrid, Mailgun, or AWS SES
-
-            const emailData = {
-                to: user.email,
-                subject: 'Welcome to LoJiQ.ai!',
-                html: this.generateWelcomeEmailHtml(user),
-                text: this.generateWelcomeEmailText(user)
-            };
-
-            // Log the email for now (in production, integrate with actual email service)
-            console.log(`[EmailService] Welcome email prepared for ${user.email}:`, {
-                subject: emailData.subject,
-                to: emailData.to
-            });
-
-            // Store email log in database for tracking
-            const { data: emailLog, error: logError } = await this.supabase
-                .from('email_logs')
-                .insert([
-                    {
-                        user_id: user.id,
-                        email_type: 'welcome',
-                        recipient_email: user.email,
-                        subject: emailData.subject,
-                        status: 'sent',
-                        sent_at: new Date().toISOString(),
-                        metadata: {
-                            user_name: `${user.first_name} ${user.last_name}`.trim()
-                        }
-                    }
-                ])
-                .select()
-                .single();
-
-            if (logError) {
-                console.error(`[EmailService] Error logging welcome email for user ${user.id}:`, logError);
-                // Don't fail the entire operation if logging fails
+            if (process.env.DISABLE_EMAILS === 'true') {
+                logDebug('EmailService', 'Emails disabled by environment variable', { to, subject });
+                return { success: true, simulated: true, reason: 'disabled' };
             }
 
-            // TODO: Replace with actual email service integration
-            // For now, we'll simulate successful sending
+            if (!this.sendGridConfigured) {
+                logWarn('EmailService', 'SendGrid not configured, simulating email', { to, subject });
+                return { success: true, simulated: true, reason: 'not_configured' };
+            }
+
+            const msg = {
+                to,
+                from: {
+                    email: this.fromEmail,
+                    name: this.fromName
+                },
+                subject,
+                text: text || this._stripHtml(html),
+                html
+            };
+
+            const [response] = await sgMail.send(msg);
+
+            logInfo('EmailService', 'Email sent successfully', {
+                to,
+                subject,
+                statusCode: response.statusCode,
+                messageId: response.headers['x-message-id']
+            });
+
             return {
                 success: true,
-                message: 'Welcome email sent successfully',
-                email_log_id: emailLog?.id,
-                simulated: true // Remove this when actual email service is integrated
+                messageId: response.headers['x-message-id'],
+                statusCode: response.statusCode
             };
 
         } catch (error) {
-            console.error(`[EmailService] Error sending welcome email to user ${user.id}:`, error);
+            logError('EmailService', 'Failed to send email', {
+                to,
+                subject,
+                error: error.message,
+                code: error.code
+            });
+
             return {
                 success: false,
-                error: error.message
+                error: error.message,
+                code: error.code
             };
         }
     }
 
-    /**
-     * Send organization invitation email
-     * @param {Object} params - Parameters for the invitation
-     * @param {string} params.recipientEmail - Email of the person being invited
-     * @param {string} params.inviterName - Name of the person sending the invitation
-     * @param {string} params.organizationName - Name of the organization
-     * @param {string} params.invitationToken - Token for accepting the invitation
-     * @param {string} params.invitedBy - User ID of the inviter
-     * @returns {Promise<Object>} Result of the email sending operation
-     */
+    async sendAlertEmail({ to, alertType, title, message, organizationName, data = {} }) {
+        const subject = `${title} - ${organizationName || 'LoJiQ.ai'}`;
+        const html = this._generateAlertEmailHtml({ title, message, organizationName, alertType, data });
+        const text = this._generateAlertEmailText({ title, message, organizationName, data });
+
+        const result = await this.sendEmail({ to, subject, html, text });
+
+        await this._logEmail({
+            recipientEmail: to,
+            emailType: `alert_${alertType}`,
+            subject,
+            status: result.success ? 'sent' : 'failed',
+            metadata: { alertType, organizationName, ...data },
+            errorMessage: result.error
+        });
+
+        return result;
+    }
+
+    async sendWelcomeEmail(user) {
+        try {
+            logInfo('EmailService', 'Sending welcome email', { userId: user.id, email: user.email });
+
+            const subject = 'Welcome to LoJiQ.ai!';
+            const html = this._generateWelcomeEmailHtml(user);
+            const text = this._generateWelcomeEmailText(user);
+
+            const result = await this.sendEmail({ to: user.email, subject, html, text });
+
+            await this._logEmail({
+                userId: user.id,
+                recipientEmail: user.email,
+                emailType: 'welcome',
+                subject,
+                status: result.success ? 'sent' : 'failed',
+                metadata: { user_name: `${user.first_name || ''} ${user.last_name || ''}`.trim() },
+                errorMessage: result.error
+            });
+
+            return {
+                success: result.success,
+                message: result.success ? 'Welcome email sent successfully' : 'Failed to send welcome email',
+                email_log_id: null,
+                simulated: result.simulated || false
+            };
+
+        } catch (error) {
+            logError('EmailService', 'Error sending welcome email', { userId: user.id, error: error.message });
+            return { success: false, error: error.message };
+        }
+    }
+
     async sendOrganizationInvitationEmail(params) {
         try {
             const { recipientEmail, inviterName, organizationName, invitationToken, invitedBy } = params;
             
-            console.log(`[EmailService] Sending organization invitation email to ${recipientEmail} for organization ${organizationName}`);
+            logInfo('EmailService', 'Sending organization invitation email', { recipientEmail, organizationName });
 
-            const emailData = {
-                to: recipientEmail,
-                subject: `You've been invited to join ${organizationName} on LoJiQ.ai`,
-                html: this.generateInvitationEmailHtml(params),
-                text: this.generateInvitationEmailText(params)
-            };
+            const subject = `You've been invited to join ${organizationName} on LoJiQ.ai`;
+            const html = this._generateInvitationEmailHtml(params);
+            const text = this._generateInvitationEmailText(params);
 
-            // Log the email
-            console.log(`[EmailService] Organization invitation email prepared for ${recipientEmail}:`, {
-                subject: emailData.subject,
-                to: emailData.to,
-                organization: organizationName
+            const result = await this.sendEmail({ to: recipientEmail, subject, html, text });
+
+            await this._logEmail({
+                userId: invitedBy,
+                recipientEmail,
+                emailType: 'organization_invitation',
+                subject,
+                status: result.success ? 'sent' : 'failed',
+                metadata: { organization_name: organizationName, inviter_name: inviterName, invitation_token: invitationToken },
+                errorMessage: result.error
             });
 
-            // Store email log in database
-            const { data: emailLog, error: logError } = await this.supabase
-                .from('email_logs')
-                .insert([
-                    {
-                        user_id: invitedBy,
-                        email_type: 'organization_invitation',
-                        recipient_email: recipientEmail,
-                        subject: emailData.subject,
-                        status: 'sent',
-                        sent_at: new Date().toISOString(),
-                        metadata: {
-                            organization_name: organizationName,
-                            inviter_name: inviterName,
-                            invitation_token: invitationToken
-                        }
-                    }
-                ])
-                .select()
-                .single();
-
-            if (logError) {
-                console.error(`[EmailService] Error logging invitation email:`, logError);
-            }
-
             return {
-                success: true,
-                message: 'Organization invitation email sent successfully',
-                email_log_id: emailLog?.id,
-                simulated: true
+                success: result.success,
+                message: result.success ? 'Organization invitation email sent successfully' : 'Failed to send invitation email',
+                simulated: result.simulated || false
             };
 
         } catch (error) {
-            console.error(`[EmailService] Error sending organization invitation email:`, error);
-            return {
-                success: false,
-                error: error.message
-            };
+            logError('EmailService', 'Error sending organization invitation email', { error: error.message });
+            return { success: false, error: error.message };
         }
     }
 
-    /**
-     * Generate HTML content for welcome email
-     * @param {Object} user - User object
-     * @returns {string} HTML content
-     */
-    generateWelcomeEmailHtml(user) {
+    async sendTestEmail({ to, notificationType, testData = {} }) {
+        try {
+            logInfo('EmailService', 'Sending test email', { to, notificationType });
+
+            const testConfigs = this._getTestEmailConfig(notificationType, testData);
+            const result = await this.sendEmail({
+                to,
+                subject: `[TEST] ${testConfigs.subject}`,
+                html: testConfigs.html,
+                text: testConfigs.text
+            });
+
+            await this._logEmail({
+                recipientEmail: to,
+                emailType: `test_${notificationType}`,
+                subject: `[TEST] ${testConfigs.subject}`,
+                status: result.success ? 'sent' : 'failed',
+                metadata: { notificationType, isTest: true, ...testData },
+                errorMessage: result.error
+            });
+
+            return {
+                success: result.success,
+                message: result.success ? 'Test email sent successfully' : 'Failed to send test email',
+                simulated: result.simulated || false,
+                error: result.error
+            };
+
+        } catch (error) {
+            logError('EmailService', 'Error sending test email', { notificationType, error: error.message });
+            return { success: false, error: error.message };
+        }
+    }
+
+    _getTestEmailConfig(notificationType, testData) {
+        const configs = {
+            low_balance: {
+                subject: 'Low Balance Warning - Test Organization',
+                title: 'Low Balance Warning',
+                message: 'Your account balance is $25.00. Please add funds to continue services.'
+            },
+            potential_deal: {
+                subject: 'Potential Deal Detected - Test Organization',
+                title: 'Potential Deal Detected',
+                message: 'A high-value opportunity has been detected. Lead: John Smith, Campaign: Q1 Outreach'
+            },
+            call_transfer: {
+                subject: 'Call Transferred - Test Organization',
+                title: 'Call Transferred',
+                message: 'A call has been transferred. From: +1-555-123-4567, To: Sales Team'
+            },
+            campaign_milestones: {
+                subject: 'Campaign Milestone Reached - Test Organization',
+                title: 'Campaign Milestone Reached',
+                message: 'Campaign "Spring Sale" has reached 75% completion.'
+            },
+            campaign_started: {
+                subject: 'Campaign Started - Test Organization',
+                title: 'Campaign Started',
+                message: 'Campaign "Summer Promo" has been launched.'
+            },
+            card_charge_failed: {
+                subject: 'Payment Failed - Test Organization',
+                title: 'Payment Failed',
+                message: 'Card charge of $50.00 was declined. Reason: Insufficient funds'
+            },
+            card_data_missing: {
+                subject: 'Payment Method Required - Test Organization',
+                title: 'Payment Method Required',
+                message: 'No valid payment method on file. Please update your billing information.'
+            },
+            receptionist_live: {
+                subject: 'Receptionist Active - Test Organization',
+                title: 'Receptionist Active',
+                message: 'Your AI Receptionist "Main Office" is now live and accepting calls.'
+            },
+            voicemail_received: {
+                subject: 'New Voicemail - Test Organization',
+                title: 'New Voicemail Received',
+                message: 'You have a new voicemail from +1-555-987-6543. Duration: 45 seconds.'
+            }
+        };
+
+        const config = configs[notificationType] || {
+            subject: `${notificationType} - Test Organization`,
+            title: notificationType,
+            message: `This is a test notification for ${notificationType}`
+        };
+
+        const html = this._generateAlertEmailHtml({
+            title: config.title,
+            message: config.message,
+            organizationName: testData.organizationName || 'Test Organization',
+            alertType: notificationType,
+            data: testData
+        });
+
+        const text = this._generateAlertEmailText({
+            title: config.title,
+            message: config.message,
+            organizationName: testData.organizationName || 'Test Organization',
+            data: testData
+        });
+
+        return { subject: config.subject, html, text };
+    }
+
+    async _logEmail({ userId = null, recipientEmail, emailType, subject, status, metadata = {}, errorMessage = null }) {
+        try {
+            const logData = {
+                recipient_email: recipientEmail,
+                email_type: emailType,
+                subject,
+                status,
+                sent_at: status === 'sent' ? new Date().toISOString() : null,
+                metadata
+            };
+
+            if (userId) {
+                logData.user_id = userId;
+            }
+
+            if (errorMessage) {
+                logData.error_message = errorMessage;
+            }
+
+            const { error } = await this.supabase
+                .from('email_logs')
+                .insert([logData]);
+
+            if (error) {
+                logWarn('EmailService', 'Failed to log email', { error: error.message });
+            }
+        } catch (error) {
+            logWarn('EmailService', 'Error logging email', { error: error.message });
+        }
+    }
+
+    _stripHtml(html) {
+        return html
+            .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
+            .replace(/<[^>]+>/g, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    _generateAlertEmailHtml({ title, message, organizationName, alertType, data }) {
+        const severityColors = {
+            critical: '#ef4444',
+            warning: '#f59e0b',
+            success: '#10b981',
+            info: '#3b82f6'
+        };
+
+        const severity = data.severity || 'info';
+        const color = severityColors[severity] || severityColors.info;
+        const dashboardUrl = `${process.env.FRONTEND_URL || 'https://app.lojiq.ai'}/dashboard`;
+
+        return `
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>${title}</title>
+            <style>
+                body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f3f4f6; }
+                .container { background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+                .header { background-color: ${color}; color: white; padding: 20px; text-align: center; }
+                .content { padding: 30px; }
+                .message { background-color: #f8fafc; padding: 20px; border-radius: 6px; margin: 20px 0; border-left: 4px solid ${color}; }
+                .button { display: inline-block; background-color: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; margin: 20px 0; }
+                .footer { padding: 20px; text-align: center; font-size: 14px; color: #64748b; border-top: 1px solid #e2e8f0; }
+                .org-name { font-size: 14px; opacity: 0.9; margin-top: 5px; }
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="header">
+                    <h1 style="margin: 0;">${title}</h1>
+                    <div class="org-name">${organizationName || 'LoJiQ.ai'}</div>
+                </div>
+                <div class="content">
+                    <div class="message">
+                        <p style="margin: 0;">${message}</p>
+                    </div>
+                    <div style="text-align: center;">
+                        <a href="${dashboardUrl}" class="button">View Dashboard</a>
+                    </div>
+                    <p style="color: #64748b; font-size: 14px; text-align: center;">This is an automated notification from LoJiQ.ai</p>
+                </div>
+                <div class="footer">
+                    <p style="margin: 0;">© ${new Date().getFullYear()} LoJiQ.ai. All rights reserved.</p>
+                </div>
+            </div>
+        </body>
+        </html>
+        `;
+    }
+
+    _generateAlertEmailText({ title, message, organizationName, data }) {
+        const dashboardUrl = `${process.env.FRONTEND_URL || 'https://app.lojiq.ai'}/dashboard`;
+
+        return `
+${title}
+${organizationName || 'LoJiQ.ai'}
+
+${message}
+
+View your dashboard: ${dashboardUrl}
+
+---
+This is an automated notification from LoJiQ.ai
+© ${new Date().getFullYear()} LoJiQ.ai. All rights reserved.
+        `.trim();
+    }
+
+    _generateWelcomeEmailHtml(user) {
         const userName = `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'there';
-        const loginUrl = `${process.env.FRONTEND_URL || 'https://app.lojiq.ai'}/login`;
         const dashboardUrl = `${process.env.FRONTEND_URL || 'https://app.lojiq.ai'}/dashboard`;
 
         return `
@@ -206,25 +429,20 @@ class EmailService {
                     <a href="${dashboardUrl}" class="button">Get Started</a>
                 </div>
                 
-                <p>If you need any help getting started, our support team is here to assist you. Simply reply to this email or contact us through the platform.</p>
+                <p>If you need any help getting started, our support team is here to assist you.</p>
                 
                 <p>Best regards,<br>The LoJiQ.ai Team</p>
             </div>
             <div class="footer">
                 <p>If you didn't create this account, please ignore this email or contact our support team.</p>
-                <p>© 2025 LoJiQ.ai. All rights reserved.</p>
+                <p>© ${new Date().getFullYear()} LoJiQ.ai. All rights reserved.</p>
             </div>
         </body>
         </html>
         `;
     }
 
-    /**
-     * Generate plain text content for welcome email
-     * @param {Object} user - User object
-     * @returns {string} Plain text content
-     */
-    generateWelcomeEmailText(user) {
+    _generateWelcomeEmailText(user) {
         const userName = `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'there';
         const dashboardUrl = `${process.env.FRONTEND_URL || 'https://app.lojiq.ai'}/dashboard`;
 
@@ -237,29 +455,24 @@ Welcome to LoJiQ.ai! We're excited to have you join our platform for intelligent
 
 Your account has been successfully created and is ready to use. Here's what you can do next:
 
-• Complete your profile - Add more details to personalize your experience
-• Join or create an organization - Connect with your team or start fresh  
-• Explore our features - Discover AI-powered voice capabilities
+- Complete your profile - Add more details to personalize your experience
+- Join or create an organization - Connect with your team or start fresh  
+- Explore our features - Discover AI-powered voice capabilities
 
 Get started here: ${dashboardUrl}
 
-If you need any help getting started, our support team is here to assist you. Simply reply to this email or contact us through the platform.
+If you need any help getting started, our support team is here to assist you.
 
 Best regards,
 The LoJiQ.ai Team
 
 ---
 If you didn't create this account, please ignore this email or contact our support team.
-© 2025 LoJiQ.ai. All rights reserved.
+© ${new Date().getFullYear()} LoJiQ.ai. All rights reserved.
         `.trim();
     }
 
-    /**
-     * Generate HTML content for organization invitation email
-     * @param {Object} params - Invitation parameters
-     * @returns {string} HTML content
-     */
-    generateInvitationEmailHtml(params) {
+    _generateInvitationEmailHtml(params) {
         const { recipientEmail, inviterName, organizationName, invitationToken } = params;
         const acceptUrl = `${process.env.FRONTEND_URL || 'https://app.lojiq.ai'}/accept-invitation?token=${invitationToken}`;
 
@@ -300,19 +513,14 @@ If you didn't create this account, please ignore this email or contact our suppo
             </div>
             <div class="footer">
                 <p>If you didn't expect this invitation, you can safely ignore this email.</p>
-                <p>© 2025 LoJiQ.ai. All rights reserved.</p>
+                <p>© ${new Date().getFullYear()} LoJiQ.ai. All rights reserved.</p>
             </div>
         </body>
         </html>
         `;
     }
 
-    /**
-     * Generate plain text content for organization invitation email
-     * @param {Object} params - Invitation parameters
-     * @returns {string} Plain text content
-     */
-    generateInvitationEmailText(params) {
+    _generateInvitationEmailText(params) {
         const { recipientEmail, inviterName, organizationName, invitationToken } = params;
         const acceptUrl = `${process.env.FRONTEND_URL || 'https://app.lojiq.ai'}/accept-invitation?token=${invitationToken}`;
 
@@ -334,9 +542,11 @@ The LoJiQ.ai Team
 
 ---
 If you didn't expect this invitation, you can safely ignore this email.
-© 2025 LoJiQ.ai. All rights reserved.
+© ${new Date().getFullYear()} LoJiQ.ai. All rights reserved.
         `.trim();
     }
 }
 
-export default EmailService;
+const emailService = new EmailService();
+export default emailService;
+export { EmailService };

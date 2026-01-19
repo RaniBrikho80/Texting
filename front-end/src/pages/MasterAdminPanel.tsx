@@ -6,7 +6,7 @@ import {
   Database, Server, Menu, X, Home,
   Plus, BarChart3, PhoneCall,
   Users, PhoneForwarded, PhoneIncoming, Phone, MessageSquare, Tag,
-  CheckCircle2
+  CheckCircle2, Mail
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import SystemOverview from './MasterAdmin/Dashboard/SystemOverview';
@@ -24,6 +24,7 @@ import DIDManager from '../components/admin/DIDManager';
 import AITextingOversight from './MasterAdmin/Texting/AITextingOversight';
 import PromotionalCodesManager from './MasterAdmin/Billing/PromotionalCodesManager';
 import BillingManagement from './MasterAdmin/Billing/BillingManagement';
+import TestEmailPanel from './MasterAdmin/Notifications/TestEmailPanel';
 
 interface SidebarItem {
   id: string;
@@ -186,6 +187,14 @@ const sidebarItems: SidebarItem[] = [
     description: 'Manage calls-per-second limits',
     color: 'orange',
     section: 'telephony'
+  },
+  {
+    id: 'test-emails',
+    label: 'Test Emails',
+    icon: Mail,
+    description: 'Test notification email templates',
+    color: 'cyan',
+    section: 'system'
   }
 ];
 
@@ -207,7 +216,8 @@ const SECTION_ROUTES: { id: string; path: string }[] = [
   { id: 'overview', path: '/master-admin/overview' },
   { id: 'campaigns', path: '/master-admin/campaigns' },
   { id: 'receptionists', path: '/master-admin/receptionists' },
-  { id: 'users', path: '/master-admin/users' }
+  { id: 'users', path: '/master-admin/users' },
+  { id: 'test-emails', path: '/master-admin/system/test-emails' }
 ];
 
 const pathToSection = (pathname: string): string => {
@@ -310,6 +320,8 @@ const MasterAdminPanel: React.FC = () => {
         return <TransferEventLogsDashboard />;
       case 'cps-management':
         return <CPSManagement />;
+      case 'test-emails':
+        return <TestEmailPanel />;
       default:
         return <SystemOverview />;
     }
