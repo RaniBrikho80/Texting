@@ -1,10 +1,22 @@
 -- Migration 067: Consolidate campaign_90_percent and campaign_completed into campaign_milestones
 -- This migration:
--- 1. Adds a milestones JSONB column to organization_notification_settings if not exists
--- 2. Adds last_milestone_progress column to campaigns table for tracking progress
--- 3. Creates campaign_milestones settings for organizations that had campaign_90_percent or campaign_completed
--- 4. Migrates recipients from old alert types to the new campaign_milestones type
--- 5. Removes old campaign_90_percent and campaign_completed settings
+-- 1. Adds campaign_milestones to the org_alert_type enum
+-- 2. Adds a milestones JSONB column to organization_notification_settings if not exists
+-- 3. Adds last_milestone_progress column to campaigns table for tracking progress
+-- 4. Creates campaign_milestones settings for organizations that had campaign_90_percent or campaign_completed
+-- 5. Migrates recipients from old alert types to the new campaign_milestones type
+-- 6. Removes old campaign_90_percent and campaign_completed settings
+
+-- Step 0: Add campaign_milestones to the org_alert_type enum
+ALTER TYPE org_alert_type ADD VALUE IF NOT EXISTS 'campaign_milestones';
+
+-- Step 0b: Add notification type for campaign milestones
+INSERT INTO notification_types (name, display_name, description, severity, default_channels, template_subject, template_body, template_variables, is_system_type) VALUES
+('org_campaign_milestones', 'Campaign Milestone Reached', 'Alert when a campaign reaches a configured progress milestone', 'info', ARRAY['in_app', 'email']::delivery_channel[], 
+ 'Campaign Milestone - {{organization_name}}', 
+ 'Campaign "{{campaign_name}}" has reached {{milestone}}% completion.', 
+ '{"organization_name": "string", "campaign_name": "string", "milestone": "number", "progress": "number"}', true)
+ON CONFLICT (name) DO NOTHING;
 
 -- Step 1: Add milestones column if it doesn't exist
 ALTER TABLE organization_notification_settings 
