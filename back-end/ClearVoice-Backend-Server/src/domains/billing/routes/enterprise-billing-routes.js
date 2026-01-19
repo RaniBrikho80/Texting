@@ -1053,154 +1053,155 @@ router.get('/usage/category-breakdown', authenticateToken, async (req, res) => {
             }
         }
 
-        // Initialize category breakdown with Sets for unique call tracking
-        const categoryBreakdown = {
-            outbound_calling: { total_cents: 0, total_seconds: 0, call_ids: new Set() },
-            inbound_calling: { total_cents: 0, total_seconds: 0, call_ids: new Set() },
-            cps_capacity: { total_cents: 0, estimated_monthly_rate_cents: cpsEstimatedMonthlyCost, cps_limit: cpsLimit },
-            sms: { total_cents: 0, message_count: 0 },
-            did_rental: { total_cents: 0, phone_count: 0 }
-        };
-
-        // Track processed usage record IDs to avoid double-counting with balance_transactions
-        const processedUsageRecordIds = new Set();
-
-        // OPTIMIZED: Run all queries in parallel, fetch only needed fields
-        // NOTE: Supabase defaults to 1000 rows - must use range() for large datasets
-        // For call records, we need call_id for proper categorization
-        const MAX_ROWS = 100000; // Explicit large limit to override Supabase default
-        const [callResult, smsResult, didResult, cpsResult] = await Promise.all([
-            // Call usage records (outbound + inbound) - need call_id for dedup
-            supabase
-                .from('usage_records')
-                .select('id, total_cost_cents, duration_seconds, campaign_id, call_id')
-                .eq('organization_id', organizationId)
-                .gte('created_at', startDateISO)
-                .lte('created_at', endDateISO)
-                .in('usage_type', ['ultravox_call', 'twilio_call', 'twilio_connection_fee'])
-                .range(0, MAX_ROWS - 1),
-
-            // SMS usage records
-            supabase
-                .from('usage_records')
-                .select('total_cost_cents')
-                .eq('organization_id', organizationId)
-                .gte('created_at', startDateISO)
-                .lte('created_at', endDateISO)
-                .ilike('usage_type', '%sms%')
-                .range(0, MAX_ROWS - 1),
-
-            // DID usage records
-            supabase
-                .from('did_usage_records')
-                .select('total_cost')
-                .eq('organization_id', organizationId)
-                .gte('created_at', startDateISO)
-                .lte('created_at', endDateISO)
-                .not('billed_at', 'is', null)
-                .range(0, MAX_ROWS - 1),
-
-            // CPS charges from balance_transactions
-            supabase
-                .from('balance_transactions')
-                .select('id, amount, metadata')
-                .eq('organization_id', organizationId)
-                .eq('transaction_type', 'debit')
-                .gte('created_at', startDateISO)
-                .lte('created_at', endDateISO)
-                .range(0, MAX_ROWS - 1)
-        ]);
-
-        // Check for query errors and handle them appropriately
-        const queryErrors = [];
-        if (callResult.error) {
-            logError('EnterpriseBilling', `Call usage query failed: ${callResult.error.message}`);
-            queryErrors.push('call_usage');
+        // Use database-level aggregation via RPC for scalability (handles millions of records)
+        // Falls back to parallel queries if RPC is not available
+        let categoryBreakdown;
+        let useRpcFallback = false;
+        
+        try {
+            // Try RPC-based aggregation first (requires get_usage_category_aggregates function in Supabase)
+            const { data: rpcResult, error: rpcError } = await supabase.rpc('get_usage_category_aggregates', {
+                p_organization_id: organizationId,
+                p_start_date: startDateISO,
+                p_end_date: endDateISO
+            });
+            
+            if (rpcError) {
+                logInfo('EnterpriseBilling', `RPC not available, falling back to parallel queries: ${rpcError.message}`);
+                useRpcFallback = true;
+            } else if (rpcResult) {
+                // RPC succeeded - use database-aggregated results
+                categoryBreakdown = {
+                    outbound_calling: {
+                        total_cents: rpcResult.outbound_calling?.total_cents || 0,
+                        total_seconds: rpcResult.outbound_calling?.total_seconds || 0,
+                        call_count: rpcResult.outbound_calling?.call_count || 0
+                    },
+                    inbound_calling: {
+                        total_cents: rpcResult.inbound_calling?.total_cents || 0,
+                        total_seconds: rpcResult.inbound_calling?.total_seconds || 0,
+                        call_count: rpcResult.inbound_calling?.call_count || 0
+                    },
+                    cps_capacity: {
+                        total_cents: rpcResult.cps_capacity?.total_cents || 0,
+                        estimated_monthly_rate_cents: cpsEstimatedMonthlyCost,
+                        cps_limit: cpsLimit
+                    },
+                    sms: {
+                        total_cents: rpcResult.sms?.total_cents || 0,
+                        message_count: rpcResult.sms?.message_count || 0
+                    },
+                    did_rental: {
+                        total_cents: rpcResult.did_rental?.total_cents || 0,
+                        phone_count: rpcResult.did_rental?.phone_count || 0
+                    }
+                };
+                logInfo('EnterpriseBilling', `RPC aggregation succeeded`, {
+                    outbound: categoryBreakdown.outbound_calling.call_count,
+                    inbound: categoryBreakdown.inbound_calling.call_count
+                });
+            } else {
+                useRpcFallback = true;
+            }
+        } catch (rpcErr) {
+            logInfo('EnterpriseBilling', `RPC call failed, falling back: ${rpcErr.message}`);
+            useRpcFallback = true;
         }
-        if (smsResult.error) {
-            logError('EnterpriseBilling', `SMS usage query failed: ${smsResult.error.message}`);
-            queryErrors.push('sms_usage');
-        }
-        if (didResult.error) {
-            logError('EnterpriseBilling', `DID usage query failed: ${didResult.error.message}`);
-            queryErrors.push('did_usage');
-        }
-        if (cpsResult.error) {
-            logError('EnterpriseBilling', `CPS transactions query failed: ${cpsResult.error.message}`);
-            queryErrors.push('cps_transactions');
-        }
-
-        // If all queries failed, return an error
-        if (queryErrors.length === 4) {
-            return res.status(500).json({ error: 'Failed to fetch usage data' });
-        }
-
-        // Build call_id → category mapping FIRST for consistent classification
-        // This ensures both ultravox_call and twilio_call records for the same call
-        // are categorized consistently (outbound if ANY record has campaign_id)
-        const callIdToCategory = {};
-        if (callResult.data) {
-            for (const record of callResult.data) {
-                if (record.call_id) {
-                    if (record.campaign_id) {
+        
+        // Fallback: parallel queries (limited scalability - only for small orgs or if RPC not installed)
+        if (useRpcFallback) {
+            categoryBreakdown = {
+                outbound_calling: { total_cents: 0, total_seconds: 0, call_count: 0, call_ids: new Set() },
+                inbound_calling: { total_cents: 0, total_seconds: 0, call_count: 0, call_ids: new Set() },
+                cps_capacity: { total_cents: 0, estimated_monthly_rate_cents: cpsEstimatedMonthlyCost, cps_limit: cpsLimit },
+                sms: { total_cents: 0, message_count: 0 },
+                did_rental: { total_cents: 0, phone_count: 0 }
+            };
+            
+            const processedUsageRecordIds = new Set();
+            const MAX_ROWS = 500000;
+            
+            const [callResult, smsResult, didResult, cpsResult] = await Promise.all([
+                supabase
+                    .from('usage_records')
+                    .select('id, total_cost_cents, duration_seconds, campaign_id, call_id')
+                    .eq('organization_id', organizationId)
+                    .gte('created_at', startDateISO)
+                    .lte('created_at', endDateISO)
+                    .in('usage_type', ['ultravox_call', 'twilio_call', 'twilio_connection_fee'])
+                    .range(0, MAX_ROWS - 1),
+                supabase
+                    .from('usage_records')
+                    .select('total_cost_cents')
+                    .eq('organization_id', organizationId)
+                    .gte('created_at', startDateISO)
+                    .lte('created_at', endDateISO)
+                    .ilike('usage_type', '%sms%')
+                    .range(0, MAX_ROWS - 1),
+                supabase
+                    .from('did_usage_records')
+                    .select('total_cost')
+                    .eq('organization_id', organizationId)
+                    .gte('created_at', startDateISO)
+                    .lte('created_at', endDateISO)
+                    .not('billed_at', 'is', null)
+                    .range(0, MAX_ROWS - 1),
+                supabase
+                    .from('balance_transactions')
+                    .select('id, amount, metadata')
+                    .eq('organization_id', organizationId)
+                    .eq('transaction_type', 'debit')
+                    .gte('created_at', startDateISO)
+                    .lte('created_at', endDateISO)
+                    .range(0, MAX_ROWS - 1)
+            ]);
+            
+            // Build call_id → category mapping
+            const callIdToCategory = {};
+            if (callResult.data) {
+                for (const record of callResult.data) {
+                    if (record.call_id && record.campaign_id) {
                         callIdToCategory[record.call_id] = 'outbound_calling';
-                    } else if (!callIdToCategory[record.call_id]) {
+                    } else if (record.call_id && !callIdToCategory[record.call_id]) {
                         callIdToCategory[record.call_id] = 'inbound_calling';
                     }
                 }
+                for (const record of callResult.data) {
+                    if (record.id) processedUsageRecordIds.add(record.id);
+                    const category = record.call_id 
+                        ? callIdToCategory[record.call_id] || 'inbound_calling'
+                        : (record.campaign_id ? 'outbound_calling' : 'inbound_calling');
+                    categoryBreakdown[category].total_cents += record.total_cost_cents || 0;
+                    categoryBreakdown[category].total_seconds += record.duration_seconds || 0;
+                    if (record.call_id) categoryBreakdown[category].call_ids.add(record.call_id);
+                }
+                categoryBreakdown.outbound_calling.call_count = categoryBreakdown.outbound_calling.call_ids.size;
+                categoryBreakdown.inbound_calling.call_count = categoryBreakdown.inbound_calling.call_ids.size;
             }
-        }
-
-        // Process call records with consistent category assignment
-        if (callResult.data) {
-            for (const record of callResult.data) {
-                if (record.id) processedUsageRecordIds.add(record.id);
-                
-                // Use pre-built call→category mapping for consistent classification
-                const category = record.call_id 
-                    ? callIdToCategory[record.call_id] || 'inbound_calling'
-                    : (record.campaign_id ? 'outbound_calling' : 'inbound_calling');
-                
-                categoryBreakdown[category].total_cents += record.total_cost_cents || 0;
-                categoryBreakdown[category].total_seconds += record.duration_seconds || 0;
-                if (record.call_id) {
-                    categoryBreakdown[category].call_ids.add(record.call_id);
+            
+            if (smsResult.data) {
+                for (const record of smsResult.data) {
+                    categoryBreakdown.sms.total_cents += record.total_cost_cents || 0;
+                    categoryBreakdown.sms.message_count += 1;
                 }
             }
-        }
-
-        // Process SMS records
-        if (smsResult.data) {
-            for (const record of smsResult.data) {
-                categoryBreakdown.sms.total_cents += record.total_cost_cents || 0;
-                categoryBreakdown.sms.message_count += 1;
-            }
-        }
-
-        // Process DID records (stored in dollars)
-        if (didResult.data) {
-            for (const record of didResult.data) {
-                categoryBreakdown.did_rental.total_cents += Math.round((parseFloat(record.total_cost) || 0) * 100);
-                categoryBreakdown.did_rental.phone_count += 1;
-            }
-        }
-
-        // Process CPS charges from balance_transactions
-        if (cpsResult.data) {
-            for (const tx of cpsResult.data) {
-                // Skip if linked to already-processed usage record
-                const usageRecordId = tx.metadata?.usage_record_id;
-                if (usageRecordId && processedUsageRecordIds.has(usageRecordId)) {
-                    continue;
+            
+            if (didResult.data) {
+                for (const record of didResult.data) {
+                    categoryBreakdown.did_rental.total_cents += Math.round((parseFloat(record.total_cost) || 0) * 100);
+                    categoryBreakdown.did_rental.phone_count += 1;
                 }
-                
-                // Only process CPS-related transactions
-                const billingCategory = tx.metadata?.billing_category;
-                const desc = (tx.metadata?.description || '').toLowerCase();
-                
-                if (billingCategory === 'cps_capacity' || desc.includes('cps')) {
-                    const amountCents = Math.round(Math.abs(tx.amount) * 100);
-                    categoryBreakdown.cps_capacity.total_cents += amountCents;
+            }
+            
+            if (cpsResult.data) {
+                for (const tx of cpsResult.data) {
+                    const usageRecordId = tx.metadata?.usage_record_id;
+                    if (usageRecordId && processedUsageRecordIds.has(usageRecordId)) continue;
+                    const billingCategory = tx.metadata?.billing_category;
+                    const desc = (tx.metadata?.description || '').toLowerCase();
+                    if (billingCategory === 'cps_capacity' || desc.includes('cps')) {
+                        categoryBreakdown.cps_capacity.total_cents += Math.round(Math.abs(tx.amount) * 100);
+                    }
                 }
             }
         }
@@ -1229,7 +1230,7 @@ router.get('/usage/category-breakdown', authenticateToken, async (req, res) => {
                     total_dollars: categoryBreakdown.outbound_calling.total_cents / 100,
                     total_display: `$${(categoryBreakdown.outbound_calling.total_cents / 100).toFixed(2)}`,
                     total_minutes: Math.round(categoryBreakdown.outbound_calling.total_seconds / 60),
-                    call_count: categoryBreakdown.outbound_calling.call_ids.size
+                    call_count: categoryBreakdown.outbound_calling.call_count || (categoryBreakdown.outbound_calling.call_ids?.size || 0)
                 },
                 inbound_calling: {
                     label: 'Inbound Calling',
@@ -1237,7 +1238,7 @@ router.get('/usage/category-breakdown', authenticateToken, async (req, res) => {
                     total_dollars: categoryBreakdown.inbound_calling.total_cents / 100,
                     total_display: `$${(categoryBreakdown.inbound_calling.total_cents / 100).toFixed(2)}`,
                     total_minutes: Math.round(categoryBreakdown.inbound_calling.total_seconds / 60),
-                    call_count: categoryBreakdown.inbound_calling.call_ids.size
+                    call_count: categoryBreakdown.inbound_calling.call_count || (categoryBreakdown.inbound_calling.call_ids?.size || 0)
                 },
                 cps_capacity: {
                     label: 'CPS Capacity',
@@ -1269,8 +1270,7 @@ router.get('/usage/category-breakdown', authenticateToken, async (req, res) => {
             },
             _debug: {
                 query_time_ms: queryTimeMs,
-                optimization: 'parallel_queries',
-                partial_errors: queryErrors.length > 0 ? queryErrors : undefined
+                optimization: useRpcFallback ? 'parallel_queries_fallback' : 'database_rpc_aggregation'
             }
         };
 

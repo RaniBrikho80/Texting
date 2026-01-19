@@ -1,13 +1,8 @@
--- PRODUCTION OPTIMIZATION: Usage Category Aggregates RPC Function
--- 
--- This SQL function should be executed in Supabase SQL Editor for production environments
--- with high-volume organizations (100k+ usage records per month).
---
--- The current parallel-query approach in enterprise-billing-routes.js works well for most orgs,
--- but this RPC function provides true database-level aggregation for maximum performance.
---
--- Execute this in Supabase SQL Editor when ready for production deployment.
--- Then update the endpoint to call: supabase.rpc('get_usage_category_aggregates', { ... })
+-- PRODUCTION RPC: Usage Category Aggregates
+-- Execute this in Supabase SQL Editor to enable high-volume billing aggregation
+-- This function performs all aggregation at the database level using SUM/COUNT/GROUP BY
+
+DROP FUNCTION IF EXISTS get_usage_category_aggregates(UUID, TIMESTAMPTZ, TIMESTAMPTZ);
 
 CREATE OR REPLACE FUNCTION get_usage_category_aggregates(
     p_organization_id UUID,
@@ -20,104 +15,130 @@ SECURITY DEFINER
 AS $$
 DECLARE
     v_result JSONB;
-    v_outbound_calling JSONB;
-    v_inbound_calling JSONB;
-    v_sms JSONB;
-    v_did_rental JSONB;
-    v_cps_capacity JSONB;
 BEGIN
-    -- Outbound Calling: calls with campaign_id (grouped by unique call_id)
-    SELECT jsonb_build_object(
-        'total_cents', COALESCE(SUM(ur.total_cost_cents), 0),
-        'total_seconds', COALESCE(SUM(ur.duration_seconds), 0),
-        'call_count', COUNT(DISTINCT ur.call_id)
-    ) INTO v_outbound_calling
-    FROM usage_records ur
-    WHERE ur.organization_id = p_organization_id
-    AND ur.created_at >= p_start_date
-    AND ur.created_at <= p_end_date
-    AND ur.usage_type IN ('ultravox_call', 'twilio_call', 'twilio_connection_fee')
-    AND ur.campaign_id IS NOT NULL;
-
-    -- Inbound Calling: calls without campaign_id (grouped by unique call_id)
-    SELECT jsonb_build_object(
-        'total_cents', COALESCE(SUM(ur.total_cost_cents), 0),
-        'total_seconds', COALESCE(SUM(ur.duration_seconds), 0),
-        'call_count', COUNT(DISTINCT ur.call_id)
-    ) INTO v_inbound_calling
-    FROM usage_records ur
-    WHERE ur.organization_id = p_organization_id
-    AND ur.created_at >= p_start_date
-    AND ur.created_at <= p_end_date
-    AND ur.usage_type IN ('ultravox_call', 'twilio_call', 'twilio_connection_fee')
-    AND ur.campaign_id IS NULL;
-
-    -- SMS: all SMS-related usage
-    SELECT jsonb_build_object(
-        'total_cents', COALESCE(SUM(ur.total_cost_cents), 0),
-        'message_count', COUNT(*)
-    ) INTO v_sms
-    FROM usage_records ur
-    WHERE ur.organization_id = p_organization_id
-    AND ur.created_at >= p_start_date
-    AND ur.created_at <= p_end_date
-    AND ur.usage_type ILIKE '%sms%';
-
-    -- DID Rental: billed DID usage records
-    SELECT jsonb_build_object(
-        'total_cents', COALESCE(SUM(dur.total_cost::numeric * 100), 0),
-        'did_count', COUNT(*)
-    ) INTO v_did_rental
-    FROM did_usage_records dur
-    WHERE dur.organization_id = p_organization_id
-    AND dur.created_at >= p_start_date
-    AND dur.created_at <= p_end_date
-    AND dur.billed_at IS NOT NULL;
-
-    -- CPS Capacity: balance transactions with cps-related metadata
-    -- Excludes transactions that reference already-counted usage_records
-    SELECT jsonb_build_object(
-        'total_cents', COALESCE(ABS(SUM(bt.amount)), 0),
-        'transaction_count', COUNT(*)
-    ) INTO v_cps_capacity
-    FROM balance_transactions bt
-    WHERE bt.organization_id = p_organization_id
-    AND bt.transaction_type = 'debit'
-    AND bt.created_at >= p_start_date
-    AND bt.created_at <= p_end_date
-    AND (
-        bt.description ILIKE '%cps%'
-        OR (bt.metadata->>'billing_category')::text = 'cps_capacity'
-    )
-    AND NOT EXISTS (
-        SELECT 1 FROM usage_records ur
+    -- Use CTEs for efficient aggregation with proper call classification
+    WITH 
+    -- First, determine each call_id's category: outbound if ANY record has campaign_id
+    call_categories AS (
+        SELECT 
+            call_id,
+            CASE WHEN bool_or(campaign_id IS NOT NULL) THEN 'outbound_calling' ELSE 'inbound_calling' END as category
+        FROM usage_records
+        WHERE organization_id = p_organization_id
+          AND created_at >= p_start_date
+          AND created_at <= p_end_date
+          AND usage_type IN ('ultravox_call', 'twilio_call', 'twilio_connection_fee')
+          AND call_id IS NOT NULL
+        GROUP BY call_id
+    ),
+    -- Aggregate call usage with proper category assignment
+    call_aggregates AS (
+        SELECT 
+            COALESCE(cc.category, 
+                CASE WHEN ur.campaign_id IS NOT NULL THEN 'outbound_calling' ELSE 'inbound_calling' END
+            ) as category,
+            SUM(COALESCE(ur.total_cost_cents, 0)) as total_cents,
+            SUM(COALESCE(ur.duration_seconds, 0)) as total_seconds,
+            COUNT(DISTINCT ur.call_id) as call_count
+        FROM usage_records ur
+        LEFT JOIN call_categories cc ON ur.call_id = cc.call_id
         WHERE ur.organization_id = p_organization_id
-        AND ur.id::text = (bt.metadata->>'usage_record_id')::text
-    );
-
-    -- Combine all results
-    v_result := jsonb_build_object(
-        'outbound_calling', v_outbound_calling,
-        'inbound_calling', v_inbound_calling,
-        'sms', v_sms,
-        'did_rental', v_did_rental,
-        'cps_capacity', v_cps_capacity,
+          AND ur.created_at >= p_start_date
+          AND ur.created_at <= p_end_date
+          AND ur.usage_type IN ('ultravox_call', 'twilio_call', 'twilio_connection_fee')
+        GROUP BY COALESCE(cc.category, 
+            CASE WHEN ur.campaign_id IS NOT NULL THEN 'outbound_calling' ELSE 'inbound_calling' END)
+    ),
+    -- Aggregate SMS usage
+    sms_aggregates AS (
+        SELECT 
+            SUM(COALESCE(total_cost_cents, 0)) as total_cents,
+            COUNT(*) as message_count
+        FROM usage_records
+        WHERE organization_id = p_organization_id
+          AND created_at >= p_start_date
+          AND created_at <= p_end_date
+          AND usage_type ILIKE '%sms%'
+    ),
+    -- Aggregate DID rental (stored in dollars, convert to cents)
+    did_aggregates AS (
+        SELECT 
+            SUM(COALESCE(total_cost::numeric * 100, 0))::bigint as total_cents,
+            COUNT(*) as phone_count
+        FROM did_usage_records
+        WHERE organization_id = p_organization_id
+          AND created_at >= p_start_date
+          AND created_at <= p_end_date
+          AND billed_at IS NOT NULL
+    ),
+    -- Get usage record IDs for CPS deduplication
+    usage_record_ids AS (
+        SELECT id::text as record_id
+        FROM usage_records
+        WHERE organization_id = p_organization_id
+          AND created_at >= p_start_date
+          AND created_at <= p_end_date
+    ),
+    -- Aggregate CPS charges from balance_transactions (excluding already-counted usage records)
+    cps_aggregates AS (
+        SELECT 
+            SUM(ABS(COALESCE(bt.amount, 0)))::bigint as total_cents,
+            COUNT(*) as transaction_count
+        FROM balance_transactions bt
+        WHERE bt.organization_id = p_organization_id
+          AND bt.transaction_type = 'debit'
+          AND bt.created_at >= p_start_date
+          AND bt.created_at <= p_end_date
+          AND (
+              bt.description ILIKE '%cps%'
+              OR (bt.metadata->>'billing_category')::text = 'cps_capacity'
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM usage_record_ids uri 
+              WHERE uri.record_id = (bt.metadata->>'usage_record_id')::text
+          )
+    )
+    -- Build the final result JSON
+    SELECT jsonb_build_object(
+        'outbound_calling', jsonb_build_object(
+            'total_cents', COALESCE((SELECT total_cents FROM call_aggregates WHERE category = 'outbound_calling'), 0),
+            'total_seconds', COALESCE((SELECT total_seconds FROM call_aggregates WHERE category = 'outbound_calling'), 0),
+            'call_count', COALESCE((SELECT call_count FROM call_aggregates WHERE category = 'outbound_calling'), 0)
+        ),
+        'inbound_calling', jsonb_build_object(
+            'total_cents', COALESCE((SELECT total_cents FROM call_aggregates WHERE category = 'inbound_calling'), 0),
+            'total_seconds', COALESCE((SELECT total_seconds FROM call_aggregates WHERE category = 'inbound_calling'), 0),
+            'call_count', COALESCE((SELECT call_count FROM call_aggregates WHERE category = 'inbound_calling'), 0)
+        ),
+        'sms', jsonb_build_object(
+            'total_cents', COALESCE((SELECT total_cents FROM sms_aggregates), 0),
+            'message_count', COALESCE((SELECT message_count FROM sms_aggregates), 0)
+        ),
+        'did_rental', jsonb_build_object(
+            'total_cents', COALESCE((SELECT total_cents FROM did_aggregates), 0),
+            'phone_count', COALESCE((SELECT phone_count FROM did_aggregates), 0)
+        ),
+        'cps_capacity', jsonb_build_object(
+            'total_cents', COALESCE((SELECT total_cents FROM cps_aggregates), 0),
+            'transaction_count', COALESCE((SELECT transaction_count FROM cps_aggregates), 0)
+        ),
         'date_range', jsonb_build_object(
             'start', p_start_date,
             'end', p_end_date
         )
-    );
+    ) INTO v_result;
 
     RETURN v_result;
 END;
 $$;
 
--- Grant execute permission to authenticated users (RLS will handle org-level security)
+-- Grant execute permission to authenticated users
 GRANT EXECUTE ON FUNCTION get_usage_category_aggregates(UUID, TIMESTAMPTZ, TIMESTAMPTZ) TO authenticated;
+GRANT EXECUTE ON FUNCTION get_usage_category_aggregates(UUID, TIMESTAMPTZ, TIMESTAMPTZ) TO service_role;
 
--- Example usage:
+-- Test query (replace with actual org ID):
 -- SELECT get_usage_category_aggregates(
---     'your-org-uuid',
---     '2026-01-01T00:00:00Z'::timestamptz,
---     '2026-01-31T23:59:59Z'::timestamptz
+--     '39f2c6df-be0a-4bd3-af25-0ea3683bafde'::uuid,
+--     '2025-12-20T00:00:00Z'::timestamptz,
+--     '2026-01-19T23:59:59Z'::timestamptz
 -- );
