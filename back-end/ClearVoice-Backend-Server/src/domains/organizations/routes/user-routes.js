@@ -264,7 +264,7 @@ router.get('/', requirePermission('users:read'), async (req, res) => {
                 has_completed_onboarding: user.has_completed_onboarding,
                 onboarding_completed_at: user.onboarding_completed_at,
                 // Flatten role to match frontend expectations
-                role: roleData ? roleData.name : null
+                role: roleData ? { id: roleData.id, name: roleData.name, slug: roleData.slug } : null
             };
         }) || [];
 
