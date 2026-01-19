@@ -12,6 +12,7 @@ import { AIConsultationStep } from './AIConsultationStep';
 import { BusinessHoursStep } from './BusinessHoursStep';
 import type { BehaviorMode } from './TimeGridSelector';
 import { useAuth } from '../lib/auth';
+import { useWizardNavigation } from '../contexts/WizardNavigationContext';
 
 interface Voice {
   id: string;
@@ -197,6 +198,23 @@ export function ReceptionistCreationWizard({
   const voicePlayer = useVoicePlayer({
     onEnded: () => setPlayingVoiceId(null),
   });
+
+  // Navigation guard context - track wizard state for navigation warnings
+  const { setWizardState, clearWizardState } = useWizardNavigation();
+
+  // Update wizard navigation state when wizard opens/closes or step changes
+  useEffect(() => {
+    setWizardState({
+      isWizardOpen: true,
+      currentStep,
+      wizardType: isCustomAgent ? 'custom_agent' : 'receptionist',
+      hasUnsavedProgress: currentStep >= 2
+    });
+
+    return () => {
+      clearWizardState();
+    };
+  }, [currentStep, isCustomAgent, setWizardState, clearWizardState]);
 
   // Handle voice play toggle - uses Ultravox voice preview API
   const handlePlayToggle = (voice: Voice) => {
