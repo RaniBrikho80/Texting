@@ -2862,13 +2862,19 @@ class CallTracker {
                 "voicemail",
             ];
 
+            // Only check calls from the last 48 hours that are non-terminal
+            // This prevents scanning the entire historical calls table
+            const recentThreshold = new Date(now.getTime() - 48 * 60 * 60 * 1000); // 48 hours ago
+            
             const { data: staleCalls, error } = await supabase
                 .from("calls")
                 .select(
                     "id, call_sid, organization_id, status, created_at, updated_at",
                 )
-                .lt("created_at", stalenessThreshold.toISOString()) // Check calls created a while ago
-                .not("status", "in", `(${terminalStates.join(",")})`);
+                .gt("created_at", recentThreshold.toISOString()) // Only look at calls from last 48 hours
+                .lt("created_at", stalenessThreshold.toISOString()) // That are older than 2 hours
+                .not("status", "in", `(${terminalStates.join(",")})`)
+                .limit(100); // Limit to prevent overload
 
             if (error) {
                 logError(
@@ -8166,10 +8172,11 @@ async function getTalkTimeMetrics(
         // If no date range provided, default to analyzing calls from the last 24 hours for "today" and all time for average
         const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
-        // First, get the total count of calls efficiently using count query
+        // Optimize: Run count and data queries in parallel with reduced limits
+        // Use head: true for count-only query (more efficient)
         let countQuery = supabase
             .from("calls")
-            .select("id", { count: "exact", head: false })
+            .select("*", { count: "exact", head: true })
             .eq("organization_id", organization_id)
             .gt("duration", 0);
 
@@ -8181,7 +8188,32 @@ async function getTalkTimeMetrics(
             countQuery = countQuery.lte("created_at", endDate);
         }
 
-        const { count: totalCallCount, error: countError } = await countQuery;
+        // Query the 'calls' table for duration stats, org-scoped with optional date filtering
+        // Reduced limit from 10k to 2k for better performance - still enough for accurate averages
+        let dataQuery = supabase
+            .from("calls")
+            .select("updated_at, duration, created_at")
+            .eq("organization_id", organization_id)
+            .gt("duration", 0)
+            .order("created_at", { ascending: false })
+            .limit(2000); // Reduced from 10k to 2k for performance
+
+        // Apply date filtering if provided
+        if (startDate) {
+            dataQuery = dataQuery.gte("created_at", startDate);
+        }
+        if (endDate) {
+            dataQuery = dataQuery.lte("created_at", endDate);
+        }
+
+        // Run both queries in parallel for faster response
+        const [countResult, dataResult] = await Promise.all([
+            countQuery,
+            dataQuery
+        ]);
+        
+        const { count: totalCallCount, error: countError } = countResult;
+        const { data: callData, error: callError } = dataResult;
 
         if (countError) {
             logCritical(
@@ -8190,26 +8222,6 @@ async function getTalkTimeMetrics(
                 { error: countError },
             );
         }
-
-        // Query the 'calls' table for duration stats, org-scoped with optional date filtering
-        // Limit to recent data for performance (last 10k calls should be enough for averages)
-        let query = supabase
-            .from("calls")
-            .select("updated_at, duration, status, created_at")
-            .eq("organization_id", organization_id)
-            .gt("duration", 0)
-            .order("created_at", { ascending: false })
-            .limit(10000); // Get recent calls for duration calculations
-
-        // Apply date filtering if provided
-        if (startDate) {
-            query = query.gte("created_at", startDate);
-        }
-        if (endDate) {
-            query = query.lte("created_at", endDate);
-        }
-
-        const { data: callData, error: callError } = await query;
 
         if (callError) {
             logCritical(
