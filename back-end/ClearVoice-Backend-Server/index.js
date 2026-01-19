@@ -381,7 +381,8 @@ const organizationIdMiddleware = async (req, res, next) => {
         '/api/v1/legal',                   // Legal document routes - T&C acceptance before org selection, uses user ID only
         '/api/v1/webhooks/warm-transfer',  // Warm transfer webhooks from Twilio - org ID derived from transfer record, uses Twilio signature verification
         '/api/v1/promotional-codes',        // Promotional code validation - public endpoint for checkout, no org context needed
-        '/api/v1/staff-notifications/test-email' // Master admin test email functionality - org ID derived from request body
+        '/api/v1/staff-notifications/test-email', // Master admin test email functionality - org ID derived from request body
+        '/api/v1/staff-notifications/backfill-default-recipients' // Master admin backfill for default notification recipients - works across all organizations
     ];
 
     // Check if the current request path starts with any of the noHeaderRequiredRoutes
