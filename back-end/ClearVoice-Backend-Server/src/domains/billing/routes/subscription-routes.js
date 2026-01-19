@@ -390,6 +390,21 @@ router.get('/status', authenticateToken, async (req, res) => {
                 } else if (org.status === 'pending_setup' || (org.status === 'pending_approval' && !org.setup_completed) || (org.status === 'active' && !org.setup_completed)) {
                     // Organization exists but setup is not complete - return setup status
                     // This includes: pending_setup, pending_approval without setup, OR active without setup
+                    
+                    // CRITICAL FIX: Check for enterprise billing FIRST - enterprise orgs bypass setup_completed check
+                    const billingModel = org.enterprise_billing_config?.billing_model;
+                    if (['per_minute', 'itemized', 'enterprise'].includes(billingModel)) {
+                        logInfo('SubscriptionRoutes', 'Enterprise billing detected - bypassing setup_completed check', {
+                            userId: req.user.id,
+                            organizationId: org.id,
+                            organizationName: org.name,
+                            billingModel: billingModel,
+                            setupCompleted: org.setup_completed
+                        });
+                        // Skip this block - let the code continue to the enterprise bypass section
+                        continue;
+                    }
+                    
                     // ALSO INCLUDE SUBSCRIPTION INFORMATION so frontend can access subscription ID
                     
                     // Fetch organization subscriptions to include in response
