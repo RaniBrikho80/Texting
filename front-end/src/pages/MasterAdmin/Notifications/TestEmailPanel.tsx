@@ -13,7 +13,7 @@ interface NotificationType {
 
 interface Organization {
   id: string;
-  organization_name: string;
+  name: string;
 }
 
 interface OrgRole {
@@ -300,7 +300,7 @@ const TestEmailPanel: React.FC = () => {
   );
 
   const filteredOrgs = organizations.filter(org =>
-    org.organization_name.toLowerCase().includes(orgSearchTerm.toLowerCase())
+    org.name.toLowerCase().includes(orgSearchTerm.toLowerCase())
   );
 
   const selectedOrg = organizations.find(o => o.id === selectedOrgId);
@@ -541,7 +541,7 @@ const TestEmailPanel: React.FC = () => {
                               <Square className="w-5 h-5 text-slate-500" />
                             )}
                             <span className={`text-sm ${isSelected ? 'text-purple-300' : 'text-white'}`}>
-                              {org.organization_name}
+                              {org.name}
                             </span>
                           </div>
                         </div>
@@ -558,7 +558,7 @@ const TestEmailPanel: React.FC = () => {
                 {selectedOrg && (
                   <div className="bg-purple-500/10 border border-purple-500/30 rounded-lg p-3">
                     <p className="text-sm text-purple-300">
-                      Selected: <strong>{selectedOrg.organization_name}</strong>
+                      Selected: <strong>{selectedOrg.name}</strong>
                     </p>
                     {loadingOrgDetails ? (
                       <p className="text-xs text-purple-200/60 mt-1">Loading recipients...</p>

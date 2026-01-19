@@ -157,8 +157,8 @@ router.get('/test-email/organizations', authenticateToken, requireMasterAdmin, a
   try {
     const { data: organizations, error } = await supabaseAdmin
       .from('organizations')
-      .select('id, organization_name')
-      .order('organization_name');
+      .select('id, name')
+      .order('name');
 
     if (error) {
       console.error('[TestEmail] Error fetching organizations:', error);
@@ -181,7 +181,7 @@ router.get('/test-email/org/:orgId/recipients', authenticateToken, requireMaster
 
     const { data: org, error: orgError } = await supabaseAdmin
       .from('organizations')
-      .select('id, organization_name')
+      .select('id, name')
       .eq('id', orgId)
       .single();
 
