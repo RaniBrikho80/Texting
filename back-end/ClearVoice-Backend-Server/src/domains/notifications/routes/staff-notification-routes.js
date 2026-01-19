@@ -276,7 +276,7 @@ router.post('/test-email/send-to-org', authenticateToken, requireMasterAdmin, as
 
     const { data: org, error: orgError } = await supabaseAdmin
       .from('organizations')
-      .select('id, name, balance')
+      .select('id, name')
       .eq('id', organizationId)
       .single();
 
@@ -332,7 +332,6 @@ router.post('/test-email/send-to-org', authenticateToken, requireMasterAdmin, as
     const testData = {
       organizationId: org.id,
       organizationName: org.name,
-      balance: org.balance,
       sentBy: req.user.email
     };
 
