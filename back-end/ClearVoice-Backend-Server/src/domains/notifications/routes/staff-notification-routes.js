@@ -247,6 +247,14 @@ router.post('/test-email/send-to-org', authenticateToken, requireMasterAdmin, as
   try {
     const { organizationId, notificationTypes, recipientMode, roleIds, customEmail } = req.body;
 
+    console.log('[TestEmail] send-to-org request received:', {
+      organizationId,
+      notificationTypes,
+      recipientMode,
+      roleIds,
+      customEmail: customEmail ? '***' : undefined
+    });
+
     if (!organizationId) {
       return res.status(400).json({ error: 'Organization ID is required' });
     }
@@ -266,13 +274,21 @@ router.post('/test-email/send-to-org', authenticateToken, requireMasterAdmin, as
       }
     }
 
-    const { data: org } = await supabaseAdmin
+    const { data: org, error: orgError } = await supabaseAdmin
       .from('organizations')
       .select('id, name, billing_email, balance')
       .eq('id', organizationId)
       .single();
 
-    if (!org) {
+    console.log('[TestEmail] Organization lookup result:', {
+      organizationId,
+      found: !!org,
+      orgName: org?.name,
+      error: orgError?.message
+    });
+
+    if (orgError || !org) {
+      console.error('[TestEmail] Organization not found:', { organizationId, error: orgError });
       return res.status(404).json({ error: 'Organization not found' });
     }
 
