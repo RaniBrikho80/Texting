@@ -67,10 +67,10 @@ export function PhoneNumberStep({ formData, onChange, voices, organizationId, bi
     fetchPhoneNumbers();
   }, [organizationId]);
 
-  const handlePurchaseNumber = async (phoneNumbers: string[]) => {
+  const handlePurchaseNumber = async (phoneNumbers: string[], paymentToken?: string) => {
     try {
       const token = localStorage.getItem('jwt_token');
-      console.log('Purchasing numbers:', phoneNumbers);
+      console.log('Purchasing numbers:', phoneNumbers, 'paymentToken:', paymentToken ? 'present' : 'none');
       
       const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/dids/purchase-bulk`, {
         method: 'POST',
@@ -80,7 +80,11 @@ export function PhoneNumberStep({ formData, onChange, voices, organizationId, bi
           'Accept': 'application/json',
           'X-Organization-ID': organizationId
         },
-        body: JSON.stringify({ phoneNumbers })
+        body: JSON.stringify({ 
+          organization_id: organizationId,
+          phone_numbers: phoneNumbers,
+          payment_token: paymentToken
+        })
       });
 
       const responseData = await response.json();

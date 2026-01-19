@@ -1791,6 +1791,371 @@ class BillingService {
     }
 
     /**
+     * Check if a subscription organization is eligible for their first free DID
+     * First phone number is free for subscription accounts
+     * @param {string} organizationId - Organization ID
+     * @returns {Promise<Object>} { isFirstNumberFree, existingDIDCount, isSubscriptionOrg }
+     */
+    async checkFirstNumberFreeEligibility(organizationId) {
+        try {
+            // Get organization to check billing model
+            const { data: org, error: orgError } = await this.supabase
+                .from('organizations')
+                .select('id, name, billing_model')
+                .eq('id', organizationId)
+                .single();
+
+            if (orgError || !org) {
+                console.warn(`[BillingService] Cannot find org ${organizationId} for first number check`);
+                return { isFirstNumberFree: false, existingDIDCount: 0, isSubscriptionOrg: false };
+            }
+
+            const isSubscriptionOrg = org.billing_model === 'subscription';
+
+            // Count existing active phone numbers for this organization
+            const { count, error: countError } = await this.supabase
+                .from('phone_numbers')
+                .select('*', { count: 'exact', head: true })
+                .eq('organization_id', organizationId)
+                .eq('is_active', true);
+
+            if (countError) {
+                console.error(`[BillingService] Error counting DIDs for org ${organizationId}:`, countError);
+                return { isFirstNumberFree: false, existingDIDCount: 0, isSubscriptionOrg };
+            }
+
+            const existingDIDCount = count || 0;
+            const isFirstNumberFree = isSubscriptionOrg && existingDIDCount === 0;
+
+            console.log(`[BillingService] First number check for org ${organizationId}: isSubscription=${isSubscriptionOrg}, existingDIDs=${existingDIDCount}, firstFree=${isFirstNumberFree}`);
+
+            return {
+                isFirstNumberFree,
+                existingDIDCount,
+                isSubscriptionOrg,
+                pricePerMonth: isFirstNumberFree ? 0 : 1.50
+            };
+        } catch (error) {
+            console.error(`[BillingService] Error checking first number eligibility for org ${organizationId}:`, error);
+            return { isFirstNumberFree: false, existingDIDCount: 0, isSubscriptionOrg: false };
+        }
+    }
+
+    /**
+     * Charge a subscription organization upfront for DID provisioning
+     * First number is free, subsequent numbers cost $1.50
+     * @param {string} organizationId - Organization ID
+     * @param {number} numberOfDIDs - Number of DIDs being provisioned
+     * @returns {Promise<Object>} Charge result
+     */
+    async chargeSubscriptionDIDUpfront(organizationId, numberOfDIDs = 1) {
+        try {
+            const eligibility = await this.checkFirstNumberFreeEligibility(organizationId);
+
+            if (!eligibility.isSubscriptionOrg) {
+                // Non-subscription orgs use balance-based billing, no upfront charge
+                return { 
+                    success: true, 
+                    charged: false, 
+                    reason: 'not_subscription_org',
+                    message: 'Organization uses balance-based billing'
+                };
+            }
+
+            // Calculate how many DIDs need to be charged
+            let freeNumbers = eligibility.isFirstNumberFree ? 1 : 0;
+            let chargeableNumbers = Math.max(0, numberOfDIDs - freeNumbers);
+            let totalCharge = chargeableNumbers * 1.50;
+
+            if (totalCharge === 0) {
+                return {
+                    success: true,
+                    charged: false,
+                    reason: 'first_number_free',
+                    message: 'First phone number is free for your subscription!',
+                    freeNumbers,
+                    chargeableNumbers: 0,
+                    totalCharge: 0
+                };
+            }
+
+            // Get Stripe customer ID
+            const { data: org, error: orgError } = await this.supabase
+                .from('organizations')
+                .select('stripe_customer_id_live, stripe_customer_id_test')
+                .eq('id', organizationId)
+                .single();
+
+            if (orgError || !org) {
+                return { 
+                    success: false, 
+                    error: 'Organization not found',
+                    requiresPaymentMethod: true
+                };
+            }
+
+            const stripeSecretKey = process.env.STRIPE_SECRET_KEY || '';
+            const isLiveMode = stripeSecretKey.startsWith('sk_live_');
+            const stripeCustomerId = isLiveMode ? org.stripe_customer_id_live : org.stripe_customer_id_test;
+
+            if (!stripeCustomerId) {
+                return { 
+                    success: false, 
+                    error: 'No payment method on file. Please add a payment method to continue.',
+                    requiresPaymentMethod: true
+                };
+            }
+
+            // Charge via Stripe
+            const stripeService = new StripeService();
+            const chargeResult = await stripeService.chargeSubscriptionDIDCosts(
+                organizationId,
+                totalCharge,
+                stripeCustomerId,
+                { 
+                    type: 'did_provisioning_upfront',
+                    numberOfDIDs: chargeableNumbers,
+                    freeNumbers
+                }
+            );
+
+            if (chargeResult.success) {
+                // Create a one-time payment token for provisioning verification
+                const paymentToken = `didpay_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
+                
+                // Store payment token in stripe_payments for server-side verification
+                const { error: insertError } = await this.supabase
+                    .from('stripe_payments')
+                    .insert({
+                        organization_id: organizationId,
+                        stripe_payment_id: chargeResult.paymentIntentId,
+                        amount: totalCharge,
+                        status: 'succeeded',
+                        payment_type: 'did_upfront',
+                        metadata: {
+                            payment_token: paymentToken,
+                            did_count: chargeableNumbers,
+                            consumed: false,
+                            expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString()
+                        },
+                        created_at: new Date().toISOString()
+                    });
+                
+                if (insertError) {
+                    console.error(`[BillingService] Failed to store payment token:`, insertError);
+                    return {
+                        success: false,
+                        error: 'Failed to record payment. Please try again.',
+                        requiresRetry: true
+                    };
+                }
+                
+                console.log(`[BillingService] ✅ Charged subscription org ${organizationId} $${totalCharge.toFixed(2)} for ${chargeableNumbers} DID(s), token: ${paymentToken}`);
+                return {
+                    success: true,
+                    charged: true,
+                    freeNumbers,
+                    chargeableNumbers,
+                    totalCharge,
+                    paymentIntentId: chargeResult.paymentIntentId,
+                    paymentToken,
+                    message: `Successfully charged $${totalCharge.toFixed(2)} for ${chargeableNumbers} phone number(s)`
+                };
+            } else {
+                return {
+                    success: false,
+                    error: chargeResult.error || 'Payment failed',
+                    requiresPaymentMethod: chargeResult.error?.includes('payment method')
+                };
+            }
+        } catch (error) {
+            console.error(`[BillingService] Error charging subscription DID upfront for org ${organizationId}:`, error);
+            return { 
+                success: false, 
+                error: error.message || 'Payment processing failed'
+            };
+        }
+    }
+
+    /**
+     * Verify and consume a DID payment token for provisioning (truly atomic operation)
+     * Uses single UPDATE with all validation in WHERE clause for race-condition safety
+     * @param {string} organizationId - Organization ID
+     * @param {string} paymentToken - Payment token from chargeSubscriptionDIDUpfront
+     * @param {number} requestedDIDs - Number of DIDs being provisioned
+     * @returns {Promise<Object>} { valid, error, paidDIDCount }
+     */
+    async verifyAndConsumeDIDPaymentToken(organizationId, paymentToken, requestedDIDs) {
+        try {
+            if (!paymentToken) {
+                return { valid: false, error: 'No payment token provided' };
+            }
+
+            const now = new Date().toISOString();
+            
+            // TRULY ATOMIC: Single UPDATE that validates and consumes in one operation
+            // All conditions (token match, not consumed, not expired, sufficient count) 
+            // are checked in the WHERE clause so concurrent requests cannot both succeed
+            const { data: updateResult, error: updateError } = await this.supabase
+                .rpc('consume_did_payment_token', {
+                    p_organization_id: organizationId,
+                    p_payment_token: paymentToken,
+                    p_requested_dids: requestedDIDs,
+                    p_consumed_at: now
+                });
+
+            // If RPC doesn't exist, fall back to conditional update approach
+            if (updateError && updateError.message?.includes('function') && updateError.message?.includes('does not exist')) {
+                console.log(`[BillingService] RPC not available, using fallback atomic update`);
+                return await this._fallbackAtomicTokenConsume(organizationId, paymentToken, requestedDIDs, now);
+            }
+
+            if (updateError) {
+                console.error(`[BillingService] Token consumption error:`, updateError);
+                return { valid: false, error: 'Payment verification failed' };
+            }
+
+            // RPC returns the result of consumption attempt
+            if (!updateResult || !updateResult.success) {
+                const errorMsg = updateResult?.error || 'Payment token invalid, expired, or already used';
+                console.warn(`[BillingService] Token ${paymentToken} failed: ${errorMsg}`);
+                return { valid: false, error: errorMsg };
+            }
+
+            console.log(`[BillingService] ✅ Payment token ${paymentToken} atomically consumed for org ${organizationId}`);
+            return { 
+                valid: true, 
+                paidDIDCount: updateResult.did_count,
+                paymentId: updateResult.payment_id
+            };
+        } catch (error) {
+            console.error(`[BillingService] Error verifying payment token:`, error);
+            return { valid: false, error: error.message };
+        }
+    }
+
+    /**
+     * Fallback atomic token consumption using conditional UPDATE
+     * Used when RPC function doesn't exist in database
+     */
+    async _fallbackAtomicTokenConsume(organizationId, paymentToken, requestedDIDs, consumedAt) {
+        // Find matching payment first to get metadata
+        const { data: payments, error: fetchError } = await this.supabase
+            .from('stripe_payments')
+            .select('*')
+            .eq('organization_id', organizationId)
+            .eq('payment_type', 'did_upfront')
+            .eq('status', 'succeeded')
+            .order('created_at', { ascending: false })
+            .limit(10);
+
+        if (fetchError || !payments || payments.length === 0) {
+            return { valid: false, error: 'No valid payment found' };
+        }
+
+        // Find the payment with matching token that hasn't been consumed
+        const payment = payments.find(p => 
+            p.metadata?.payment_token === paymentToken && 
+            p.metadata?.consumed !== true
+        );
+
+        if (!payment) {
+            return { valid: false, error: 'Payment token invalid or already used' };
+        }
+
+        // Check expiration (10 minute window)
+        const expiresAt = new Date(payment.metadata.expires_at);
+        if (new Date() > expiresAt) {
+            return { valid: false, error: 'Payment token expired' };
+        }
+
+        // Verify DID count - allow payment to cover >= requested DIDs
+        const paidDIDCount = payment.metadata.did_count;
+        if (paidDIDCount < requestedDIDs) {
+            return { 
+                valid: false, 
+                error: `Payment covers ${paidDIDCount} DIDs but ${requestedDIDs} requested` 
+            };
+        }
+
+        // ATOMIC UPDATE: Update only if not yet consumed
+        // Check both boolean false and absence of consumed key
+        const { data: updateResult, error: updateError, count } = await this.supabase
+            .from('stripe_payments')
+            .update({
+                metadata: {
+                    ...payment.metadata,
+                    consumed: true,
+                    consumed_at: consumedAt,
+                    actual_dids_provisioned: requestedDIDs
+                }
+            })
+            .eq('id', payment.id)
+            .or('metadata->>consumed.is.null,metadata->>consumed.eq.false')
+            .select();
+
+        // If no rows updated, token was already consumed by concurrent request
+        if (updateError || !updateResult || updateResult.length === 0) {
+            console.warn(`[BillingService] Token ${paymentToken} already consumed by concurrent request (fallback)`);
+            return { valid: false, error: 'Payment token already used by another request' };
+        }
+
+        console.log(`[BillingService] ✅ Token ${paymentToken} consumed via fallback method`);
+        return { 
+            valid: true, 
+            paidDIDCount,
+            paymentId: payment.id
+        };
+    }
+
+    /**
+     * Get subscription DID pricing info for display in UI
+     * @param {string} organizationId - Organization ID
+     * @param {number} numberOfDIDs - Number of DIDs to price
+     * @returns {Promise<Object>} Pricing breakdown
+     */
+    async getSubscriptionDIDPricing(organizationId, numberOfDIDs = 1) {
+        try {
+            const eligibility = await this.checkFirstNumberFreeEligibility(organizationId);
+
+            if (!eligibility.isSubscriptionOrg) {
+                return {
+                    isSubscriptionOrg: false,
+                    message: 'Enterprise billing - DIDs billed through balance'
+                };
+            }
+
+            let freeNumbers = eligibility.isFirstNumberFree ? Math.min(1, numberOfDIDs) : 0;
+            let chargeableNumbers = Math.max(0, numberOfDIDs - freeNumbers);
+            let upfrontCharge = chargeableNumbers * 1.50;
+            let monthlyRecurring = numberOfDIDs * 1.50; // All numbers have monthly fee after first month
+
+            return {
+                isSubscriptionOrg: true,
+                existingDIDCount: eligibility.existingDIDCount,
+                isFirstNumberFree: eligibility.isFirstNumberFree,
+                numberOfDIDs,
+                freeNumbers,
+                chargeableNumbers,
+                pricePerNumber: 1.50,
+                upfrontCharge,
+                monthlyRecurring,
+                gracePeriodDays: 30,
+                messages: {
+                    pricing: freeNumbers > 0 
+                        ? `Your first number is FREE! Additional numbers are $1.50/month each.`
+                        : `Each phone number costs $1.50/month.`,
+                    monthlyFee: `This is a monthly fee to keep your number(s) active and maintained.`,
+                    paymentWarning: `Please keep a valid payment method on file. If payment fails, your number(s) may be released after 30 days.`
+                }
+            };
+        } catch (error) {
+            console.error(`[BillingService] Error getting subscription DID pricing:`, error);
+            throw error;
+        }
+    }
+
+    /**
      * Get balance transaction history
      * @param {string} organizationId - Organization ID
      * @param {Object} filters - Optional filters

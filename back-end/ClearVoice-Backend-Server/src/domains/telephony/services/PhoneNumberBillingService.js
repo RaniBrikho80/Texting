@@ -31,8 +31,8 @@ class PhoneNumberBillingService {
         
         // Constants
         this.MONTHLY_COST_CENTS = 150; // $1.50
-        this.GRACE_PERIOD_DAYS = 7;
-        this.MAX_RETRY_ATTEMPTS = 7; // One per day during grace period
+        this.GRACE_PERIOD_DAYS = 30; // 30 days grace period for subscription orgs
+        this.MAX_RETRY_ATTEMPTS = 30; // One per day during grace period
     }
 
     /**

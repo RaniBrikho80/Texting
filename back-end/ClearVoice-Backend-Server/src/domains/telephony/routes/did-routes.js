@@ -1,4 +1,5 @@
 import express from 'express';
+import { createClient } from '@supabase/supabase-js';
 import {
     getMatchingDID, addDID, removeDID, listActiveDIDs, checkDIDCoverage,
     purchaseNewDID, autoProvisionDIDs, getDIDsAreaCodes, getMissingAreaCodes,
@@ -13,6 +14,73 @@ import DIDCallLimitService from '../services/DIDCallLimitService.js';
 import DIDDailyResetService from '../services/DIDDailyResetService.js';
 import autodialer from '../../campaigns/services/autodialer.js';
 import provisioningJobManager from '../services/ProvisioningJobManager.js';
+import { BillingService } from '../../billing/services/BillingService.js';
+
+// Initialize Supabase for org checks
+const supabase = createClient(
+    process.env.SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+    { auth: { autoRefreshToken: false, persistSession: false } }
+);
+
+/**
+ * Check if subscription org needs upfront charge before DID provisioning
+ * Returns { requiresCharge: boolean, numberOfPaidDIDs: number }
+ */
+async function checkSubscriptionDIDBilling(organizationId, numberOfDIDs) {
+    try {
+        // Check if org is subscription-based (use billing_model to match BillingService)
+        const { data: org, error: orgError } = await supabase
+            .from('organizations')
+            .select('billing_model, stripe_customer_id_live, stripe_customer_id_test')
+            .eq('id', organizationId)
+            .single();
+        
+        if (orgError || !org) {
+            return { requiresCharge: false, numberOfPaidDIDs: 0 };
+        }
+        
+        if (org.billing_model !== 'subscription') {
+            return { requiresCharge: false, numberOfPaidDIDs: 0 };
+        }
+        
+        // Check existing active DIDs count (use is_active to match BillingService)
+        const { count: activeDIDCount, error: countError } = await supabase
+            .from('phone_numbers')
+            .select('*', { count: 'exact', head: true })
+            .eq('organization_id', organizationId)
+            .eq('is_active', true);
+        
+        if (countError) {
+            console.error('[DIDRoutes] Error counting DIDs:', countError);
+            return { requiresCharge: false, numberOfPaidDIDs: 0 };
+        }
+        
+        const currentCount = activeDIDCount || 0;
+        
+        // First number is free
+        if (currentCount === 0 && numberOfDIDs === 1) {
+            return { requiresCharge: false, numberOfPaidDIDs: 0 };
+        }
+        
+        // Calculate how many DIDs need payment
+        const freeRemaining = Math.max(0, 1 - currentCount);
+        const paidDIDs = Math.max(0, numberOfDIDs - freeRemaining);
+        
+        if (paidDIDs === 0) {
+            return { requiresCharge: false, numberOfPaidDIDs: 0 };
+        }
+        
+        return { 
+            requiresCharge: true, 
+            numberOfPaidDIDs: paidDIDs,
+            stripeCustomerId: org.stripe_customer_id_live || org.stripe_customer_id_test
+        };
+    } catch (error) {
+        console.error('[DIDRoutes] Error checking DID billing:', error);
+        return { requiresCharge: false, numberOfPaidDIDs: 0, error: error.message };
+    }
+}
 
 const router = express.Router();
 
@@ -89,12 +157,35 @@ router.get('/missing-coverage/:organization_id', requireAnyPermission(['dids:rea
  */
 router.post('/purchase', authenticateToken, requireAnyPermission(['dids:manage', 'dids:manage_own']), async (req, res) => {
     try {
-        const { organization_id, area_code } = req.body;
+        const { organization_id, area_code, payment_token } = req.body;
         
         if (!organization_id || !area_code) {
             return res.status(400).json({ error: 'organization_id and area_code are required' });
         }
         
+        // SERVER-SIDE BILLING ENFORCEMENT: Check if subscription org needs upfront charge
+        const billingCheck = await checkSubscriptionDIDBilling(organization_id, 1);
+        
+        if (billingCheck.requiresCharge) {
+            const billingService = new BillingService();
+            const tokenVerification = await billingService.verifyAndConsumeDIDPaymentToken(
+                organization_id, 
+                payment_token, 
+                billingCheck.numberOfPaidDIDs
+            );
+            
+            if (!tokenVerification.valid) {
+                console.log(`[DIDRoutes] Blocking legacy purchase - payment token invalid: ${tokenVerification.error}`);
+                return res.status(402).json({ 
+                    error: 'Payment required',
+                    message: tokenVerification.error || `Upfront payment of $1.50 required before provisioning this phone number`,
+                    requires_payment: true,
+                    paid_dids_count: 1,
+                    amount_due: 1.50
+                });
+            }
+            console.log(`[DIDRoutes] Legacy purchase - payment token verified for org ${organization_id}`);
+        }
         
         const phoneNumber = await purchaseNewDID(area_code, organization_id, req.userId);
         
@@ -134,6 +225,16 @@ router.post('/auto-provision', authenticateToken, requirePermission('dids:manage
             return res.status(400).json({ error: 'organization_id is required' });
         }
         
+        // Block subscription orgs from auto-provision (requires upfront payment)
+        const billingCheck = await checkSubscriptionDIDBilling(organization_id, 1);
+        if (billingCheck.requiresCharge) {
+            console.log(`[DIDRoutes] Blocking auto-provision for subscription org ${organization_id}`);
+            return res.status(402).json({ 
+                error: 'Auto-provision not available for subscription accounts',
+                message: 'Please use the phone number search to provision numbers with upfront payment',
+                requires_payment: true
+            });
+        }
         
         const result = await autoProvisionDIDs(organization_id);
         
@@ -159,7 +260,7 @@ router.post('/auto-provision', authenticateToken, requirePermission('dids:manage
  */
 router.post('/bulk-provision-by-area-code', authenticateToken, requireAnyPermission(['dids:manage', 'dids:manage_own']), async (req, res) => {
     try {
-        const { organization_id, area_codes } = req.body;
+        const { organization_id, area_codes, payment_token } = req.body;
         
         if (!organization_id) {
             return res.status(400).json({ error: 'organization_id is required' });
@@ -167,6 +268,30 @@ router.post('/bulk-provision-by-area-code', authenticateToken, requireAnyPermiss
         
         if (!area_codes || !Array.isArray(area_codes) || area_codes.length === 0) {
             return res.status(400).json({ error: 'area_codes array is required and must not be empty' });
+        }
+        
+        // SERVER-SIDE BILLING ENFORCEMENT: Check if subscription org needs upfront charge
+        const billingCheck = await checkSubscriptionDIDBilling(organization_id, area_codes.length);
+        
+        if (billingCheck.requiresCharge) {
+            const billingService = new BillingService();
+            const tokenVerification = await billingService.verifyAndConsumeDIDPaymentToken(
+                organization_id, 
+                payment_token, 
+                billingCheck.numberOfPaidDIDs
+            );
+            
+            if (!tokenVerification.valid) {
+                console.log(`[DIDRoutes] Blocking bulk-provision-by-area-code - payment token invalid: ${tokenVerification.error}`);
+                return res.status(402).json({ 
+                    error: 'Payment required',
+                    message: tokenVerification.error || `Upfront payment of $${(billingCheck.numberOfPaidDIDs * 1.50).toFixed(2)} required before provisioning ${area_codes.length} phone numbers`,
+                    requires_payment: true,
+                    paid_dids_count: billingCheck.numberOfPaidDIDs,
+                    amount_due: billingCheck.numberOfPaidDIDs * 1.50
+                });
+            }
+            console.log(`[DIDRoutes] Bulk-provision-by-area-code - payment token verified for org ${organization_id}`);
         }
         
         // Check if there's already an active job for this organization
@@ -374,12 +499,36 @@ router.post('/search-enhanced', authenticateToken, requireAnyPermission(['dids:r
  */
 router.post('/purchase-enhanced', authenticateToken, requireAnyPermission(['dids:manage', 'dids:manage_own']), async (req, res) => {
     try {
-        const { organization_id, phone_number, ...config } = req.body;
+        const { organization_id, phone_number, payment_token, ...config } = req.body;
         
         if (!organization_id || !phone_number) {
             return res.status(400).json({ error: 'organization_id and phone_number are required' });
         }
         
+        // SERVER-SIDE BILLING ENFORCEMENT: Check if subscription org needs upfront charge
+        const billingCheck = await checkSubscriptionDIDBilling(organization_id, 1);
+        
+        if (billingCheck.requiresCharge) {
+            // Verify payment token server-side (one-time use token)
+            const billingService = new BillingService();
+            const tokenVerification = await billingService.verifyAndConsumeDIDPaymentToken(
+                organization_id, 
+                payment_token, 
+                billingCheck.numberOfPaidDIDs
+            );
+            
+            if (!tokenVerification.valid) {
+                console.log(`[DIDRoutes] Blocking single purchase - payment token invalid: ${tokenVerification.error}`);
+                return res.status(402).json({ 
+                    error: 'Payment required',
+                    message: tokenVerification.error || `Upfront payment of $1.50 required before provisioning this phone number`,
+                    requires_payment: true,
+                    paid_dids_count: 1,
+                    amount_due: 1.50
+                });
+            }
+            console.log(`[DIDRoutes] Single purchase - payment token verified for org ${organization_id}`);
+        }
         
         const purchaseResult = await purchaseDIDEnhanced(organization_id, phone_number, config, req.userId);
         
@@ -406,7 +555,7 @@ router.post('/purchase-enhanced', authenticateToken, requireAnyPermission(['dids
  */
 router.post('/purchase-bulk', authenticateToken, requireAnyPermission(['dids:manage', 'dids:manage_own']), async (req, res) => {
     try {
-        const { organization_id, phone_numbers, ...config } = req.body;
+        const { organization_id, phone_numbers, payment_token, ...config } = req.body;
         
         if (!organization_id || !phone_numbers || !Array.isArray(phone_numbers) || phone_numbers.length === 0) {
             return res.status(400).json({ error: 'organization_id and phone_numbers array are required' });
@@ -416,8 +565,36 @@ router.post('/purchase-bulk', authenticateToken, requireAnyPermission(['dids:man
             return res.status(400).json({ error: 'Maximum 50 numbers can be purchased at once' });
         }
         
+        // SERVER-SIDE BILLING ENFORCEMENT: Check if subscription org needs upfront charge
+        const billingCheck = await checkSubscriptionDIDBilling(organization_id, phone_numbers.length);
+        
+        if (billingCheck.requiresCharge) {
+            // Verify payment token server-side (one-time use token)
+            const billingService = new BillingService();
+            const tokenVerification = await billingService.verifyAndConsumeDIDPaymentToken(
+                organization_id, 
+                payment_token, 
+                billingCheck.numberOfPaidDIDs
+            );
+            
+            if (!tokenVerification.valid) {
+                console.log(`[DIDRoutes] Blocking bulk purchase - payment token invalid: ${tokenVerification.error}`);
+                return res.status(402).json({ 
+                    error: 'Payment required',
+                    message: tokenVerification.error || `Upfront payment of $${(billingCheck.numberOfPaidDIDs * 1.50).toFixed(2)} required before provisioning ${phone_numbers.length} phone numbers`,
+                    requires_payment: true,
+                    paid_dids_count: billingCheck.numberOfPaidDIDs,
+                    amount_due: billingCheck.numberOfPaidDIDs * 1.50
+                });
+            }
+            console.log(`[DIDRoutes] Bulk purchase - payment token verified for org ${organization_id}`);
+        }
+        
         console.log(`📦 Bulk Purchase Request for org ${organization_id}:`);
         console.log(`   Purchasing ${phone_numbers.length} numbers...`);
+        if (billingCheck.requiresCharge) {
+            console.log(`   💳 Payment token verified for ${billingCheck.numberOfPaidDIDs} DIDs`);
+        }
         
         const results = [];
         let successCount = 0;

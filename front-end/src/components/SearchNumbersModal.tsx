@@ -1,9 +1,27 @@
 import React, { useState, useEffect } from 'react';
-import { X, Search, Phone, Loader2, MapPin, ShoppingCart, Check, AlertCircle, Sparkles, ArrowRight, ArrowLeft, Trash2, CheckCircle2, ChevronRight, Info, Zap } from 'lucide-react';
+import { X, Search, Phone, Loader2, MapPin, ShoppingCart, Check, AlertCircle, Sparkles, ArrowRight, ArrowLeft, Trash2, CheckCircle2, ChevronRight, Info, Zap, Gift, CreditCard } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AvailableNumber } from '../types';
 import { formatPhoneNumber } from '../utils/format';
 import { io, Socket } from 'socket.io-client';
+
+interface SubscriptionPricingInfo {
+  isSubscriptionOrg: boolean;
+  existingDIDCount: number;
+  isFirstNumberFree: boolean;
+  numberOfDIDs: number;
+  freeNumbers: number;
+  chargeableNumbers: number;
+  pricePerNumber: number;
+  upfrontCharge: number;
+  monthlyRecurring: number;
+  gracePeriodDays: number;
+  messages: {
+    pricing: string;
+    monthlyFee: string;
+    paymentWarning: string;
+  };
+}
 
 interface BulkPurchaseResponse {
   success: boolean;
@@ -22,7 +40,7 @@ interface BulkPurchaseResponse {
 interface SearchNumbersModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onPurchase: (phoneNumbers: string[]) => Promise<BulkPurchaseResponse>;
+  onPurchase: (phoneNumbers: string[], paymentToken?: string) => Promise<BulkPurchaseResponse>;
   onPurchaseComplete?: () => void;
   organizationId: string;
   billingModel?: 'subscription' | 'balance' | 'hybrid' | 'enterprise';
@@ -81,6 +99,10 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, onPurchaseComp
   
   // Socket.IO state
   const [socket, setSocket] = useState<Socket | null>(null);
+  
+  // Subscription pricing state
+  const [subscriptionPricing, setSubscriptionPricing] = useState<SubscriptionPricingInfo | null>(null);
+  const [pricingLoading, setPricingLoading] = useState(false);
 
   // Check for active provisioning job on modal open
   useEffect(() => {
@@ -178,6 +200,41 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, onPurchaseComp
       newSocket.close();
     };
   }, [isOpen, organizationId]);
+  
+  // Fetch subscription pricing when modal opens or when moving to review
+  useEffect(() => {
+    if (!isOpen || !organizationId || billingModel !== 'subscription') return;
+    
+    const fetchPricing = async () => {
+      setPricingLoading(true);
+      try {
+        const token = localStorage.getItem('jwt_token');
+        const count = selectedNumbers.length || 1;
+        const response = await fetch(
+          `${import.meta.env.VITE_API_BASE_URL}/api/subscriptions/did-pricing/${organizationId}?count=${count}`,
+          {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'X-Organization-ID': organizationId
+            }
+          }
+        );
+        
+        if (response.ok) {
+          const data = await response.json();
+          if (data.success && data.data) {
+            setSubscriptionPricing(data.data);
+          }
+        }
+      } catch (error) {
+        console.error('[SearchNumbersModal] Error fetching subscription pricing:', error);
+      } finally {
+        setPricingLoading(false);
+      }
+    };
+    
+    fetchPricing();
+  }, [isOpen, organizationId, billingModel, selectedNumbers.length]);
   
   // Socket.IO provisioning progress listener
   useEffect(() => {
@@ -414,8 +471,42 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, onPurchaseComp
     try {
       const phoneNumbers = selectedNumbers.map(n => n.phoneNumber || '');
       
-      // Call the bulk purchase function - it returns the response data
-      const response = await onPurchase(phoneNumbers);
+      // For subscription orgs, charge upfront before provisioning and get payment token
+      let paymentToken: string | undefined;
+      
+      if (billingModel === 'subscription' && subscriptionPricing?.isSubscriptionOrg) {
+        if (subscriptionPricing.upfrontCharge > 0) {
+          const token = localStorage.getItem('jwt_token');
+          const chargeResponse = await fetch(
+            `${import.meta.env.VITE_API_BASE_URL}/api/subscriptions/charge-did-upfront`,
+            {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json',
+                'X-Organization-ID': organizationId
+              },
+              body: JSON.stringify({
+                organization_id: organizationId,
+                number_of_dids: phoneNumbers.length
+              })
+            }
+          );
+          
+          const chargeData = await chargeResponse.json();
+          
+          if (!chargeResponse.ok || !chargeData.success) {
+            throw new Error(chargeData.error || 'Payment failed. Please update your payment method and try again.');
+          }
+          
+          // Get payment token for server-side verification (nested under data)
+          paymentToken = chargeData.data?.paymentToken;
+          console.log('[SearchNumbersModal] Upfront charge successful, token:', paymentToken);
+        }
+      }
+      
+      // Call the bulk purchase function with payment token
+      const response = await onPurchase(phoneNumbers, paymentToken);
       
       // Trigger data refresh callback
       if (onPurchaseComplete) {
@@ -880,25 +971,100 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, onPurchaseComp
                   ))}
                 </div>
 
-                <div className="flex items-start gap-2 p-4 bg-blue-500/10 border border-blue-500/20 rounded-xl text-sm text-blue-300">
-                  <Info className="w-5 h-5 flex-shrink-0 mt-0.5" />
-                  <p>
-                    Your numbers will be provisioned immediately and ready to use within minutes. 
-                    Monthly charges will be added to your bill starting next month.
-                  </p>
-                </div>
+                {/* Subscription Pricing - Enhanced UI */}
+                {billingModel === 'subscription' && subscriptionPricing?.isSubscriptionOrg && (
+                  <div className="space-y-4">
+                    {/* First Number Free Banner */}
+                    {subscriptionPricing.isFirstNumberFree && (
+                      <motion.div
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        className="flex items-center gap-3 p-4 bg-gradient-to-r from-emerald-500/20 to-green-500/20 border border-emerald-500/40 rounded-xl"
+                      >
+                        <div className="w-10 h-10 bg-emerald-500/30 rounded-full flex items-center justify-center">
+                          <Gift className="w-5 h-5 text-emerald-400" />
+                        </div>
+                        <div className="flex-1">
+                          <p className="text-emerald-300 font-semibold">Your First Number is FREE!</p>
+                          <p className="text-emerald-400/80 text-sm">
+                            As a subscription customer, your first phone number has no upfront cost.
+                          </p>
+                        </div>
+                      </motion.div>
+                    )}
 
-                {billingModel === 'subscription' && (
-                  <div className="flex items-start gap-3 p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl">
-                    <AlertCircle className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
-                    <div className="flex-1">
-                      <p className="text-amber-200 font-semibold mb-1">Subscription Billing Notice</p>
-                      <p className="text-amber-300/80 text-sm">
-                        You are on a subscription plan. Phone number provisioning costs (${totalFirstMonth.toFixed(2)} setup + ${totalMonthlyCost.toFixed(2)}/month) 
-                        will be added to your next subscription invoice. If your pending charges exceed $50, your card may be charged immediately 
-                        to prevent service interruption.
-                      </p>
+                    {/* Pricing Breakdown */}
+                    <div className="p-4 bg-indigo-500/10 border border-indigo-500/30 rounded-xl">
+                      <div className="flex items-center gap-2 mb-3">
+                        <CreditCard className="w-5 h-5 text-indigo-400" />
+                        <h4 className="text-indigo-300 font-semibold">Subscription Pricing</h4>
+                      </div>
+                      
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between text-slate-300">
+                          <span>Price per number:</span>
+                          <span className="font-medium text-indigo-300">${subscriptionPricing.pricePerNumber.toFixed(2)}/month</span>
+                        </div>
+                        {subscriptionPricing.freeNumbers > 0 && (
+                          <div className="flex justify-between text-emerald-400">
+                            <span>Free number(s):</span>
+                            <span className="font-medium">{subscriptionPricing.freeNumbers} (no charge)</span>
+                          </div>
+                        )}
+                        {subscriptionPricing.chargeableNumbers > 0 && (
+                          <div className="flex justify-between text-slate-300">
+                            <span>Chargeable numbers:</span>
+                            <span className="font-medium">{subscriptionPricing.chargeableNumbers} × ${subscriptionPricing.pricePerNumber.toFixed(2)}</span>
+                          </div>
+                        )}
+                        <div className="h-px bg-indigo-500/30 my-2"></div>
+                        <div className="flex justify-between text-white font-semibold">
+                          <span>Due today:</span>
+                          <span className={subscriptionPricing.upfrontCharge === 0 ? 'text-emerald-400' : 'text-indigo-300'}>
+                            {subscriptionPricing.upfrontCharge === 0 ? 'FREE' : `$${subscriptionPricing.upfrontCharge.toFixed(2)}`}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-slate-400">
+                          <span>Monthly recurring:</span>
+                          <span>${subscriptionPricing.monthlyRecurring.toFixed(2)}/month</span>
+                        </div>
+                      </div>
                     </div>
+
+                    {/* Monthly Fee Explanation */}
+                    <div className="flex items-start gap-2 p-4 bg-blue-500/10 border border-blue-500/20 rounded-xl text-sm text-blue-300">
+                      <Info className="w-5 h-5 flex-shrink-0 mt-0.5" />
+                      <div>
+                        <p className="font-medium mb-1">About Monthly Fees</p>
+                        <p className="text-blue-400/80">
+                          {subscriptionPricing.messages.monthlyFee} Your card will be charged today 
+                          {subscriptionPricing.upfrontCharge > 0 ? ` ($${subscriptionPricing.upfrontCharge.toFixed(2)})` : ''} and 
+                          on the same date each month to keep your number(s) active.
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Payment Warning */}
+                    <div className="flex items-start gap-3 p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl">
+                      <AlertCircle className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
+                      <div className="flex-1">
+                        <p className="text-amber-200 font-semibold mb-1">Payment Method Required</p>
+                        <p className="text-amber-300/80 text-sm">
+                          {subscriptionPricing.messages.paymentWarning}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Non-subscription info */}
+                {billingModel !== 'subscription' && (
+                  <div className="flex items-start gap-2 p-4 bg-blue-500/10 border border-blue-500/20 rounded-xl text-sm text-blue-300">
+                    <Info className="w-5 h-5 flex-shrink-0 mt-0.5" />
+                    <p>
+                      Your numbers will be provisioned immediately and ready to use within minutes. 
+                      Monthly charges will be added to your bill starting next month.
+                    </p>
                   </div>
                 )}
               </motion.div>
