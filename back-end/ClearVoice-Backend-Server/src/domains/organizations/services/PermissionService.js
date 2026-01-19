@@ -37,6 +37,24 @@ class PermissionService {
         // Permission cache for performance optimization
         this.permissionCache = new Map();
         this.cacheTimeout = 5 * 60 * 1000; // 5 minutes
+        
+        // Denial log cooldown to prevent spam (15-minute cooldown per user/org/permission combo)
+        this.denialLogCooldowns = new Map();
+        this.denialLogCooldownMs = 15 * 60 * 1000; // 15 minutes
+    }
+    
+    /**
+     * Check if we should log a permission denial (cooldown-based spam prevention)
+     */
+    _shouldLogDenial(userId, organizationId, permissionName) {
+        const key = `denial:${userId}:${organizationId}:${permissionName}`;
+        const lastLogged = this.denialLogCooldowns.get(key);
+        const now = Date.now();
+        if (!lastLogged || (now - lastLogged) >= this.denialLogCooldownMs) {
+            this.denialLogCooldowns.set(key, now);
+            return true;
+        }
+        return false;
     }
 
     // ============================================================================
@@ -58,7 +76,8 @@ class PermissionService {
             const cached = this.permissionCache.get(cacheKey);
             if (cached && Date.now() - cached.timestamp < this.cacheTimeout) {
                 // Don't log successful cache hits to reduce spam
-                if (!cached.hasPermission) {
+                // Apply cooldown to denial logs to prevent spam
+                if (!cached.hasPermission && this._shouldLogDenial(userId, organizationId, permissionName)) {
                     console.warn(`[PermissionService] DENIED (cached): User ${userId} lacks permission "${permissionName}" in organization ${organizationId}`);
                 }
                 return cached.hasPermission;
@@ -111,8 +130,8 @@ class PermissionService {
                 timestamp: Date.now()
             });
 
-            // Log denials for security monitoring, but not successful grants to reduce spam
-            if (!result) {
+            // Log denials for security monitoring with cooldown to prevent spam
+            if (!result && this._shouldLogDenial(userId, organizationId, permissionName)) {
                 console.warn(`[PermissionService] DENIED: User ${userId} lacks permission "${permissionName}" in organization ${organizationId}`);
             }
             return result;

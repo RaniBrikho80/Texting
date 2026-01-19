@@ -1,19 +1,38 @@
 import Stripe from 'stripe';
 import { createClient } from '@supabase/supabase-js';
 
+// Module-level singleton cache for Stripe client
+let _stripeClient = null;
+let _stripeIsLiveMode = false;
+let _stripeInitialized = false;
+
+// Initialize Stripe client once at module load
+function getStripeClient() {
+    if (_stripeInitialized) {
+        return { stripe: _stripeClient, isLiveMode: _stripeIsLiveMode };
+    }
+    
+    _stripeInitialized = true;
+    
+    if (!process.env.STRIPE_SECRET_KEY) {
+        console.warn('StripeService: STRIPE_SECRET_KEY not configured. Stripe functionality will be disabled.');
+        _stripeClient = null;
+        _stripeIsLiveMode = false;
+    } else {
+        _stripeClient = new Stripe(process.env.STRIPE_SECRET_KEY);
+        _stripeIsLiveMode = process.env.STRIPE_SECRET_KEY.startsWith('sk_live_');
+        console.log(`🔑 Stripe initialized in ${_stripeIsLiveMode ? 'LIVE' : 'TEST'} mode`);
+    }
+    
+    return { stripe: _stripeClient, isLiveMode: _stripeIsLiveMode };
+}
+
 export class StripeService {
     constructor() {
-        // Validate required environment variables
-        if (!process.env.STRIPE_SECRET_KEY) {
-            console.warn('StripeService: STRIPE_SECRET_KEY not configured. Stripe functionality will be disabled.');
-            this.stripe = null;
-            this.isLiveMode = false;
-        } else {
-            this.stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
-            // Detect if we're in live or test mode based on the secret key
-            this.isLiveMode = process.env.STRIPE_SECRET_KEY.startsWith('sk_live_');
-            console.log(`🔑 Stripe initialized in ${this.isLiveMode ? 'LIVE' : 'TEST'} mode`);
-        }
+        // Use module-level singleton for Stripe client
+        const { stripe, isLiveMode } = getStripeClient();
+        this.stripe = stripe;
+        this.isLiveMode = isLiveMode;
 
         if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
             console.warn('StripeService: Supabase credentials not configured. Using fallback.');

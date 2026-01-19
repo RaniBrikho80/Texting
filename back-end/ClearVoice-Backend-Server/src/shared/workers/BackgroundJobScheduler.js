@@ -3,7 +3,7 @@ import TwilioSyncWorker from './TwilioSyncWorker.js';
 import { queueManager } from './WorkerQueue.js';
 import { createClient } from '@supabase/supabase-js';
 
-const TWILIO_SYNC_INTERVAL = 15000;
+const TWILIO_SYNC_INTERVAL = 60000; // 60 seconds - prevents overlap (syncs can take 25-30s)
 const HEALTH_CHECK_INTERVAL = 30000;
 const DEAL_ARCHIVE_INTERVAL = 60 * 60 * 1000; // Run hourly
 const A2P_STATUS_POLL_INTERVAL = 5 * 60 * 1000; // Run every 5 minutes
