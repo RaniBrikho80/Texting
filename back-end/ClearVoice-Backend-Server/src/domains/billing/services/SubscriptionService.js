@@ -3,6 +3,7 @@ import Stripe from 'stripe';
 import { logInfo, logError, logWarn } from '../../../../logger.js';
 import { analyzeInboundCallLegitimacy, analyzeOutboundCallType } from '../../analytics/services/ai-transcript-analyzer.js';
 import organizationQuotaManagerService from './OrganizationQuotaManagerService.js';
+import TwilioProvisioningService from '../../organizations/services/TwilioProvisioningService.js';
 
 // Initialize Stripe with environment variable or fallback to sandbox key
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_test_51RbRmKC4Buinh5QdFC0zvAhCuN2HAknfgkwTT6P0yvRTQuotjxsRTWqQLXN0GY7n2qXHhvj8cNhh7COZ7sAUjdC000uNJHYHiW');
@@ -370,6 +371,47 @@ class SubscriptionService {
                 organizationId: organization.id,
                 organizationName: organization.name
             });
+
+            // === PROVISION TWILIO RESOURCES FOR THE ORGANIZATION ===
+            // This is critical for phone number search/purchase and call functionality
+            try {
+                if (TwilioProvisioningService.isAvailable()) {
+                    logInfo('SubscriptionService', 'Provisioning Twilio resources for new subscription organization', {
+                        organizationId: organization.id,
+                        organizationName: organization.name
+                    });
+
+                    const provisioningResult = await TwilioProvisioningService.fullProvisionOrganization(
+                        organization.id,
+                        organization.name,
+                        {
+                            provisionPhoneNumber: true,
+                            createBalance: true,
+                            billingModel: 'subscription'
+                        }
+                    );
+
+                    logInfo('SubscriptionService', 'Twilio provisioning completed for subscription organization', {
+                        organizationId: organization.id,
+                        twilioSuccess: !!provisioningResult.twilio?.success,
+                        phoneNumber: provisioningResult.phoneNumber || 'none',
+                        balanceCreated: provisioningResult.balance
+                    });
+                } else {
+                    logWarn('SubscriptionService', 'Twilio provisioning service not available - organization will need manual Twilio setup', {
+                        organizationId: organization.id
+                    });
+                }
+            } catch (twilioError) {
+                // Log error but don't fail subscription creation
+                // Organization can still be used, but phone features will be limited
+                logError('SubscriptionService', 'Failed to provision Twilio resources for subscription organization', {
+                    organizationId: organization.id,
+                    error: twilioError.message
+                });
+                // Continue with subscription creation - Twilio can be set up later via admin panel
+            }
+            // === END TWILIO PROVISIONING ===
 
             // Create Stripe customer for the organization
             const stripeCustomer = await stripe.customers.create({
