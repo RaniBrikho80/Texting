@@ -1092,11 +1092,10 @@ class CampaignService {
                                 .eq('campaign_id', campaignId)
                                 .eq('intent_identified', true),
                             this.supabase
-                                .from('calls')
+                                .from('call_transfers')
                                 .select('*', { count: 'exact', head: true })
                                 .eq('organization_id', organizationId)
                                 .eq('campaign_id', campaignId)
-                                .eq('transfer_status', 'completed')
                         ]);
                         
                         // Get avg duration from a sample (limit 500 for speed)
