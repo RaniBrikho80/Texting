@@ -153,6 +153,28 @@ router.get('/test-email/types', authenticateToken, requireMasterAdmin, async (re
   }
 });
 
+router.get('/test-email/organizations', authenticateToken, requireMasterAdmin, async (req, res) => {
+  try {
+    const { data: organizations, error } = await supabaseAdmin
+      .from('organizations')
+      .select('id, organization_name')
+      .order('organization_name');
+
+    if (error) {
+      console.error('[TestEmail] Error fetching organizations:', error);
+      return res.status(500).json({ error: 'Failed to fetch organizations' });
+    }
+
+    res.json({
+      success: true,
+      organizations: organizations || []
+    });
+  } catch (error) {
+    console.error('[TestEmail] Error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 router.get('/test-email/org/:orgId/recipients', authenticateToken, requireMasterAdmin, async (req, res) => {
   try {
     const { orgId } = req.params;
@@ -231,6 +253,17 @@ router.post('/test-email/send-to-org', authenticateToken, requireMasterAdmin, as
       return res.status(400).json({ error: 'At least one notification type is required' });
     }
 
+    if (recipientMode === 'custom') {
+      if (!customEmail || typeof customEmail !== 'string') {
+        return res.status(400).json({ error: 'Custom email address is required' });
+      }
+      const trimmedEmail = customEmail.trim().toLowerCase();
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(trimmedEmail)) {
+        return res.status(400).json({ error: 'Invalid email address format' });
+      }
+    }
+
     const { data: org } = await supabaseAdmin
       .from('organizations')
       .select('id, organization_name, billing_email, balance')
@@ -244,7 +277,7 @@ router.post('/test-email/send-to-org', authenticateToken, requireMasterAdmin, as
     let recipientEmails = [];
 
     if (recipientMode === 'custom' && customEmail) {
-      recipientEmails = [customEmail];
+      recipientEmails = [customEmail.trim().toLowerCase()];
     } else if (recipientMode === 'all' || recipientMode === 'roles') {
       let query = supabaseAdmin
         .from('organization_memberships')

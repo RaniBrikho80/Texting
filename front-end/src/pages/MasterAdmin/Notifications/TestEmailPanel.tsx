@@ -103,7 +103,7 @@ const TestEmailPanel: React.FC = () => {
   const fetchOrganizations = async () => {
     setLoadingOrgs(true);
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/organizations`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/staff-notifications/test-email/organizations`, {
         headers: {
           'Authorization': `Bearer ${getToken()}`,
           'Content-Type': 'application/json'
@@ -111,7 +111,9 @@ const TestEmailPanel: React.FC = () => {
       });
       if (response.ok) {
         const data = await response.json();
-        setOrganizations(data.organizations || []);
+        if (data.success) {
+          setOrganizations(data.organizations || []);
+        }
       }
     } catch (error) {
       console.error('Failed to fetch organizations:', error);
