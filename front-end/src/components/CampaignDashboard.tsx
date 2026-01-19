@@ -1528,11 +1528,20 @@ export function CampaignDashboard({ onCampaignStatusChange }: CampaignDashboardP
                   <BarChart3 className="w-5 h-5 sm:w-6 sm:h-6 text-purple-600" />
                 </div>
                 <div>
-                  <h3 className={`text-xl sm:text-2xl font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'} tracking-tight`}>
-                    All Campaigns
-                  </h3>
+                  <div className="flex items-center gap-2">
+                    <h3 className={`text-xl sm:text-2xl font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'} tracking-tight`}>
+                      All Campaigns
+                    </h3>
+                    <motion.div
+                      animate={{ rotate: allCampaignsExpanded ? 180 : 0 }}
+                      transition={{ duration: 0.2 }}
+                      className={`p-1 rounded-lg ${theme === 'dark' ? 'bg-slate-700/50 text-slate-300' : 'bg-gray-200 text-gray-600'}`}
+                    >
+                      <ChevronDown className="w-4 h-4 sm:w-5 sm:h-5" />
+                    </motion.div>
+                  </div>
                   <p className={`text-xs sm:text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-gray-600'} mt-0.5 leading-relaxed`}>
-                    Manage and monitor your campaign portfolio
+                    {allCampaignsExpanded ? 'Click to collapse' : 'Click to expand'}
                   </p>
                 </div>
               </div>
@@ -1562,13 +1571,6 @@ export function CampaignDashboard({ onCampaignStatusChange }: CampaignDashboardP
                     New Campaign
                   </motion.button>
                 )}
-                <motion.div
-                  animate={{ rotate: allCampaignsExpanded ? 180 : 0 }}
-                  transition={{ duration: 0.2 }}
-                  className={`p-2 ${theme === 'dark' ? 'text-slate-400' : 'text-gray-500'}`}
-                >
-                  <ChevronDown className="w-5 h-5 sm:w-6 sm:h-6" />
-                </motion.div>
               </div>
             </div>
           </div>
