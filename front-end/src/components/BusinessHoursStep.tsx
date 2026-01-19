@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Clock, Phone, Voicemail, MessageSquare, Zap, ChevronDown, ChevronUp, Settings2, Calendar, PhoneForwarded, Sparkles, Trash2, RotateCcw } from 'lucide-react';
+import { Clock, Phone, Voicemail, MessageSquare, Zap, Settings2, Calendar, PhoneForwarded, Sparkles, Trash2, RotateCcw, X, Check } from 'lucide-react';
 import { 
   TimeGridSelector, 
   BehaviorMode,
@@ -637,8 +638,8 @@ export function BusinessHoursStep({ formData, onChange }: BusinessHoursStepProps
       <div className="border-t border-slate-700/50 pt-4">
         <button
           type="button"
-          onClick={() => setShowAdvanced(!showAdvanced)}
-          className="flex items-center gap-2 text-sm text-slate-400 hover:text-slate-300 transition-colors group"
+          onClick={() => setShowAdvanced(true)}
+          className="flex items-center gap-2 text-sm text-slate-400 hover:text-slate-300 transition-colors group w-full"
         >
           <div className="p-1.5 rounded-lg bg-slate-700/50 group-hover:bg-slate-600/50 transition-colors">
             <Settings2 className="w-4 h-4" />
@@ -649,99 +650,142 @@ export function BusinessHoursStep({ formData, onChange }: BusinessHoursStepProps
               Custom
             </span>
           )}
-          {showAdvanced ? <ChevronUp className="w-4 h-4 ml-auto" /> : <ChevronDown className="w-4 h-4 ml-auto" />}
+          <span className="ml-auto text-xs text-indigo-400 group-hover:text-indigo-300">Open Full Screen</span>
         </button>
-        
+      </div>
+      
+      {/* Full Screen Schedule Editor Modal */}
+      {showAdvanced && createPortal(
         <AnimatePresence>
-          {showAdvanced && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[9999] flex items-center justify-center"
+            onClick={() => setShowAdvanced(false)}
+          >
+            {/* Backdrop */}
+            <div className="absolute inset-0 bg-slate-950/95 backdrop-blur-md" />
+            
+            {/* Modal Content */}
             <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="mt-4 overflow-hidden"
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              transition={{ type: "spring", damping: 25, stiffness: 300 }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-[95vw] h-[90vh] max-w-[1400px] overflow-hidden
+                        bg-gradient-to-b from-slate-800 to-slate-900 rounded-2xl 
+                        border border-slate-700/50 shadow-2xl flex flex-col"
             >
-              <div className="relative bg-gradient-to-b from-slate-800/60 to-slate-800/40 rounded-2xl p-5 
-                            border border-slate-700/50 backdrop-blur-xl
-                            shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.05)]">
-                
-                {/* Toolbar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-700/50">
-                  {/* Behavior Palette */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs text-slate-500 uppercase tracking-wider mr-2">Paint:</span>
-                    {Object.entries(BEHAVIOR_COLORS).map(([mode, config]) => (
-                      <motion.button
-                        key={mode}
-                        type="button"
-                        onClick={() => setSelectedBehavior(mode as BehaviorMode)}
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${
-                          selectedBehavior === mode 
-                            ? `${config.bg} text-white ring-2 ${config.ring} shadow-lg` 
-                            : 'bg-slate-700/50 text-slate-400 hover:bg-slate-600/50 border border-slate-600/50'
-                        }`}
-                      >
-                        <div className={`w-2 h-2 rounded-full ${config.bg}`} />
-                        {config.label}
-                      </motion.button>
-                    ))}
+              {/* Header */}
+              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700/50 bg-slate-800/80">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-xl bg-indigo-500/20 border border-indigo-500/30">
+                    <Calendar className="w-5 h-5 text-indigo-400" />
                   </div>
-                  
-                  {/* Quick Actions */}
-                  <div className="flex items-center gap-2">
-                    <motion.button
-                      type="button"
-                      onClick={() => fillWeekdays(selectedBehavior)}
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
-                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium 
-                               bg-indigo-500/20 text-indigo-400 rounded-lg border border-indigo-500/30
-                               hover:bg-indigo-500/30 transition-colors"
-                      title="Fill weekdays 9AM-5PM with selected behavior"
-                    >
-                      <Sparkles className="w-3 h-3" />
-                      Fill Weekdays
-                    </motion.button>
-                    
-                    <motion.button
-                      type="button"
-                      onClick={resetToPreset}
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
-                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium 
-                               bg-slate-700/50 text-slate-400 rounded-lg border border-slate-600/50
-                               hover:bg-slate-600/50 hover:text-slate-300 transition-colors"
-                      title="Reset to match your preset selection"
-                    >
-                      <RotateCcw className="w-3 h-3" />
-                      Reset
-                    </motion.button>
-                    
-                    <motion.button
-                      type="button"
-                      onClick={clearSchedule}
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
-                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium 
-                               bg-slate-700/50 text-slate-400 rounded-lg border border-slate-600/50
-                               hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/30 transition-colors"
-                      title="Clear all painted behaviors"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                      Clear
-                    </motion.button>
+                  <div>
+                    <h2 className="text-lg font-bold text-white">Advanced Schedule Editor</h2>
+                    <p className="text-sm text-slate-400">Paint behaviors on the grid. Each block is 30 minutes.</p>
                   </div>
                 </div>
                 
-                {/* Instructions */}
-                <p className="text-sm text-slate-400 mb-4 flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-indigo-500/20 flex items-center justify-center text-indigo-400 text-xs font-bold">?</span>
-                  Click and drag to paint behaviors. Each block is 30 minutes.
-                </p>
+                <div className="flex items-center gap-3">
+                  <motion.button
+                    type="button"
+                    onClick={() => setShowAdvanced(false)}
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 
+                             text-white rounded-xl font-medium transition-colors shadow-lg"
+                  >
+                    <Check className="w-4 h-4" />
+                    Done
+                  </motion.button>
+                  
+                  <button
+                    type="button"
+                    onClick={() => setShowAdvanced(false)}
+                    className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/50 rounded-xl transition-colors"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+              
+              {/* Toolbar */}
+              <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 bg-slate-800/50 border-b border-slate-700/30">
+                {/* Behavior Palette */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-slate-500 uppercase tracking-wider mr-2">Paint:</span>
+                  {Object.entries(BEHAVIOR_COLORS).map(([mode, config]) => (
+                    <motion.button
+                      key={mode}
+                      type="button"
+                      onClick={() => setSelectedBehavior(mode as BehaviorMode)}
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 ${
+                        selectedBehavior === mode 
+                          ? `${config.bg} text-white ring-2 ${config.ring} shadow-lg` 
+                          : 'bg-slate-700/50 text-slate-400 hover:bg-slate-600/50 border border-slate-600/50'
+                      }`}
+                    >
+                      <div className={`w-3 h-3 rounded-full ${config.bg}`} />
+                      {config.label}
+                    </motion.button>
+                  ))}
+                </div>
                 
-                {/* Grid */}
-                <div className="rounded-xl overflow-hidden border border-slate-700/30">
+                {/* Quick Actions */}
+                <div className="flex items-center gap-2">
+                  <motion.button
+                    type="button"
+                    onClick={() => fillWeekdays(selectedBehavior)}
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    className="flex items-center gap-2 px-4 py-2 text-sm font-medium 
+                             bg-indigo-500/20 text-indigo-400 rounded-lg border border-indigo-500/30
+                             hover:bg-indigo-500/30 transition-colors"
+                    title="Fill weekdays 9AM-5PM with selected behavior"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    Fill Weekdays
+                  </motion.button>
+                  
+                  <motion.button
+                    type="button"
+                    onClick={resetToPreset}
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    className="flex items-center gap-2 px-4 py-2 text-sm font-medium 
+                             bg-slate-700/50 text-slate-400 rounded-lg border border-slate-600/50
+                             hover:bg-slate-600/50 hover:text-slate-300 transition-colors"
+                    title="Reset to match your preset selection"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    Reset
+                  </motion.button>
+                  
+                  <motion.button
+                    type="button"
+                    onClick={clearSchedule}
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    className="flex items-center gap-2 px-4 py-2 text-sm font-medium 
+                             bg-slate-700/50 text-slate-400 rounded-lg border border-slate-600/50
+                             hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/30 transition-colors"
+                    title="Clear all painted behaviors"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    Clear
+                  </motion.button>
+                </div>
+              </div>
+              
+              {/* Grid Container - Scrollable */}
+              <div className="flex-1 overflow-auto p-6">
+                <div className="min-w-[900px]">
                   <TimeGridSelector
                     value={behaviorSchedule}
                     onChange={(val) => handleBehaviorScheduleChange(val as BehaviorMode[][])}
@@ -751,22 +795,37 @@ export function BusinessHoursStep({ formData, onChange }: BusinessHoursStepProps
                     showLegend={false}
                   />
                 </div>
-                
-                {/* Legend */}
-                <div className="mt-4 pt-4 border-t border-slate-700/30 flex flex-wrap items-center gap-4">
-                  <span className="text-xs text-slate-500">Legend:</span>
+              </div>
+              
+              {/* Footer with Legend */}
+              <div className="px-6 py-4 border-t border-slate-700/30 bg-slate-800/50 flex flex-wrap items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center gap-4">
+                  <span className="text-xs text-slate-500 uppercase tracking-wider">Legend:</span>
                   {Object.entries(BEHAVIOR_COLORS).map(([mode, config]) => (
-                    <div key={mode} className="flex items-center gap-1.5 text-xs text-slate-400">
-                      <div className={`w-3 h-3 rounded ${config.bg}`} />
+                    <div key={mode} className="flex items-center gap-2 text-sm text-slate-400">
+                      <div className={`w-4 h-4 rounded ${config.bg}`} />
                       {config.label}
                     </div>
                   ))}
                 </div>
+                
+                <motion.button
+                  type="button"
+                  onClick={() => setShowAdvanced(false)}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  className="flex items-center gap-2 px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 
+                           text-white rounded-xl font-medium transition-colors shadow-lg"
+                >
+                  <Check className="w-4 h-4" />
+                  Save & Close
+                </motion.button>
               </div>
             </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
+          </motion.div>
+        </AnimatePresence>,
+        document.body
+      )}
     </div>
   );
 }

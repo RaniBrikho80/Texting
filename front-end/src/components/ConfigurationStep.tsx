@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Settings, MessageSquare, Phone, Route, Zap, Star, Edit2, X, Voicemail, Mail, Users, Plus, Trash2, AlertCircle, UserCheck } from 'lucide-react';
+import { Settings, MessageSquare, Phone, Route, Zap, Star, Edit2, X, Plus, Trash2, AlertCircle, UserCheck } from 'lucide-react';
 import { PhoneBookModal } from './PhoneBookModal';
 import { Toggle } from './ui/Toggle';
 import { 
@@ -81,8 +81,11 @@ export function ConfigurationStep({
   onChange, 
   organizationId 
 }: ConfigurationStepProps) {
+  // Safe defaults for transferSettings to prevent crash when undefined
+  const transferSettings = formData.transferSettings ?? { transferTimeout: 30, voicemailEnabled: true };
+  
   const [vipTransfersEnabled, setVipTransfersEnabled] = useState(formData.vipTransfersEnabled ?? false);
-  const [voicemailEnabled, setVoicemailEnabled] = useState(formData.transferSettings.voicemailEnabled);
+  const [voicemailEnabled, setVoicemailEnabled] = useState(transferSettings.voicemailEnabled);
   const [showPhoneBookModal, setShowPhoneBookModal] = useState(false);
   const [phoneBookData, setPhoneBookData] = useState(formData.phoneBookData || null);
   const [showVIPForm, setShowVIPForm] = useState(false);
@@ -96,12 +99,6 @@ export function ConfigurationStep({
     is_active: true
   });
   const [vipFormError, setVipFormError] = useState('');
-  const [afterHoursSettings, setAfterHoursSettings] = useState<AfterHoursSettings>(
-    formData.afterHoursSettings || { action: 'ai_available' }
-  );
-  const [notificationSettings, setNotificationSettings] = useState<NotificationSettings>(
-    formData.notificationSettings || { notificationType: 'admins' }
-  );
   const [transcriptSummaryEnabled, setTranscriptSummaryEnabled] = useState(formData.transcriptSummaryEnabled ?? false);
   const [enableCallRecording, setEnableCallRecording] = useState(formData.enableCallRecording ?? true);
   const [businessLineSettings, setBusinessLineSettings] = useState<BusinessLineSettings>(
@@ -203,24 +200,6 @@ export function ConfigurationStep({
     });
   };
 
-  const handleAfterHoursChange = (updates: Partial<AfterHoursSettings>) => {
-    const newSettings = { ...afterHoursSettings, ...updates };
-    setAfterHoursSettings(newSettings);
-    onChange({ afterHoursSettings: newSettings });
-  };
-
-  const handleNotificationSettingsChange = (updates: Partial<NotificationSettings>) => {
-    const newSettings = { ...notificationSettings, ...updates };
-    setNotificationSettings(newSettings);
-    onChange({ notificationSettings: newSettings });
-  };
-
-  // Derive behavior settings from afterHoursSettings (configured in BusinessHoursStep)
-  const afterHoursAction = formData.afterHoursSettings?.action || 'voicemail';
-  const isAiAvailable24x7 = afterHoursAction === 'ai_available';
-  const hasVoicemailBehavior = afterHoursAction === 'voicemail';
-  const hasCustomMessageBehavior = afterHoursAction === 'custom_message';
-  const hasTransferBehavior = afterHoursAction === 'transfer';
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -596,24 +575,6 @@ export function ConfigurationStep({
               />
             </div>
 
-            {voicemailEnabled && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                className="bg-slate-700/30 rounded-xl p-4 border border-slate-600/50"
-              >
-                <div className="grid grid-cols-1 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-slate-300 mb-2">
-                      Email Notifications
-                    </label>
-                    <div className="px-3 py-2 bg-slate-600/50 border border-slate-500/50 rounded-lg text-slate-300">
-                      Immediate (sent when voicemail is received)
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            )}
           </div>
 
           {/* Route Management */}
@@ -670,184 +631,6 @@ export function ConfigurationStep({
         </div>
       </motion.div>
 
-      {/* Notification Settings */}
-      <motion.div 
-        variants={itemVariants}
-        className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 
-                 shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
-      >
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-8 h-8 bg-gradient-to-br from-blue-500/20 to-cyan-500/20 
-                       rounded-lg flex items-center justify-center border border-blue-400/30">
-            <Mail className="w-4 h-4 text-blue-400" />
-          </div>
-          <h4 className="text-md font-semibold text-white">Notification Settings</h4>
-        </div>
-        <p className="text-sm text-slate-400 mb-4">
-          Configure behavior settings and notification preferences
-        </p>
-
-        {/* Behavior-specific settings based on after-hours action selected in Business Hours step */}
-        <div className="space-y-4">
-          {isAiAvailable24x7 && (
-            <div className="p-4 bg-emerald-500/10 border border-emerald-400/30 rounded-xl">
-              <div className="flex items-center gap-2 text-emerald-400">
-                <Zap className="w-4 h-4" />
-                <span className="text-sm font-medium">AI Available 24/7</span>
-              </div>
-              <p className="text-xs text-slate-400 mt-2">
-                Your AI receptionist will answer calls at any time with full capabilities. You can change the after-hours behavior in the Business Hours step.
-              </p>
-            </div>
-          )}
-
-          {hasVoicemailBehavior && (
-            <div className="p-4 bg-amber-500/10 border border-amber-400/30 rounded-xl">
-              <div className="flex items-center gap-2 text-amber-400">
-                <Voicemail className="w-4 h-4" />
-                <span className="text-sm font-medium">Voicemail Active After Hours</span>
-              </div>
-              <p className="text-xs text-slate-400 mt-2">
-                Voicemail will capture messages outside business hours. Configure greeting and settings in the Business Hours step.
-              </p>
-            </div>
-          )}
-
-          {hasCustomMessageBehavior && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="space-y-2 p-4 bg-slate-700/30 rounded-xl border border-slate-600/50"
-            >
-              <div className="flex items-center gap-2 mb-2">
-                <MessageSquare className="w-4 h-4 text-purple-400" />
-                <span className="text-sm font-medium text-slate-300">Custom Message Settings</span>
-                <span className="text-xs text-slate-500 ml-2">(after-hours behavior)</span>
-              </div>
-              <label className="block text-sm font-medium text-slate-300">
-                Custom Message
-              </label>
-              <textarea
-                value={afterHoursSettings.customMessage || ''}
-                onChange={(e) => handleAfterHoursChange({ customMessage: e.target.value })}
-                placeholder="Thank you for calling. Our office is currently closed. Please leave a message and we will return your call during business hours."
-                className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-slate-200 placeholder-slate-500 focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500/50 resize-none"
-                rows={3}
-              />
-              <p className="text-xs text-slate-500">
-                This message will be played to callers during custom message time slots
-              </p>
-            </motion.div>
-          )}
-
-          {hasTransferBehavior && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="space-y-2 p-4 bg-slate-700/30 rounded-xl border border-slate-600/50"
-            >
-              <div className="flex items-center gap-2 mb-2">
-                <Phone className="w-4 h-4 text-cyan-400" />
-                <span className="text-sm font-medium text-slate-300">Transfer Settings</span>
-                <span className="text-xs text-slate-500 ml-2">(for cyan time slots)</span>
-              </div>
-              <label className="block text-sm font-medium text-slate-300">
-                Transfer Number
-              </label>
-              <input
-                type="tel"
-                value={afterHoursSettings.transferNumber || ''}
-                onChange={(e) => handleAfterHoursChange({ transferNumber: e.target.value })}
-                placeholder="+1 (555) 123-4567"
-                className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-slate-200 placeholder-slate-500 focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500/50"
-              />
-              <p className="text-xs text-slate-500">
-                Calls during transfer time slots will be forwarded to this number
-              </p>
-            </motion.div>
-          )}
-        </div>
-
-        {/* Email Notification Settings */}
-        <div className="mt-6 pt-6 border-t border-slate-600/50">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-8 h-8 bg-gradient-to-br from-indigo-500/20 to-blue-500/20 
-                         rounded-lg flex items-center justify-center border border-indigo-400/30">
-              <Users className="w-4 h-4 text-indigo-400" />
-            </div>
-            <h4 className="text-md font-semibold text-white">Email Notifications</h4>
-          </div>
-          <p className="text-sm text-slate-400 mb-4">
-            Configure where to send voicemail and call notifications
-          </p>
-
-          <div className="space-y-4">
-            <div className="flex gap-4">
-              <label className="flex items-center gap-3 p-3 bg-slate-700/30 rounded-xl border border-slate-600/50 cursor-pointer flex-1">
-                <input
-                  type="radio"
-                  name="notificationType"
-                  value="admins"
-                  checked={notificationSettings.notificationType === 'admins'}
-                  onChange={() => handleNotificationSettingsChange({ notificationType: 'admins', customEmail: undefined })}
-                  className="w-4 h-4 text-blue-600 bg-slate-600 border-slate-500 focus:ring-blue-500"
-                />
-                <div className="flex items-center gap-2">
-                  <Users className="w-4 h-4 text-slate-400" />
-                  <div>
-                    <span className="text-sm font-medium text-slate-300">Send to Admins</span>
-                    <p className="text-xs text-slate-500">All organization admins receive notifications</p>
-                  </div>
-                </div>
-              </label>
-
-              <label className="flex items-center gap-3 p-3 bg-slate-700/30 rounded-xl border border-slate-600/50 cursor-pointer flex-1">
-                <input
-                  type="radio"
-                  name="notificationType"
-                  value="custom"
-                  checked={notificationSettings.notificationType === 'custom'}
-                  onChange={() => handleNotificationSettingsChange({ notificationType: 'custom' })}
-                  className="w-4 h-4 text-blue-600 bg-slate-600 border-slate-500 focus:ring-blue-500"
-                />
-                <div className="flex items-center gap-2">
-                  <Mail className="w-4 h-4 text-slate-400" />
-                  <div>
-                    <span className="text-sm font-medium text-slate-300">Custom Email</span>
-                    <p className="text-xs text-slate-500">Send to a specific email address</p>
-                  </div>
-                </div>
-              </label>
-            </div>
-
-            {notificationSettings.notificationType === 'custom' && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                className="space-y-2"
-              >
-                <label className="block text-sm font-medium text-slate-300">
-                  Notification Email Address
-                </label>
-                <input
-                  type="email"
-                  value={notificationSettings.customEmail || ''}
-                  onChange={(e) => handleNotificationSettingsChange({ customEmail: e.target.value })}
-                  placeholder="notifications@yourcompany.com"
-                  className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-slate-200 placeholder-slate-500 focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50"
-                />
-                <p className="text-xs text-slate-500">
-                  Voicemail and call notifications will be sent to this email
-                </p>
-              </motion.div>
-            )}
-          </div>
-        </div>
-      </motion.div>
-
       {/* Advanced Features */}
       <motion.div 
         variants={itemVariants}
@@ -879,10 +662,15 @@ export function ConfigurationStep({
               />
             </div>
 
-            <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
+            <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50 opacity-60">
               <div>
-                <span className="text-sm font-medium text-slate-300">Appointment Booking</span>
-                <p className="text-xs text-slate-400 mt-0.5">Advanced scheduling capabilities</p>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium text-slate-400">Appointment Booking</span>
+                  <span className="inline-flex items-center px-2 py-0.5 bg-slate-600/50 text-slate-400 border border-slate-500/50 rounded-full text-xs font-medium">
+                    Coming Soon
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5">Advanced scheduling capabilities</p>
               </div>
               <Toggle
                 enabled={false}
