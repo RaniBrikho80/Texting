@@ -42,10 +42,9 @@ BEGIN
         ), 0),
         'transfers_completed', COALESCE((
             SELECT COUNT(*) 
-            FROM calls 
+            FROM call_transfers 
             WHERE organization_id = p_organization_id 
-            AND campaign_id = p_campaign_id 
-            AND transfer_status = 'completed'
+            AND campaign_id = p_campaign_id
         ), 0)
     ) INTO result;
     
