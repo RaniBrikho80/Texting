@@ -122,7 +122,7 @@ function createBusinessHoursFromPreset(preset: HoursPreset): BusinessHoursData['
 }
 
 function createBehaviorGridFromPreset(preset: HoursPreset, afterHoursAction: AfterHoursSettings['action']): BehaviorMode[][] {
-  const grid: BehaviorMode[][] = Array(7).fill(null).map(() => Array(32).fill('inactive' as BehaviorMode));
+  const grid: BehaviorMode[][] = Array(7).fill(null).map(() => Array(48).fill('inactive' as BehaviorMode));
   
   const afterBehavior: BehaviorMode = afterHoursAction === 'ai_available' ? 'active' : 
     afterHoursAction === 'voicemail' ? 'voicemail' :
@@ -133,9 +133,9 @@ function createBehaviorGridFromPreset(preset: HoursPreset, afterHoursAction: Aft
   });
   
   const setActiveHours = (dayIdx: number, startHour: number, endHour: number) => {
-    const startSlot = (startHour - 7) * 2;
-    const endSlot = (endHour - 7) * 2;
-    for (let i = Math.max(0, startSlot); i < Math.min(32, endSlot); i++) {
+    const startSlot = startHour * 2;
+    const endSlot = endHour * 2;
+    for (let i = Math.max(0, startSlot); i < Math.min(48, endSlot); i++) {
       grid[dayIdx][i] = 'active';
     }
   };
@@ -259,10 +259,15 @@ export function BusinessHoursStep({ formData, onChange }: BusinessHoursStepProps
   };
   
   // Quick-fill actions for Advanced Schedule Editor
+  // Fill weekdays 9AM-5PM with selected behavior (slots 18-33 in 48-slot grid)
   const fillWeekdays = (behavior: BehaviorMode) => {
-    const newSchedule = behaviorSchedule.map((day, idx) => {
-      if (idx < 5) {
-        return day.map((_, slotIdx) => slotIdx >= 18 && slotIdx <= 33 ? behavior : day[slotIdx]);
+    const nineAMSlot = 9 * 2;  // Slot 18
+    const fivePMSlot = 17 * 2; // Slot 34
+    const newSchedule = behaviorSchedule.map((day, dayIdx) => {
+      if (dayIdx >= 1 && dayIdx <= 5) { // Monday (1) through Friday (5)
+        return day.map((currentBehavior, slotIdx) => 
+          slotIdx >= nineAMSlot && slotIdx < fivePMSlot ? behavior : currentBehavior
+        );
       }
       return day;
     });
@@ -635,23 +640,40 @@ export function BusinessHoursStep({ formData, onChange }: BusinessHoursStepProps
         </>
       )}
       
-      <div className="border-t border-slate-700/50 pt-4">
-        <button
+      <div className="border-t border-slate-700/50 pt-6">
+        <motion.button
           type="button"
           onClick={() => setShowAdvanced(true)}
-          className="flex items-center gap-2 text-sm text-slate-400 hover:text-slate-300 transition-colors group w-full"
+          whileHover={{ scale: 1.01 }}
+          whileTap={{ scale: 0.99 }}
+          className="w-full p-4 rounded-xl bg-gradient-to-r from-indigo-500/20 via-purple-500/20 to-indigo-500/20 
+                     border border-indigo-500/40 hover:border-indigo-400/60 
+                     transition-all duration-300 group"
         >
-          <div className="p-1.5 rounded-lg bg-slate-700/50 group-hover:bg-slate-600/50 transition-colors">
-            <Settings2 className="w-4 h-4" />
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-indigo-500/30 border border-indigo-500/40 group-hover:bg-indigo-500/40 transition-colors">
+                <Calendar className="w-5 h-5 text-indigo-300" />
+              </div>
+              <div className="text-left">
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold text-white">Advanced Schedule Editor</span>
+                  {hasAdvancedEdits && (
+                    <span className="px-2 py-0.5 text-xs bg-amber-500/30 text-amber-300 rounded-full border border-amber-500/40">
+                      Custom
+                    </span>
+                  )}
+                </div>
+                <p className="text-sm text-slate-400">Paint custom behaviors for each time block</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-500/30 text-indigo-300 font-medium text-sm
+                          group-hover:bg-indigo-500/40 transition-colors">
+              <Settings2 className="w-4 h-4" />
+              Open Editor
+            </div>
           </div>
-          <span className="font-medium">Advanced Schedule Editor</span>
-          {hasAdvancedEdits && (
-            <span className="px-2 py-0.5 text-xs bg-amber-500/20 text-amber-400 rounded-full border border-amber-500/30">
-              Custom
-            </span>
-          )}
-          <span className="ml-auto text-xs text-indigo-400 group-hover:text-indigo-300">Open Full Screen</span>
-        </button>
+        </motion.button>
       </div>
       
       {/* Full Screen Schedule Editor Modal */}

@@ -417,6 +417,11 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
     setFormData(prev => ({ ...prev, ...updates }));
   };
 
+  // Scroll to top when step changes
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [currentStep]);
+
   const handleNext = async () => {
     if (currentStep < WIZARD_STEPS.length - 1) {
       setIsTransitioning(true);

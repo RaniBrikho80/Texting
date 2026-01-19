@@ -88,8 +88,8 @@ export function TimeGridSelector({
   onChange,
   label = 'Select Hours',
   description,
-  startHour = 7,
-  endHour = 23,
+  startHour = 0,
+  endHour = 24,
   slotDurationMinutes = 30,
   className = '',
   multiBehaviorMode = false,
@@ -339,7 +339,7 @@ export function TimeGridSelector({
                       <motion.div
                         key={dayIndex}
                         className={`
-                          h-3 cursor-pointer transition-colors duration-75
+                          h-2 cursor-pointer transition-colors duration-75
                           ${isHourBoundary ? 'border-t border-slate-600/50' : ''}
                           ${previewBg} ${!isInPreview ? colors.hover : ''}
                           ${ringClass}
@@ -429,7 +429,7 @@ export function convertLegacyBusinessHours(
 
 export function convertGridToLegacyBusinessHours(
   grid: boolean[][],
-  startHour: number = 7,
+  startHour: number = 0,
   slotDurationMinutes: number = 30
 ): { [key: string]: { open?: string; close?: string; closed: boolean } } {
   const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
@@ -466,7 +466,7 @@ export function convertGridToLegacyBusinessHours(
   return result;
 }
 
-export function createDefaultBusinessHoursGrid(startHour: number = 7, endHour: number = 23, slotDurationMinutes: number = 30): boolean[][] {
+export function createDefaultBusinessHoursGrid(startHour: number = 0, endHour: number = 24, slotDurationMinutes: number = 30): boolean[][] {
   const slotsPerHour = 60 / slotDurationMinutes;
   const totalSlots = (endHour - startHour) * slotsPerHour;
   const grid: boolean[][] = Array(7).fill(null).map(() => Array(totalSlots).fill(false));
@@ -483,19 +483,19 @@ export function createDefaultBusinessHoursGrid(startHour: number = 7, endHour: n
   return grid;
 }
 
-export function create24x7Grid(startHour: number = 7, endHour: number = 23, slotDurationMinutes: number = 30): boolean[][] {
+export function create24x7Grid(startHour: number = 0, endHour: number = 24, slotDurationMinutes: number = 30): boolean[][] {
   const slotsPerHour = 60 / slotDurationMinutes;
   const totalSlots = (endHour - startHour) * slotsPerHour;
   return Array(7).fill(null).map(() => Array(totalSlots).fill(true));
 }
 
-export function createEmptyHoursGrid(startHour: number = 7, endHour: number = 23, slotDurationMinutes: number = 30): boolean[][] {
+export function createEmptyHoursGrid(startHour: number = 0, endHour: number = 24, slotDurationMinutes: number = 30): boolean[][] {
   const slotsPerHour = 60 / slotDurationMinutes;
   const totalSlots = (endHour - startHour) * slotsPerHour;
   return Array(7).fill(null).map(() => Array(totalSlots).fill(false));
 }
 
-export function createDefaultBehaviorGrid(startHour: number = 7, endHour: number = 23, slotDurationMinutes: number = 30): BehaviorMode[][] {
+export function createDefaultBehaviorGrid(startHour: number = 0, endHour: number = 24, slotDurationMinutes: number = 30): BehaviorMode[][] {
   const slotsPerHour = 60 / slotDurationMinutes;
   const totalSlots = (endHour - startHour) * slotsPerHour;
   const grid: BehaviorMode[][] = Array(7).fill(null).map(() => Array(totalSlots).fill('inactive' as BehaviorMode));
@@ -512,13 +512,13 @@ export function createDefaultBehaviorGrid(startHour: number = 7, endHour: number
   return grid;
 }
 
-export function createEmptyBehaviorSchedule(startHour: number = 7, endHour: number = 23, slotDurationMinutes: number = 30): BehaviorMode[][] {
+export function createEmptyBehaviorSchedule(startHour: number = 0, endHour: number = 24, slotDurationMinutes: number = 30): BehaviorMode[][] {
   const slotsPerHour = 60 / slotDurationMinutes;
   const totalSlots = (endHour - startHour) * slotsPerHour;
   return Array(7).fill(null).map(() => Array(totalSlots).fill('inactive' as BehaviorMode));
 }
 
-export function create24x7BehaviorGrid(startHour: number = 7, endHour: number = 23, slotDurationMinutes: number = 30): BehaviorMode[][] {
+export function create24x7BehaviorGrid(startHour: number = 0, endHour: number = 24, slotDurationMinutes: number = 30): BehaviorMode[][] {
   const slotsPerHour = 60 / slotDurationMinutes;
   const totalSlots = (endHour - startHour) * slotsPerHour;
   return Array(7).fill(null).map(() => Array(totalSlots).fill('active' as BehaviorMode));
