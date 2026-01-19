@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ArrowRight, ArrowLeft, CheckCircle2, Sparkles, Settings, Mic, Bot, User, AlertCircle, MessageSquare, Clock } from 'lucide-react';
 import { VoiceCard } from './voice/VoiceCard';
@@ -417,9 +417,14 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
     setFormData(prev => ({ ...prev, ...updates }));
   };
 
+  // Ref for scrollable content container
+  const contentRef = useRef<HTMLDivElement>(null);
+
   // Scroll to top when step changes
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (contentRef.current) {
+      contentRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }, [currentStep]);
 
   const handleNext = async () => {
@@ -804,7 +809,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
         </div>
 
         {/* Step Content */}
-        <div className="flex-1 overflow-y-auto bg-slate-800/20 px-4 py-3 sm:px-8 sm:py-4">
+        <div ref={contentRef} className="flex-1 overflow-y-auto bg-slate-800/20 px-4 py-3 sm:px-8 sm:py-4">
           <AnimatePresence mode="wait">
             {!isTransitioning && (
               <motion.div
