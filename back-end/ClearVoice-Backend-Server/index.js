@@ -8736,10 +8736,15 @@ app.get('/api/v1/potential_deals', authenticateToken, async (req, res) => {
             .select('*', { count: 'exact' })
             .eq('organization_id', organization_id);
 
-        // By default, exclude archived deals (archived_at IS NOT NULL means archived)
-        // Unless explicitly requesting archived deals via include_archived=true
+        // Filter by archived status:
+        // - include_archived=false (default): Show only non-archived deals (archived_at IS NULL)
+        // - include_archived=true: Show only archived deals (archived_at IS NOT NULL)
         const { include_archived = false } = req.query;
-        if (!include_archived || include_archived === 'false') {
+        if (include_archived === 'true' || include_archived === true) {
+            // Show ONLY archived deals
+            query = query.not('archived_at', 'is', null);
+        } else {
+            // Show ONLY non-archived deals (default)
             query = query.is('archived_at', null);
         }
 
