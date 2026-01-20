@@ -15,8 +15,8 @@ const PROVIDERS = {
     telnyx: telnyxMessagingInstance
 };
 
-const DEFAULT_PROVIDER = 'twilio';
-const FALLBACK_PROVIDER = 'telnyx';
+const DEFAULT_PROVIDER = 'telnyx';
+const FALLBACK_PROVIDER = 'twilio';
 
 const PROVIDER_CAPABILITIES = {
     twilio: {

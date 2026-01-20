@@ -1,11 +1,15 @@
 import { createClient } from '@supabase/supabase-js';
 import { logInfo, logError, logWarn, logDebug } from '../../../shared/logger.js';
 
+const LOJIQ_INTERNAL_ORG_ID = process.env.LOJIQ_INTERNAL_ORG_ID;
+
 class SMSDeliveryService {
     constructor() {
         this.supabase = null;
-        this.twilioMessagingService = null;
-        this.lojiqNotificationNumber = process.env.LOJIQ_NOTIFICATION_PHONE || process.env.TWILIO_PHONE_NUMBER;
+        this.messagingProvider = null;
+        this.notificationDID = null;
+        this.notificationDIDCacheTime = null;
+        this.didCacheExpiry = 5 * 60 * 1000; // 5 minutes
     }
 
     _getSupabaseClient() {
@@ -24,12 +28,59 @@ class SMSDeliveryService {
         return this.supabase;
     }
 
-    async _getTwilioService() {
-        if (!this.twilioMessagingService) {
-            const { default: TwilioMessagingService } = await import('../../texting/services/TwilioMessagingService.js');
-            this.twilioMessagingService = new TwilioMessagingService();
+    async _getNotificationDID() {
+        if (this.notificationDID && this.notificationDIDCacheTime && 
+            (Date.now() - this.notificationDIDCacheTime) < this.didCacheExpiry) {
+            return this.notificationDID;
         }
-        return this.twilioMessagingService;
+
+        const telnyxFallback = process.env.LOJIQ_NOTIFICATION_PHONE;
+        const twilioFallback = process.env.TWILIO_PHONE_NUMBER;
+        const fallbackNumber = telnyxFallback || twilioFallback;
+        const fallbackProvider = telnyxFallback ? 'telnyx' : 'twilio';
+        const fallbackDID = { 
+            phone_number: fallbackNumber, 
+            telnyx_messaging_profile_id: null, 
+            provider: fallbackProvider 
+        };
+
+        if (!LOJIQ_INTERNAL_ORG_ID) {
+            logWarn('SMSDelivery', 'LOJIQ_INTERNAL_ORG_ID not configured, using env var fallback');
+            return fallbackDID;
+        }
+
+        try {
+            const { data: phoneNumber, error } = await this._getSupabaseClient()
+                .from('phone_numbers')
+                .select('phone_number, telnyx_messaging_profile_id, provider')
+                .eq('organization_id', LOJIQ_INTERNAL_ORG_ID)
+                .eq('is_active', true)
+                .contains('capabilities', ['sms'])
+                .order('created_at', { ascending: true })
+                .limit(1)
+                .single();
+
+            if (error || !phoneNumber) {
+                logWarn('SMSDelivery', 'No notification DID found in database, falling back to env var', {
+                    error: error?.message,
+                    orgId: LOJIQ_INTERNAL_ORG_ID
+                });
+                return fallbackDID;
+            }
+
+            this.notificationDID = phoneNumber;
+            this.notificationDIDCacheTime = Date.now();
+            
+            logDebug('SMSDelivery', 'Cached notification DID from database', {
+                phoneNumber: phoneNumber.phone_number,
+                provider: phoneNumber.provider
+            });
+            
+            return phoneNumber;
+        } catch (error) {
+            logError('SMSDelivery', 'Error fetching notification DID', { error: error.message });
+            return fallbackDID;
+        }
     }
 
     async getUserNotificationPreferences(userId, notificationType) {
@@ -128,7 +179,8 @@ class SMSDeliveryService {
                 phoneNumber: formattedPhone,
                 messageContent: message,
                 notificationType,
-                twilioMessageSid: result.messageSid,
+                messageSid: result.messageSid || result.messageId,
+                provider: result.provider || 'telnyx',
                 status: result.success ? 'sent' : 'failed',
                 errorMessage: result.error
             });
@@ -161,18 +213,53 @@ class SMSDeliveryService {
 
     async _sendSMS(toPhone, message, organizationId = null) {
         try {
-            const twilioService = await this._getTwilioService();
+            const notificationDID = await this._getNotificationDID();
             
-            const result = await twilioService.sendSMS({
-                organizationId: organizationId || process.env.LOJIQ_INTERNAL_ORG_ID,
+            if (!notificationDID?.phone_number) {
+                logError('SMSDelivery', 'No notification phone number available');
+                return { success: false, error: 'No notification phone number configured' };
+            }
+            
+            const { default: MessagingProviderResolver } = await import('../../texting/services/MessagingProviderResolver.js');
+            const resolver = new MessagingProviderResolver();
+            
+            const effectiveOrgId = organizationId || LOJIQ_INTERNAL_ORG_ID;
+            const didProvider = notificationDID.provider || 'telnyx';
+            
+            logDebug('SMSDelivery', 'Sending SMS notification', {
+                didProvider,
+                fromPhone: notificationDID.phone_number,
+                hasMessagingProfile: !!notificationDID.telnyx_messaging_profile_id,
+                organizationId: effectiveOrgId
+            });
+            
+            const provider = resolver.getProvider(didProvider);
+            
+            if (!provider) {
+                logError('SMSDelivery', 'Provider not available', { provider: didProvider });
+                return { success: false, error: `Provider ${didProvider} not available` };
+            }
+            
+            const result = await provider.sendSMS({
+                organizationId: effectiveOrgId,
                 toPhone,
                 body: message,
-                fromPhone: this.lojiqNotificationNumber
+                fromPhone: notificationDID.phone_number,
+                messagingProfileId: notificationDID.telnyx_messaging_profile_id || undefined
             });
 
-            return result;
+            logInfo('SMSDelivery', 'SMS sent', {
+                success: result.success,
+                provider: didProvider,
+                messageSid: result.messageSid || result.messageId
+            });
+
+            return {
+                ...result,
+                provider: didProvider
+            };
         } catch (error) {
-            logError('SMSDelivery', 'Twilio send failed', { error: error.message });
+            logError('SMSDelivery', 'SMS send failed', { error: error.message });
             return { success: false, error: error.message };
         }
     }
@@ -202,7 +289,8 @@ class SMSDeliveryService {
         phoneNumber,
         messageContent,
         notificationType,
-        twilioMessageSid,
+        messageSid,
+        provider = 'telnyx',
         status,
         errorMessage
     }) {
@@ -216,7 +304,8 @@ class SMSDeliveryService {
                     phone_number: phoneNumber,
                     message_content: messageContent,
                     notification_type: notificationType,
-                    twilio_message_sid: twilioMessageSid,
+                    message_sid: messageSid,
+                    provider: provider,
                     status,
                     error_message: errorMessage,
                     sent_at: status === 'sent' ? new Date().toISOString() : null
