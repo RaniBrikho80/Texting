@@ -55,6 +55,7 @@ interface BusinessLineSettings {
   humanTransferNumber?: string;
   transferExtension?: string;
   transferMethod?: 'direct' | 'extension' | 'ring_group' | 'cell';
+  routingMode?: 'forward' | 'direct';
 }
 
 interface CreateReceptionistData {
@@ -543,6 +544,112 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
         throw new Error('Please select a phone number for the receptionist');
       }
 
+      // Auto-inject human transfer number into phone book if provided
+      // This ensures AI always has a human fallback contact to transfer to
+      let phoneBookDataWithHumanFallback = formData.phoneBookData || {
+        entries: [],
+        totalEntries: 0,
+        categories: 5
+      };
+      const humanTransferNumber = formData.businessLineSettings?.humanTransferNumber;
+      
+      if (humanTransferNumber) {
+        const existingEntries = phoneBookDataWithHumanFallback?.entries || [];
+        
+        // Check if human fallback already exists in phone book (by flag)
+        const hasExistingHumanFallback = existingEntries.some(
+          (entry: any) => entry.is_human_escalation_contact === true
+        );
+        
+        // Check if this exact number already exists (by normalized phone number)
+        const normalizePhone = (phone: string) => phone.replace(/\D/g, '');
+        const normalizedTransferNumber = normalizePhone(humanTransferNumber);
+        const hasExactNumber = existingEntries.some(
+          (entry: any) => normalizePhone(entry.phone_number || '') === normalizedTransferNumber
+        );
+        
+        if (hasExistingHumanFallback) {
+          // Update the existing human fallback contact with the new number if different
+          const updatedEntries = existingEntries.map((entry: any) => {
+            if (entry.is_human_escalation_contact === true) {
+              // Check if number changed
+              if (normalizePhone(entry.phone_number || '') !== normalizedTransferNumber) {
+                const transferMethod = formData.businessLineSettings?.transferMethod || 'direct';
+                const methodLabels: Record<string, string> = {
+                  'direct': 'Direct Line',
+                  'cell': 'Cell Phone',
+                  'extension': 'Extension',
+                  'ring_group': 'Ring Group'
+                };
+                return {
+                  ...entry,
+                  name: `Human Fallback (${methodLabels[transferMethod] || 'Direct Line'})`,
+                  phone_number: humanTransferNumber,
+                  extension: formData.businessLineSettings?.transferExtension || '',
+                  notes: 'Auto-updated from Human Transfer Destination settings'
+                };
+              }
+            }
+            return entry;
+          });
+          phoneBookDataWithHumanFallback = {
+            ...phoneBookDataWithHumanFallback,
+            entries: updatedEntries,
+            totalEntries: updatedEntries.length
+          };
+        } else if (!hasExactNumber) {
+          // No human fallback exists and number not already added - create new entry
+          const transferMethod = formData.businessLineSettings?.transferMethod || 'direct';
+          const methodLabels: Record<string, string> = {
+            'direct': 'Direct Line',
+            'cell': 'Cell Phone',
+            'extension': 'Extension',
+            'ring_group': 'Ring Group'
+          };
+          const contactName = `Human Fallback (${methodLabels[transferMethod] || 'Direct Line'})`;
+          
+          const humanFallbackEntry = {
+            id: `auto-human-fallback-${Date.now()}`,
+            name: contactName,
+            phone_number: humanTransferNumber,
+            extension: formData.businessLineSettings?.transferExtension || '',
+            department: '',
+            category_id: 'emergency',
+            notes: 'Auto-generated from Human Transfer Destination settings',
+            is_active: true,
+            entry_type: 'employee',
+            transfer_circumstances: 'When caller requests to speak with a human or real person',
+            is_human_escalation_contact: true,
+            created_at: new Date().toISOString()
+          };
+          
+          const updatedEntries = [...existingEntries, humanFallbackEntry];
+          phoneBookDataWithHumanFallback = {
+            ...phoneBookDataWithHumanFallback,
+            entries: updatedEntries,
+            totalEntries: updatedEntries.length,
+            categories: phoneBookDataWithHumanFallback?.categories || 5
+          };
+        } else {
+          // Exact number exists but not marked as human fallback - mark it
+          const updatedEntries = existingEntries.map((entry: any) => {
+            if (normalizePhone(entry.phone_number || '') === normalizedTransferNumber) {
+              return {
+                ...entry,
+                is_human_escalation_contact: true,
+                transfer_circumstances: entry.transfer_circumstances || 'When caller requests to speak with a human or real person'
+              };
+            }
+            return entry;
+          });
+          phoneBookDataWithHumanFallback = {
+            ...phoneBookDataWithHumanFallback,
+            entries: updatedEntries,
+            totalEntries: updatedEntries.length
+          };
+        }
+      }
+
       // Step 1: Create receptionist
       const endpoint = editingReceptionist 
         ? `${import.meta.env.VITE_API_BASE_URL}/api/v1/telephony/receptionists/${editingReceptionist.id}`
@@ -564,7 +671,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
           agentName: formData.name,
           transfer_settings: formData.transferSettings,
           phoneNumber: formData.selectedPhoneId,
-          phoneBookData: formData.phoneBookData,
+          phoneBookData: phoneBookDataWithHumanFallback,
           businessHours: formData.businessHours,
           businessHoursGrid: formData.businessHoursGrid,
           receptionistOperationHoursGrid: formData.receptionistOperationHoursGrid,
