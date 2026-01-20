@@ -926,12 +926,14 @@ To contact support, visit: ${this.productionUrl}/support
                         <table cellpadding="0" cellspacing="0" border="0" width="100%">
                             <tr>
                                 <td width="65%" valign="top">
-                                    <table cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: ${brand.colors.bgCardLight}; border-radius: 12px;">
-                                        ${this._getDetailRowHtml('Lead Name', data.leadName || 'Unknown')}
-                                        ${this._getDetailRowHtml('Campaign', data.campaignName || 'N/A')}
-                                        ${this._getDetailRowHtml('Phone Number', data.phoneNumber || 'N/A')}
-                                        ${data.dealValue ? this._getDetailRowHtml('Estimated Value', `$${data.dealValue.toLocaleString()}`) : ''}
-                                    </table>
+                                    <div style="background-color: ${brand.colors.bgCardLight}; border-radius: 12px; padding: 16px;">
+                                        <table cellpadding="0" cellspacing="0" border="0" width="100%">
+                                            ${this._getDetailRowHtml('Lead Name', data.leadName || 'Unknown')}
+                                            ${this._getDetailRowHtml('Campaign', data.campaignName || 'N/A')}
+                                            ${this._getDetailRowHtml('Phone Number', data.phoneNumber || 'N/A')}
+                                            ${data.dealValue ? this._getDetailRowHtml('Estimated Value', `$${data.dealValue.toLocaleString()}`) : ''}
+                                        </table>
+                                    </div>
                                 </td>
                                 <td width="5%"></td>
                                 <td width="30%" valign="top" align="center">
