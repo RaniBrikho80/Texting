@@ -7,6 +7,7 @@ interface Message {
   role: 'user' | 'assistant';
   content: string;
   timestamp: string;
+  isError?: boolean;
 }
 
 interface ConsultationState {
@@ -235,10 +236,12 @@ export function AIConsultationStep({
     } catch (error) {
       console.error('Error sending message:', error);
       setIsTyping(false);
+      setStreamingContent('');
       setMessages(prev => [...prev, {
         role: 'assistant',
-        content: "I apologize, but I encountered an issue. Let's continue - could you tell me more about your business?",
-        timestamp: new Date().toISOString()
+        content: "This system is currently down. Please try again later.",
+        timestamp: new Date().toISOString(),
+        isError: true
       }]);
       
       setTimeout(() => {
@@ -476,11 +479,13 @@ export function AIConsultationStep({
                       className={`max-w-[80%] px-4 py-3 rounded-2xl ${
                         message.role === 'user'
                           ? 'bg-blue-600 text-white rounded-br-sm'
-                          : 'bg-slate-700/60 text-slate-100 rounded-bl-sm backdrop-blur-sm border border-slate-600/30'
+                          : message.isError
+                            ? 'bg-red-900/60 text-red-200 rounded-bl-sm backdrop-blur-sm border border-red-500/50'
+                            : 'bg-slate-700/60 text-slate-100 rounded-bl-sm backdrop-blur-sm border border-slate-600/30'
                       }`}
                     >
                       <p 
-                        className="text-sm leading-relaxed whitespace-pre-wrap"
+                        className={`text-sm leading-relaxed whitespace-pre-wrap ${message.isError ? 'text-red-200' : ''}`}
                         dangerouslySetInnerHTML={{ __html: formatMessage(message.content) }}
                       />
                     </div>
