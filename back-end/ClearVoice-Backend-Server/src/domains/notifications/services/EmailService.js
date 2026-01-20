@@ -427,6 +427,7 @@ class EmailService {
             }
             .cta-button { 
                 display: inline-block; 
+                background-color: ${brand.colors.purple};
                 background: linear-gradient(135deg, ${brand.colors.purple} 0%, ${brand.colors.blue} 100%);
                 color: white !important; 
                 padding: 14px 28px; 
@@ -434,12 +435,9 @@ class EmailService {
                 border-radius: 8px; 
                 font-weight: 600;
                 font-size: 14px;
-                transition: opacity 0.2s;
-            }
-            .cta-button:hover {
-                opacity: 0.9;
             }
             .cta-button-success {
+                background-color: ${brand.colors.success};
                 background: linear-gradient(135deg, ${brand.colors.success} 0%, #059669 100%);
             }
             .footer { 
@@ -521,7 +519,7 @@ class EmailService {
                             <p>${message}</p>
                         </div>
                         <div style="text-align: center; margin-top: 24px;">
-                            <a href="${dashboardUrl}" class="cta-button" style="color: #ffffff !important; text-decoration: none;">View Dashboard</a>
+                            <a href="${dashboardUrl}" class="cta-button" style="background-color: ${brand.colors.purple}; color: #ffffff !important; text-decoration: none; display: inline-block; padding: 14px 28px; border-radius: 8px; font-weight: 600;">View Dashboard</a>
                         </div>
                         <p style="color: ${brand.colors.textMuted}; font-size: 13px; text-align: center; margin-top: 20px;">This is an automated notification from lojiq.ai</p>
                     </div>
@@ -590,7 +588,7 @@ class EmailService {
                     <div class="content">
                         ${data.summaryHtml}
                         <div style="text-align: center; margin-top: 24px;">
-                            <a href="${dealsUrl}" class="cta-button" style="color: #ffffff !important; text-decoration: none;">View All Deals</a>
+                            <a href="${dealsUrl}" class="cta-button" style="background-color: ${brand.colors.purple}; color: #ffffff !important; text-decoration: none; display: inline-block; padding: 14px 28px; border-radius: 8px; font-weight: 600;">View All Deals</a>
                         </div>
                         <p style="color: ${brand.colors.textMuted}; font-size: 13px; text-align: center; margin-top: 20px;">This is your daily end-of-day deals summary from lojiq.ai</p>
                     </div>
@@ -669,7 +667,7 @@ To contact support, visit: ${this.productionUrl}/support
                         </div>
                         
                         <div style="text-align: center; margin: 24px 0;">
-                            <a href="${dashboardUrl}" class="cta-button" style="color: #ffffff !important; text-decoration: none;">Get Started</a>
+                            <a href="${dashboardUrl}" class="cta-button" style="background-color: ${brand.colors.purple}; color: #ffffff !important; text-decoration: none; display: inline-block; padding: 14px 28px; border-radius: 8px; font-weight: 600;">Get Started</a>
                         </div>
                         
                         <p style="color: ${brand.colors.textSecondary};">If you need any help getting started, our support team is here to assist you.</p>
@@ -758,7 +756,7 @@ If you didn't create this account, please ignore this email or contact our suppo
                         </div>
                         
                         <div style="text-align: center; margin: 24px 0;">
-                            <a href="${acceptUrl}" class="cta-button cta-button-success" style="color: #ffffff !important; text-decoration: none;">Accept Invitation</a>
+                            <a href="${acceptUrl}" class="cta-button cta-button-success" style="background-color: ${brand.colors.success}; color: #ffffff !important; text-decoration: none; display: inline-block; padding: 14px 28px; border-radius: 8px; font-weight: 600;">Accept Invitation</a>
                         </div>
                         
                         <p style="color: ${brand.colors.textSecondary};">This invitation is specifically for <strong style="color: ${brand.colors.textPrimary};">${recipientEmail}</strong>. If you don't have a lojiq.ai account yet, one will be created for you when you accept this invitation.</p>

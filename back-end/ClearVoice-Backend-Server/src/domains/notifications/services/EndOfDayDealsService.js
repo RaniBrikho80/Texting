@@ -387,10 +387,10 @@ class EndOfDayDealsService {
     }
 
     _generateSummaryHtml(summary) {
-        // Dark theme colors matching the dashboard
+        // Dark theme colors matching the dashboard (aligned with EmailService._getBrandConfig())
         const colors = {
-            bgCard: '#334155',
-            bgCardLight: '#475569',
+            bgCard: '#1e293b',           // Same as EmailService
+            bgCardLight: '#334155',       // Slightly lighter for table headers
             textPrimary: '#ffffff',
             textSecondary: 'rgba(255, 255, 255, 0.7)',
             textMuted: '#94a3b8',
