@@ -307,7 +307,7 @@ export function AIConsultationStep({
                 opacity: 1
               }}
               transition={{ duration: 0.8, ease: "easeOut" }}
-              className="relative w-24 h-24"
+              className="relative w-24 h-24 mb-4"
             >
               <motion.div
                 className="absolute inset-0 rounded-full bg-gradient-to-br from-orange-500/20 to-amber-500/20"
