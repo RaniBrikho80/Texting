@@ -51,6 +51,14 @@ const ALERT_TITLES = {
     end_of_day_deals: 'End of Day Deals Summary'
 };
 
+// Minimum persistent cooldowns (in minutes) - these override in-memory cooldowns
+// and survive server restarts by checking the database
+const PERSISTENT_COOLDOWN_MINUTES = {
+    low_balance: 1440,        // 24 hours - prevent spamming clients with low balance warnings
+    card_charge_failed: 1440, // 24 hours - don't spam about failed charges
+    card_data_missing: 1440   // 24 hours - don't spam about missing payment methods
+};
+
 class OrganizationAlertService {
     constructor() {
         this.supabase = null;
@@ -105,6 +113,23 @@ class OrganizationAlertService {
             if (!this._checkCooldown(organizationId, alertType, setting.cooldown_minutes)) {
                 logDebug('OrgAlertService', 'Alert in cooldown period', { organizationId, alertType });
                 return { success: false, reason: 'cooldown' };
+            }
+
+            // Check persistent cooldown (survives server restarts)
+            const persistentCooldown = await this._checkPersistentCooldown(organizationId, alertType);
+            if (!persistentCooldown.allowed) {
+                logInfo('OrgAlertService', 'Alert blocked by persistent cooldown', { 
+                    organizationId, 
+                    alertType,
+                    lastSentAt: persistentCooldown.lastSentAt,
+                    cooldownMinutes: persistentCooldown.cooldownMinutes
+                });
+                return { 
+                    success: false, 
+                    reason: 'persistent_cooldown',
+                    lastSentAt: persistentCooldown.lastSentAt,
+                    cooldownMinutes: persistentCooldown.cooldownMinutes
+                };
             }
 
             let recipients = await this._resolveRecipients(setting.notification_recipients, organizationId);
@@ -237,6 +262,60 @@ class OrganizationAlertService {
 
         const cooldownMs = cooldownMinutes * 60 * 1000;
         return (Date.now() - lastSent) >= cooldownMs;
+    }
+
+    /**
+     * Check persistent cooldown by querying the notification_alert_log table.
+     * This survives server restarts and ensures alerts aren't sent too frequently.
+     * @param {string} organizationId 
+     * @param {string} alertType 
+     * @returns {Promise<{allowed: boolean, lastSentAt: string|null, cooldownMinutes: number}>}
+     */
+    async _checkPersistentCooldown(organizationId, alertType) {
+        const cooldownMinutes = PERSISTENT_COOLDOWN_MINUTES[alertType];
+        
+        // If no persistent cooldown configured for this alert type, allow it
+        if (!cooldownMinutes) {
+            return { allowed: true, lastSentAt: null, cooldownMinutes: 0 };
+        }
+
+        try {
+            const cooldownTime = new Date(Date.now() - cooldownMinutes * 60 * 1000).toISOString();
+
+            const { data: recentAlert, error } = await this._getSupabaseClient()
+                .from('notification_alert_log')
+                .select('created_at')
+                .eq('organization_id', organizationId)
+                .eq('alert_type', alertType)
+                .gte('created_at', cooldownTime)
+                .order('created_at', { ascending: false })
+                .limit(1)
+                .maybeSingle();
+
+            if (error) {
+                logWarn('OrgAlertService', 'Error checking persistent cooldown, allowing alert', { 
+                    organizationId, alertType, error: error.message 
+                });
+                return { allowed: true, lastSentAt: null, cooldownMinutes };
+            }
+
+            if (recentAlert) {
+                logDebug('OrgAlertService', 'Alert blocked by persistent cooldown', { 
+                    organizationId, 
+                    alertType, 
+                    lastSentAt: recentAlert.created_at,
+                    cooldownMinutes 
+                });
+                return { allowed: false, lastSentAt: recentAlert.created_at, cooldownMinutes };
+            }
+
+            return { allowed: true, lastSentAt: null, cooldownMinutes };
+        } catch (error) {
+            logWarn('OrgAlertService', 'Exception checking persistent cooldown, allowing alert', { 
+                organizationId, alertType, error: error.message 
+            });
+            return { allowed: true, lastSentAt: null, cooldownMinutes };
+        }
     }
 
     _markAlertSent(organizationId, alertType) {
