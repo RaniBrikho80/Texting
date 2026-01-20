@@ -298,7 +298,7 @@ export function AIConsultationStep({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, scale: 0.9 }}
-            className="absolute inset-0 flex flex-col items-center justify-center z-10"
+            className="flex-1 flex flex-col items-center justify-center py-12"
           >
             <motion.div
               initial={{ scale: 0, opacity: 0 }}
