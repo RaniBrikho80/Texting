@@ -34,6 +34,10 @@ class BillingMonitor {
         this.CHECK_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
         this.PHONE_BILLING_CHECK_MS = 24 * 60 * 60 * 1000; // 24 hours
         this.lastPhoneBillingCheck = null;
+        
+        // Per-org cooldown tracking to prevent spam logging
+        this.orgCheckCooldowns = new Map(); // organizationId -> lastLoggedAt timestamp
+        this.ORG_LOG_COOLDOWN_MS = 15 * 60 * 1000; // 15-minute cooldown per org for logging
     }
 
     /**
@@ -215,20 +219,36 @@ class BillingMonitor {
     }
 
     /**
+     * Check if we should log for this org (cooldown-based spam prevention)
+     */
+    _shouldLogForOrg(orgId) {
+        const lastLogged = this.orgCheckCooldowns.get(orgId);
+        const now = Date.now();
+        if (!lastLogged || (now - lastLogged) >= this.ORG_LOG_COOLDOWN_MS) {
+            this.orgCheckCooldowns.set(orgId, now);
+            return true;
+        }
+        return false;
+    }
+
+    /**
      * Process a single organization for billing
      */
     async processOrganization(org) {
         try {
             const balanceDollars = org.balance || 0;
             const thresholdDollars = org.billing_threshold || 10;
+            const shouldLog = this._shouldLogForOrg(org.id);
 
-            billingLog('💳 Processing organization for auto-billing', {
-                organizationId: org.id,
-                organizationName: org.name,
-                currentBalance: balanceDollars,
-                threshold: thresholdDollars,
-                retryCount: org.payment_retry_count || 0
-            });
+            if (shouldLog) {
+                billingLog('💳 Processing organization for auto-billing', {
+                    organizationId: org.id,
+                    organizationName: org.name,
+                    currentBalance: balanceDollars,
+                    threshold: thresholdDollars,
+                    retryCount: org.payment_retry_count || 0
+                });
+            }
 
             // Check if there's a pending retry scheduled
             const { data: pendingAttempt } = await this.supabase
@@ -243,11 +263,13 @@ class BillingMonitor {
                 .single();
 
             if (pendingAttempt) {
-                billingLog('⏳ Retry scheduled for later', {
-                    organizationId: org.id,
-                    nextRetryAt: pendingAttempt.next_retry_at,
-                    attemptNumber: pendingAttempt.attempt_number
-                });
+                if (shouldLog) {
+                    billingLog('⏳ Retry scheduled for later', {
+                        organizationId: org.id,
+                        nextRetryAt: pendingAttempt.next_retry_at,
+                        attemptNumber: pendingAttempt.attempt_number
+                    });
+                }
                 return;
             }
 

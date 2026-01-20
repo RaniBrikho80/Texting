@@ -1,12 +1,20 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bot, Sparkles, Send, Loader2, CheckCircle2 } from 'lucide-react';
+import { Send, Loader2, CheckCircle2 } from 'lucide-react';
 import { useOrganization } from '../lib/context';
 
 interface Message {
   role: 'user' | 'assistant';
   content: string;
   timestamp: string;
+  isError?: boolean;
+}
+
+interface ConsultationState {
+  messages: Message[];
+  sessionId: string | null;
+  phase: 'connecting' | 'greeting' | 'chatting' | 'complete';
+  extractedData: any;
 }
 
 interface AIConsultationStepProps {
@@ -14,24 +22,54 @@ interface AIConsultationStepProps {
   agentType?: 'receptionist' | 'custom';
   onComplete: (extractedData: any, sessionId: string | null) => void;
   onSkip?: () => void;
+  // State persistence props
+  initialState?: ConsultationState;
+  onStateChange?: (state: ConsultationState) => void;
 }
 
 export function AIConsultationStep({ 
   receptionistName, 
   agentType = 'receptionist',
-  onComplete,
-  onSkip 
+  onComplete: _onComplete,
+  onSkip: _onSkip,
+  initialState,
+  onStateChange
 }: AIConsultationStepProps) {
+  // Note: _onComplete and _onSkip are kept for API compatibility but state changes are handled via onStateChange
   const { organization } = useOrganization();
-  const [phase, setPhase] = useState<'connecting' | 'greeting' | 'chatting' | 'complete'>('connecting');
-  const [messages, setMessages] = useState<Message[]>([]);
+  
+  // Use initial state if provided (resuming session), otherwise start fresh
+  const hasInitialState = initialState && initialState.messages.length > 0;
+  
+  const [phase, setPhase] = useState<'connecting' | 'greeting' | 'chatting' | 'complete'>(
+    hasInitialState ? initialState.phase : 'connecting'
+  );
+  const [messages, setMessages] = useState<Message[]>(
+    hasInitialState ? initialState.messages : []
+  );
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
-  const [sessionId, setSessionId] = useState<string | null>(null);
-  const [extractedData, setExtractedData] = useState<any>(null);
+  const [sessionId, setSessionId] = useState<string | null>(
+    hasInitialState ? initialState.sessionId : null
+  );
+  const [extractedData, setExtractedData] = useState<any>(
+    hasInitialState ? initialState.extractedData : null
+  );
   const [streamingContent, setStreamingContent] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  
+  // Notify parent of state changes for persistence
+  useEffect(() => {
+    if (onStateChange) {
+      onStateChange({
+        messages,
+        sessionId,
+        phase,
+        extractedData
+      });
+    }
+  }, [messages, sessionId, phase, extractedData, onStateChange]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -50,6 +88,17 @@ export function AIConsultationStep({
   };
 
   useEffect(() => {
+    // Skip initialization animations if we have restored state
+    if (hasInitialState) {
+      // Just focus the input if we're in chatting mode
+      if (initialState.phase === 'chatting' || initialState.phase === 'complete') {
+        setTimeout(() => {
+          inputRef.current?.focus();
+        }, 100);
+      }
+      return;
+    }
+    
     const timer1 = setTimeout(() => {
       setPhase('greeting');
     }, 2000);
@@ -187,10 +236,12 @@ export function AIConsultationStep({
     } catch (error) {
       console.error('Error sending message:', error);
       setIsTyping(false);
+      setStreamingContent('');
       setMessages(prev => [...prev, {
         role: 'assistant',
-        content: "I apologize, but I encountered an issue. Let's continue - could you tell me more about your business?",
-        timestamp: new Date().toISOString()
+        content: "This system is currently down. Please try again later.",
+        timestamp: new Date().toISOString(),
+        isError: true
       }]);
       
       setTimeout(() => {
@@ -204,10 +255,6 @@ export function AIConsultationStep({
       e.preventDefault();
       sendMessage();
     }
-  };
-
-  const handleComplete = () => {
-    onComplete(extractedData, sessionId);
   };
 
   const formatMessage = (content: string) => {
@@ -251,7 +298,7 @@ export function AIConsultationStep({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, scale: 0.9 }}
-            className="flex-1 flex flex-col items-center justify-center"
+            className="flex-1 min-h-[400px] grid place-items-center translate-y-8"
           >
             <motion.div
               initial={{ scale: 0, opacity: 0 }}
@@ -260,21 +307,56 @@ export function AIConsultationStep({
                 opacity: 1
               }}
               transition={{ duration: 0.8, ease: "easeOut" }}
-              className="relative"
+              className="relative w-24 h-24 mt-8"
             >
-              <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full blur-xl opacity-50 animate-pulse" />
-              <div className="relative w-24 h-24 bg-gradient-to-br from-blue-500 via-indigo-600 to-purple-600 
-                            rounded-full flex items-center justify-center shadow-2xl shadow-blue-500/30
-                            border-2 border-blue-400/30">
-                <Bot className="w-12 h-12 text-white" />
-              </div>
               <motion.div
-                className="absolute -inset-4 border-2 border-blue-400/20 rounded-full"
+                className="absolute inset-0 rounded-full bg-gradient-to-br from-orange-500/20 to-amber-500/20"
+                animate={{ scale: [1, 1.2, 1] }}
+                transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+              />
+              <motion.div
+                className="absolute inset-2 rounded-full bg-gradient-to-br from-orange-500/30 to-amber-500/30"
+                animate={{ scale: [1, 1.15, 1] }}
+                transition={{ duration: 3, repeat: Infinity, ease: "easeInOut", delay: 0.2 }}
+              />
+              <motion.div
+                animate={{ 
+                  boxShadow: ['0 0 30px 8px rgba(249, 115, 22, 0.6)', '0 0 50px 15px rgba(249, 115, 22, 0.3)', '0 0 30px 8px rgba(249, 115, 22, 0.6)']
+                }}
+                transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                className="absolute inset-4 rounded-full bg-gradient-to-br from-orange-400 via-orange-500 to-amber-500 
+                          shadow-2xl shadow-orange-500/50"
+              />
+              {[0, 1, 2].map((i) => (
+                <motion.div
+                  key={i}
+                  className="absolute w-2 h-2 bg-orange-300 rounded-full"
+                  style={{ 
+                    left: '50%', 
+                    top: '50%',
+                    marginLeft: -4,
+                    marginTop: -4
+                  }}
+                  animate={{
+                    x: [0, Math.cos((i * 120) * Math.PI / 180) * 40, 0],
+                    y: [0, Math.sin((i * 120) * Math.PI / 180) * 40, 0],
+                    opacity: [0.3, 1, 0.3]
+                  }}
+                  transition={{
+                    duration: 3,
+                    repeat: Infinity,
+                    delay: i * 0.5,
+                    ease: "easeInOut"
+                  }}
+                />
+              ))}
+              <motion.div
+                className="absolute -inset-4 border-2 border-orange-400/20 rounded-full"
                 animate={{ scale: [1, 1.3, 1], opacity: [0.5, 0, 0.5] }}
                 transition={{ duration: 2, repeat: Infinity }}
               />
               <motion.div
-                className="absolute -inset-8 border border-purple-400/10 rounded-full"
+                className="absolute -inset-8 border border-amber-400/10 rounded-full"
                 animate={{ scale: [1, 1.4, 1], opacity: [0.3, 0, 0.3] }}
                 transition={{ duration: 2, repeat: Infinity, delay: 0.5 }}
               />
@@ -289,21 +371,21 @@ export function AIConsultationStep({
                 Connecting you with your AI consultant...
               </h3>
               <p className="text-slate-400 text-sm">
-                Preparing a personalized experience for <span className="text-blue-400 font-medium">{receptionistName}</span>
+                Preparing a personalized experience for <span className="text-orange-400 font-medium">{receptionistName}</span>
               </p>
               <div className="flex items-center justify-center gap-1 mt-4">
                 <motion.div
-                  className="w-2 h-2 bg-blue-400 rounded-full"
+                  className="w-2 h-2 bg-orange-400 rounded-full"
                   animate={{ scale: [1, 1.5, 1] }}
                   transition={{ duration: 0.6, repeat: Infinity, delay: 0 }}
                 />
                 <motion.div
-                  className="w-2 h-2 bg-blue-400 rounded-full"
+                  className="w-2 h-2 bg-orange-400 rounded-full"
                   animate={{ scale: [1, 1.5, 1] }}
                   transition={{ duration: 0.6, repeat: Infinity, delay: 0.2 }}
                 />
                 <motion.div
-                  className="w-2 h-2 bg-blue-400 rounded-full"
+                  className="w-2 h-2 bg-orange-400 rounded-full"
                   animate={{ scale: [1, 1.5, 1] }}
                   transition={{ duration: 0.6, repeat: Infinity, delay: 0.4 }}
                 />
@@ -321,16 +403,49 @@ export function AIConsultationStep({
           >
             <div className="px-6 py-4 border-b border-slate-700/50 flex-shrink-0">
               <div className="flex items-center gap-3">
-                <motion.div
-                  animate={{ 
-                    boxShadow: ['0 0 0 0 rgba(59, 130, 246, 0.4)', '0 0 0 10px rgba(59, 130, 246, 0)', '0 0 0 0 rgba(59, 130, 246, 0.4)']
-                  }}
-                  transition={{ duration: 2, repeat: Infinity }}
-                  className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full 
-                           flex items-center justify-center"
-                >
-                  <Sparkles className="w-5 h-5 text-white" />
-                </motion.div>
+                <div className="relative w-12 h-12">
+                  <motion.div
+                    className="absolute inset-0 rounded-full bg-gradient-to-br from-orange-500/30 to-amber-500/30"
+                    animate={{ scale: [1, 1.2, 1] }}
+                    transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                  />
+                  <motion.div
+                    className="absolute inset-1 rounded-full bg-gradient-to-br from-orange-500/40 to-amber-500/40"
+                    animate={{ scale: [1, 1.15, 1] }}
+                    transition={{ duration: 2, repeat: Infinity, ease: "easeInOut", delay: 0.2 }}
+                  />
+                  <motion.div
+                    animate={{ 
+                      boxShadow: ['0 0 15px 3px rgba(249, 115, 22, 0.5)', '0 0 25px 6px rgba(249, 115, 22, 0.3)', '0 0 15px 3px rgba(249, 115, 22, 0.5)']
+                    }}
+                    transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                    className="absolute inset-2 rounded-full bg-gradient-to-br from-orange-400 via-orange-500 to-amber-500 
+                             flex items-center justify-center shadow-lg shadow-orange-500/40"
+                  />
+                  {[0, 1, 2].map((i) => (
+                    <motion.div
+                      key={i}
+                      className="absolute w-1.5 h-1.5 bg-orange-300 rounded-full"
+                      style={{ 
+                        left: '50%', 
+                        top: '50%',
+                        marginLeft: -3,
+                        marginTop: -3
+                      }}
+                      animate={{
+                        x: [0, Math.cos((i * 120) * Math.PI / 180) * 20, 0],
+                        y: [0, Math.sin((i * 120) * Math.PI / 180) * 20, 0],
+                        opacity: [0.4, 1, 0.4]
+                      }}
+                      transition={{
+                        duration: 2.5,
+                        repeat: Infinity,
+                        delay: i * 0.3,
+                        ease: "easeInOut"
+                      }}
+                    />
+                  ))}
+                </div>
                 <div>
                   <h3 className="text-white font-medium">AI Consultant</h3>
                   <p className="text-xs text-slate-400">
@@ -364,11 +479,13 @@ export function AIConsultationStep({
                       className={`max-w-[80%] px-4 py-3 rounded-2xl ${
                         message.role === 'user'
                           ? 'bg-blue-600 text-white rounded-br-sm'
-                          : 'bg-slate-700/60 text-slate-100 rounded-bl-sm backdrop-blur-sm border border-slate-600/30'
+                          : message.isError
+                            ? 'bg-red-900/60 text-red-200 rounded-bl-sm backdrop-blur-sm border border-red-500/50'
+                            : 'bg-slate-700/60 text-slate-100 rounded-bl-sm backdrop-blur-sm border border-slate-600/30'
                       }`}
                     >
                       <p 
-                        className="text-sm leading-relaxed whitespace-pre-wrap"
+                        className={`text-sm leading-relaxed whitespace-pre-wrap ${message.isError ? 'text-red-200' : ''}`}
                         dangerouslySetInnerHTML={{ __html: formatMessage(message.content) }}
                       />
                     </div>
@@ -426,19 +543,15 @@ export function AIConsultationStep({
 
             <div className="px-6 py-4 border-t border-slate-700/50 flex-shrink-0">
               {phase === 'complete' ? (
-                <motion.button
+                <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  onClick={handleComplete}
-                  className="w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white 
-                           rounded-xl font-medium flex items-center justify-center gap-2
-                           shadow-lg shadow-emerald-500/25 hover:shadow-emerald-500/40 transition-shadow"
+                  className="w-full py-3 bg-slate-700/50 border border-emerald-500/30 
+                           rounded-xl flex items-center justify-center gap-2 text-emerald-400"
                 >
                   <CheckCircle2 className="w-5 h-5" />
-                  Continue with Configuration
-                </motion.button>
+                  <span className="font-medium">Consultation complete - click Next to continue</span>
+                </motion.div>
               ) : (
                 <div className="flex items-center gap-3">
                   <input
@@ -470,14 +583,6 @@ export function AIConsultationStep({
                     )}
                   </motion.button>
                 </div>
-              )}
-              {phase !== 'complete' && (
-                <button
-                  onClick={onSkip}
-                  className="w-full mt-3 py-2 text-slate-400 hover:text-slate-300 text-sm transition-colors"
-                >
-                  Skip consultation and configure manually
-                </button>
               )}
             </div>
           </motion.div>

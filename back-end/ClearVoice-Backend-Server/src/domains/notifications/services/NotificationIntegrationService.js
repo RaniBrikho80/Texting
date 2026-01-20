@@ -358,14 +358,38 @@ class NotificationIntegrationService {
                 threshold 
             });
 
-            // Check cooldown
+            // Check cooldown (in-memory)
             if (!this.shouldSendNotification(organizationId, 'low_balance_warning')) {
                 debugLog('Low balance warning notification skipped due to cooldown', { organizationId });
                 return { success: true, skipped: true, reason: 'cooldown' };
             }
 
+            // Database-level deduplication: Check if there's already an active (unread/unarchived) low balance notification
+            const notificationService = this.getNotificationService();
+            const existingNotification = await notificationService.findActiveNotificationByType(
+                organizationId,
+                'low_balance_warning'
+            );
+
+            if (existingNotification) {
+                debugLog('Low balance warning notification already exists and is active', { 
+                    organizationId, 
+                    existingNotificationId: existingNotification.id 
+                });
+                // Update the existing notification with current balance instead of creating duplicate
+                await notificationService.updateNotificationMessage(
+                    existingNotification.id,
+                    `Low Balance Alert: Your account balance is $${currentBalance.toFixed(2)}. Please add funds to continue services.`,
+                    { 
+                        current_balance: currentBalance,
+                        last_updated: new Date().toISOString()
+                    }
+                );
+                return { success: true, skipped: true, reason: 'existing_active', notificationId: existingNotification.id };
+            }
+
             // Create notification from template
-            const result = await this.getNotificationService().createFromTemplate(
+            const result = await notificationService.createFromTemplate(
                 'low_balance_warning',
                 organizationId,
                 {
@@ -382,7 +406,9 @@ class NotificationIntegrationService {
                         current_balance: currentBalance,
                         warning_threshold: threshold,
                         estimated_calls_remaining: estimatedCallsRemaining,
-                        trigger_event: 'low_balance_warning'
+                        trigger_event: 'low_balance_warning',
+                        is_banner: true,
+                        dismissible: false
                     }
                 }
             );

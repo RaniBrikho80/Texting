@@ -432,120 +432,64 @@ class CampaignEngine {
 
     /**
      * Get campaign statistics
+     * Uses optimized RPC for database-level aggregation (replaces 70+ sequential queries)
      * @param {string} organizationId - Organization ID
      * @param {string} campaignId - Campaign ID
      * @returns {Promise<Object>} Campaign statistics
      */
     async getCampaignStats(organizationId, campaignId) {
         try {
-            // Check cache first
             const cacheKey = `stats-${organizationId}-${campaignId}`;
             const cached = this.statsCache.get(cacheKey);
             
             if (cached && (Date.now() - cached.timestamp) < this.statsCacheExpiry) {
-                // Using cached stats - no need to log this frequently
                 return cached.data;
             }
 
-            // Get total lead count using count query
-            const { data: totalLeadsData, error: totalLeadsError, count: totalLeadsCount } = await this.supabase
-                .from('leads')
-                .select('*', { count: 'exact' })
-                .eq('organization_id', organizationId)
-                .eq('campaign_id', campaignId)
-                .limit(1); // We only need the count, not the data
+            let result;
 
-            if (totalLeadsError) {
-                throw new Error(`Failed to get total lead count: ${totalLeadsError.message}`);
-            }
+            try {
+                const { data: rpcData, error: rpcError } = await this.supabase.rpc('get_campaign_dashboard_metrics', {
+                    p_org_id: organizationId,
+                    p_campaign_id: campaignId,
+                    p_start_ts: null,
+                    p_end_ts: null
+                });
 
-            const totalLeads = totalLeadsCount || 0;
-
-            // Get lead statistics for filtering (we need the actual data for filtering)
-            // Use pagination to get all leads if there are more than 1000
-            let allLeadStats = [];
-            const BATCH_SIZE = 1000;
-            let offset = 0;
-            let hasMore = true;
-
-            while (hasMore) {
-                const { data: leadBatch, error: leadError } = await this.supabase
-                    .from('leads')
-                    .select('campaign_attempts, is_suppressed, campaign_disposition_id')
-                    .eq('organization_id', organizationId)
-                    .eq('campaign_id', campaignId)
-                    .range(offset, offset + BATCH_SIZE - 1);
-
-                if (leadError) {
-                    throw new Error(`Failed to get lead stats batch: ${leadError.message}`);
+                if (rpcError) {
+                    throw rpcError;
                 }
 
-                if (leadBatch && leadBatch.length > 0) {
-                    allLeadStats = allLeadStats.concat(leadBatch);
-                    offset += BATCH_SIZE;
-                    
-                    if (leadBatch.length < BATCH_SIZE) {
-                        hasMore = false;
-                    }
+                const metrics = Array.isArray(rpcData) ? rpcData[0] : rpcData;
+                
+                if (metrics) {
+                    result = {
+                        leads: {
+                            total: Number(metrics.total_leads) || 0,
+                            contacted: Number(metrics.leads_contacted) || 0,
+                            dispositioned: Number(metrics.leads_completed) || 0,
+                            suppressed: Number(metrics.leads_suppressed) || 0,
+                            remaining: Number(metrics.leads_remaining) || 0,
+                            awaiting_retry: Number(metrics.leads_awaiting_retry) || 0
+                        },
+                        calls: {
+                            total: Number(metrics.total_calls) || 0,
+                            completed: 0,
+                            answered: 0,
+                            transfers: Number(metrics.transfers_completed) || 0,
+                            intent_identified: Number(metrics.intent_identified) || 0,
+                            avg_duration_sec: Number(metrics.avg_duration_sec) || 0
+                        }
+                    };
+                    logDebug('CampaignEngine', `RPC stats for campaign ${campaignId}: ${metrics.total_calls} calls, ${metrics.total_leads} leads`);
                 } else {
-                    hasMore = false;
+                    throw new Error('RPC returned no data');
                 }
+            } catch (rpcError) {
+                logDebug('CampaignEngine', `RPC unavailable, using fallback for ${campaignId}: ${rpcError.message}`);
+                result = await this._getCampaignStatsFallback(organizationId, campaignId);
             }
 
-            // Get call counts using similar approach
-            let allCallStats = [];
-            offset = 0;
-            hasMore = true;
-
-            while (hasMore) {
-                const { data: callBatch, error: callError } = await this.supabase
-                    .from('calls')
-                    .select('status, campaign_disposition_id')
-                    .eq('organization_id', organizationId)
-                    .eq('campaign_id', campaignId)
-                    .range(offset, offset + BATCH_SIZE - 1);
-
-                if (callError) {
-                    throw new Error(`Failed to get call stats batch: ${callError.message}`);
-                }
-
-                if (callBatch && callBatch.length > 0) {
-                    allCallStats = allCallStats.concat(callBatch);
-                    offset += BATCH_SIZE;
-                    
-                    if (callBatch.length < BATCH_SIZE) {
-                        hasMore = false;
-                    }
-                } else {
-                    hasMore = false;
-                }
-            }
-
-            // Calculate statistics
-            const leadsContacted = allLeadStats.filter(l => l.campaign_attempts > 0).length;
-            const leadsDispositioned = allLeadStats.filter(l => l.campaign_disposition_id).length;
-            const leadsSuppressed = allLeadStats.filter(l => l.is_suppressed).length;
-            
-            const totalCalls = allCallStats.length;
-            const callsCompleted = allCallStats.filter(c => c.status === 'completed').length;
-            const callsAnswered = allCallStats.filter(c => c.status === 'answered').length;
-
-            const result = {
-                leads: {
-                    total: totalLeads,
-                    contacted: leadsContacted,
-                    dispositioned: leadsDispositioned,
-                    suppressed: leadsSuppressed,
-                    remaining: totalLeads - leadsContacted - leadsSuppressed
-                },
-                calls: {
-                    total: totalCalls,
-                    completed: callsCompleted,
-                    answered: callsAnswered
-                }
-            };
-
-            // Cache the result for performance
             this.statsCache.set(cacheKey, {
                 data: result,
                 timestamp: Date.now()
@@ -556,6 +500,55 @@ class CampaignEngine {
             logError('CampaignEngine', `Failed to get campaign stats for ${campaignId}`, error);
             throw error;
         }
+    }
+
+    /**
+     * Fallback method for campaign stats when RPC is unavailable
+     * Uses count queries with limits to avoid excessive data transfer
+     * @private
+     */
+    async _getCampaignStatsFallback(organizationId, campaignId) {
+        const MAX_ROWS = 100000;
+
+        const [
+            { count: totalLeads },
+            { count: leadsContacted },
+            { count: leadsDispositioned },
+            { count: leadsSuppressed },
+            { count: totalCalls },
+            { count: callsCompleted },
+            { count: callsAnswered }
+        ] = await Promise.all([
+            this.supabase.from('leads').select('*', { count: 'exact', head: true })
+                .eq('organization_id', organizationId).eq('campaign_id', campaignId).limit(MAX_ROWS),
+            this.supabase.from('leads').select('*', { count: 'exact', head: true })
+                .eq('organization_id', organizationId).eq('campaign_id', campaignId).gt('campaign_attempts', 0).limit(MAX_ROWS),
+            this.supabase.from('leads').select('*', { count: 'exact', head: true })
+                .eq('organization_id', organizationId).eq('campaign_id', campaignId).not('campaign_disposition_id', 'is', null).limit(MAX_ROWS),
+            this.supabase.from('leads').select('*', { count: 'exact', head: true })
+                .eq('organization_id', organizationId).eq('campaign_id', campaignId).eq('is_suppressed', true).limit(MAX_ROWS),
+            this.supabase.from('calls').select('*', { count: 'exact', head: true })
+                .eq('organization_id', organizationId).eq('campaign_id', campaignId).limit(MAX_ROWS),
+            this.supabase.from('calls').select('*', { count: 'exact', head: true })
+                .eq('organization_id', organizationId).eq('campaign_id', campaignId).eq('status', 'completed').limit(MAX_ROWS),
+            this.supabase.from('calls').select('*', { count: 'exact', head: true })
+                .eq('organization_id', organizationId).eq('campaign_id', campaignId).eq('status', 'answered').limit(MAX_ROWS)
+        ]);
+
+        return {
+            leads: {
+                total: totalLeads || 0,
+                contacted: leadsContacted || 0,
+                dispositioned: leadsDispositioned || 0,
+                suppressed: leadsSuppressed || 0,
+                remaining: (totalLeads || 0) - (leadsContacted || 0) - (leadsSuppressed || 0)
+            },
+            calls: {
+                total: totalCalls || 0,
+                completed: callsCompleted || 0,
+                answered: callsAnswered || 0
+            }
+        };
     }
 
     // Private helper methods

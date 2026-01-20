@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Target, Phone, Zap, Sparkles, Building2, Calendar, Upload, AlertCircle, CheckCircle, Info, Mic, FileText, MessageSquare, Gauge } from 'lucide-react';
+import { X, Phone, Zap, Sparkles, Building2, Calendar, Upload, AlertCircle, CheckCircle, Info, Mic, FileText, MessageSquare, Gauge, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useOrganization } from '../lib/context';
 import { useAuth } from '../lib/auth';
@@ -8,7 +8,6 @@ import { TransferModeSettings } from './TransferModeSettings';
 import { VoiceCard, type Voice } from './voice/VoiceCard';
 import { AgentLibraryGrid } from './AgentLibraryGrid';
 import { useVoicePlayer } from '../hooks/useVoicePlayer';
-import { getVoiceAsset } from '../config/voiceAssets';
 import { CampaignIntakeChatbot } from './CampaignIntakeChatbot';
 import { IntakeData } from '../types/campaign-intake.types';
 import { WeeklyCallSchedule, WeeklyScheduleData, getDefaultSchedule, getSimpleScheduleFromWeekly } from './WeeklyCallSchedule';
@@ -83,6 +82,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   const [, setIntakeData] = useState<IntakeData | null>(null);
   const [campaignTone, setCampaignTone] = useState('');
   const [complianceNotes, setComplianceNotes] = useState('');
+  const [intakeAgentName, setIntakeAgentName] = useState<string | null>(null);
   
   // Lead List Upload with AI Parsing
   const [leadListFile, setLeadListFile] = useState<File | null>(null);
@@ -342,6 +342,12 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
     setTargetAudience(data.extractedInfo.targetAudience || '');
     setCampaignTone(data.extractedInfo.tone || '');
     setComplianceNotes(data.extractedInfo.complianceNotes || '');
+    
+    // Store the agent name from intake (used when saving to agent library)
+    if (data.agentName) {
+      setIntakeAgentName(data.agentName);
+      console.log('[CreateCampaign] Agent name from intake:', data.agentName);
+    }
     
     setCurrentStep(4);
   };
@@ -612,6 +618,11 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
         campaignData.library_agent_id = selectedAgent.id;
       }
 
+      // Pass the agent name from AI intake for later use when saving to library
+      if (intakeAgentName) {
+        campaignData.intake_agent_name = intakeAgentName;
+      }
+
       // Add scheduled launch fields if provided
       if (scheduledLaunchDateTime) {
         campaignData.scheduled_launch_date = scheduledLaunchDateTime.toISOString();
@@ -802,15 +813,8 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
           >
           {/* Fixed Header */}
           <div className="flex items-center justify-between p-6 border-b border-[#2A3F5F]/70 bg-[#1A2332] flex-shrink-0">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-[#5B7A9F] to-[#4A6B8A] 
-                           rounded-xl flex items-center justify-center shadow-lg">
-                <Target className="w-5 h-5 text-white" />
-              </div>
-              <div>
-                <h2 className="text-xl font-bold text-gray-100">Create Campaign</h2>
-                <p className="text-sm text-gray-400">Step {currentStep} of {agentMode === 'reuse' ? '3' : '5'} - Build your outbound campaign</p>
-              </div>
+            <div>
+              <h2 className="text-xl font-bold text-gray-100">Create Campaign</h2>
             </div>
             <button
               onClick={() => {
@@ -823,54 +827,56 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
             </button>
           </div>
 
-          {/* Enhanced Progress Indicator */}
-          <div className="px-6 py-4 bg-[#1A2332] border-b border-[#2A3F5F]/70">
-            <div className="flex items-center justify-between">
-              {(agentMode === 'reuse' 
-                ? [
-                    { step: 1, label: 'Select Agent', icon: Sparkles },
-                    { step: 2, label: 'Scheduling & Leads', icon: Calendar },
-                    { step: 3, label: 'Review & Launch', icon: Phone }
-                  ]
-                : [
-                    { step: 1, label: 'Agent Setup', icon: Sparkles },
-                    { step: 2, label: 'Voice Selection', icon: Mic },
-                    { step: 3, label: 'Campaign Details', icon: Building2 },
-                    { step: 4, label: 'Scheduling & Leads', icon: Calendar },
-                    { step: 5, label: 'Call Configuration', icon: Phone }
-                  ]
-              ).map(({ step, label }, index, array) => (
-                <React.Fragment key={step}>
-                  <div className="flex items-center gap-2">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-medium transition-all duration-300 ${
-                      currentStep > step 
-                        ? 'bg-[#5B7A9F] text-white ring-2 ring-[#5B7A9F]/50' 
-                        : currentStep === step
-                        ? 'bg-[#5B7A9F] text-white ring-4 ring-[#5B7A9F]/30 shadow-lg shadow-[#5B7A9F]/30'
-                        : 'bg-[#2A3F5F] text-gray-500'
-                    }`}>
-                      {currentStep > step ? <CheckCircle className="w-5 h-5" /> : step}
+          {/* Enhanced Progress Indicator - Hidden on step 1 */}
+          {currentStep > 1 && (
+            <div className="px-8 py-5 bg-gradient-to-r from-slate-800/50 to-slate-900/50 border-b border-cyan-500/10">
+              <div className="flex items-center justify-between max-w-4xl mx-auto">
+                {(agentMode === 'reuse' 
+                  ? [
+                      { step: 1, label: 'Select Agent', icon: Sparkles },
+                      { step: 2, label: 'Scheduling & Leads', icon: Calendar },
+                      { step: 3, label: 'Review & Launch', icon: Phone }
+                    ]
+                  : [
+                      { step: 1, label: 'Agent Setup', icon: Sparkles },
+                      { step: 2, label: 'Voice', icon: Mic },
+                      { step: 3, label: 'Details', icon: Building2 },
+                      { step: 4, label: 'Leads', icon: Calendar },
+                      { step: 5, label: 'Config', icon: Phone }
+                    ]
+                ).map(({ step, label }, index, array) => (
+                  <React.Fragment key={step}>
+                    <div className="flex items-center gap-2">
+                      <div className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold transition-all duration-300 ${
+                        currentStep > step 
+                          ? 'bg-gradient-to-br from-cyan-500 to-blue-600 text-white shadow-lg shadow-cyan-500/30' 
+                          : currentStep === step
+                          ? 'bg-gradient-to-br from-cyan-400 to-blue-500 text-white ring-4 ring-cyan-500/20 shadow-lg shadow-cyan-500/40'
+                          : 'bg-slate-700/80 text-slate-400 border border-slate-600/50'
+                      }`}>
+                        {currentStep > step ? <CheckCircle className="w-4 h-4" /> : step}
+                      </div>
+                      <span className={`text-sm font-medium transition-colors duration-300 hidden sm:inline ${
+                        currentStep >= step ? 'text-white' : 'text-slate-500'
+                      }`}>
+                        {label}
+                      </span>
                     </div>
-                    <span className={`text-sm font-medium transition-colors duration-300 ${
-                      currentStep >= step ? 'text-gray-100' : 'text-gray-500'
-                    }`}>
-                      {label}
-                    </span>
-                  </div>
-                  {index < array.length - 1 && (
-                    <div className="flex-1 h-0.5 mx-4 relative">
-                      <div className="absolute inset-0 bg-[#2A3F5F]" />
-                      <div 
-                        className={`absolute inset-0 bg-gradient-to-r from-[#5B7A9F] to-[#6A8AAF] transition-all duration-500 ${
-                          currentStep > step + 1 ? 'w-full' : currentStep === step + 1 ? 'w-1/2' : 'w-0'
-                        }`}
-                      />
-                    </div>
-                  )}
-                </React.Fragment>
-              ))}
+                    {index < array.length - 1 && (
+                      <div className="flex-1 h-0.5 mx-3 relative rounded-full overflow-hidden">
+                        <div className="absolute inset-0 bg-slate-700/60" />
+                        <div 
+                          className={`absolute inset-0 bg-gradient-to-r from-cyan-500 to-blue-500 transition-all duration-500 ${
+                            currentStep > step + 1 ? 'w-full' : currentStep === step + 1 ? 'w-1/2' : 'w-0'
+                          }`}
+                        />
+                      </div>
+                    )}
+                  </React.Fragment>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Scrollable Content */}
           <div ref={scrollContainerRef} className={`flex-1 min-h-0 flex flex-col ${currentStep === 3 && agentMode === 'new' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
@@ -912,18 +918,9 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
 
               {/* Step 1: Agent Mode Selection */}
               {currentStep === 1 && agentMode === null && (
-                <div className="space-y-6">
-                  <div className="flex items-center gap-2 mb-4">
-                    <Sparkles className="w-5 h-5 text-[#6A8AAF]" />
-                    <h3 className="text-lg font-semibold text-gray-100">Choose Agent Configuration</h3>
-                  </div>
-
-                  <p className="text-gray-400 mb-6">
-                    Start by selecting whether to configure a new agent or reuse a previously tested agent from your library.
-                  </p>
-
-                  {/* Agent Mode Cards */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="h-full flex flex-col">
+                  {/* Agent Mode Cards - Full Height */}
+                  <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* Configure New Agent Card */}
                     <button
                       type="button"
@@ -931,40 +928,64 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                         setAgentMode('new');
                         setCurrentStep(2);
                       }}
-                      className="p-6 bg-gradient-to-br from-[#2A3F5F] to-[#1E2A3A] border-2 border-[#3D5573] 
-                               hover:border-[#5B7A9F] rounded-xl transition-all duration-200 hover:scale-105
-                               group cursor-pointer text-left"
+                      className="relative overflow-hidden rounded-2xl transition-all duration-300 hover:scale-[1.02]
+                               group cursor-pointer text-left border-2 border-transparent hover:border-cyan-500/50
+                               shadow-lg hover:shadow-2xl hover:shadow-cyan-500/20"
                     >
-                      <div className="flex items-center gap-3 mb-3">
-                        <div className="w-12 h-12 bg-gradient-to-br from-[#5B7A9F] to-[#4A6B8A] 
-                                     rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
-                          <Sparkles className="w-6 h-6 text-white" />
-                        </div>
-                        <h4 className="text-lg font-semibold text-gray-100">Configure New Agent</h4>
+                      {/* Background Image */}
+                      <div className="absolute inset-0">
+                        <img 
+                          src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/images/ai_robot_construction_hologram.png" 
+                          alt="Configure New Agent"
+                          className="w-full h-full object-cover opacity-60 group-hover:opacity-80 group-hover:scale-105 transition-all duration-500"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/70 to-transparent" />
                       </div>
-                      <p className="text-sm text-gray-400">
-                        Set up a new AI agent with custom voice, script, and call configuration for this campaign.
-                      </p>
+                      
+                      {/* Content Overlay */}
+                      <div className="relative h-full flex flex-col justify-end p-8">
+                        <div className="mb-3">
+                          <h4 className="text-3xl font-bold text-white group-hover:text-cyan-300 transition-colors">
+                            Configure New Agent
+                          </h4>
+                          <p className="text-cyan-400/80 text-sm font-medium mt-1">Build from scratch</p>
+                        </div>
+                        <p className="text-gray-300 text-base leading-relaxed">
+                          Set up a new AI agent with custom voice, script, and call configuration tailored for this campaign.
+                        </p>
+                      </div>
                     </button>
 
                     {/* Use Previous Agent Card */}
                     <button
                       type="button"
                       onClick={() => setAgentMode('reuse')}
-                      className="p-6 bg-gradient-to-br from-[#2A3F5F] to-[#1E2A3A] border-2 border-[#3D5573] 
-                               hover:border-[#5B7A9F] rounded-xl transition-all duration-200 hover:scale-105
-                               group cursor-pointer text-left"
+                      className="relative overflow-hidden rounded-2xl transition-all duration-300 hover:scale-[1.02]
+                               group cursor-pointer text-left border-2 border-transparent hover:border-blue-500/50
+                               shadow-lg hover:shadow-2xl hover:shadow-blue-500/20"
                     >
-                      <div className="flex items-center gap-3 mb-3">
-                        <div className="w-12 h-12 bg-gradient-to-br from-[#6A8AAF] to-[#5B7A9F] 
-                                     rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
-                          <CheckCircle className="w-6 h-6 text-white" />
-                        </div>
-                        <h4 className="text-lg font-semibold text-gray-100">Use Previous Agent</h4>
+                      {/* Background Image */}
+                      <div className="absolute inset-0">
+                        <img 
+                          src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/images/ai_agent_library_hologram.png" 
+                          alt="Use Previous Agent"
+                          className="w-full h-full object-cover opacity-60 group-hover:opacity-80 group-hover:scale-105 transition-all duration-500"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/70 to-transparent" />
                       </div>
-                      <p className="text-sm text-gray-400">
-                        Select a pre-configured, tested agent from your library to speed up campaign launch.
-                      </p>
+                      
+                      {/* Content Overlay */}
+                      <div className="relative h-full flex flex-col justify-end p-8">
+                        <div className="mb-3">
+                          <h4 className="text-3xl font-bold text-white group-hover:text-blue-300 transition-colors">
+                            Use Previous Agent
+                          </h4>
+                          <p className="text-blue-400/80 text-sm font-medium mt-1">Select from library</p>
+                        </div>
+                        <p className="text-gray-300 text-base leading-relaxed">
+                          Select a pre-configured, tested agent from your library to speed up campaign launch.
+                        </p>
+                      </div>
                     </button>
                   </div>
                 </div>
@@ -972,20 +993,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
 
               {/* Premium Holographic Agent Library (when reuse mode is selected) */}
               {currentStep === 1 && agentMode === 'reuse' && (
-                <div className="space-y-6">
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-2">
-                      <Sparkles className="w-5 h-5 text-blue-400" />
-                      <h3 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300">
-                        AI Agent Library
-                      </h3>
-                    </div>
-                  </div>
-
-                  <p className="text-slate-300 mb-6">
-                    Select a holographic AI agent from your library. Each agent is a battle-tested AI personality with proven performance metrics.
-                  </p>
-
+                <div className="h-full flex flex-col">
                   {savedAgents.length > 0 ? (
                     <AgentLibraryGrid
                       agents={savedAgents}
@@ -1220,8 +1228,8 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
 
               {/* Step 4 for new agents, Step 2 for reuse: Scheduling & Leads */}
               {((currentStep === 4 && agentMode === 'new') || (currentStep === 2 && agentMode === 'reuse')) && (
-                <div className="space-y-6">
-                  <div className="flex items-center gap-2 mb-4">
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 mb-2">
                     <Calendar className="w-5 h-5 text-[#6A8AAF]" />
                     <h3 className="text-lg font-semibold text-gray-100">Campaign Details & Scheduling</h3>
                   </div>
@@ -1380,53 +1388,22 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     </div>
                   )}
 
-                  {/* Dial Rate Control */}
-                  <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-5 space-y-4">
-                    <h4 className="text-sm font-medium text-gray-300 flex items-center gap-2">
-                      <Gauge className="w-4 h-4 text-orange-500" />
-                      Dial Rate (Calls Per Second)
-                    </h4>
-                    
-                    {cpsBudget && (
-                      <div className="space-y-2">
-                        <div className="flex justify-between text-sm">
-                          <span className="text-gray-400">Organization CPS Budget</span>
-                          <span className="text-white font-medium">
-                            {cpsBudget.used_cps.toFixed(1)} / {cpsBudget.cps_limit} CPS used
-                          </span>
-                        </div>
-                        <div className="h-2 bg-[#2A3F5F] rounded-full overflow-hidden">
-                          <div
-                            className={`h-full rounded-full transition-all ${
-                              (cpsBudget.used_cps / cpsBudget.cps_limit) * 100 > 90 ? 'bg-red-500' : 
-                              (cpsBudget.used_cps / cpsBudget.cps_limit) * 100 > 70 ? 'bg-amber-500' : 
-                              'bg-green-500'
-                            }`}
-                            style={{ width: `${Math.min((cpsBudget.used_cps / cpsBudget.cps_limit) * 100, 100)}%` }}
-                          />
-                        </div>
-                        <div className="flex justify-between text-xs">
-                          <span className="text-gray-500">Used by other campaigns: {cpsBudget.used_cps.toFixed(1)}</span>
-                          <span className="text-green-400">Available: {cpsBudget.available_cps.toFixed(1)} CPS</span>
-                        </div>
-                      </div>
-                    )}
-                    
-                    <div>
-                      <div className="flex items-center gap-2 mb-2">
-                        <label className="text-sm font-medium text-gray-300">
-                          Campaign Dial Rate
-                        </label>
+                  {/* Compact Dial Rate Control */}
+                  <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-3">
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        <Gauge className="w-4 h-4 text-orange-500" />
+                        <span className="text-sm font-medium text-gray-300">Dial Rate</span>
                         <div className="group relative">
-                          <Info className="w-4 h-4 text-gray-500 cursor-help" />
-                          <div className="absolute left-0 bottom-full mb-2 hidden group-hover:block w-72 p-3 bg-[#1A2332] border border-[#3D5573] rounded-lg shadow-xl z-50">
+                          <Info className="w-3.5 h-3.5 text-gray-500 cursor-help" />
+                          <div className="absolute left-0 bottom-full mb-2 hidden group-hover:block w-64 p-2 bg-[#1A2332] border border-[#3D5573] rounded-lg shadow-xl z-50">
                             <p className="text-xs text-gray-300">
-                              <strong>Calls Per Second (CPS)</strong>: Controls how fast the AI agent dials leads. Higher values = more calls per second. Must fit within your organization's CPS budget.
+                              <strong>CPS</strong>: How fast the AI dials leads. Available: {cpsBudget?.available_cps?.toFixed(1) || '—'} CPS
                             </p>
                           </div>
                         </div>
                       </div>
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-3 flex-1 max-w-xs">
                         <input
                           type="range"
                           min="1"
@@ -1438,47 +1415,30 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                             const newRate = Math.min(parseInt(e.target.value), maxCps);
                             setDialRate(Math.max(1, newRate));
                           }}
-                          className="flex-1 h-2 bg-[#2A3F5F] rounded-lg appearance-none cursor-pointer accent-orange-500"
+                          className="flex-1 h-1.5 bg-[#2A3F5F] rounded-lg appearance-none cursor-pointer accent-orange-500"
                         />
-                        <input
-                          type="number"
-                          min="1"
-                          max={Math.max(Math.floor(cpsBudget?.available_cps || 100), 100)}
-                          step="1"
-                          value={dialRate}
-                          onChange={(e) => {
-                            const maxCps = Math.floor(cpsBudget?.available_cps || 100);
-                            const newRate = Math.min(parseInt(e.target.value) || 1, maxCps);
-                            setDialRate(Math.max(1, newRate));
-                          }}
-                          className="w-20 px-3 py-2 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-lg text-white text-center"
-                        />
-                      </div>
-                      <p className="text-xs text-gray-500 mt-2">
-                        {dialRate} calls per second
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Campaign Info */}
-                  <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-4">
-                    <div className="flex items-start gap-3">
-                      <Info className="w-5 h-5 text-[#6A8AAF] flex-shrink-0 mt-0.5" />
-                      <div>
-                        <h4 className="text-sm font-medium text-gray-200 mb-2">Campaign Setup Process</h4>
-                        <p className="text-sm text-gray-400">
-                          {agentMode === 'reuse' 
-                            ? 'Your campaign will be created using the selected pre-configured agent and will be ready to launch immediately after uploading your lead list.'
-                            : 'Your campaign will be created as a draft and assigned to a prompt engineer for setup. They will configure the AI agent and schedule according to your requirements. You\'ll be notified when it\'s ready for testing and launch.'
-                          }
-                        </p>
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="number"
+                            min="1"
+                            max={Math.max(Math.floor(cpsBudget?.available_cps || 100), 100)}
+                            step="1"
+                            value={dialRate}
+                            onChange={(e) => {
+                              const maxCps = Math.floor(cpsBudget?.available_cps || 100);
+                              const newRate = Math.min(parseInt(e.target.value) || 1, maxCps);
+                              setDialRate(Math.max(1, newRate));
+                            }}
+                            className="w-14 px-2 py-1.5 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-lg text-white text-center text-sm"
+                          />
+                          <span className="text-xs text-gray-500">CPS</span>
+                        </div>
                       </div>
                     </div>
                   </div>
-
 
                   {/* Lead List Upload with AI Parsing */}
-                  <div className="space-y-3">
+                  <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <label className="block text-sm font-medium text-gray-300">
                         Lead List *
@@ -1489,43 +1449,47 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       </span>
                     </div>
                     
-                    <div className="border-2 border-dashed border-[#3D5573] rounded-xl p-6 text-center bg-[#1A2332]/30">
+                    <div 
+                      className={`border-2 border-dashed border-[#3D5573] rounded-xl p-4 text-center bg-[#1A2332]/30 cursor-pointer hover:border-[#4D6583] transition-colors ${isParsingAI ? 'pointer-events-none opacity-50' : ''}`}
+                      onClick={() => {
+                        if (!isParsingAI && fileInputRef.current) {
+                          fileInputRef.current.click();
+                        }
+                      }}
+                    >
                       <input
                         ref={fileInputRef}
                         type="file"
                         accept=".csv,.xlsx,.xls,.tsv,.txt"
                         onChange={handleLeadListUpload}
                         className="hidden"
-                        id="leadListUpload"
                         disabled={isParsingAI}
                       />
-                      <label htmlFor="leadListUpload" className={`cursor-pointer ${isParsingAI ? 'pointer-events-none opacity-50' : ''}`}>
-                        <div className="flex flex-col items-center gap-2">
-                          {isParsingAI ? (
-                            <div className="flex items-center gap-2">
-                              <div className="w-5 h-5 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin"></div>
-                              <Sparkles className="w-8 h-8 text-emerald-400 animate-pulse" />
-                            </div>
-                          ) : (
-                            <Upload className="w-8 h-8 text-gray-500" />
-                          )}
-                          <p className="text-sm text-gray-300">
-                            {isParsingAI 
-                              ? 'AI is parsing your file...' 
-                              : leadListFile 
-                                ? leadListFile.name 
-                                : 'Click to upload your lead list'
-                            }
+                      <div className="flex flex-col items-center gap-2">
+                        {isParsingAI ? (
+                          <div className="flex items-center gap-2">
+                            <div className="w-5 h-5 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin"></div>
+                            <Sparkles className="w-8 h-8 text-emerald-400 animate-pulse" />
+                          </div>
+                        ) : (
+                          <Upload className="w-8 h-8 text-gray-500" />
+                        )}
+                        <p className="text-sm text-gray-300">
+                          {isParsingAI 
+                            ? 'AI is parsing your file...' 
+                            : leadListFile 
+                              ? leadListFile.name 
+                              : 'Click to upload your lead list'
+                          }
+                        </p>
+                        {!isParsingAI && (
+                          <p className="text-xs text-gray-500">
+                            Supports CSV, Excel, TSV, and text files (max 10MB)<br />
+                            AI automatically detects: names, phone numbers, emails, companies<br />
+                            No specific column format required - just upload your list!
                           </p>
-                          {!isParsingAI && (
-                            <p className="text-xs text-gray-500">
-                              Supports CSV, Excel, TSV, and text files (max 10MB)<br />
-                              AI automatically detects: names, phone numbers, emails, companies<br />
-                              No specific column format required - just upload your list!
-                            </p>
-                          )}
-                        </div>
-                      </label>
+                        )}
+                      </div>
                     </div>
                     
                     {/* AI Parsing Progress */}
@@ -1642,32 +1606,6 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                         </span>
                       </div>
                     )}
-                  </div>
-
-                  {/* Scheduled Launch Date - Coming Soon */}
-                  <div className="space-y-3 border-t border-[#2A3F5F] pt-6">
-                    <div className="flex items-center gap-2 justify-between">
-                      <div className="flex items-center gap-2">
-                        <Calendar className="w-4 h-4 text-[#6A8AAF]" />
-                        <label className="block text-sm font-medium text-gray-300">
-                          Scheduled Launch Date
-                        </label>
-                      </div>
-                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/20 text-blue-300 border border-blue-400/30">
-                        Coming Soon
-                      </span>
-                    </div>
-                    
-                    <div className="bg-[#1A2332]/50 border border-[#3D5573]/50 rounded-xl p-4 opacity-60">
-                      <div className="flex items-start gap-3">
-                        <Info className="w-5 h-5 text-[#6A8AAF] flex-shrink-0 mt-0.5" />
-                        <div>
-                          <p className="text-sm text-gray-400">
-                            Schedule when this campaign should be ready to launch. This feature will be available soon.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
                   </div>
                 </div>
               )}
@@ -1987,15 +1925,15 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                         }
                       }}
                       disabled={isValidStep1 || isValidStep2New || isValidStep2Reuse || isValidStep3New || isValidStep4New}
-                      className="px-6 py-2.5 bg-gradient-to-r from-[#5B7A9F] to-[#4A6B8A] 
-                               text-white rounded-xl hover:from-[#6A8AAF] hover:to-[#5B7A9F] 
-                               hover:shadow-lg hover:shadow-[#5B7A9F]/30 hover:scale-105
-                               transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed 
-                               disabled:hover:scale-100 disabled:hover:shadow-none
-                               flex items-center gap-2 font-medium"
+                      className="px-8 py-3 bg-gradient-to-r from-cyan-500 to-blue-600 
+                               text-white rounded-xl hover:from-cyan-400 hover:to-blue-500 
+                               hover:shadow-xl hover:shadow-cyan-500/30 hover:scale-105
+                               transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed 
+                               disabled:hover:scale-100 disabled:hover:shadow-none disabled:from-slate-600 disabled:to-slate-700
+                               flex items-center gap-2 font-semibold text-base"
                     >
                       Next Step
-                      <Zap className="w-4 h-4" />
+                      <ArrowRight className="w-5 h-5" />
                     </button>
                   ) : (
                     <button
@@ -2004,21 +1942,21 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       disabled={loading || 
                                (agentMode === 'new' && (!name.trim() || !targetAudience.trim() || (transferMode === 'phone' && !transferNumber.trim()))) ||
                                (agentMode === 'reuse' && (!selectedAgent || !name.trim() || !targetAudience.trim() || (transferMode === 'phone' && !transferNumber.trim())))}
-                      className="px-6 py-2.5 bg-gradient-to-r from-[#5B7A9F] to-[#4A6B8A] 
-                               text-white rounded-xl hover:from-[#6A8AAF] hover:to-[#5B7A9F] 
-                               hover:shadow-lg hover:shadow-[#5B7A9F]/30 hover:scale-105
-                               transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed 
-                               disabled:hover:scale-100 disabled:hover:shadow-none
-                               flex items-center gap-2 font-medium"
+                      className="px-8 py-3 bg-gradient-to-r from-cyan-500 to-blue-600 
+                               text-white rounded-xl hover:from-cyan-400 hover:to-blue-500 
+                               hover:shadow-xl hover:shadow-cyan-500/30 hover:scale-105
+                               transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed 
+                               disabled:hover:scale-100 disabled:hover:shadow-none disabled:from-slate-600 disabled:to-slate-700
+                               flex items-center gap-2 font-semibold text-base"
                     >
                       {loading || leadListUploading ? (
                         <>
-                          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                          <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
                           {leadListUploading ? 'Uploading...' : 'Creating...'}
                         </>
                       ) : (
                         <>
-                          <Sparkles className="w-4 h-4" />
+                          <Sparkles className="w-5 h-5" />
                           Create Campaign
                         </>
                       )}

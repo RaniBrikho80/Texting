@@ -99,6 +99,7 @@ import voicemailTwiMLRoutes from './src/domains/telephony/routes/voicemail-twiml
 import timeBasedRoutingRoutes from './src/domains/telephony/routes/time-based-routing-routes.js';
 import callRecordingRoutes from './src/domains/telephony/routes/call-recording-routes.js';
 import callHistoryRoutes from './src/domains/telephony/routes/call-history-routes.js';
+import transferRecordingRoutes from './src/domains/telephony/routes/transfer-recording-routes.js';
 import phoneBookRoutes from './src/domains/telephony/routes/phone-book-routes.js';
 import vipNumbersRoutes from './src/domains/telephony/routes/vip-numbers.js';
 import zoomRoutes from './src/domains/telephony/routes/zoom-routes.js';
@@ -139,7 +140,9 @@ import {
   adminUsersRouter,
   campaignAgentsRouter,
   didManagementRouter,
-  promptEngineerShiftsRouter
+  promptEngineerShiftsRouter,
+  promptEngineerWorkspaceRouter,
+  callTransferMetricsRouter
 } from './src/domains/admin/index.js';
 import transferEventLogsRouter from './src/domains/admin/routes/transfer-event-logs-routes.js';
 import receptionistWorkflowRoutes from './src/domains/admin/routes/receptionist-workflow-routes.js';
@@ -360,6 +363,7 @@ const organizationIdMiddleware = async (req, res, next) => {
         '/api/v1/admin/users',       // Master admin user management
         '/api/v1/admin/dids',        // Master admin DID (phone number) management - works across all organizations
         '/api/v1/admin/receptionist-workflow', // Prompt engineer receptionist workflow - works across all organizations
+        '/api/v1/admin/prompt-engineer-workspace', // Prompt engineer workspace - works across all organizations for agent factory
         '/api/v1/master/prompts',    // Master admin prompt management
         '/api/v1/master/reporting/system-summary', // Master admin system-wide reporting
         '/api/v1/master-admin',      // Master admin live campaign stats and monitoring
@@ -1276,6 +1280,8 @@ app.use('/api/v1/admin/receptionist-workflow', authenticateToken, receptionistWo
 app.use('/api/v1/admin/tools', authenticateToken, toolsRouter);
 app.use('/api/v1/admin/dids', authenticateToken, didManagementRouter);
 app.use('/api/v1/admin/prompt-engineer-shifts', authenticateToken, promptEngineerShiftsRouter);
+app.use('/api/v1/admin/prompt-engineer-workspace', promptEngineerWorkspaceRouter);
+app.use('/api/v1/admin/call-transfer-metrics', callTransferMetricsRouter);
 app.use('/api/v1/campaign-agents', authenticateToken, campaignAgentsRouter);
 app.use('/api/v1/salesforce/admin', authenticateToken, salesforceAdminRoutes); // Salesforce admin management routes
 app.use('/api/v1/salesforce', salesforceIntakeRoutes); // Salesforce intake webhook (no auth - called by Ultravox)
@@ -1410,6 +1416,9 @@ app.use('/api/v1/telephony/recordings', callRecordingRoutes);
 
 // Add call history management routes (requires authentication)
 app.use('/api/v1/telephony/call-history', callHistoryRoutes);
+
+// Add transfer recording routes (webhook endpoint - no auth, plus authenticated getter)
+app.use('/api/v1/telephony', transferRecordingRoutes);
 
 // Add phone book management routes (requires authentication)
 app.use('/api/v1/telephony', authenticateToken, phoneBookRoutes);
@@ -8738,10 +8747,15 @@ app.get('/api/v1/potential_deals', authenticateToken, async (req, res) => {
             .select('*', { count: 'exact' })
             .eq('organization_id', organization_id);
 
-        // By default, exclude archived deals (archived_at IS NOT NULL means archived)
-        // Unless explicitly requesting archived deals via include_archived=true
+        // Filter by archived status:
+        // - include_archived=false (default): Show only non-archived deals (archived_at IS NULL)
+        // - include_archived=true: Show only archived deals (archived_at IS NOT NULL)
         const { include_archived = false } = req.query;
-        if (!include_archived || include_archived === 'false') {
+        if (include_archived === 'true' || include_archived === true) {
+            // Show ONLY archived deals
+            query = query.not('archived_at', 'is', null);
+        } else {
+            // Show ONLY non-archived deals (default)
             query = query.is('archived_at', null);
         }
 

@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Phone, Check, Loader2, AlertCircle, User, Mic, Settings, CheckCircle2 } from 'lucide-react';
+import { Phone, Check, Loader2, AlertCircle, User, Mic, Settings, CheckCircle2, Plus } from 'lucide-react';
+import { SearchNumbersModal } from './SearchNumbersModal';
 
 interface CreateReceptionistData {
   name: string;
@@ -20,6 +21,7 @@ interface CreateReceptionistData {
   };
   useIndustryDefaults: boolean;
   selectedPhoneNumber?: string;
+  selectedPhoneId?: string;
 }
 
 interface Voice {
@@ -43,6 +45,7 @@ interface PhoneNumber {
   type: 'local' | 'toll_free';
   monthly_cost: number;
   status: 'available' | 'assigned';
+  friendly_name?: string;
 }
 
 interface PhoneNumberStepProps {
@@ -50,17 +53,57 @@ interface PhoneNumberStepProps {
   onChange: (updates: Partial<CreateReceptionistData>) => void;
   voices: Voice[];
   organizationId: string;
+  billingModel?: 'subscription' | 'enterprise';
 }
 
-export function PhoneNumberStep({ formData, onChange, voices, organizationId }: PhoneNumberStepProps) {
+export function PhoneNumberStep({ formData, onChange, voices, organizationId, billingModel }: PhoneNumberStepProps) {
   const [phoneNumbers, setPhoneNumbers] = useState<PhoneNumber[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedPhoneId, setSelectedPhoneId] = useState<string | null>(null);
+  const [showSearchModal, setShowSearchModal] = useState(false);
 
   useEffect(() => {
     fetchPhoneNumbers();
   }, [organizationId]);
+
+  const handlePurchaseNumber = async (phoneNumbers: string[], paymentToken?: string) => {
+    try {
+      const token = localStorage.getItem('jwt_token');
+      console.log('Purchasing numbers:', phoneNumbers, 'paymentToken:', paymentToken ? 'present' : 'none');
+      
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/dids/purchase-bulk`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-Organization-ID': organizationId
+        },
+        body: JSON.stringify({ 
+          organization_id: organizationId,
+          phone_numbers: phoneNumbers,
+          payment_token: paymentToken
+        })
+      });
+
+      const responseData = await response.json();
+      
+      if (!response.ok) {
+        throw new Error(responseData.error || 'Failed to purchase phone numbers');
+      }
+
+      return responseData;
+    } catch (error: any) {
+      console.error('Error purchasing numbers:', error);
+      throw error;
+    }
+  };
+
+  const handlePurchaseComplete = () => {
+    fetchPhoneNumbers();
+    setShowSearchModal(false);
+  };
 
   const fetchPhoneNumbers = async () => {
     try {
@@ -205,12 +248,26 @@ export function PhoneNumberStep({ formData, onChange, voices, organizationId }: 
               <p className="text-sm">{error}</p>
             </div>
           ) : phoneNumbers.length === 0 ? (
-            <div className="text-center py-8">
-              <Phone className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-              <p className="text-slate-300">No phone numbers available</p>
-              <p className="text-sm text-slate-400 mt-2">
-                Purchase phone numbers in the DID Management section first
+            <div className="text-center py-10">
+              <div className="w-16 h-16 bg-gradient-to-br from-indigo-500/20 to-purple-500/20 
+                           rounded-2xl flex items-center justify-center mx-auto mb-4 border border-indigo-400/30">
+                <Phone className="w-8 h-8 text-indigo-400" />
+              </div>
+              <p className="text-lg font-semibold text-white mb-2">No phone numbers available</p>
+              <p className="text-sm text-slate-400 mb-6 max-w-md mx-auto">
+                Your receptionist needs a phone number to receive calls. Get one now to continue.
               </p>
+              <motion.button
+                onClick={() => setShowSearchModal(true)}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-500 to-purple-600 
+                         text-white font-semibold rounded-xl shadow-lg hover:shadow-indigo-500/25 
+                         transition-all duration-200"
+              >
+                <Plus className="w-5 h-5" />
+                Get Phone Number
+              </motion.button>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -390,6 +447,16 @@ export function PhoneNumberStep({ formData, onChange, voices, organizationId }: 
           </div>
         </motion.div>
       )}
+
+      {/* Search Numbers Modal */}
+      <SearchNumbersModal
+        isOpen={showSearchModal}
+        organizationId={organizationId}
+        onClose={() => setShowSearchModal(false)}
+        onPurchase={handlePurchaseNumber}
+        onPurchaseComplete={handlePurchaseComplete}
+        billingModel={billingModel}
+      />
     </motion.div>
   );
 }

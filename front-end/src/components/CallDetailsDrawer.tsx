@@ -14,6 +14,7 @@ import {
   Volume2,
   AlertCircle,
   Loader2,
+  Download,
 } from 'lucide-react';
 import { callHistoryApi, CallDetails } from '../lib/callHistoryApi';
 import { useOrganization } from '../lib/context';
@@ -125,6 +126,39 @@ export function CallDetailsDrawer({ isOpen, onClose, callId, transcriptEnabled =
     const mins = Math.floor(seconds / 60);
     const secs = Math.floor(seconds % 60);
     return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const [downloadLoading, setDownloadLoading] = useState(false);
+
+  const handleDownloadRecording = async () => {
+    if (!recordingUrl) return;
+    
+    setDownloadLoading(true);
+    try {
+      const response = await fetch(recordingUrl);
+      if (!response.ok) {
+        throw new Error(`Download failed: ${response.status}`);
+      }
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const dateStr = callDetails?.created_at 
+        ? new Date(callDetails.created_at).toISOString().split('T')[0] 
+        : new Date().toISOString().split('T')[0];
+      const phoneNum = callDetails?.to_number?.replace(/[^0-9]/g, '') || 'unknown';
+      const fileName = `call-recording-${phoneNum}-${dateStr}.mp3`;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (err) {
+      console.error('Error downloading recording:', err);
+      setError('Failed to download recording. Please try again.');
+    } finally {
+      setDownloadLoading(false);
+    }
   };
 
   const getStatusColor = (status: string) => {
@@ -292,24 +326,39 @@ export function CallDetailsDrawer({ isOpen, onClose, callId, transcriptEnabled =
                               </div>
                             </div>
 
-                            {/* Volume Control */}
-                            <div className="flex items-center gap-3">
-                              <Volume2 className="w-4 h-4 text-slate-400" />
-                              <input
-                                type="range"
-                                min="0"
-                                max="1"
-                                step="0.1"
-                                value={volume}
-                                onChange={(e) => setVolume(parseFloat(e.target.value))}
-                                className="w-24 h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer
-                                         [&::-webkit-slider-thumb]:appearance-none
-                                         [&::-webkit-slider-thumb]:w-3
-                                         [&::-webkit-slider-thumb]:h-3
-                                         [&::-webkit-slider-thumb]:bg-indigo-500
-                                         [&::-webkit-slider-thumb]:rounded-full
-                                         [&::-webkit-slider-thumb]:cursor-pointer"
-                              />
+                            {/* Volume Control and Download */}
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-3">
+                                <Volume2 className="w-4 h-4 text-slate-400" />
+                                <input
+                                  type="range"
+                                  min="0"
+                                  max="1"
+                                  step="0.1"
+                                  value={volume}
+                                  onChange={(e) => setVolume(parseFloat(e.target.value))}
+                                  className="w-24 h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer
+                                           [&::-webkit-slider-thumb]:appearance-none
+                                           [&::-webkit-slider-thumb]:w-3
+                                           [&::-webkit-slider-thumb]:h-3
+                                           [&::-webkit-slider-thumb]:bg-indigo-500
+                                           [&::-webkit-slider-thumb]:rounded-full
+                                           [&::-webkit-slider-thumb]:cursor-pointer"
+                                />
+                              </div>
+                              <button
+                                onClick={handleDownloadRecording}
+                                disabled={downloadLoading}
+                                className="flex items-center gap-2 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-800 disabled:opacity-60 text-white rounded-lg transition-colors text-sm font-medium"
+                                title="Download Recording"
+                              >
+                                {downloadLoading ? (
+                                  <Loader2 className="w-4 h-4 animate-spin" />
+                                ) : (
+                                  <Download className="w-4 h-4" />
+                                )}
+                                {downloadLoading ? 'Downloading...' : 'Download'}
+                              </button>
                             </div>
                           </div>
                         </div>

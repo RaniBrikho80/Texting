@@ -1,12 +1,43 @@
 import express from 'express';
+import { createClient } from '@supabase/supabase-js';
 import SubscriptionService from '../services/SubscriptionService.js';
 import promotionalCodeService from '../services/PromotionalCodeService.js';
+import { BillingService } from '../services/BillingService.js';
 import { authenticateToken, requireSystemAdmin } from '../../../shared/middleware/auth.js';
 import { logInfo, logError, logWarn } from '../../../../logger.js';
 import Stripe from 'stripe';
 
-// Initialize Stripe with environment variable or fallback to sandbox key
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_test_51RbRmKC4Buinh5QdFC0zvAhCuN2HAknfgkwTT6P0yvRTQuotjxsRTWqQLXN0GY7n2qXHhvj8cNhh7COZ7sAUjdC000uNJHYHiW');
+// Initialize Stripe with environment variable
+if (!process.env.STRIPE_SECRET_KEY) {
+    console.warn('[SubscriptionRoutes] STRIPE_SECRET_KEY not set - Stripe features will be unavailable');
+}
+const stripe = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;
+
+// Initialize Supabase for org membership checks
+const supabase = createClient(
+    process.env.SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+    { auth: { autoRefreshToken: false, persistSession: false } }
+);
+
+/**
+ * Check if a user is a member of an organization
+ */
+async function verifyOrgMembership(userId, organizationId) {
+    const { data, error } = await supabase
+        .from('user_roles')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('organization_id', organizationId)
+        .limit(1);
+    
+    if (error) {
+        console.error('[SubscriptionRoutes] Error checking org membership:', error);
+        return false;
+    }
+    
+    return data && data.length > 0;
+}
 
 const router = express.Router();
 
@@ -359,6 +390,21 @@ router.get('/status', authenticateToken, async (req, res) => {
                 } else if (org.status === 'pending_setup' || (org.status === 'pending_approval' && !org.setup_completed) || (org.status === 'active' && !org.setup_completed)) {
                     // Organization exists but setup is not complete - return setup status
                     // This includes: pending_setup, pending_approval without setup, OR active without setup
+                    
+                    // CRITICAL FIX: Check for enterprise billing FIRST - enterprise orgs bypass setup_completed check
+                    const billingModel = org.enterprise_billing_config?.billing_model;
+                    if (['per_minute', 'itemized', 'enterprise'].includes(billingModel)) {
+                        logInfo('SubscriptionRoutes', 'Enterprise billing detected - bypassing setup_completed check', {
+                            userId: req.user.id,
+                            organizationId: org.id,
+                            organizationName: org.name,
+                            billingModel: billingModel,
+                            setupCompleted: org.setup_completed
+                        });
+                        // Skip this block - let the code continue to the enterprise bypass section
+                        continue;
+                    }
+                    
                     // ALSO INCLUDE SUBSCRIPTION INFORMATION so frontend can access subscription ID
                     
                     // Fetch organization subscriptions to include in response
@@ -1362,6 +1408,121 @@ router.post('/enterprise-interest', authenticateToken, async (req, res) => {
         res.status(500).json({
             success: false,
             error: 'Failed to submit enterprise interest',
+            message: error.message
+        });
+    }
+});
+
+/**
+ * GET /api/subscriptions/did-pricing/:organizationId
+ * Get DID pricing info for subscription organizations
+ * Shows first-number-free eligibility and pricing breakdown
+ */
+router.get('/did-pricing/:organizationId', authenticateToken, async (req, res) => {
+    try {
+        const { organizationId } = req.params;
+        const { count } = req.query;
+        const numberOfDIDs = parseInt(count) || 1;
+
+        // Verify user is a member of this organization
+        const isMember = await verifyOrgMembership(req.user.id, organizationId);
+        if (!isMember && req.user.system_role !== 'master_admin') {
+            logWarn('SubscriptionRoutes', 'Unauthorized DID pricing access attempt', {
+                userId: req.user.id,
+                organizationId
+            });
+            return res.status(403).json({
+                success: false,
+                error: 'Access denied: you are not a member of this organization'
+            });
+        }
+
+        logInfo('SubscriptionRoutes', 'Getting DID pricing', { 
+            userId: req.user.id, 
+            organizationId,
+            numberOfDIDs
+        });
+
+        const billingService = new BillingService();
+        const pricing = await billingService.getSubscriptionDIDPricing(organizationId, numberOfDIDs);
+
+        res.json({
+            success: true,
+            data: pricing
+        });
+    } catch (error) {
+        logError('SubscriptionRoutes', 'Error getting DID pricing', { 
+            error: error.message,
+            organizationId: req.params.organizationId
+        });
+        res.status(500).json({
+            success: false,
+            error: 'Failed to get DID pricing',
+            message: error.message
+        });
+    }
+});
+
+/**
+ * POST /api/subscriptions/charge-did-upfront
+ * Charge subscription organization upfront for DID provisioning
+ * First number is free, subsequent numbers cost $1.50/month
+ */
+router.post('/charge-did-upfront', authenticateToken, async (req, res) => {
+    try {
+        const { organization_id, number_of_dids } = req.body;
+
+        if (!organization_id) {
+            return res.status(400).json({
+                success: false,
+                error: 'organization_id is required'
+            });
+        }
+
+        // Verify user is a member of this organization
+        const isMember = await verifyOrgMembership(req.user.id, organization_id);
+        if (!isMember && req.user.system_role !== 'master_admin') {
+            logWarn('SubscriptionRoutes', 'Unauthorized DID charge attempt', {
+                userId: req.user.id,
+                organizationId: organization_id
+            });
+            return res.status(403).json({
+                success: false,
+                error: 'Access denied: you are not a member of this organization'
+            });
+        }
+
+        const numberOfDIDs = parseInt(number_of_dids) || 1;
+
+        logInfo('SubscriptionRoutes', 'Charging DID upfront', { 
+            userId: req.user.id, 
+            organizationId: organization_id,
+            numberOfDIDs
+        });
+
+        const billingService = new BillingService();
+        const result = await billingService.chargeSubscriptionDIDUpfront(organization_id, numberOfDIDs);
+
+        if (result.success) {
+            res.json({
+                success: true,
+                data: result
+            });
+        } else {
+            res.status(402).json({
+                success: false,
+                error: result.error,
+                requiresPaymentMethod: result.requiresPaymentMethod
+            });
+        }
+    } catch (error) {
+        logError('SubscriptionRoutes', 'Error charging DID upfront', { 
+            error: error.message,
+            organizationId: req.body.organization_id
+        });
+        res.status(500).json({
+            success: false,
+            error: 'Failed to process DID charge',
             message: error.message
         });
     }

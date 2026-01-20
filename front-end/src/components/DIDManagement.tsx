@@ -109,10 +109,10 @@ export function DIDManagement() {
     }
   };
 
-  const handlePurchaseNumber = async (phoneNumbers: string[]) => {
+  const handlePurchaseNumber = async (phoneNumbers: string[], paymentToken?: string) => {
     try {
       const token = localStorage.getItem('jwt_token');
-      console.log('Purchasing numbers:', phoneNumbers);
+      console.log('Purchasing numbers:', phoneNumbers, 'paymentToken:', paymentToken ? 'present' : 'none');
       
       const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/dids/purchase-bulk`, {
         method: 'POST',
@@ -120,11 +120,12 @@ export function DIDManagement() {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
           'Accept': 'application/json',
-          'X-Organization-ID': organization.id
+          'X-Organization-ID': organization?.id || ''
         },
         body: JSON.stringify({
           organization_id: organization?.id,
-          phone_numbers: phoneNumbers
+          phone_numbers: phoneNumbers,
+          payment_token: paymentToken
         }),
       });
 
@@ -560,6 +561,7 @@ export function DIDManagement() {
         onClose={handleModalClose}
         onPurchase={handlePurchaseNumber}
         onPurchaseComplete={handlePurchaseComplete}
+        billingModel={organization?.billing_model}
       />
     </motion.div>
   );

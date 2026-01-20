@@ -10,6 +10,8 @@ import SupportChatWidget from './SupportChatWidget';
 import { ThemeToggle } from './ThemeToggle';
 import { useTheme } from '../contexts/ThemeContext';
 import { NotificationBell } from './NotificationBell';
+import { useNavigationGuard } from '../contexts/WizardNavigationContext';
+import { WizardNavigationConfirmDialog } from './WizardNavigationConfirmDialog';
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, signOut, isAdmin } = useAuth();
@@ -19,6 +21,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { theme } = useTheme();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  const { guardNavigation } = useNavigationGuard();
   
   // Initialize organizations count from cache to prevent flickering on navigation
   const [organizationsCount, setOrganizationsCount] = useState<number>(() => {
@@ -340,7 +343,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           {/* Profile, Organizations, Notifications and Theme Icons Section */}
           <div className="flex items-center justify-center gap-3 mb-3 pb-3 border-b border-slate-700/40">
             <motion.button
-              onClick={() => navigate('/profile')}
+              onClick={() => guardNavigation(() => navigate('/profile'))}
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               className="p-2.5 rounded-lg theme-toggle border transition-all duration-300 group"
@@ -351,7 +354,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             </motion.button>
             {organizationsCount > 1 && (
               <motion.button
-                onClick={() => navigate('/select-org')}
+                onClick={() => guardNavigation(() => navigate('/select-org'))}
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 className="p-2.5 rounded-lg theme-toggle border transition-all duration-300 group"
@@ -367,7 +370,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           
           {isAdmin && (
             <button
-              onClick={() => navigate('/admin')}
+              onClick={() => guardNavigation(() => navigate('/admin'))}
               className="w-full flex items-center gap-3 px-4 py-2.5 sidebar-action--admin
                        rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
                        backdrop-blur-sm font-medium border"
@@ -529,10 +532,10 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 {/* Profile, Organizations, Notifications and Theme Icons Section */}
                 <div className="flex items-center justify-center gap-3 mb-3 pb-3 border-b border-slate-700/40">
                   <motion.button
-                    onClick={() => {
+                    onClick={() => guardNavigation(() => {
                       navigate('/profile');
                       setIsSidebarOpen(false);
-                    }}
+                    })}
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
                     className="p-2.5 rounded-lg theme-toggle border transition-all duration-300 group"
@@ -543,10 +546,10 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                   </motion.button>
                   {organizationsCount > 1 && (
                     <motion.button
-                      onClick={() => {
+                      onClick={() => guardNavigation(() => {
                         navigate('/select-org');
                         setIsSidebarOpen(false);
-                      }}
+                      })}
                       whileHover={{ scale: 1.05 }}
                       whileTap={{ scale: 0.95 }}
                       className="p-2.5 rounded-lg theme-toggle border transition-all duration-300 group"
@@ -562,10 +565,10 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 
                 {isAdmin && (
                   <button
-                    onClick={() => {
+                    onClick={() => guardNavigation(() => {
                       navigate('/admin');
                       setIsSidebarOpen(false);
-                    }}
+                    })}
                     className="w-full flex items-center gap-3 px-4 py-3 sidebar-action--admin
                              rounded-xl transition-all duration-200 font-medium border"
                   >
@@ -609,6 +612,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
       {/* Support Chat Widget */}
       <SupportChatWidget />
+
+      {/* Wizard Navigation Warning Dialog */}
+      <WizardNavigationConfirmDialog />
     </div>
   );
 }

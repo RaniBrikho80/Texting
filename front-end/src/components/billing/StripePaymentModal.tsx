@@ -174,6 +174,17 @@ const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Reset state when modal closes to prevent stale data on next open
+  useEffect(() => {
+    if (!isOpen) {
+      setClientSecret(null);
+      setCustomerSessionSecret(null);
+      setCustomerId(null);
+      setLoading(true);
+      setError(null);
+    }
+  }, [isOpen]);
+
   useEffect(() => {
     console.log('[PaymentModal] useEffect triggered:', { isOpen, amount });
     if (isOpen && amount > 0) {

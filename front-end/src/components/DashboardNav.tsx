@@ -6,6 +6,7 @@ import { Home, Briefcase, Calendar, FileText, Menu, X, Cable as Cannabis, Layout
 import { useOrganization } from '../lib/context';
 import { useAuth } from '../lib/auth';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useNavigationGuard } from '../contexts/WizardNavigationContext';
 
 // Portal Dropdown Component
 interface PortalDropdownProps {
@@ -92,7 +93,6 @@ const allNavItems = [
     description: 'AI-powered SMS campaigns',
     featureKey: null,
     isParent: true,
-    disabled: true,
     comingSoon: true,
     children: [
       {
@@ -231,16 +231,22 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
     // setNavKey(prev => prev + 1);
   }, [organization?.id]);
 
+  // Navigation guard for wizard protection
+  const { guardNavigation } = useNavigationGuard();
+
   // Handle navigation clicks
   const handleNavClick = (path: string, e?: React.MouseEvent) => {
-    // Call the onItemClick callback for mobile sidebar closing
-    onItemClick?.();
-    
-    // Force navigation using navigate instead of Link if needed
+    // Always prevent default to control navigation
     if (e) {
       e.preventDefault();
-      navigate(path);
     }
+    
+    // Use navigation guard to check if we should block navigation
+    guardNavigation(() => {
+      // Call the onItemClick callback for mobile sidebar closing
+      onItemClick?.();
+      navigate(path);
+    });
   };
 
   // Fixed size variant - always use normal size for consistent, stable sizing

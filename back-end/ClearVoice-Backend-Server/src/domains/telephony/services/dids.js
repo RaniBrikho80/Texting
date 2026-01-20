@@ -8,6 +8,10 @@ import AuditService from '../../organizations/services/AuditService.js';
 import DIDCallLimitService from './DIDCallLimitService.js';
 import CampaignLogger from '../../../../utils/CampaignLogger.js';
 import { DISABLE_DID_LOOKUP_LOGS } from '../../../shared/logging-config.js';
+import TwilioProvisioningService from '../../organizations/services/TwilioProvisioningService.js';
+
+// In-memory cooldown tracker for auto-provisioning attempts
+const autoProvisioningCooldowns = new Map();
 
 // Supabase configuration - Use SERVICE_ROLE_KEY for backend operations to bypass RLS
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://tlknuakuqrqktrjrfogv.supabase.co';
@@ -824,10 +828,32 @@ function clearCallLimitCache(organization_id = null) {
     }
 }
 
+// Helper function to clear negative area code cache
+function clearNegativeAreaCodeCache(organization_id = null) {
+    if (organization_id) {
+        // Clear all entries for organization
+        for (const [key] of negativeAreaCodeCache) {
+            if (key.endsWith(`:${organization_id}`)) {
+                negativeAreaCodeCache.delete(key);
+            }
+        }
+        if (!DISABLE_DID_LOOKUP_LOGS) {
+            console.log(`Cleared negative area code cache for org ${organization_id}`);
+        }
+    } else {
+        // Clear entire cache
+        negativeAreaCodeCache.clear();
+        if (!DISABLE_DID_LOOKUP_LOGS) {
+            console.log('Cleared entire negative area code cache');
+        }
+    }
+}
+
 function clearAllDIDCaches(organization_id = null) {
     clearTwilioOwnershipCache(organization_id);
     clearDIDAvailabilityCache(organization_id);
     clearCallLimitCache(organization_id);
+    clearNegativeAreaCodeCache(organization_id); // Also clear negative cache!
     if (!DISABLE_DID_LOOKUP_LOGS) {
         console.log(`Cleared all DID caches${organization_id ? ` for org ${organization_id}` : ''}`);
     }
@@ -847,6 +873,10 @@ function getDIDCacheStats() {
         callLimitCache: {
             size: callLimitCache.size,
             entries: Array.from(callLimitCache.keys())
+        },
+        negativeAreaCodeCache: {
+            size: negativeAreaCodeCache.size,
+            entries: Array.from(negativeAreaCodeCache.keys())
         }
     };
 }
@@ -1254,6 +1284,32 @@ async function getAnyActiveDIDForOrg(organization_id) {
     }
 }
 
+// Get ALL active DIDs for an organization (for fallback iteration)
+async function getAllActiveDIDsForOrg(organization_id) {
+    if (!organization_id) {
+        console.error(`${colors.red}Error: getAllActiveDIDsForOrg called without organization_id.${colors.reset}`);
+        return [];
+    }
+    try {
+        const { data, error } = await supabase
+            .from('phone_numbers')
+            .select('phone_number')
+            .eq('organization_id', organization_id)
+            .eq('is_active', true)
+            .order('last_used_at', { ascending: true, nullsFirst: true }); // Prioritize least recently used
+
+        if (error) {
+            console.error(`${colors.red}Error fetching all active DIDs for org ${organization_id} from Supabase: ${error.message}${colors.reset}`);
+            return [];
+        }
+
+        return data ? data.map(d => d.phone_number) : [];
+    } catch (e) {
+        console.error(`${colors.red}Unexpected error in getAllActiveDIDsForOrg for org ${organization_id}: ${e.message}${colors.reset}`);
+        return [];
+    }
+}
+
 // Initialize DID call limit service
 const didCallLimitService = new DIDCallLimitService(supabase);
 
@@ -1425,27 +1481,44 @@ async function getMatchingDID(toNumber, organization_id, suppressLogs = false) {
             }
         }
 
-        // 4. Fallback: Any active DID for the organization
+        // 4. Fallback: Any active DID for the organization (try ALL DIDs, not just one)
         if (!didToReturn) {
-            if (!DISABLE_DID_LOOKUP_LOGS) console.log(`No specific area code match. Attempting to find any active DID for Org ID: ${organization_id}.`);
+            console.log(`[DID_DEBUG] No specific area code match. Attempting to find any active DID for Org ID: ${organization_id}.`);
             
-            // Use simple fallback logic for speed - get any active DID
-            const anyOrgDID = await getAnyActiveDIDForOrg(organization_id);
-            if (anyOrgDID) {
-                if (await verifyTwilioDIDOwnership(anyOrgDID, organization_id)) {
-                    // Quick call limit check - if tables don't exist, allow call
-                    if (!didCallLimitTablesExist || await canDIDMakeCall(anyOrgDID, organization_id, true)) {
-                        if (!DISABLE_DID_LOOKUP_LOGS) console.log(`Using any active DID for organization ${organization_id}: ${anyOrgDID}`);
-                        didToReturn = anyOrgDID;
-                        didSource = "any active org DID";
-                    } else {
-                        if (!DISABLE_DID_LOOKUP_LOGS) console.log(`DID ${anyOrgDID} has reached daily call limit, no available DIDs for organization ${organization_id}.`);
+            // Get ALL active DIDs for the organization and try each one
+            const allOrgDIDs = await getAllActiveDIDsForOrg(organization_id);
+            console.log(`[DID_DEBUG] getAllActiveDIDsForOrg found ${allOrgDIDs?.length || 0} DIDs`);
+            
+            if (allOrgDIDs && allOrgDIDs.length > 0) {
+                for (const candidateDID of allOrgDIDs) {
+                    console.log(`[DID_DEBUG] Trying DID ${candidateDID}...`);
+                    
+                    // Check Twilio ownership
+                    const twilioOwned = await verifyTwilioDIDOwnership(candidateDID, organization_id);
+                    if (!twilioOwned) {
+                        console.log(`[DID_DEBUG] ❌ DID ${candidateDID} not owned in Twilio, trying next...`);
+                        continue;
                     }
-                } else {
-                    if (!DISABLE_DID_LOOKUP_LOGS) console.log(`Found an active DID for org ${organization_id} (${anyOrgDID}) but not owned in Twilio.`);
+                    
+                    // Check call limit
+                    const canMakeCall = !didCallLimitTablesExist || await canDIDMakeCall(candidateDID, organization_id, true);
+                    if (!canMakeCall) {
+                        console.log(`[DID_DEBUG] ❌ DID ${candidateDID} has reached daily call limit, trying next...`);
+                        continue;
+                    }
+                    
+                    // Found a valid DID!
+                    console.log(`[DID_DEBUG] ✅ Using active DID for organization ${organization_id}: ${candidateDID}`);
+                    didToReturn = candidateDID;
+                    didSource = "any active org DID (fallback)";
+                    break;
+                }
+                
+                if (!didToReturn) {
+                    console.log(`[DID_DEBUG] ❌ Tried all ${allOrgDIDs.length} DIDs but none passed all checks`);
                 }
             } else {
-                if (!DISABLE_DID_LOOKUP_LOGS) console.log(`No active DIDs found for organization ${organization_id} as a last resort.`);
+                console.log(`[DID_DEBUG] ❌ No active DIDs found for organization ${organization_id} as a last resort.`);
             }
         }
 
@@ -2119,6 +2192,120 @@ export async function getMissingAreaCodes(organization_id) {
 // New enhanced functions using the DID service architecture
 
 /**
+ * Check if auto-provisioning is on cooldown for an organization
+ * @param {string} organizationId - Organization ID
+ * @returns {boolean} True if on cooldown
+ */
+function isAutoProvisioningOnCooldown(organizationId) {
+    const cooldownEnd = autoProvisioningCooldowns.get(organizationId);
+    if (!cooldownEnd) return false;
+    
+    if (Date.now() > cooldownEnd) {
+        autoProvisioningCooldowns.delete(organizationId);
+        return false;
+    }
+    return true;
+}
+
+/**
+ * Set auto-provisioning cooldown for an organization
+ * @param {string} organizationId - Organization ID
+ * @param {number} durationMs - Cooldown duration in milliseconds (default: 1 hour)
+ */
+function setAutoProvisioningCooldown(organizationId, durationMs = 60 * 60 * 1000) {
+    autoProvisioningCooldowns.set(organizationId, Date.now() + durationMs);
+}
+
+/**
+ * Check if an organization needs Twilio provisioning
+ * @param {string} organizationId - Organization ID
+ * @returns {Promise<{needsProvisioning: boolean, orgName: string|null}>}
+ */
+async function checkOrgNeedsTwilioProvisioning(organizationId) {
+    try {
+        const { data: org, error } = await supabase
+            .from('organizations')
+            .select('name, twilio_account_sid, twilio_auth_token, twiml_app_sid')
+            .eq('id', organizationId)
+            .single();
+
+        if (error || !org) {
+            return { needsProvisioning: false, orgName: null };
+        }
+
+        // Check if Twilio credentials are missing or incomplete
+        const needsProvisioning = !org.twilio_account_sid || 
+                                   !org.twilio_auth_token || 
+                                   !org.twiml_app_sid;
+        
+        return { needsProvisioning, orgName: org.name };
+    } catch (error) {
+        console.error(`[checkOrgNeedsTwilioProvisioning] Error checking org ${organizationId}:`, error);
+        return { needsProvisioning: false, orgName: null };
+    }
+}
+
+/**
+ * Attempt to auto-provision Twilio for an organization
+ * @param {string} organizationId - Organization ID
+ * @param {string} orgName - Organization name
+ * @returns {Promise<boolean>} True if provisioning succeeded
+ */
+async function attemptAutoProvisioning(organizationId, orgName) {
+    try {
+        console.log(`🔧 [AutoProvisioning] Attempting automatic Twilio provisioning for org ${organizationId}: ${orgName}`);
+        
+        // Check if provisioning service is available
+        if (!TwilioProvisioningService.isAvailable()) {
+            console.warn(`[AutoProvisioning] Twilio provisioning service not available (missing credentials)`);
+            return false;
+        }
+        
+        // Attempt provisioning
+        const result = await TwilioProvisioningService.provisionTwilioForOrganization(organizationId, orgName);
+        
+        if (result.success) {
+            console.log(`✅ [AutoProvisioning] Successfully provisioned Twilio for org ${organizationId}`);
+            console.log(`   SubAccount SID: ${result.subaccountSid}`);
+            console.log(`   TwiML App SID: ${result.twimlAppSid}`);
+            
+            // Log this as an audit event
+            await auditService.logAction({
+                organization_id: organizationId,
+                action: 'auto_provision_twilio',
+                resource_type: 'organization',
+                status: 'success',
+                details: {
+                    subaccount_sid: result.subaccountSid,
+                    twiml_app_sid: result.twimlAppSid,
+                    trigger: 'did_search_credential_failure'
+                }
+            }).catch(err => console.warn('[AutoProvisioning] Failed to log audit:', err));
+            
+            return true;
+        }
+        
+        return false;
+    } catch (error) {
+        console.error(`❌ [AutoProvisioning] Failed to provision Twilio for org ${organizationId}:`, error);
+        
+        // Log the failure
+        await auditService.logAction({
+            organization_id: organizationId,
+            action: 'auto_provision_twilio',
+            resource_type: 'organization',
+            status: 'failed',
+            details: {
+                error: error.message,
+                trigger: 'did_search_credential_failure'
+            }
+        }).catch(err => console.warn('[AutoProvisioning] Failed to log audit:', err));
+        
+        return false;
+    }
+}
+
+/**
  * Search for available DIDs using the new architecture
  */
 async function searchAvailableDIDs(organization_id, filters = {}, userId = null) {
@@ -2132,7 +2319,109 @@ async function searchAvailableDIDs(organization_id, filters = {}, userId = null)
             console.log(`   Filters:`, JSON.stringify(filters, null, 2));
         }
 
-        const searchResult = await didService.searchAvailableNumbers(organization_id, filters);
+        let searchResult;
+        let attemptedAutoProvisioning = false;
+        
+        try {
+            searchResult = await didService.searchAvailableNumbers(organization_id, filters);
+        } catch (searchError) {
+            // Check if this is a credential-related error that might be fixable via auto-provisioning
+            const isCredentialError = searchError.message?.includes('Invalid Twilio credentials') ||
+                                       searchError.message?.includes('No active carrier configuration') ||
+                                       searchError.message?.includes('Twilio credentials not configured') ||
+                                       searchError.message?.includes('Failed to decrypt');
+            
+            if (isCredentialError) {
+                console.warn(`⚠️ [searchAvailableDIDs] Credential error detected for org ${organization_id}: ${searchError.message}`);
+                
+                // Check cooldown before attempting auto-provisioning
+                if (!isAutoProvisioningOnCooldown(organization_id)) {
+                    const { needsProvisioning, orgName } = await checkOrgNeedsTwilioProvisioning(organization_id);
+                    
+                    if (needsProvisioning && orgName) {
+                        console.log(`🔄 [searchAvailableDIDs] Organization needs Twilio provisioning, attempting auto-fix...`);
+                        
+                        // Set cooldown immediately to prevent concurrent attempts
+                        setAutoProvisioningCooldown(organization_id);
+                        attemptedAutoProvisioning = true;
+                        
+                        const provisioningSuccess = await attemptAutoProvisioning(organization_id, orgName);
+                        
+                        if (provisioningSuccess) {
+                            // Clear the DID service cache for this org so it picks up new credentials
+                            didService.carrierAdapters?.delete(`${organization_id}-Twilio`);
+                            
+                            console.log(`🔄 [searchAvailableDIDs] Retrying search after successful provisioning...`);
+                            
+                            // Retry the search
+                            try {
+                                searchResult = await didService.searchAvailableNumbers(organization_id, filters);
+                            } catch (retryError) {
+                                console.error(`❌ [searchAvailableDIDs] Search failed even after provisioning:`, retryError.message);
+                                throw retryError;
+                            }
+                        } else {
+                            // Provisioning failed, throw original error
+                            throw searchError;
+                        }
+                    } else {
+                        // Org doesn't need provisioning or name not found - throw original error
+                        throw searchError;
+                    }
+                } else {
+                    console.log(`⏳ [searchAvailableDIDs] Auto-provisioning on cooldown for org ${organization_id}`);
+                    throw searchError;
+                }
+            } else {
+                // Not a credential error, re-throw
+                throw searchError;
+            }
+        }
+        
+        // Also check for credential errors in returned result (not just exceptions)
+        // Some adapters return { success: false, error: '...' } instead of throwing
+        if (searchResult && !searchResult.success && searchResult.error && !attemptedAutoProvisioning) {
+            const isCredentialError = searchResult.error.includes('Invalid Twilio credentials') ||
+                                      searchResult.error.includes('No active carrier configuration') ||
+                                      searchResult.error.includes('Twilio credentials not configured') ||
+                                      searchResult.error.includes('Failed to decrypt');
+            
+            if (isCredentialError) {
+                console.warn(`⚠️ [searchAvailableDIDs] Credential error in result for org ${organization_id}: ${searchResult.error}`);
+                
+                // Check cooldown before attempting auto-provisioning
+                if (!isAutoProvisioningOnCooldown(organization_id)) {
+                    const { needsProvisioning, orgName } = await checkOrgNeedsTwilioProvisioning(organization_id);
+                    
+                    if (needsProvisioning && orgName) {
+                        console.log(`🔄 [searchAvailableDIDs] Organization needs Twilio provisioning (from result), attempting auto-fix...`);
+                        
+                        // Set cooldown immediately to prevent concurrent attempts
+                        setAutoProvisioningCooldown(organization_id);
+                        attemptedAutoProvisioning = true;
+                        
+                        const provisioningSuccess = await attemptAutoProvisioning(organization_id, orgName);
+                        
+                        if (provisioningSuccess) {
+                            // Clear the DID service cache for this org so it picks up new credentials
+                            didService.carrierAdapters?.delete(`${organization_id}-Twilio`);
+                            
+                            console.log(`🔄 [searchAvailableDIDs] Retrying search after successful provisioning (from result)...`);
+                            
+                            // Retry the search
+                            try {
+                                searchResult = await didService.searchAvailableNumbers(organization_id, filters);
+                            } catch (retryError) {
+                                console.error(`❌ [searchAvailableDIDs] Search failed even after provisioning:`, retryError.message);
+                                // Return original failed result rather than throwing
+                            }
+                        }
+                    }
+                } else {
+                    console.log(`⏳ [searchAvailableDIDs] Auto-provisioning on cooldown for org ${organization_id}`);
+                }
+            }
+        }
         
         // Log the raw search result
         if (!DISABLE_DID_LOOKUP_LOGS) {
@@ -2140,7 +2429,8 @@ async function searchAvailableDIDs(organization_id, filters = {}, userId = null)
                 success: searchResult.success,
                 error: searchResult.error,
                 numbersCount: searchResult.numbers?.length || 0,
-                hasMetadata: !!searchResult.metadata
+                hasMetadata: !!searchResult.metadata,
+                autoProvisioned: attemptedAutoProvisioning
             });
         }
 
@@ -2169,7 +2459,11 @@ async function searchAvailableDIDs(organization_id, filters = {}, userId = null)
                 action: 'search',
                 resource_type: 'did',
                 status: searchResult.success ? 'success' : 'failed',
-                details: { filters, results_count: searchResult.numbers?.length || 0 }
+                details: { 
+                    filters, 
+                    results_count: searchResult.numbers?.length || 0,
+                    auto_provisioned: attemptedAutoProvisioning 
+                }
             });
         }
 
@@ -2655,6 +2949,7 @@ export {
     clearTwilioOwnershipCache,
     clearDIDAvailabilityCache,
     clearCallLimitCache,
+    clearNegativeAreaCodeCache,
     clearAllDIDCaches,
     getDIDCacheStats
     // getDIDsAreaCodes and getMissingAreaCodes are exported above as named exports

@@ -1522,3 +1522,135 @@ router.patch('/:id/deal-notification-settings', authenticateToken, requireApprov
     res.status(500).json({ error: 'An unexpected error occurred', details: error.message });
   }
 });
+
+/**
+ * @route POST /api/v1/organizations/:id/provision-twilio
+ * @description Provision Twilio resources for an existing organization (idempotent)
+ * @access Master Administrator only
+ */
+router.post('/:id/provision-twilio', authenticateToken, isMasterAdmin, async (req, res) => {
+  const orgId = req.params.id;
+  const { force = false } = req.body;
+
+  try {
+    console.log(`[POST /organizations/${orgId}/provision-twilio] Starting Twilio provisioning request`);
+
+    const { data: org, error: orgError } = await supabase
+      .from('organizations')
+      .select('id, name, twilio_account_sid, twilio_auth_token, status')
+      .eq('id', orgId)
+      .single();
+
+    if (orgError || !org) {
+      return res.status(404).json({ error: 'Organization not found' });
+    }
+
+    if (org.twilio_account_sid && org.twilio_auth_token && !force) {
+      console.log(`[POST /organizations/${orgId}/provision-twilio] Organization already has Twilio credentials`);
+      return res.status(200).json({
+        success: true,
+        message: 'Organization already has Twilio credentials configured',
+        already_provisioned: true
+      });
+    }
+
+    if (!masterTwilioClient) {
+      return res.status(500).json({
+        error: 'Twilio master client not initialized',
+        details: 'Check TWILIO_MASTER_ACCOUNT_SID and TWILIO_MASTER_AUTH_TOKEN environment variables'
+      });
+    }
+
+    console.log(`[POST /organizations/${orgId}/provision-twilio] Provisioning Twilio for: ${org.name}`);
+
+    let newSubaccountSid = null;
+
+    try {
+      console.log(`[POST /organizations/${orgId}/provision-twilio] Creating Twilio subaccount`);
+      const subaccountData = await masterTwilioClient.api.v2010.accounts.create({
+        friendlyName: org.name,
+      });
+      newSubaccountSid = subaccountData.sid;
+      const subaccountAuthToken = subaccountData.authToken;
+      console.log(`[POST /organizations/${orgId}/provision-twilio] Subaccount created: ${newSubaccountSid}`);
+
+      const subaccountTwilioClient = twilio(newSubaccountSid, subaccountAuthToken);
+
+      console.log(`[POST /organizations/${orgId}/provision-twilio] Creating API Key`);
+      const apiKeyData = await subaccountTwilioClient.newKeys.create({
+        friendlyName: `${org.name.substring(0, 50)} API Key`,
+      });
+      const apiKeySid = apiKeyData.sid;
+      const apiKeySecret = apiKeyData.secret;
+      console.log(`[POST /organizations/${orgId}/provision-twilio] API Key created: ${apiKeySid}`);
+
+      const appBaseUrl = process.env.APP_BASE_URL || 'http://localhost:3000';
+      const voiceUrl = `${appBaseUrl}/api/v1/voice`;
+
+      console.log(`[POST /organizations/${orgId}/provision-twilio] Creating TwiML App`);
+      const twimlAppData = await subaccountTwilioClient.applications.create({
+        friendlyName: `${org.name.substring(0, 55)} TwiML App`,
+        voiceUrl: voiceUrl,
+        voiceMethod: 'POST',
+      });
+      const twimlAppSid = twimlAppData.sid;
+      console.log(`[POST /organizations/${orgId}/provision-twilio] TwiML App created: ${twimlAppSid}`);
+
+      const encryptedAuthToken = encrypt(subaccountAuthToken);
+      const encryptedApiSecret = encrypt(apiKeySecret);
+
+      if (!encryptedAuthToken || !encryptedApiSecret) {
+        throw new Error('Failed to encrypt Twilio credentials');
+      }
+
+      const { error: updateError } = await supabase
+        .from('organizations')
+        .update({
+          twilio_account_sid: newSubaccountSid,
+          twilio_auth_token: encryptedAuthToken,
+          twilio_api_key: apiKeySid,
+          twilio_api_secret: encryptedApiSecret,
+          twiml_app_sid: twimlAppSid,
+          status: 'active'
+        })
+        .eq('id', orgId);
+
+      if (updateError) {
+        throw new Error(`Failed to update organization: ${updateError.message}`);
+      }
+
+      console.log(`[POST /organizations/${orgId}/provision-twilio] Successfully provisioned Twilio`);
+
+      res.json({
+        success: true,
+        message: 'Twilio resources provisioned successfully',
+        subaccount_sid: newSubaccountSid,
+        twiml_app_sid: twimlAppSid
+      });
+
+    } catch (twilioError) {
+      console.error(`[POST /organizations/${orgId}/provision-twilio] Error:`, twilioError);
+
+      if (newSubaccountSid) {
+        try {
+          const account = await masterTwilioClient.api.v2010.accounts(newSubaccountSid).fetch();
+          if (account.status !== 'closed' && account.status !== 'suspended') {
+            await masterTwilioClient.api.v2010.accounts(newSubaccountSid).update({ status: 'closed' });
+            console.log(`[POST /organizations/${orgId}/provision-twilio] Cleaned up subaccount ${newSubaccountSid}`);
+          }
+        } catch (cleanupError) {
+          console.error(`[POST /organizations/${orgId}/provision-twilio] Cleanup failed:`, cleanupError.message);
+        }
+      }
+
+      throw twilioError;
+    }
+
+  } catch (error) {
+    console.error(`[POST /organizations/${orgId}/provision-twilio] Unhandled error:`, error);
+    res.status(500).json({
+      error: 'Failed to provision Twilio resources',
+      details: error.message
+    });
+  }
+});

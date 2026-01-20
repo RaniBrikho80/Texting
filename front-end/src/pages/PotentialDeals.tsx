@@ -682,6 +682,60 @@ export function PotentialDeals() {
     }
   };
 
+  const [downloadingDealId, setDownloadingDealId] = useState<string | null>(null);
+
+  const handleAudioDownload = async (deal: PotentialDeal) => {
+    if (!deal.ultravox_call_id) return;
+    
+    setDownloadingDealId(deal.id);
+    try {
+      const token = localStorage.getItem('jwt_token');
+      if (!token || !organization?.id) {
+        throw new Error('Authentication required');
+      }
+
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/potential_deals/${deal.ultravox_call_id}/recording`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': organization.id,
+          'Accept': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch recording URL');
+      }
+      
+      const { recordingUrl } = await response.json();
+      if (!recordingUrl) {
+        throw new Error('No recording URL returned');
+      }
+
+      const audioResponse = await fetch(recordingUrl);
+      if (!audioResponse.ok) {
+        throw new Error(`Download failed: ${audioResponse.status}`);
+      }
+      const blob = await audioResponse.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const phoneNum = deal.phoneNumber?.replace(/[^0-9]/g, '') || 'unknown';
+      const dateStr = deal.timestamp 
+        ? new Date(deal.timestamp).toISOString().split('T')[0] 
+        : new Date().toISOString().split('T')[0];
+      a.download = `deal-recording-${phoneNum}-${dateStr}.mp3`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (error) {
+      console.error('Error downloading recording:', error);
+      setError('Failed to download recording. Please try again.');
+    } finally {
+      setDownloadingDealId(null);
+    }
+  };
+
   // handleStatusUpdate removed - simplified workflow
 
   const handleSaveDeal = async (dealData: Partial<PotentialDeal>) => {
@@ -1163,6 +1217,20 @@ export function PotentialDeals() {
                                 </div>
 
                                 <Volume2 className="w-5 h-5 text-slate-400" />
+                                
+                                <button
+                                  onClick={() => handleAudioDownload(deal)}
+                                  disabled={downloadingDealId === deal.id}
+                                  className="w-10 h-10 rounded-lg bg-emerald-600 text-white flex items-center justify-center
+                                         hover:bg-emerald-700 disabled:bg-emerald-800 disabled:opacity-60 transition-all duration-300 hover:scale-105"
+                                  title="Download Recording"
+                                >
+                                  {downloadingDealId === deal.id ? (
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                  ) : (
+                                    <Download className="w-4 h-4" />
+                                  )}
+                                </button>
                               </div>
                             </div>
                           )}

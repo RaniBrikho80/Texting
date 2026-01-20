@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ArrowRight, ArrowLeft, CheckCircle2, Sparkles, Settings, Mic, Bot, User, AlertCircle, MessageSquare } from 'lucide-react';
+import { X, ArrowRight, ArrowLeft, CheckCircle2, Sparkles, Settings, Mic, Bot, User, AlertCircle, MessageSquare, Clock } from 'lucide-react';
 import { VoiceCard } from './voice/VoiceCard';
 import type { Voice as VoiceModalVoice } from './voice/VoiceCard';
 import { useVoicePlayer } from '../hooks/useVoicePlayer';
@@ -9,7 +9,10 @@ import { PersonalityStep } from './PersonalityStep';
 import { PhoneNumberStep } from './PhoneNumberStep';
 import { ConfigurationStep } from './ConfigurationStep';
 import { AIConsultationStep } from './AIConsultationStep';
+import { BusinessHoursStep } from './BusinessHoursStep';
 import type { BehaviorMode } from './TimeGridSelector';
+import { useAuth } from '../lib/auth';
+import { useWizardNavigation, useNavigationGuard } from '../contexts/WizardNavigationContext';
 
 interface Voice {
   id: string;
@@ -35,6 +38,24 @@ interface AfterHoursSettings {
   action: 'voicemail' | 'custom_message' | 'transfer' | 'ai_available';
   customMessage?: string;
   transferNumber?: string;
+}
+
+interface VIPNumber {
+  id: string;
+  phone_number: string;
+  name?: string;
+  transfer_to: string;
+  transfer_to_name?: string;
+  notes?: string;
+  is_active: boolean;
+}
+
+interface BusinessLineSettings {
+  originalBusinessLine?: string;
+  humanTransferNumber?: string;
+  transferExtension?: string;
+  transferMethod?: 'direct' | 'extension' | 'ring_group' | 'cell';
+  routingMode?: 'forward' | 'direct';
 }
 
 interface CreateReceptionistData {
@@ -63,9 +84,11 @@ interface CreateReceptionistData {
   phoneBookData?: any;
   contextMemoryEnabled?: boolean;
   vipTransfersEnabled?: boolean;
+  vipNumbers?: VIPNumber[];
   transcriptSummaryEnabled?: boolean;
   enableCallRecording?: boolean;
   intakeSessionId?: string;
+  businessLineSettings?: BusinessLineSettings;
 }
 
 interface WizardStep {
@@ -101,6 +124,12 @@ const WIZARD_STEPS: WizardStep[] = [
     icon: Settings
   },
   {
+    id: 'business_hours',
+    title: 'Business Hours',
+    subtitle: 'Set operating hours and after-hours behavior',
+    icon: Clock
+  },
+  {
     id: 'phone',
     title: 'Phone & Summary',
     subtitle: 'Select phone number and review settings',
@@ -123,6 +152,8 @@ export function ReceptionistCreationWizard({
   onSuccess,
   agentType = 'receptionist'
 }: ReceptionistCreationWizardProps) {
+  const { systemRole } = useAuth();
+  const isMasterAdmin = systemRole === 'master_admin';
   const isCustomAgent = agentType === 'custom';
   const [currentStep, setCurrentStep] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
@@ -131,6 +162,19 @@ export function ReceptionistCreationWizard({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [playingVoiceId, setPlayingVoiceId] = useState<string | null>(null);
+  
+  // AI Consultation State - persisted across step navigation
+  const [consultationState, setConsultationState] = useState<{
+    messages: Array<{ role: 'user' | 'assistant'; content: string; timestamp: string }>;
+    sessionId: string | null;
+    phase: 'connecting' | 'greeting' | 'chatting' | 'complete';
+    extractedData: any;
+  }>({
+    messages: [],
+    sessionId: null,
+    phase: 'connecting',
+    extractedData: null
+  });
   
   // Balance Requirements Preflight Check
   const [requirementsCheck, setRequirementsCheck] = useState<{
@@ -155,6 +199,35 @@ export function ReceptionistCreationWizard({
   const voicePlayer = useVoicePlayer({
     onEnded: () => setPlayingVoiceId(null),
   });
+
+  // Navigation guard context - track wizard state for navigation warnings
+  const { setWizardState, clearWizardState } = useWizardNavigation();
+  const { guardNavigation, shouldBlockNavigation } = useNavigationGuard();
+
+  // Guarded close handler - shows confirmation dialog if user has unsaved progress
+  const handleGuardedClose = () => {
+    if (shouldBlockNavigation()) {
+      guardNavigation(() => {
+        onClose();
+      });
+    } else {
+      onClose();
+    }
+  };
+
+  // Update wizard navigation state when wizard opens/closes or step changes
+  useEffect(() => {
+    setWizardState({
+      isWizardOpen: true,
+      currentStep,
+      wizardType: isCustomAgent ? 'custom_agent' : 'receptionist',
+      hasUnsavedProgress: currentStep >= 2
+    });
+
+    return () => {
+      clearWizardState();
+    };
+  }, [currentStep, isCustomAgent, setWizardState, clearWizardState]);
 
   // Handle voice play toggle - uses Ultravox voice preview API
   const handlePlayToggle = (voice: Voice) => {
@@ -375,6 +448,16 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
     setFormData(prev => ({ ...prev, ...updates }));
   };
 
+  // Ref for scrollable content container
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  // Scroll to top when step changes
+  useEffect(() => {
+    if (contentRef.current) {
+      contentRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [currentStep]);
+
   const handleNext = async () => {
     if (currentStep < WIZARD_STEPS.length - 1) {
       setIsTransitioning(true);
@@ -388,6 +471,23 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
     if (currentStep > 0) {
       setIsTransitioning(true);
       await new Promise(resolve => setTimeout(resolve, 150));
+      
+      // If going back from AI Consultation step (step 2) to Name step (step 1),
+      // reset the consultation state so it starts fresh when the user returns
+      // This ensures the AI Consultant uses the updated name if changed
+      const AI_CONSULTATION_STEP = 2;
+      const NAME_STEP = 1;
+      if (currentStep === AI_CONSULTATION_STEP && currentStep - 1 === NAME_STEP) {
+        setConsultationState({
+          messages: [],
+          sessionId: null,
+          phase: 'connecting',
+          extractedData: null
+        });
+        // Also clear the intake session ID since we're restarting the consultation
+        updateFormData({ intakeSessionId: undefined });
+      }
+      
       setCurrentStep(prev => prev - 1);
       setIsTransitioning(false);
     }
@@ -444,6 +544,112 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
         throw new Error('Please select a phone number for the receptionist');
       }
 
+      // Auto-inject human transfer number into phone book if provided
+      // This ensures AI always has a human fallback contact to transfer to
+      let phoneBookDataWithHumanFallback = formData.phoneBookData || {
+        entries: [],
+        totalEntries: 0,
+        categories: 5
+      };
+      const humanTransferNumber = formData.businessLineSettings?.humanTransferNumber;
+      
+      if (humanTransferNumber) {
+        const existingEntries = phoneBookDataWithHumanFallback?.entries || [];
+        
+        // Check if human fallback already exists in phone book (by flag)
+        const hasExistingHumanFallback = existingEntries.some(
+          (entry: any) => entry.is_human_escalation_contact === true
+        );
+        
+        // Check if this exact number already exists (by normalized phone number)
+        const normalizePhone = (phone: string) => phone.replace(/\D/g, '');
+        const normalizedTransferNumber = normalizePhone(humanTransferNumber);
+        const hasExactNumber = existingEntries.some(
+          (entry: any) => normalizePhone(entry.phone_number || '') === normalizedTransferNumber
+        );
+        
+        if (hasExistingHumanFallback) {
+          // Update the existing human fallback contact with the new number if different
+          const updatedEntries = existingEntries.map((entry: any) => {
+            if (entry.is_human_escalation_contact === true) {
+              // Check if number changed
+              if (normalizePhone(entry.phone_number || '') !== normalizedTransferNumber) {
+                const transferMethod = formData.businessLineSettings?.transferMethod || 'direct';
+                const methodLabels: Record<string, string> = {
+                  'direct': 'Direct Line',
+                  'cell': 'Cell Phone',
+                  'extension': 'Extension',
+                  'ring_group': 'Ring Group'
+                };
+                return {
+                  ...entry,
+                  name: `Human Fallback (${methodLabels[transferMethod] || 'Direct Line'})`,
+                  phone_number: humanTransferNumber,
+                  extension: formData.businessLineSettings?.transferExtension || '',
+                  notes: 'Auto-updated from Human Transfer Destination settings'
+                };
+              }
+            }
+            return entry;
+          });
+          phoneBookDataWithHumanFallback = {
+            ...phoneBookDataWithHumanFallback,
+            entries: updatedEntries,
+            totalEntries: updatedEntries.length
+          };
+        } else if (!hasExactNumber) {
+          // No human fallback exists and number not already added - create new entry
+          const transferMethod = formData.businessLineSettings?.transferMethod || 'direct';
+          const methodLabels: Record<string, string> = {
+            'direct': 'Direct Line',
+            'cell': 'Cell Phone',
+            'extension': 'Extension',
+            'ring_group': 'Ring Group'
+          };
+          const contactName = `Human Fallback (${methodLabels[transferMethod] || 'Direct Line'})`;
+          
+          const humanFallbackEntry = {
+            id: `auto-human-fallback-${Date.now()}`,
+            name: contactName,
+            phone_number: humanTransferNumber,
+            extension: formData.businessLineSettings?.transferExtension || '',
+            department: '',
+            category_id: 'emergency',
+            notes: 'Auto-generated from Human Transfer Destination settings',
+            is_active: true,
+            entry_type: 'employee',
+            transfer_circumstances: 'When caller requests to speak with a human or real person',
+            is_human_escalation_contact: true,
+            created_at: new Date().toISOString()
+          };
+          
+          const updatedEntries = [...existingEntries, humanFallbackEntry];
+          phoneBookDataWithHumanFallback = {
+            ...phoneBookDataWithHumanFallback,
+            entries: updatedEntries,
+            totalEntries: updatedEntries.length,
+            categories: phoneBookDataWithHumanFallback?.categories || 5
+          };
+        } else {
+          // Exact number exists but not marked as human fallback - mark it
+          const updatedEntries = existingEntries.map((entry: any) => {
+            if (normalizePhone(entry.phone_number || '') === normalizedTransferNumber) {
+              return {
+                ...entry,
+                is_human_escalation_contact: true,
+                transfer_circumstances: entry.transfer_circumstances || 'When caller requests to speak with a human or real person'
+              };
+            }
+            return entry;
+          });
+          phoneBookDataWithHumanFallback = {
+            ...phoneBookDataWithHumanFallback,
+            entries: updatedEntries,
+            totalEntries: updatedEntries.length
+          };
+        }
+      }
+
       // Step 1: Create receptionist
       const endpoint = editingReceptionist 
         ? `${import.meta.env.VITE_API_BASE_URL}/api/v1/telephony/receptionists/${editingReceptionist.id}`
@@ -465,7 +671,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
           agentName: formData.name,
           transfer_settings: formData.transferSettings,
           phoneNumber: formData.selectedPhoneId,
-          phoneBookData: formData.phoneBookData,
+          phoneBookData: phoneBookDataWithHumanFallback,
           businessHours: formData.businessHours,
           businessHoursGrid: formData.businessHoursGrid,
           receptionistOperationHoursGrid: formData.receptionistOperationHoursGrid,
@@ -476,10 +682,12 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
           voicemailEnabled: formData.transferSettings.voicemailEnabled,
           contextMemoryEnabled: formData.contextMemoryEnabled,
           vipTransfersEnabled: formData.vipTransfersEnabled,
+          vipNumbers: formData.vipNumbers,
           transcriptSummaryEnabled: formData.transcriptSummaryEnabled ?? false,
           enableCallRecording: formData.enableCallRecording ?? true,
           agentType: agentType,
-          intakeSessionId: formData.intakeSessionId
+          intakeSessionId: formData.intakeSessionId,
+          businessLineSettings: formData.businessLineSettings
         })
       });
 
@@ -512,10 +720,14 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
       case 1: // Personality/Name
         return formData.name.trim();
       case 2: // AI Consultation
-        return true; // AI Consultation is optional, can skip or complete
+        // Master admins can proceed once consultation is complete
+        // Non-admins cannot proceed (button stays disabled)
+        return isMasterAdmin && consultationState.phase === 'complete';
       case 3: // Configuration
         return true; // Configuration step is always valid
-      case 4: // Phone Number & Summary
+      case 4: // Business Hours
+        return true; // Business hours step is always valid (has sensible defaults)
+      case 5: // Phone Number & Summary
         return formData.selectedPhoneNumber && formData.selectedPhoneId; // Must have both phone number and ID selected
       default:
         return false;
@@ -659,13 +871,6 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                     >
                       {editingReceptionist ? 'Edit' : 'Create'} {isCustomAgent ? 'Custom Agent' : 'AI Receptionist'}
                     </h2>
-                    {isCustomAgent && (
-                      <span className="flex items-center gap-1 px-2 py-1 bg-gradient-to-r from-emerald-500/20 to-green-500/20 
-                                     border border-emerald-500/30 rounded-full text-emerald-400 text-xs font-bold uppercase">
-                        <Sparkles className="w-3 h-3" />
-                        Pro
-                      </span>
-                    )}
                   </div>
                   <p className={`text-sm sm:text-base font-light leading-relaxed hidden sm:block ${
                     isCustomAgent ? 'text-emerald-100/80' : 'text-blue-100/80'
@@ -675,7 +880,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                 </div>
               </div>
               <button
-                onClick={onClose}
+                onClick={handleGuardedClose}
                 className="p-3 sm:p-4 text-slate-300 hover:text-white rounded-lg sm:rounded-xl hover:bg-slate-700/50
                          transition-all duration-200 shadow-lg hover:shadow-xl"
               >
@@ -741,17 +946,16 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
         </div>
 
         {/* Step Content */}
-        <div className="flex-1 overflow-y-auto bg-slate-800/20 px-4 py-3 sm:px-8 sm:py-4">
+        <div ref={contentRef} className="flex-1 overflow-y-auto bg-slate-800/20 px-4 py-3 sm:px-8 sm:py-4">
           <AnimatePresence mode="wait">
-            {!isTransitioning && (
-              <motion.div
-                key={currentStep}
-                variants={stepContentVariants}
-                initial="initial"
-                animate="animate"
-                exit="exit"
-                className="h-full"
-              >
+            <motion.div
+              key={currentStep}
+              variants={stepContentVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              className="min-h-full"
+            >
                 {/* Balance Requirements Warning */}
                 {!requirementsCheck.loading && !requirementsCheck.meetsAllRequirements && (
                   <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4 mb-6 max-w-6xl mx-auto">
@@ -863,12 +1067,20 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                     <AIConsultationStep
                       receptionistName={formData.name}
                       agentType={agentType}
+                      initialState={consultationState}
+                      onStateChange={(state) => {
+                        setConsultationState(state);
+                        // Also update formData when session is established
+                        if (state.sessionId && state.sessionId !== formData.intakeSessionId) {
+                          updateFormData({ intakeSessionId: state.sessionId });
+                        }
+                      }}
                       onComplete={(extractedData, sessionId) => {
                         console.log('[Wizard] AI Consultation complete:', extractedData, 'sessionId:', sessionId);
                         if (sessionId) {
                           updateFormData({ intakeSessionId: sessionId });
                         }
-                        handleNext();
+                        // Note: We no longer auto-advance - user clicks Next button
                       }}
                       onSkip={() => {
                         console.log('[Wizard] AI Consultation skipped');
@@ -887,15 +1099,22 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                 )}
 
                 {currentStep === 4 && (
+                  <BusinessHoursStep
+                    formData={formData}
+                    onChange={updateFormData}
+                  />
+                )}
+
+                {currentStep === 5 && (
                   <PhoneNumberStep
                     formData={formData}
                     voices={voices}
                     organizationId={organization?.id || ''}
                     onChange={updateFormData}
+                    billingModel={organization?.billing_model}
                   />
                 )}
-              </motion.div>
-            )}
+            </motion.div>
           </AnimatePresence>
         </div>
 
@@ -903,7 +1122,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
         <div className="p-4 sm:p-6 border-t border-slate-700/50 bg-slate-800/30 backdrop-blur-sm flex-shrink-0">
           <div className="flex justify-between">
             <button
-              onClick={onClose}
+              onClick={handleGuardedClose}
               className="px-3 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm text-slate-300 hover:text-white bg-slate-700/50 hover:bg-slate-600/50 
                        border border-slate-600/50 hover:border-slate-500/50 
                        rounded-lg sm:rounded-xl transition-all duration-200 font-medium

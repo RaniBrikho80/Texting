@@ -42,9 +42,12 @@ class AuthService {
      * @param {string} userData.password - User password
      * @param {string} userData.full_name - User full name
      * @param {string} [userData.username] - Optional username
+     * @param {string} [userData.promo_code] - Optional promo code (e.g., FREEMONTH)
+     * @param {string} [userData.promo_source] - Optional source of promo (e.g., promo-banner)
+     * @param {string} [userData.desired_plan] - Optional desired plan (e.g., receptionist-starter)
      * @returns {Promise<Object>} Result with user data or error
      */
-    async signUp({ email, password, full_name, username = null }) {
+    async signUp({ email, password, full_name, username = null, promo_code = null, promo_source = null, desired_plan = null }) {
         try {
             logInfo('AuthService', 'Starting robust user sign-up process', { email, full_name });
 
@@ -74,7 +77,7 @@ class AuthService {
             }
 
             // Implement robust user creation with proper error handling
-            return await this.createUserWithTransaction({ email, password, full_name, username });
+            return await this.createUserWithTransaction({ email, password, full_name, username, promo_code, promo_source, desired_plan });
 
         } catch (error) {
             logError('AuthService', 'Sign-up failed', { error: error.message, email });
@@ -175,7 +178,7 @@ class AuthService {
      * @param {Object} userData - User data
      * @returns {Promise<Object>} Result
      */
-    async createUserWithTransaction({ email, password, full_name, username }) {
+    async createUserWithTransaction({ email, password, full_name, username, promo_code = null, promo_source = null, desired_plan = null }) {
         let authData = null;
         let userRecord = null;
         let rollbackRequired = false;
@@ -214,6 +217,9 @@ class AuthService {
             authData = authResult;
             rollbackRequired = true;
 
+            // Determine if this is a promo signup
+            const isPromoSignup = !!(promo_code || promo_source || desired_plan);
+
             // Step 2: Create public user record with UPSERT to handle race conditions
             const { data: publicUserResult, error: userError } = await this.supabase
                 .from('users')
@@ -224,6 +230,10 @@ class AuthService {
                     username: username,
                     system_role: 'user',
                     status: 'pending_verification',
+                    promo_code: promo_code,
+                    promo_source: promo_source,
+                    desired_plan: desired_plan,
+                    promo_signup: isPromoSignup,
                     created_at: new Date().toISOString(),
                     updated_at: new Date().toISOString()
                 }, {
@@ -264,7 +274,9 @@ class AuthService {
                     system_role: 'user',
                     status: 'pending_verification',
                     email_confirmed: !!authData.user.email_confirmed_at,
-                    created_at: userRecord.created_at
+                    created_at: userRecord.created_at,
+                    promo_signup: isPromoSignup,
+                    desired_plan: desired_plan
                 },
                 message: authData.user.email_confirmed_at
                     ? 'Account created successfully'
@@ -383,7 +395,9 @@ class AuthService {
                                     created_at: userRecord.created_at,
                                     last_login: userRecord.last_login,
                                     email_verified: false,
-                                    needs_verification: true
+                                    needs_verification: true,
+                                    promo_signup: userRecord.promo_signup || false,
+                                    desired_plan: userRecord.desired_plan || null
                                 }
                             };
                         }
@@ -408,7 +422,9 @@ class AuthService {
                                 created_at: userRecord.created_at,
                                 last_login: userRecord.last_login,
                                 email_verified: false,
-                                needs_verification: true
+                                needs_verification: true,
+                                promo_signup: userRecord.promo_signup || false,
+                                desired_plan: userRecord.desired_plan || null
                             }
                         };
 
@@ -440,7 +456,9 @@ class AuthService {
                                 created_at: userRecord.created_at,
                                 last_login: userRecord.last_login,
                                 email_verified: false,
-                                needs_verification: true
+                                needs_verification: true,
+                                promo_signup: userRecord.promo_signup || false,
+                                desired_plan: userRecord.desired_plan || null
                             }
                         };
                     }
@@ -509,7 +527,9 @@ class AuthService {
                     created_at: userRecord.created_at,
                     last_login: userRecord.last_login,
                     email_verified: isEmailVerified,
-                    needs_verification: !isEmailVerified
+                    needs_verification: !isEmailVerified,
+                    promo_signup: userRecord.promo_signup || false,
+                    desired_plan: userRecord.desired_plan || null
                 }
             };
 
@@ -808,6 +828,54 @@ class AuthService {
 
         } catch (error) {
             logError('AuthService', 'Failed to get verification status', { error: error.message });
+            throw error;
+        }
+    }
+
+    /**
+     * Clear promo signup flags for a user after successful subscription
+     * @param {string} userId - The user ID to clear promo flags for
+     * @returns {Promise<Object>} Result
+     */
+    async clearPromoFlags(userId) {
+        try {
+            logInfo('AuthService', 'Clearing promo flags for user', { userId });
+
+            const { data, error } = await this.supabase
+                .from('users')
+                .update({
+                    promo_signup: false,
+                    promo_code: null,
+                    promo_source: null,
+                    desired_plan: null,
+                    updated_at: new Date().toISOString()
+                })
+                .eq('id', userId)
+                .select()
+                .single();
+
+            if (error) {
+                logError('AuthService', 'Failed to clear promo flags', {
+                    userId,
+                    error: error.message
+                });
+                throw new Error(`Failed to clear promo flags: ${error.message}`);
+            }
+
+            logInfo('AuthService', 'Promo flags cleared successfully', { userId });
+
+            return {
+                success: true,
+                message: 'Promo flags cleared successfully',
+                user: {
+                    id: data.id,
+                    promo_signup: data.promo_signup,
+                    desired_plan: data.desired_plan
+                }
+            };
+
+        } catch (error) {
+            logError('AuthService', 'Failed to clear promo flags', { error: error.message, userId });
             throw error;
         }
     }

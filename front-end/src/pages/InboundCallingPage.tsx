@@ -5,7 +5,8 @@ import { AIReceptionists } from '../components/AIReceptionists';
 import { CustomAgentsTab } from '../components/CustomAgentsTab';
 import { FirstTimeSetupTutorial } from '../components/subscription/FirstTimeSetupTutorial';
 import { VoicemailModal } from '../components/VoicemailModal';
-import { Headphones, Sparkles, Bot, Crown, Voicemail } from 'lucide-react';
+import { Headphones, Sparkles, Bot, Voicemail } from 'lucide-react';
+import { preloadVoiceVideos } from '../utils/videoPreloader';
 
 type TabType = 'receptionists' | 'custom-agents';
 
@@ -20,6 +21,10 @@ export function InboundCallingPage() {
     if (isFirstTime && setupService === 'receptionist') {
       setShowTutorial(true);
     }
+  }, []);
+
+  useEffect(() => {
+    preloadVoiceVideos();
   }, []);
 
   const pageVariants = {
@@ -158,17 +163,6 @@ export function InboundCallingPage() {
                       <span className="hidden sm:inline">{tab.label}</span>
                       <span className="sm:hidden">{tab.id === 'receptionists' ? 'Receptionist' : 'Custom'}</span>
                       
-                      {/* Premium badge */}
-                      {tab.isPremium && (
-                        <span className={`flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                          activeTab === tab.id 
-                            ? 'bg-white/20 text-white' 
-                            : 'bg-gradient-to-r from-amber-500/20 to-orange-500/20 text-amber-400 border border-amber-500/30'
-                        }`}>
-                          <Crown className="w-2.5 h-2.5" />
-                          Pro
-                        </span>
-                      )}
                     </span>
                   </motion.button>
                 ))}

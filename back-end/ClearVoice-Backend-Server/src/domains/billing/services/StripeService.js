@@ -1,19 +1,38 @@
 import Stripe from 'stripe';
 import { createClient } from '@supabase/supabase-js';
 
+// Module-level singleton cache for Stripe client
+let _stripeClient = null;
+let _stripeIsLiveMode = false;
+let _stripeInitialized = false;
+
+// Initialize Stripe client once at module load
+function getStripeClient() {
+    if (_stripeInitialized) {
+        return { stripe: _stripeClient, isLiveMode: _stripeIsLiveMode };
+    }
+    
+    _stripeInitialized = true;
+    
+    if (!process.env.STRIPE_SECRET_KEY) {
+        console.warn('StripeService: STRIPE_SECRET_KEY not configured. Stripe functionality will be disabled.');
+        _stripeClient = null;
+        _stripeIsLiveMode = false;
+    } else {
+        _stripeClient = new Stripe(process.env.STRIPE_SECRET_KEY);
+        _stripeIsLiveMode = process.env.STRIPE_SECRET_KEY.startsWith('sk_live_');
+        console.log(`🔑 Stripe initialized in ${_stripeIsLiveMode ? 'LIVE' : 'TEST'} mode`);
+    }
+    
+    return { stripe: _stripeClient, isLiveMode: _stripeIsLiveMode };
+}
+
 export class StripeService {
     constructor() {
-        // Validate required environment variables
-        if (!process.env.STRIPE_SECRET_KEY) {
-            console.warn('StripeService: STRIPE_SECRET_KEY not configured. Stripe functionality will be disabled.');
-            this.stripe = null;
-            this.isLiveMode = false;
-        } else {
-            this.stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
-            // Detect if we're in live or test mode based on the secret key
-            this.isLiveMode = process.env.STRIPE_SECRET_KEY.startsWith('sk_live_');
-            console.log(`🔑 Stripe initialized in ${this.isLiveMode ? 'LIVE' : 'TEST'} mode`);
-        }
+        // Use module-level singleton for Stripe client
+        const { stripe, isLiveMode } = getStripeClient();
+        this.stripe = stripe;
+        this.isLiveMode = isLiveMode;
 
         if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
             console.warn('StripeService: Supabase credentials not configured. Using fallback.');
@@ -291,6 +310,91 @@ export class StripeService {
         } catch (error) {
             console.error('Error setting default payment method:', error);
             throw error;
+        }
+    }
+
+    /**
+     * Charge a subscription customer for DID provisioning costs
+     * Unlike balance auto-recharge, this doesn't add credits - just charges for DID costs
+     * @param {string} organizationId - Organization ID
+     * @param {number} amountDollars - Amount to charge in dollars
+     * @param {string} stripeCustomerId - Stripe customer ID
+     * @param {Object} metadata - Additional metadata for the payment
+     * @returns {Promise<Object>} Payment result
+     */
+    async chargeSubscriptionDIDCosts(organizationId, amountDollars, stripeCustomerId, metadata = {}) {
+        try {
+            this._ensureStripeConfigured();
+            this._ensureSupabaseConfigured();
+
+            // Get default payment method
+            const customer = await this.stripe.customers.retrieve(stripeCustomerId);
+            const defaultPaymentMethod = customer.invoice_settings?.default_payment_method;
+
+            if (!defaultPaymentMethod) {
+                return { success: false, error: 'No default payment method set' };
+            }
+
+            const amountCents = Math.round(amountDollars * 100);
+
+            // Create and confirm payment intent
+            const paymentIntent = await this.stripe.paymentIntents.create({
+                amount: amountCents,
+                currency: 'usd',
+                customer: stripeCustomerId,
+                payment_method: defaultPaymentMethod,
+                off_session: true,
+                confirm: true,
+                metadata: {
+                    type: 'subscription_did_charge',
+                    organization_id: organizationId,
+                    ...metadata
+                }
+            });
+
+            if (paymentIntent.status === 'succeeded') {
+                // Store payment record
+                await this.supabase
+                    .from('stripe_payments')
+                    .insert({
+                        organization_id: organizationId,
+                        payment_intent_id: paymentIntent.id,
+                        amount: amountCents,
+                        currency: 'usd',
+                        status: 'succeeded',
+                        description: 'Subscription DID provisioning charges'
+                    });
+
+                console.log(`[StripeService] ✅ Charged subscription org ${organizationId} $${amountDollars.toFixed(2)} for DID costs`);
+
+                return {
+                    success: true,
+                    chargedAmount: amountDollars,
+                    paymentIntentId: paymentIntent.id
+                };
+            } else {
+                return {
+                    success: false,
+                    error: `Payment not successful: ${paymentIntent.status}`,
+                    paymentIntentId: paymentIntent.id
+                };
+            }
+        } catch (error) {
+            console.error(`[StripeService] Error charging subscription DID costs:`, error);
+
+            if (error.type === 'StripeCardError') {
+                return {
+                    success: false,
+                    error: error.message,
+                    errorCode: error.code,
+                    declineCode: error.decline_code
+                };
+            }
+
+            return {
+                success: false,
+                error: error.message || 'Payment processing failed'
+            };
         }
     }
 

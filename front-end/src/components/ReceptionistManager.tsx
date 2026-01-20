@@ -1441,9 +1441,8 @@ export function ReceptionistManager() {
                   {/* Inline Workflow Section - Only show if receptionist is NOT yet approved/live */}
                   {receptionist.configuration_status && receptionist.configuration_status !== 'approved' && (() => {
                     const isPromptEngineerAssigned = Boolean(receptionist.assigned_prompt_engineer_id);
-                    const isAwaitingAssignment = !isPromptEngineerAssigned;
-                    const isConfigurationInProgress = isPromptEngineerAssigned && !receptionist.agent_configured;
                     const isAgentConfigured = receptionist.agent_configured || false;
+                    const isConfigurationInProgress = isPromptEngineerAssigned && !isAgentConfigured;
                     const isReadyForTesting = isAgentConfigured && receptionist.configuration_status === 'published';
 
                     return (
@@ -1457,75 +1456,28 @@ export function ReceptionistManager() {
                         
                         <div className="space-y-3 relative">
                           {/* Connecting Line */}
-                          <div className="absolute left-[20px] top-6 bottom-6 w-0.5 bg-gradient-to-b from-blue-500/50 via-indigo-500/50 to-purple-500/50" />
+                          <div className="absolute left-[20px] top-6 bottom-6 w-0.5 bg-gradient-to-b from-blue-500/50 to-indigo-500/50" />
                           
-                          {/* Step 1: Prompt Engineer Assignment */}
-                          <div className={`relative pl-12 pr-4 py-3 rounded-xl transition-all duration-300 ${
-                            isPromptEngineerAssigned 
-                              ? 'bg-green-500/10 border border-green-500/30' 
-                              : 'bg-amber-500/10 border border-amber-500/30'
-                          }`}>
-                            <div className={`absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm border-2 transition-all duration-300 ${
-                              isPromptEngineerAssigned 
-                                ? 'bg-green-500 border-green-400 text-white' 
-                                : 'bg-amber-500 border-amber-400 text-white'
-                            }`}>
-                              1
-                              {isPromptEngineerAssigned && (
-                                <div className="absolute -top-1 -right-1 w-4 h-4 bg-green-400 rounded-full flex items-center justify-center">
-                                  <CheckCircle2 className="w-2.5 h-2.5 text-white" />
-                                </div>
-                              )}
-                              {isAwaitingAssignment && (
-                                <div className="absolute -top-1 -right-1 w-4 h-4 bg-amber-400 rounded-full flex items-center justify-center">
-                                  <Loader2 className="w-2 h-2 text-white animate-spin" />
-                                </div>
-                              )}
-                            </div>
-                            <div className="flex items-center justify-between">
-                              <div>
-                                <h5 className={`text-sm font-semibold mb-0.5 ${
-                                  isPromptEngineerAssigned ? 'text-green-300' : 'text-amber-300'
-                                }`}>
-                                  Awaiting Prompt Engineer Assignment
-                                </h5>
-                                <p className="text-xs text-slate-400">
-                                  {isPromptEngineerAssigned 
-                                    ? 'Assigned to prompt engineer' 
-                                    : 'Waiting for assignment'}
-                                </p>
-                              </div>
-                              {isPromptEngineerAssigned && (
-                                <div className="flex items-center gap-1.5 px-2 py-1 bg-green-500/20 text-green-300 border border-green-400/30 rounded-lg">
-                                  <CheckCircle2 className="w-3 h-3" />
-                                  <span className="text-xs font-semibold">Complete</span>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Step 2: Agent Configuration */}
+                          {/* Step 1: Agent Configuration */}
                           <div className={`relative pl-12 pr-4 py-3 rounded-xl transition-all duration-300 ${
                             isAgentConfigured 
                               ? 'bg-green-500/10 border border-green-500/30' 
                               : isConfigurationInProgress
                                 ? 'bg-amber-500/10 border border-amber-500/30'
-                              : 'bg-slate-800/50 border border-slate-700/50 opacity-60'
+                                : 'bg-amber-500/10 border border-amber-500/30'
                           }`}>
                             <div className={`absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm border-2 transition-all duration-300 ${
                               isAgentConfigured 
                                 ? 'bg-green-500 border-green-400 text-white' 
-                                : isConfigurationInProgress
-                                  ? 'bg-amber-500 border-amber-400 text-white'
-                                : 'bg-slate-800 border-slate-700 text-slate-500'
+                                : 'bg-amber-500 border-amber-400 text-white'
                             }`}>
-                              2
+                              1
                               {isAgentConfigured && (
                                 <div className="absolute -top-1 -right-1 w-4 h-4 bg-green-400 rounded-full flex items-center justify-center">
                                   <CheckCircle2 className="w-2.5 h-2.5 text-white" />
                                 </div>
                               )}
-                              {isConfigurationInProgress && (
+                              {!isAgentConfigured && (
                                 <div className="absolute -top-1 -right-1 w-4 h-4 bg-amber-400 rounded-full flex items-center justify-center">
                                   <Loader2 className="w-2 h-2 text-white animate-spin" />
                                 </div>
@@ -1534,16 +1486,16 @@ export function ReceptionistManager() {
                             <div className="flex items-center justify-between">
                               <div>
                                 <h5 className={`text-sm font-semibold mb-0.5 ${
-                                  isAgentConfigured ? 'text-green-300' : isConfigurationInProgress ? 'text-amber-300' : 'text-slate-500'
+                                  isAgentConfigured ? 'text-green-300' : 'text-amber-300'
                                 }`}>
-                                  {isConfigurationInProgress ? 'Your prompt engineer is configuring your agent' : 'Agent Configuration'}
+                                  Agent Configuration
                                 </h5>
                                 <p className="text-xs text-slate-400">
                                   {isAgentConfigured 
                                     ? 'Configuration complete' 
                                     : isConfigurationInProgress
-                                      ? 'Please wait while configuration is being set up'
-                                    : 'Complete Step 1 first'}
+                                      ? 'Your agent is being configured'
+                                      : 'Waiting for configuration to begin'}
                                 </p>
                               </div>
                               {isAgentConfigured && (
@@ -1552,16 +1504,22 @@ export function ReceptionistManager() {
                                   <span className="text-xs font-semibold">Complete</span>
                                 </div>
                               )}
-                              {isConfigurationInProgress && (
+                              {!isAgentConfigured && isConfigurationInProgress && (
                                 <div className="flex items-center gap-1.5 px-2 py-1 bg-amber-500/20 text-amber-300 border border-amber-400/30 rounded-lg">
                                   <Loader2 className="w-3 h-3 animate-spin" />
                                   <span className="text-xs font-semibold">In Progress</span>
                                 </div>
                               )}
+                              {!isAgentConfigured && !isConfigurationInProgress && (
+                                <div className="flex items-center gap-1.5 px-2 py-1 bg-amber-500/20 text-amber-300 border border-amber-400/30 rounded-lg">
+                                  <Clock className="w-3 h-3" />
+                                  <span className="text-xs font-semibold">Pending</span>
+                                </div>
+                              )}
                             </div>
                           </div>
 
-                          {/* Step 3: Testing */}
+                          {/* Step 2: Testing */}
                           <div className={`relative pl-12 pr-4 py-3 rounded-xl transition-all duration-300 ${
                             !isAgentConfigured 
                               ? 'bg-slate-800/50 border border-slate-700/50 opacity-60' 
@@ -1572,7 +1530,7 @@ export function ReceptionistManager() {
                                 ? 'bg-slate-800 border-slate-700 text-slate-500' 
                                 : 'bg-blue-600 border-blue-500 text-white'
                             }`}>
-                              3
+                              2
                             </div>
                             <div className="flex flex-col gap-3">
                               <div>
@@ -1584,7 +1542,7 @@ export function ReceptionistManager() {
                                 <p className="text-xs text-slate-400">
                                   {isReadyForTesting 
                                     ? 'Ready for testing - call the number below' 
-                                    : 'Complete Step 2 first'}
+                                    : 'Complete Step 1 first'}
                                 </p>
                               </div>
                               {isReadyForTesting && (
