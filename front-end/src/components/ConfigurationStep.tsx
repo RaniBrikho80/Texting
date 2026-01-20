@@ -36,6 +36,7 @@ interface BusinessLineSettings {
   humanTransferNumber?: string;
   transferExtension?: string;
   transferMethod?: 'direct' | 'extension' | 'ring_group' | 'cell';
+  routingMode?: 'forward' | 'direct';
 }
 
 interface CreateReceptionistData {
@@ -101,14 +102,20 @@ export function ConfigurationStep({
   const [vipFormError, setVipFormError] = useState('');
   const [transcriptSummaryEnabled, setTranscriptSummaryEnabled] = useState(formData.transcriptSummaryEnabled ?? false);
   const [enableCallRecording, setEnableCallRecording] = useState(formData.enableCallRecording ?? true);
-  const [businessLineSettings, setBusinessLineSettings] = useState<BusinessLineSettings>(
-    formData.businessLineSettings || {
+  const [businessLineSettings, setBusinessLineSettings] = useState<BusinessLineSettings>(() => {
+    const existing = formData.businessLineSettings || {
       originalBusinessLine: '',
       humanTransferNumber: '',
       transferExtension: '',
-      transferMethod: 'direct'
+      transferMethod: 'direct',
+      routingMode: undefined
+    };
+    // Infer routingMode from existing data if not set
+    if (!existing.routingMode && existing.originalBusinessLine) {
+      existing.routingMode = 'forward';
     }
-  );
+    return existing;
+  });
   
   const handleBusinessLineChange = (updates: Partial<BusinessLineSettings>) => {
     const newSettings = { ...businessLineSettings, ...updates };
@@ -246,7 +253,7 @@ export function ConfigurationStep({
         </div>
       </motion.div>
 
-      {/* Business Line & Human Transfers Section */}
+      {/* Call Routing & Transfers Section */}
       <motion.div 
         variants={itemVariants}
         className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 
@@ -258,100 +265,232 @@ export function ConfigurationStep({
             <Phone className="w-5 h-5 text-indigo-400" />
           </div>
           <div>
-            <h3 className="text-lg font-bold text-white">Business Line & Human Transfers</h3>
-            <p className="text-xs text-slate-400 mt-0.5">Configure your main business number and how calls transfer to your team</p>
+            <h3 className="text-lg font-bold text-white">Call Routing & Transfers</h3>
+            <p className="text-xs text-slate-400 mt-0.5">Configure how customers reach your AI and how calls transfer to your team</p>
           </div>
         </div>
 
         <div className="space-y-6">
-          {/* Original Business Line */}
-          <div className="space-y-2">
+          {/* Routing Mode Selection */}
+          <div className="space-y-3">
             <label className="block text-sm font-medium text-slate-300">
-              Your Current Business Number
+              How will customers reach your AI receptionist?
             </label>
-            <p className="text-xs text-slate-400 mb-2">
-              This is the number customers call today. You'll set up call forwarding from this number to your AI receptionist.
-            </p>
-            <input
-              type="tel"
-              value={businessLineSettings.originalBusinessLine || ''}
-              onChange={(e) => handleBusinessLineChange({ originalBusinessLine: formatPhoneNumber(e.target.value) })}
-              placeholder="(555) 123-4567"
-              className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-white placeholder-slate-500 focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50"
-            />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => handleBusinessLineChange({ routingMode: 'forward' })}
+                className={`p-4 rounded-xl border text-left transition-all ${
+                  businessLineSettings.routingMode === 'forward'
+                    ? 'bg-indigo-500/20 border-indigo-500 ring-2 ring-indigo-500/30'
+                    : 'bg-slate-700/30 border-slate-600/50 hover:border-slate-500'
+                }`}
+              >
+                <div className="flex items-center gap-3 mb-2">
+                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                    businessLineSettings.routingMode === 'forward' 
+                      ? 'bg-indigo-500/30 border border-indigo-400/50' 
+                      : 'bg-slate-600/50 border border-slate-500/50'
+                  }`}>
+                    <Route className={`w-4 h-4 ${businessLineSettings.routingMode === 'forward' ? 'text-indigo-400' : 'text-slate-400'}`} />
+                  </div>
+                  <span className={`font-medium ${businessLineSettings.routingMode === 'forward' ? 'text-white' : 'text-slate-300'}`}>
+                    Forward my existing line
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400 ml-11">
+                  Keep your current business number and forward calls to the AI
+                </p>
+              </button>
+              
+              <button
+                type="button"
+                onClick={() => handleBusinessLineChange({ routingMode: 'direct' })}
+                className={`p-4 rounded-xl border text-left transition-all ${
+                  businessLineSettings.routingMode === 'direct'
+                    ? 'bg-indigo-500/20 border-indigo-500 ring-2 ring-indigo-500/30'
+                    : 'bg-slate-700/30 border-slate-600/50 hover:border-slate-500'
+                }`}
+              >
+                <div className="flex items-center gap-3 mb-2">
+                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                    businessLineSettings.routingMode === 'direct' 
+                      ? 'bg-indigo-500/30 border border-indigo-400/50' 
+                      : 'bg-slate-600/50 border border-slate-500/50'
+                  }`}>
+                    <Phone className={`w-4 h-4 ${businessLineSettings.routingMode === 'direct' ? 'text-indigo-400' : 'text-slate-400'}`} />
+                  </div>
+                  <span className={`font-medium ${businessLineSettings.routingMode === 'direct' ? 'text-white' : 'text-slate-300'}`}>
+                    Use this as my main number
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400 ml-11">
+                  Customers will call the AI receptionist's number directly
+                </p>
+              </button>
+            </div>
           </div>
 
-          {/* Human Transfer Destination */}
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-slate-300">
-              Human Transfer Destination
-            </label>
-            <p className="text-xs text-slate-400 mb-2">
-              When the AI needs to transfer to a human, where should it send the call? This must be different from your forwarded business line to avoid loops.
-            </p>
-            
-            {/* Transfer Method Selection */}
-            <div className="flex flex-wrap gap-2 mb-3">
-              {[
-                { id: 'direct', label: 'Direct Line' },
-                { id: 'cell', label: 'Cell Phone' },
-                { id: 'extension', label: 'Extension' },
-                { id: 'ring_group', label: 'Ring Group' }
-              ].map((method) => (
-                <button
-                  key={method.id}
-                  type="button"
-                  onClick={() => handleBusinessLineChange({ transferMethod: method.id as BusinessLineSettings['transferMethod'] })}
-                  className={`px-3 py-1.5 text-sm rounded-lg border transition-all ${
-                    businessLineSettings.transferMethod === method.id
-                      ? 'bg-indigo-500/20 border-indigo-500 text-indigo-300'
-                      : 'bg-slate-700/30 border-slate-600/50 text-slate-400 hover:border-slate-500'
-                  }`}
-                >
-                  {method.label}
-                </button>
-              ))}
-            </div>
-            
-            <div className="flex gap-3">
+          {/* Original Business Line - only show if forwarding */}
+          {businessLineSettings.routingMode === 'forward' && (
+            <motion.div 
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="space-y-2"
+            >
+              <label className="block text-sm font-medium text-slate-300">
+                Your Current Business Number
+              </label>
+              <p className="text-xs text-slate-400 mb-2">
+                This is the number customers call today. You'll set up call forwarding from this number to your AI receptionist.
+              </p>
               <input
                 type="tel"
-                value={businessLineSettings.humanTransferNumber || ''}
-                onChange={(e) => handleBusinessLineChange({ humanTransferNumber: formatPhoneNumber(e.target.value) })}
-                placeholder="(555) 987-6543"
-                className={`flex-1 px-4 py-3 bg-slate-700/50 border rounded-xl text-white placeholder-slate-500 focus:ring-2 focus:ring-indigo-500/50 ${
-                  transferLoopWarning ? 'border-red-500/50' : 'border-slate-600/50 focus:border-indigo-500/50'
-                }`}
+                value={businessLineSettings.originalBusinessLine || ''}
+                onChange={(e) => handleBusinessLineChange({ originalBusinessLine: formatPhoneNumber(e.target.value) })}
+                placeholder="(555) 123-4567"
+                className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-white placeholder-slate-500 focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50"
               />
-              {businessLineSettings.transferMethod === 'extension' && (
+            </motion.div>
+          )}
+
+          {/* Human Transfer Destination - show after routing mode is selected */}
+          {businessLineSettings.routingMode && (
+            <motion.div 
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              className="space-y-2"
+            >
+              <label className="block text-sm font-medium text-slate-300">
+                Human Transfer Destination
+              </label>
+              <p className="text-xs text-slate-400 mb-2">
+                When the AI needs to transfer to a human, where should it send the call?
+                {businessLineSettings.routingMode === 'forward' && ' This must be different from your forwarded business line to avoid loops.'}
+              </p>
+              
+              {/* Transfer Method Selection */}
+              <div className="flex flex-wrap gap-2 mb-3">
+                {[
+                  { id: 'direct', label: 'Direct Line' },
+                  { id: 'cell', label: 'Cell Phone' },
+                  { id: 'extension', label: 'Extension' },
+                  { id: 'ring_group', label: 'Ring Group' }
+                ].map((method) => (
+                  <button
+                    key={method.id}
+                    type="button"
+                    onClick={() => handleBusinessLineChange({ transferMethod: method.id as BusinessLineSettings['transferMethod'] })}
+                    className={`px-3 py-1.5 text-sm rounded-lg border transition-all ${
+                      businessLineSettings.transferMethod === method.id
+                        ? 'bg-indigo-500/20 border-indigo-500 text-indigo-300'
+                        : 'bg-slate-700/30 border-slate-600/50 text-slate-400 hover:border-slate-500'
+                    }`}
+                  >
+                    {method.label}
+                  </button>
+                ))}
+              </div>
+              
+              <div className="flex gap-3">
                 <input
-                  type="text"
-                  value={businessLineSettings.transferExtension || ''}
-                  onChange={(e) => handleBusinessLineChange({ transferExtension: e.target.value })}
-                  placeholder="Ext. 101"
-                  className="w-28 px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-white placeholder-slate-500 focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50"
+                  type="tel"
+                  value={businessLineSettings.humanTransferNumber || ''}
+                  onChange={(e) => handleBusinessLineChange({ humanTransferNumber: formatPhoneNumber(e.target.value) })}
+                  placeholder="(555) 987-6543"
+                  className={`flex-1 px-4 py-3 bg-slate-700/50 border rounded-xl text-white placeholder-slate-500 focus:ring-2 focus:ring-indigo-500/50 ${
+                    transferLoopWarning ? 'border-red-500/50' : 'border-slate-600/50 focus:border-indigo-500/50'
+                  }`}
                 />
+                {businessLineSettings.transferMethod === 'extension' && (
+                  <input
+                    type="text"
+                    value={businessLineSettings.transferExtension || ''}
+                    onChange={(e) => handleBusinessLineChange({ transferExtension: e.target.value })}
+                    placeholder="Ext. 101"
+                    className="w-28 px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-white placeholder-slate-500 focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50"
+                  />
+                )}
+              </div>
+              
+              {/* Transfer Loop Warning */}
+              {transferLoopWarning && (
+                <motion.div
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="flex items-start gap-2 p-3 bg-red-500/10 border border-red-500/30 rounded-lg mt-2"
+                >
+                  <AlertCircle className="w-4 h-4 text-red-400 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="text-sm text-red-400 font-medium">Transfer Loop Detected</p>
+                    <p className="text-xs text-red-400/80 mt-0.5">
+                      The transfer number matches your forwarded business line. This will create an infinite loop. 
+                      Please use a different number like a direct line, cell phone, or extension.
+                    </p>
+                  </div>
+                </motion.div>
               )}
-            </div>
-            
-            {/* Transfer Loop Warning */}
-            {transferLoopWarning && (
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="flex items-start gap-2 p-3 bg-red-500/10 border border-red-500/30 rounded-lg mt-2"
-              >
-                <AlertCircle className="w-4 h-4 text-red-400 mt-0.5 flex-shrink-0" />
+            </motion.div>
+          )}
+
+          {/* Contact Book & Route Management - moved here */}
+          {businessLineSettings.routingMode && (
+            <motion.div 
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              className="space-y-4 pt-4 border-t border-slate-700/50"
+            >
+              <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-red-400 font-medium">Transfer Loop Detected</p>
-                  <p className="text-xs text-red-400/80 mt-0.5">
-                    The transfer number matches your forwarded business line. This will create an infinite loop. 
-                    Please use a different number like a direct line, cell phone, or extension.
-                  </p>
+                  <h4 className="text-sm font-semibold text-slate-300">Contact Book</h4>
+                  <p className="text-xs text-slate-400 mt-1">Configure contacts and routing destinations for your AI</p>
                 </div>
-              </motion.div>
-            )}
-          </div>
+                <motion.button
+                  onClick={() => setShowPhoneBookModal(true)}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 
+                           text-white rounded-lg hover:from-indigo-700 hover:to-blue-700 
+                           transition-all duration-200 shadow-lg hover:shadow-xl font-medium text-sm"
+                >
+                  <Route className="w-4 h-4" />
+                  Contact Book
+                </motion.button>
+              </div>
+
+              {/* Phone Book Summary */}
+              {formData.phoneBookSummary && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  className="bg-slate-700/30 border border-slate-600/50 rounded-xl p-4"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 bg-emerald-500/20 rounded-lg flex items-center justify-center border border-emerald-400/30">
+                      <Phone className="w-4 h-4 text-emerald-400" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-medium text-white">
+                        Phone Book Configured
+                      </div>
+                      <div className="text-xs text-slate-400">
+                        {formData.phoneBookSummary.totalEntries} contacts in {formData.phoneBookSummary.categories} categories
+                      </div>
+                    </div>
+                    <motion.button
+                      onClick={() => setShowPhoneBookModal(true)}
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      className="ml-auto p-2 text-blue-400 hover:text-blue-300 rounded-lg hover:bg-blue-500/20"
+                    >
+                      <Edit2 className="w-4 h-4" />
+                    </motion.button>
+                  </div>
+                </motion.div>
+              )}
+            </motion.div>
+          )}
         </div>
       </motion.div>
 
@@ -537,99 +676,6 @@ export function ConfigurationStep({
         )}
       </motion.div>
 
-      {/* Call Routing Section */}
-      <motion.div 
-        variants={itemVariants}
-        className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 
-                 shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
-      >
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 bg-gradient-to-br from-blue-500/20 to-indigo-500/20 
-                       rounded-xl flex items-center justify-center border border-blue-400/30">
-            <Phone className="w-5 h-5 text-blue-400" />
-          </div>
-          <h3 className="text-lg font-bold text-white">Call Routing & Management</h3>
-        </div>
-
-        <div className="space-y-6">
-          {/* Voicemail Settings */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 bg-indigo-500/20 rounded-lg flex items-center justify-center border border-indigo-400/30">
-                  <MessageSquare className="w-4 h-4 text-indigo-400" />
-                </div>
-                <div>
-                  <span className="text-sm font-medium text-slate-300">
-                    Voicemail Recording
-                  </span>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Record messages when calls cannot be transferred
-                  </p>
-                </div>
-              </div>
-              <Toggle
-                enabled={voicemailEnabled}
-                onChange={handleVoicemailToggle}
-                size="md"
-              />
-            </div>
-
-          </div>
-
-          {/* Route Management */}
-          <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <h4 className="text-sm font-semibold text-slate-300">Call Route Management</h4>
-                <p className="text-xs text-slate-400 mt-1">Configure advanced routing rules and destinations</p>
-              </div>
-              <motion.button
-                onClick={() => setShowPhoneBookModal(true)}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 
-                         text-white rounded-lg hover:from-indigo-700 hover:to-blue-700 
-                         transition-all duration-200 shadow-lg hover:shadow-xl font-medium text-sm"
-              >
-                <Route className="w-4 h-4" />
-                Contact Book
-              </motion.button>
-            </div>
-
-            {/* Phone Book Summary */}
-            {formData.phoneBookSummary && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                className="bg-slate-700/30 border border-slate-600/50 rounded-xl p-4"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-emerald-500/20 rounded-lg flex items-center justify-center border border-emerald-400/30">
-                    <Phone className="w-4 h-4 text-emerald-400" />
-                  </div>
-                  <div>
-                    <div className="text-sm font-medium text-white">
-                      Phone Book Configured
-                    </div>
-                    <div className="text-xs text-slate-400">
-                      {formData.phoneBookSummary.totalEntries} contacts in {formData.phoneBookSummary.categories} categories
-                    </div>
-                  </div>
-                  <motion.button
-                    onClick={() => setShowPhoneBookModal(true)}
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    className="ml-auto p-2 text-blue-400 hover:text-blue-300 rounded-lg hover:bg-blue-500/20"
-                  >
-                    <Edit2 className="w-4 h-4" />
-                  </motion.button>
-                </div>
-              </motion.div>
-            )}
-          </div>
-        </div>
-      </motion.div>
 
       {/* Advanced Features */}
       <motion.div 
@@ -647,6 +693,24 @@ export function ConfigurationStep({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-4">
+            {/* Voicemail Recording - moved here from Call Routing */}
+            <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 bg-indigo-500/20 rounded-lg flex items-center justify-center border border-indigo-400/30">
+                  <MessageSquare className="w-4 h-4 text-indigo-400" />
+                </div>
+                <div>
+                  <span className="text-sm font-medium text-slate-300">Voicemail Recording</span>
+                  <p className="text-xs text-slate-400 mt-0.5">Record messages when calls cannot be transferred</p>
+                </div>
+              </div>
+              <Toggle
+                enabled={voicemailEnabled}
+                onChange={handleVoicemailToggle}
+                size="sm"
+              />
+            </div>
+
             <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
               <div>
                 <span className="text-sm font-medium text-slate-300">Call Recording Access</span>
