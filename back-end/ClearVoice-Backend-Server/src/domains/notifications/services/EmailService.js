@@ -392,7 +392,7 @@ class EmailService {
                 border-bottom: 1px solid ${brand.colors.divider};
             }
             .logo-section img {
-                height: 80px;
+                height: 120px;
                 width: auto;
             }
             .header { 
@@ -508,7 +508,7 @@ class EmailService {
             <div class="email-wrapper">
                 <div class="container">
                     <div class="logo-section">
-                        <img src="${brand.logoUrl}" alt="lojiq.ai" style="height: 80px; width: auto;" />
+                        <img src="${brand.logoUrl}" alt="lojiq.ai" style="height: 120px; width: auto;" />
                     </div>
                     <div class="header">
                         <h1 style="color: ${accentColor};">${title}</h1>
@@ -579,7 +579,7 @@ class EmailService {
             <div class="email-wrapper">
                 <div class="container">
                     <div class="logo-section">
-                        <img src="${brand.logoUrl}" alt="lojiq.ai" style="height: 80px; width: auto;" />
+                        <img src="${brand.logoUrl}" alt="lojiq.ai" style="height: 120px; width: auto;" />
                     </div>
                     <div class="header">
                         <h1>${title}</h1>
@@ -647,7 +647,7 @@ To contact support, visit: ${this.productionUrl}/support
             <div class="email-wrapper">
                 <div class="container">
                     <div class="logo-section">
-                        <img src="${brand.logoUrl}" alt="lojiq.ai" style="height: 80px; width: auto;" />
+                        <img src="${brand.logoUrl}" alt="lojiq.ai" style="height: 120px; width: auto;" />
                     </div>
                     <div class="header">
                         <h1 style="background: linear-gradient(135deg, ${brand.colors.purple}, ${brand.colors.blue}); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">Welcome to lojiq.ai!</h1>
@@ -742,7 +742,7 @@ If you didn't create this account, please ignore this email or contact our suppo
             <div class="email-wrapper">
                 <div class="container">
                     <div class="logo-section">
-                        <img src="${brand.logoUrl}" alt="lojiq.ai" style="height: 80px; width: auto;" />
+                        <img src="${brand.logoUrl}" alt="lojiq.ai" style="height: 120px; width: auto;" />
                     </div>
                     <div class="header">
                         <h1 style="color: ${brand.colors.success};">You're Invited!</h1>
