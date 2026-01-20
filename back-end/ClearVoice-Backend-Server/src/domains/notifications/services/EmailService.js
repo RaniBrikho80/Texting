@@ -419,7 +419,7 @@ class EmailService {
                 line-height: 1.7;
             }
             .message-box { 
-                background: linear-gradient(180deg, ${brand.colors.bgCardLight} 0%, ${brand.colors.bgCard} 100%);
+                background-color: ${brand.colors.bgCardLight};
                 padding: 24px; 
                 border-radius: 12px; 
                 margin: 20px 0;
