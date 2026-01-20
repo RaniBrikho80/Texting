@@ -412,18 +412,25 @@ class EmailService {
                 margin: 0;
             }
             .content { 
-                padding: 24px; 
+                padding: 28px; 
+            }
+            .content p {
+                margin: 0 0 14px 0;
+                line-height: 1.7;
             }
             .message-box { 
-                background-color: ${brand.colors.bgCardLight}; 
-                padding: 20px; 
-                border-radius: 8px; 
-                margin: 16px 0;
+                background: linear-gradient(180deg, ${brand.colors.bgCardLight} 0%, ${brand.colors.bgCard} 100%);
+                padding: 24px; 
+                border-radius: 12px; 
+                margin: 20px 0;
                 border-left: 4px solid ${brand.colors.blue};
+                box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.05);
             }
             .message-box p {
                 margin: 0;
-                color: ${brand.colors.textPrimary};
+                color: ${brand.colors.textSecondary};
+                font-size: 15px;
+                line-height: 1.7;
             }
             .cta-button { 
                 display: inline-block; 
