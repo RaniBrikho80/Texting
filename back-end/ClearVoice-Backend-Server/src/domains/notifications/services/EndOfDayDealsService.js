@@ -387,38 +387,52 @@ class EndOfDayDealsService {
     }
 
     _generateSummaryHtml(summary) {
+        // Dark theme colors matching the dashboard
+        const colors = {
+            bgCard: '#334155',
+            bgCardLight: '#475569',
+            textPrimary: '#ffffff',
+            textSecondary: 'rgba(255, 255, 255, 0.7)',
+            textMuted: '#94a3b8',
+            purple: '#6C4FFB',
+            border: 'rgba(255, 255, 255, 0.1)',
+            success: '#10b981',
+            warning: '#f59e0b',
+            muted: '#6b7280'
+        };
+
         const campaignRows = summary.topCampaigns.map(c => `
             <tr>
-                <td style="padding: 8px 12px; border-bottom: 1px solid #e5e7eb;">${c.campaignName}</td>
-                <td style="padding: 8px 12px; border-bottom: 1px solid #e5e7eb; text-align: center;">${c.dealCount}</td>
-                <td style="padding: 8px 12px; border-bottom: 1px solid #e5e7eb; text-align: center;">${c.highValueCount}</td>
-                <td style="padding: 8px 12px; border-bottom: 1px solid #e5e7eb; text-align: center;">${c.avgConfidence}%</td>
+                <td style="padding: 12px 16px; border-bottom: 1px solid ${colors.border}; color: ${colors.textPrimary};">${c.campaignName}</td>
+                <td style="padding: 12px 16px; border-bottom: 1px solid ${colors.border}; text-align: center; color: ${colors.textPrimary};">${c.dealCount}</td>
+                <td style="padding: 12px 16px; border-bottom: 1px solid ${colors.border}; text-align: center; color: ${colors.success};">${c.highValueCount}</td>
+                <td style="padding: 12px 16px; border-bottom: 1px solid ${colors.border}; text-align: center; color: ${colors.purple};">${c.avgConfidence}%</td>
             </tr>
         `).join('');
 
         const dealRows = summary.top10Deals.map(deal => {
-            const confidenceColor = deal.confidence >= 70 ? '#10b981' : deal.confidence >= 50 ? '#f59e0b' : '#6b7280';
+            const confidenceColor = deal.confidence >= 70 ? colors.success : deal.confidence >= 50 ? colors.warning : colors.muted;
             const valueLabel = deal.dealValue === 'high' ? 'High' : deal.dealValue === 'medium' ? 'Medium' : 'Low';
-            const valueColor = deal.dealValue === 'high' ? '#10b981' : deal.dealValue === 'medium' ? '#f59e0b' : '#6b7280';
+            const valueColor = deal.dealValue === 'high' ? colors.success : deal.dealValue === 'medium' ? colors.warning : colors.muted;
             
             return `
                 <tr>
-                    <td style="padding: 12px; border-bottom: 1px solid #e5e7eb;">
+                    <td style="padding: 12px 16px; border-bottom: 1px solid ${colors.border}; color: ${colors.purple};">
                         <strong>#${deal.rank}</strong>
                     </td>
-                    <td style="padding: 12px; border-bottom: 1px solid #e5e7eb;">
-                        <strong>${deal.leadName}</strong><br>
-                        <span style="color: #6b7280; font-size: 13px;">${deal.leadPhone}</span>
+                    <td style="padding: 12px 16px; border-bottom: 1px solid ${colors.border};">
+                        <strong style="color: ${colors.textPrimary};">${deal.leadName}</strong><br>
+                        <span style="color: ${colors.textMuted}; font-size: 13px;">${deal.leadPhone}</span>
                     </td>
-                    <td style="padding: 12px; border-bottom: 1px solid #e5e7eb;">${deal.campaignName}</td>
-                    <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: center;">
+                    <td style="padding: 12px 16px; border-bottom: 1px solid ${colors.border}; color: ${colors.textSecondary};">${deal.campaignName}</td>
+                    <td style="padding: 12px 16px; border-bottom: 1px solid ${colors.border}; text-align: center;">
                         <span style="color: ${confidenceColor}; font-weight: 600;">${deal.confidence}%</span>
                     </td>
-                    <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: center;">
+                    <td style="padding: 12px 16px; border-bottom: 1px solid ${colors.border}; text-align: center;">
                         <span style="color: ${valueColor}; font-weight: 500;">${valueLabel}</span>
                     </td>
-                    <td style="padding: 12px; border-bottom: 1px solid #e5e7eb;">
-                        <span style="font-size: 13px; color: #374151;">${deal.reasoning?.substring(0, 100) || 'No summary available'}${deal.reasoning?.length > 100 ? '...' : ''}</span>
+                    <td style="padding: 12px 16px; border-bottom: 1px solid ${colors.border};">
+                        <span style="font-size: 13px; color: ${colors.textSecondary};">${deal.reasoning?.substring(0, 100) || 'No summary available'}${deal.reasoning?.length > 100 ? '...' : ''}</span>
                     </td>
                 </tr>
             `;
@@ -426,52 +440,54 @@ class EndOfDayDealsService {
 
         return `
             <div style="margin-bottom: 24px;">
-                <h2 style="color: #1f2937; font-size: 18px; margin-bottom: 8px;">Summary Metrics</h2>
-                <div style="display: flex; gap: 24px; flex-wrap: wrap;">
-                    <div style="background: #f3f4f6; padding: 16px 24px; border-radius: 8px; min-width: 120px;">
-                        <div style="font-size: 28px; font-weight: 700; color: #1f2937;">${summary.totalDeals}</div>
-                        <div style="color: #6b7280; font-size: 14px;">Total Deals</div>
-                    </div>
-                    <div style="background: #f3f4f6; padding: 16px 24px; border-radius: 8px; min-width: 120px;">
-                        <div style="font-size: 28px; font-weight: 700; color: #1f2937;">${summary.topCampaigns.length}</div>
-                        <div style="color: #6b7280; font-size: 14px;">Active Campaigns</div>
-                    </div>
-                </div>
+                <h2 style="color: ${colors.textPrimary}; font-size: 18px; margin: 0 0 16px 0;">Summary Metrics</h2>
+                <table style="width: 100%; border-collapse: separate; border-spacing: 12px 0;">
+                    <tr>
+                        <td style="background: ${colors.bgCard}; padding: 20px; border-radius: 8px; text-align: center; width: 50%;">
+                            <div style="font-size: 32px; font-weight: 700; color: ${colors.purple};">${summary.totalDeals}</div>
+                            <div style="color: ${colors.textSecondary}; font-size: 14px; margin-top: 4px;">Total Deals</div>
+                        </td>
+                        <td style="background: ${colors.bgCard}; padding: 20px; border-radius: 8px; text-align: center; width: 50%;">
+                            <div style="font-size: 32px; font-weight: 700; color: ${colors.purple};">${summary.topCampaigns.length}</div>
+                            <div style="color: ${colors.textSecondary}; font-size: 14px; margin-top: 4px;">Active Campaigns</div>
+                        </td>
+                    </tr>
+                </table>
             </div>
 
             <div style="margin-bottom: 24px;">
-                <h2 style="color: #1f2937; font-size: 18px; margin-bottom: 12px;">Top Performing Campaigns</h2>
-                <table style="width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden;">
+                <h2 style="color: ${colors.textPrimary}; font-size: 18px; margin: 0 0 12px 0;">Top Performing Campaigns</h2>
+                <table style="width: 100%; border-collapse: collapse; background: ${colors.bgCard}; border-radius: 8px; overflow: hidden;">
                     <thead>
-                        <tr style="background: #f9fafb;">
-                            <th style="padding: 12px; text-align: left; font-weight: 600; color: #374151;">Campaign</th>
-                            <th style="padding: 12px; text-align: center; font-weight: 600; color: #374151;">Deals</th>
-                            <th style="padding: 12px; text-align: center; font-weight: 600; color: #374151;">High Value</th>
-                            <th style="padding: 12px; text-align: center; font-weight: 600; color: #374151;">Avg. Confidence</th>
+                        <tr style="background: ${colors.bgCardLight};">
+                            <th style="padding: 14px 16px; text-align: left; font-weight: 600; color: ${colors.textPrimary};">Campaign</th>
+                            <th style="padding: 14px 16px; text-align: center; font-weight: 600; color: ${colors.textPrimary};">Deals</th>
+                            <th style="padding: 14px 16px; text-align: center; font-weight: 600; color: ${colors.textPrimary};">High Value</th>
+                            <th style="padding: 14px 16px; text-align: center; font-weight: 600; color: ${colors.textPrimary};">Avg. Confidence</th>
                         </tr>
                     </thead>
                     <tbody>
-                        ${campaignRows || '<tr><td colspan="4" style="padding: 12px; text-align: center; color: #6b7280;">No campaign data</td></tr>'}
+                        ${campaignRows || `<tr><td colspan="4" style="padding: 16px; text-align: center; color: ${colors.textMuted};">No campaign data</td></tr>`}
                     </tbody>
                 </table>
             </div>
 
             <div style="margin-bottom: 24px;">
-                <h2 style="color: #1f2937; font-size: 18px; margin-bottom: 12px;">Top 10 Potential Deals</h2>
-                <p style="color: #6b7280; font-size: 14px; margin-bottom: 12px;">Ranked by AI confidence score, with ties broken by estimated deal value.</p>
-                <table style="width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden;">
+                <h2 style="color: ${colors.textPrimary}; font-size: 18px; margin: 0 0 8px 0;">Top 10 Potential Deals</h2>
+                <p style="color: ${colors.textSecondary}; font-size: 14px; margin: 0 0 12px 0;">Ranked by AI confidence score, with ties broken by estimated deal value.</p>
+                <table style="width: 100%; border-collapse: collapse; background: ${colors.bgCard}; border-radius: 8px; overflow: hidden;">
                     <thead>
-                        <tr style="background: #f9fafb;">
-                            <th style="padding: 12px; text-align: left; font-weight: 600; color: #374151;">Rank</th>
-                            <th style="padding: 12px; text-align: left; font-weight: 600; color: #374151;">Lead</th>
-                            <th style="padding: 12px; text-align: left; font-weight: 600; color: #374151;">Campaign</th>
-                            <th style="padding: 12px; text-align: center; font-weight: 600; color: #374151;">Confidence</th>
-                            <th style="padding: 12px; text-align: center; font-weight: 600; color: #374151;">Value</th>
-                            <th style="padding: 12px; text-align: left; font-weight: 600; color: #374151;">AI Summary</th>
+                        <tr style="background: ${colors.bgCardLight};">
+                            <th style="padding: 14px 16px; text-align: left; font-weight: 600; color: ${colors.textPrimary};">Rank</th>
+                            <th style="padding: 14px 16px; text-align: left; font-weight: 600; color: ${colors.textPrimary};">Lead</th>
+                            <th style="padding: 14px 16px; text-align: left; font-weight: 600; color: ${colors.textPrimary};">Campaign</th>
+                            <th style="padding: 14px 16px; text-align: center; font-weight: 600; color: ${colors.textPrimary};">Confidence</th>
+                            <th style="padding: 14px 16px; text-align: center; font-weight: 600; color: ${colors.textPrimary};">Value</th>
+                            <th style="padding: 14px 16px; text-align: left; font-weight: 600; color: ${colors.textPrimary};">AI Summary</th>
                         </tr>
                     </thead>
                     <tbody>
-                        ${dealRows || '<tr><td colspan="6" style="padding: 12px; text-align: center; color: #6b7280;">No deals to display</td></tr>'}
+                        ${dealRows || `<tr><td colspan="6" style="padding: 16px; text-align: center; color: ${colors.textMuted};">No deals to display</td></tr>`}
                     </tbody>
                 </table>
             </div>
