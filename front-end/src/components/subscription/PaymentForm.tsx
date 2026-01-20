@@ -611,23 +611,22 @@ function PaymentFormContent({
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}
-        className="bg-white/80 backdrop-blur-xl rounded-2xl border border-gray-200/60 
-                 p-6 shadow-lg"
+        className="bg-white rounded-2xl border border-gray-200 p-6 shadow-xl"
       >
         <h3 className="text-lg font-bold text-gray-900 mb-4">Order Summary</h3>
         
         <div className="space-y-3">
           <div className="flex justify-between items-center">
-            <span className="text-gray-700">{plan.name} Plan</span>
-            <span className="font-semibold">{formatPrice(currentPrice)}</span>
+            <span className="text-gray-800 font-medium">{plan.name} Plan</span>
+            <span className="text-xl font-bold text-gray-900">{formatPrice(currentPrice)}</span>
           </div>
-          <div className="flex justify-between items-center text-sm text-gray-600">
-            <span>Billing Cycle</span>
-            <span className="capitalize">{billingCycle}</span>
+          <div className="flex justify-between items-center text-sm">
+            <span className="text-gray-600">Billing Cycle</span>
+            <span className="text-gray-800 font-medium capitalize">{billingCycle}</span>
           </div>
-          <div className="flex justify-between items-center text-sm text-gray-600">
-            <span>Calls Included</span>
-            <span>{plan.callsIncluded.toLocaleString()}</span>
+          <div className="flex justify-between items-center text-sm">
+            <span className="text-gray-600">Calls Included</span>
+            <span className="text-gray-800 font-medium">{plan.callsIncluded.toLocaleString()}</span>
           </div>
 
           {/* Promo Code Section */}
@@ -719,19 +718,19 @@ function PaymentFormContent({
             )}
           </div>
           
-          <div className="border-t border-gray-200 pt-3 mt-3">
+          <div className="border-t-2 border-gray-200 pt-4 mt-4">
             <div className="flex justify-between items-center">
               <span className="text-lg font-bold text-gray-900">Total</span>
               <div className="text-right">
                 {appliedPromo?.type === 'trial' && appliedPromo.trial_days ? (
                   <div>
-                    <span className="text-lg font-bold text-green-600">$0.00 today</span>
-                    <p className="text-xs text-gray-500">
+                    <span className="text-2xl font-bold text-green-600">$0.00 today</span>
+                    <p className="text-sm text-gray-600 mt-1">
                       Then {formatPrice(currentPrice)}/{billingCycle === 'annual' ? 'year' : 'month'} after {appliedPromo.trial_days} days
                     </p>
                   </div>
                 ) : (
-                  <span className="text-lg font-bold text-gray-900">
+                  <span className="text-2xl font-bold text-gray-900">
                     {formatPrice(currentPrice)}
                   </span>
                 )}
