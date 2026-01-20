@@ -681,8 +681,49 @@ router.get('/status', authenticateToken, async (req, res) => {
             }
         }
 
-        // Case 2: User has no subscriptions and no organizations - completely new user
+        // Case 2: User has no subscriptions and no organizations - check for promo signup first
         if (!hasActiveSubscriptions && (!userRoles || userRoles.length === 0) && (!ownedOrganizations || ownedOrganizations.length === 0)) {
+            // Check if this is a promo signup user - they should skip to payment step
+            const { data: userData } = await SubscriptionService.getSupabaseClient()
+                .from('users')
+                .select('promo_signup, promo_code, desired_plan, promo_source')
+                .eq('id', req.user.id)
+                .single();
+            
+            if (userData?.promo_signup && userData?.desired_plan) {
+                // Parse desired_plan to extract service_type and plan_tier
+                // Format: "receptionist-starter", "receptionist-basic", "outbound-starter", etc.
+                const planParts = userData.desired_plan.split('-');
+                const serviceType = planParts[0]; // e.g., "receptionist"
+                const planTier = planParts[1]; // e.g., "starter"
+                
+                logInfo('SubscriptionRoutes', 'Promo signup user detected - skipping to payment step', {
+                    userId: req.user.id,
+                    promoCode: userData.promo_code,
+                    desiredPlan: userData.desired_plan,
+                    serviceType,
+                    planTier,
+                    promoSource: userData.promo_source
+                });
+                
+                return res.json({
+                    success: true,
+                    data: {
+                        status: 'promo_signup_pending_payment',
+                        message: 'Promo signup user - skip to payment step with promo code pre-applied.',
+                        organization_id: null,
+                        is_admin: false,
+                        promo_signup: true,
+                        promo_code: userData.promo_code,
+                        desired_plan: userData.desired_plan,
+                        service_type: serviceType,
+                        plan_tier: planTier,
+                        promo_source: userData.promo_source
+                    }
+                });
+            }
+            
+            // Regular new user - show full subscription flow
             return res.json({
                 success: true,
                 data: {

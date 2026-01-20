@@ -27,6 +27,9 @@ interface SubscriptionOnboardingProps {
   organizationName?: string;
   subscriptionId?: string; // Add subscription ID prop
   initialStep?: number;
+  promoCode?: string; // Promo code for promo signups
+  preSelectedService?: string; // Pre-selected service type (e.g., "receptionist")
+  preSelectedPlanTier?: string; // Pre-selected plan tier (e.g., "starter")
 }
 
 const steps = [
@@ -51,7 +54,10 @@ export function SubscriptionOnboarding({
   organizationId,
   organizationName,
   subscriptionId, // Accept subscription ID prop
-  initialStep = 1
+  initialStep = 1,
+  promoCode, // Promo code for promo signups
+  preSelectedService, // Pre-selected service type
+  preSelectedPlanTier // Pre-selected plan tier
 }: SubscriptionOnboardingProps) {
   const { signOut } = useAuth();
   const currentSteps = isRenewalFlow ? renewalSteps : steps;
@@ -85,6 +91,12 @@ export function SubscriptionOnboarding({
   
   // State for enterprise flow
   const [enterpriseSubmitted, setEnterpriseSubmitted] = useState(false);
+  
+  // State for promo flow loading
+  const [isPromoFlowLoading, setIsPromoFlowLoading] = useState(
+    !!(preSelectedService && preSelectedPlanTier && initialStep === 3)
+  );
+  const [promoFlowError, setPromoFlowError] = useState<string | null>(null);
 
   // Effect to save progress to localStorage (but not restore from it)
   useEffect(() => {
@@ -99,6 +111,9 @@ export function SubscriptionOnboarding({
       currentStep: context.currentStep,
       isRenewalFlow,
       organizationName,
+      promoCode,
+      preSelectedService,
+      preSelectedPlanTier,
       timestamp: new Date().toISOString()
     });
     
@@ -114,6 +129,101 @@ export function SubscriptionOnboarding({
       }));
     }
   }, [initialStep]);
+
+  // Effect to pre-populate service and plan for promo signup users (starting at step 3)
+  useEffect(() => {
+    if (preSelectedService && preSelectedPlanTier && initialStep === 3) {
+      console.log('[SubscriptionOnboarding] PROMO FLOW - Pre-populating service and plan:', {
+        preSelectedService,
+        preSelectedPlanTier,
+        promoCode
+      });
+      
+      // Map service type string to ServiceType object
+      const serviceTypeMap: { [key: string]: ServiceType } = {
+        'receptionist': {
+          id: 'receptionist',
+          name: 'AI Receptionist',
+          description: 'Never Miss a Call Again',
+          icon: 'Phone',
+          features: ['24/7 availability', 'Professional greeting', 'Intelligent call routing'],
+          color: 'blue',
+          isEnterprise: false
+        },
+        'outbound': {
+          id: 'outbound',
+          name: 'Outbound Campaigns',
+          description: 'Scale Your Sales and Follow-ups',
+          icon: 'MessageSquare',
+          features: ['Automated lead qualification', 'Appointment booking', 'Follow-up campaign automation'],
+          color: 'green',
+          isEnterprise: false
+        }
+      };
+      
+      const selectedServiceObj = serviceTypeMap[preSelectedService];
+      
+      if (!selectedServiceObj) {
+        console.error('[SubscriptionOnboarding] PROMO FLOW - Unknown service type:', preSelectedService);
+        setPromoFlowError(`Unknown service type: ${preSelectedService}. Please start over.`);
+        setIsPromoFlowLoading(false);
+        return;
+      }
+      
+      // Fetch the actual plan from API to get correct pricing
+      const fetchPlan = async () => {
+        setIsPromoFlowLoading(true);
+        setPromoFlowError(null);
+        
+        try {
+          const token = localStorage.getItem('jwt_token');
+          const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/subscriptions/plans?service_type=${preSelectedService}`, {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Accept': 'application/json'
+            }
+          });
+          
+          if (!response.ok) {
+            throw new Error('Failed to fetch plans');
+          }
+          
+          const { data: plans } = await response.json();
+          const matchingPlan = plans?.find((p: any) => p.tier === preSelectedPlanTier);
+          
+          if (!matchingPlan) {
+            throw new Error(`Plan tier "${preSelectedPlanTier}" not found for service "${preSelectedService}"`);
+          }
+          
+          const planObj: SubscriptionPlan = {
+            id: matchingPlan.id,
+            name: matchingPlan.name,
+            tier: matchingPlan.tier,
+            price: matchingPlan.monthly_price_cents / 100,
+            annualPrice: matchingPlan.annual_price_cents / 100,
+            features: matchingPlan.features || [],
+            callsIncluded: matchingPlan.included_calls || 0,
+            recommended: matchingPlan.tier === 'basic'
+          };
+          
+          console.log('[SubscriptionOnboarding] PROMO FLOW - Plan loaded:', planObj);
+          
+          setContext(prev => ({
+            ...prev,
+            selectedService: selectedServiceObj,
+            selectedPlan: planObj
+          }));
+          setIsPromoFlowLoading(false);
+        } catch (error) {
+          console.error('[SubscriptionOnboarding] Error fetching plan for promo flow:', error);
+          setPromoFlowError(error instanceof Error ? error.message : 'Failed to load your plan. Please try again.');
+          setIsPromoFlowLoading(false);
+        }
+      };
+      
+      fetchPlan();
+    }
+  }, [preSelectedService, preSelectedPlanTier, initialStep, promoCode]);
 
   const handleStepChange = async (direction: 'next' | 'prev', newStep?: number) => {
     const oldStep = context.currentStep;
@@ -484,7 +594,30 @@ export function SubscriptionOnboarding({
                   />
                 )}
                 
-                {context.currentStep === 3 && context.selectedPlan && (
+                {context.currentStep === 3 && isPromoFlowLoading && (
+                  <div className="flex flex-col items-center justify-center py-16 space-y-4">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+                    <p className="text-gray-600">Loading your plan...</p>
+                  </div>
+                )}
+                
+                {context.currentStep === 3 && promoFlowError && (
+                  <div className="flex flex-col items-center justify-center py-16 space-y-4">
+                    <div className="text-red-500 text-lg font-medium">Something went wrong</div>
+                    <p className="text-gray-600 text-center max-w-md">{promoFlowError}</p>
+                    <button
+                      onClick={() => {
+                        setPromoFlowError(null);
+                        setContext(prev => ({ ...prev, currentStep: 1 }));
+                      }}
+                      className="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                    >
+                      Start Over
+                    </button>
+                  </div>
+                )}
+                
+                {context.currentStep === 3 && context.selectedPlan && !isPromoFlowLoading && !promoFlowError && (
                   <PaymentForm
                     plan={context.selectedPlan}
                     billingCycle={context.billingCycle}
@@ -496,6 +629,7 @@ export function SubscriptionOnboarding({
                     paymentErrorMessage={paymentErrorMessage}
                     onPaymentStartProcessing={handlePaymentStartProcessing}
                     onPaymentError={handlePaymentError}
+                    initialPromoCode={promoCode}
                   />
                 )}
                 

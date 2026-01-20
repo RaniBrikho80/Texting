@@ -19,6 +19,7 @@ interface PaymentFormProps {
   paymentErrorMessage: string | null;
   onPaymentStartProcessing: () => void;
   onPaymentError: (errorMessage: string) => void;
+  initialPromoCode?: string; // Pre-filled promo code for promo signups
 }
 
 const cardElementOptions = {
@@ -50,7 +51,8 @@ function PaymentFormContent({
   isPaymentProcessing,
   paymentErrorMessage,
   onPaymentStartProcessing,
-  onPaymentError
+  onPaymentError,
+  initialPromoCode
 }: PaymentFormProps) {
   const stripe = useStripe();
   const elements = useElements();
@@ -58,7 +60,7 @@ function PaymentFormContent({
   const [elementMounted, setElementMounted] = useState(false);
   
   const [promoCode, setPromoCode] = useState('');
-  const [promoCodeInput, setPromoCodeInput] = useState('');
+  const [promoCodeInput, setPromoCodeInput] = useState(initialPromoCode || '');
   const [promoCodeValidating, setPromoCodeValidating] = useState(false);
   const [promoCodeError, setPromoCodeError] = useState<string | null>(null);
   const [appliedPromo, setAppliedPromo] = useState<{
@@ -70,6 +72,7 @@ function PaymentFormContent({
     credits_amount?: number;
     description?: string;
   } | null>(null);
+  const [autoApplyAttempted, setAutoApplyAttempted] = useState(false);
 
   // Log Stripe and Elements availability
   useEffect(() => {
@@ -79,6 +82,67 @@ function PaymentFormContent({
       timestamp: new Date().toISOString()
     });
   }, [stripe, elements]); // Keep this useEffect for overall Stripe/Elements readiness
+
+  // Auto-apply promo code on mount when initialPromoCode is provided
+  useEffect(() => {
+    if (initialPromoCode && !autoApplyAttempted && !appliedPromo) {
+      console.log('[PaymentForm] AUTO-APPLYING promo code:', initialPromoCode);
+      setAutoApplyAttempted(true);
+      
+      // Trigger promo code validation
+      const autoApplyPromo = async () => {
+        setPromoCodeValidating(true);
+        setPromoCodeError(null);
+        
+        try {
+          const serviceType = plan.id.includes('receptionist') ? 'receptionist' :
+                             plan.id.includes('outbound') ? 'outbound' : 
+                             plan.id.includes('custom') ? 'custom_agents' : 'receptionist';
+          
+          const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/promotional-codes/validate`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              code: initialPromoCode.trim().toUpperCase(),
+              serviceType: serviceType,
+              planTier: plan.tier
+            })
+          });
+
+          const result = await response.json();
+
+          if (response.ok && result.success) {
+            setAppliedPromo({
+              code: result.data.code,
+              type: result.data.type,
+              trial_days: result.data.trial_days,
+              discount_percent: result.data.discount_percent,
+              discount_amount: result.data.discount_amount,
+              credits_amount: result.data.credits_amount,
+              description: result.data.description
+            });
+            setPromoCode(result.data.code);
+            setPromoCodeInput(''); // Clear input after successful apply
+            console.log('[PaymentForm] Promo code auto-applied successfully:', result.data);
+          } else {
+            console.warn('[PaymentForm] Auto-apply promo failed:', result.error);
+            // Keep the code in the input for manual retry
+            setPromoCodeInput(initialPromoCode);
+          }
+        } catch (error) {
+          console.error('[PaymentForm] Auto-apply promo error:', error);
+          // Keep the code in the input for manual retry
+          setPromoCodeInput(initialPromoCode);
+        } finally {
+          setPromoCodeValidating(false);
+        }
+      };
+      
+      autoApplyPromo();
+    }
+  }, [initialPromoCode, autoApplyAttempted, appliedPromo, plan.id, plan.tier]);
 
   // Memoize the onChange handler to prevent unnecessary re-renders of the wrapper
   const handleCardElementChange = useCallback((e: any) => {
