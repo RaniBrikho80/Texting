@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Loader2, CheckCircle2, AlertCircle, ScrollText } from 'lucide-react';
+import { Loader2, CheckCircle2, AlertCircle, ScrollText, LogIn } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { getUserAcceptanceStatus, acceptDocument, LegalDocument } from '../../lib/legalApi';
 
@@ -9,12 +9,13 @@ interface TermsGateProps {
 }
 
 export function TermsGate({ children }: TermsGateProps) {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, signOut } = useAuth();
   const [loading, setLoading] = useState(true);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [pendingDocument, setPendingDocument] = useState<LegalDocument | null>(null);
   const [accepting, setAccepting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isAuthError, setIsAuthError] = useState(false);
   const [scrolledToBottom, setScrolledToBottom] = useState(false);
   const [documentNotConfigured, setDocumentNotConfigured] = useState(false);
 
@@ -34,6 +35,7 @@ export function TermsGate({ children }: TermsGateProps) {
     try {
       setLoading(true);
       setError(null);
+      setIsAuthError(false);
       setDocumentNotConfigured(false);
       
       const status = await getUserAcceptanceStatus();
@@ -58,6 +60,14 @@ export function TermsGate({ children }: TermsGateProps) {
       console.error('[TermsGate] Error checking acceptance status:', err);
       const errorMessage = err instanceof Error ? err.message : 'Failed to check terms acceptance';
       
+      const isAuthenticationError = 
+        errorMessage.includes('401') ||
+        errorMessage.includes('403') ||
+        errorMessage.includes('Unauthorized') ||
+        errorMessage.includes('Forbidden') ||
+        errorMessage.includes('expired') ||
+        errorMessage.includes('invalid token');
+      
       const isLegalSystemNotConfigured = 
         errorMessage.includes('does not exist') ||
         errorMessage.includes('42P01') ||
@@ -68,6 +78,11 @@ export function TermsGate({ children }: TermsGateProps) {
       if (isLegalSystemNotConfigured) {
         console.log('[TermsGate] Legal system not yet configured (migration pending), allowing access for backward compatibility');
         setTermsAccepted(true);
+      } else if (isAuthenticationError) {
+        console.log('[TermsGate] Authentication error detected, prompting user to sign in again');
+        setError(errorMessage);
+        setIsAuthError(true);
+        setTermsAccepted(false);
       } else {
         setError(errorMessage);
         setTermsAccepted(false);
@@ -155,28 +170,60 @@ export function TermsGate({ children }: TermsGateProps) {
     );
   }
 
+  const handleSignOut = async () => {
+    try {
+      await signOut();
+      window.location.href = '/login';
+    } catch (err) {
+      console.error('[TermsGate] Error signing out:', err);
+      window.location.href = '/login';
+    }
+  };
+
   if (error && !pendingDocument) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-slate-800/60 backdrop-blur-xl rounded-2xl border border-slate-700/50 shadow-2xl p-6">
           <div className="text-center">
-            <div className="p-3 bg-red-500/20 rounded-full w-fit mx-auto mb-4">
-              <AlertCircle className="w-8 h-8 text-red-400" />
+            <div className={`p-3 ${isAuthError ? 'bg-amber-500/20' : 'bg-red-500/20'} rounded-full w-fit mx-auto mb-4`}>
+              {isAuthError ? (
+                <LogIn className="w-8 h-8 text-amber-400" />
+              ) : (
+                <AlertCircle className="w-8 h-8 text-red-400" />
+              )}
             </div>
-            <h2 className="text-xl font-bold text-white mb-2">Unable to Load Terms</h2>
+            <h2 className="text-xl font-bold text-white mb-2">
+              {isAuthError ? 'Session Expired' : 'Unable to Load Terms'}
+            </h2>
             <p className="text-slate-400 mb-6">
-              We couldn't load the Terms of Service. Please try again.
+              {isAuthError 
+                ? 'Your session has expired. Please sign in again to continue.'
+                : 'We couldn\'t load the Terms of Service. Please try again.'}
             </p>
-            <p className="text-sm text-red-400 mb-4 bg-red-500/10 p-3 rounded-lg">
-              {error}
-            </p>
-            <button
-              onClick={checkAcceptanceStatus}
-              className="px-6 py-3 bg-orange-500 hover:bg-orange-600 text-white font-medium rounded-lg transition-colors flex items-center gap-2 mx-auto"
-            >
-              <Loader2 className="w-4 h-4" />
-              Retry
-            </button>
+            {!isAuthError && (
+              <p className="text-sm text-red-400 bg-red-500/10 mb-4 p-3 rounded-lg">
+                {error}
+              </p>
+            )}
+            <div className="flex gap-3 justify-center">
+              {isAuthError ? (
+                <button
+                  onClick={handleSignOut}
+                  className="px-6 py-3 bg-orange-500 hover:bg-orange-600 text-white font-medium rounded-lg transition-colors flex items-center gap-2"
+                >
+                  <LogIn className="w-4 h-4" />
+                  Sign In
+                </button>
+              ) : (
+                <button
+                  onClick={checkAcceptanceStatus}
+                  className="px-6 py-3 bg-orange-500 hover:bg-orange-600 text-white font-medium rounded-lg transition-colors flex items-center gap-2"
+                >
+                  <Loader2 className="w-4 h-4" />
+                  Retry
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>
