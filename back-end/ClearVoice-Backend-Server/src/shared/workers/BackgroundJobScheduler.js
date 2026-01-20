@@ -661,26 +661,6 @@ class BackgroundJobScheduler extends EventEmitter {
                 snoozed: snoozedCount,
                 breached: breachedItems.length,
                 queryErrors: queryErrors.length > 0 ? queryErrors : undefined
-
-            // Group by organization and SLA status
-            const breachedItems = itemsWithSLA.filter(i => i.sla_status === 'breach' || i.sla_status === 'critical_breach');
-            const urgentItems = itemsWithSLA.filter(i => i.sla_status === 'urgent');
-            
-            const snoozedCount = snoozedItems.size;
-            console.log(`[SLAMonitor] Found ${pendingItems.length} pending items (${snoozedCount} snoozed), ${breachedItems.length} breached (2h+), ${urgentItems.length} urgent (1h+)`);
-            
-            // If there are breached items, trigger alerts
-            if (breachedItems.length > 0) {
-                await this.triggerSLAAlerts(breachedItems, urgentItems);
-            }
-            
-            return {
-                success: true,
-                totalPending: pendingItems.length,
-                snoozed: snoozedCount,
-                breached: breachedItems.length,
-                urgent: urgentItems.length
-
             };
         } catch (error) {
             console.error('[SLAMonitor] Error checking SLA breaches:', error);
@@ -691,11 +671,7 @@ class BackgroundJobScheduler extends EventEmitter {
     async checkWorkingHours() {
         try {
             // Dynamic import to avoid circular dependency
-
             const { default: shiftService } = await import('../../domains/admin/services/PromptEngineerShiftService.js');
-
-            const { default: shiftService } = await import('../domains/admin/services/PromptEngineerShiftService.js');
-
             const config = await shiftService.getWorkingHoursConfig();
             return shiftService.isWithinWorkingHours(config);
         } catch (error) {
@@ -751,20 +727,6 @@ class BackgroundJobScheduler extends EventEmitter {
                 orgGroups[item.organization_id] = { breached: [], orgName: null };
             }
             orgGroups[item.organization_id].breached.push(item);
-
-    async triggerSLAAlerts(breachedItems, urgentItems) {
-        // Group by organization
-        const orgGroups = {};
-        [...breachedItems, ...urgentItems].forEach(item => {
-            if (!orgGroups[item.organization_id]) {
-                orgGroups[item.organization_id] = { breached: [], urgent: [], orgName: null };
-            }
-            if (item.sla_status === 'breach' || item.sla_status === 'critical_breach') {
-                orgGroups[item.organization_id].breached.push(item);
-            } else {
-                orgGroups[item.organization_id].urgent.push(item);
-            }
-
         });
 
         // Get organization names for better alert messages
@@ -821,11 +783,7 @@ class BackgroundJobScheduler extends EventEmitter {
         
         // Get prompt engineers to notify (users with prompt_engineer or master_admin role)
         const { data: promptEngineers } = await supabase
-
-            .from('users')
-
             .from('profiles')
-
             .select('id, phone_number, email, full_name')
             .in('system_role', ['prompt_engineer', 'master_admin'])
             .not('phone_number', 'is', null);
@@ -851,7 +809,6 @@ class BackgroundJobScheduler extends EventEmitter {
                     severity = 'critical';
                 } else if (oldestItem.age_minutes >= SLA_THRESHOLDS.BREACH) {
                     escalationTier = 'high';
-
                     severity = 'warning';
                 }
                 
@@ -899,79 +856,10 @@ class BackgroundJobScheduler extends EventEmitter {
                 } catch (logError) {
                     // Table may not exist, just log locally
                     console.log(`[SLAMonitor] Could not log to sla_alert_log: ${logError.message}`);
-
-                    severity = 'high';
-                }
-                
-                // Build SMS message
-                const message = this.buildSLAAlertMessage(orgName, items.breached.length, items.urgent.length, oldestItem, escalationTier);
-                
-                // Send SMS to prompt engineers (if any have phone numbers)
-                if (promptEngineers && promptEngineers.length > 0) {
-                    for (const engineer of promptEngineers) {
-                        if (engineer.phone_number) {
-                            try {
-                                await this.sendSLAAlertSMS(engineer.phone_number, message);
-                                alertsSent++;
-                                console.log(`[SLAMonitor] SMS sent to ${engineer.full_name || engineer.email}`);
-                            } catch (smsError) {
-                                console.error(`[SLAMonitor] Failed to send SMS to ${engineer.phone_number}:`, smsError.message);
-                            }
-                        }
-                    }
-                }
-                
-                // Log the alert to prevent duplicates
-                try {
-                    await supabase.from('sla_alert_log').insert({
-                        organization_id: orgId,
-                        organization_name: orgName,
-                        alert_type: 'sla_breach',
-                        severity,
-                        escalation_tier: escalationTier,
-                        breached_count: items.breached.length,
-                        urgent_count: items.urgent.length,
-                        oldest_age_minutes: oldestItem.age_minutes,
-                        sms_sent_count: alertsSent,
-                        created_at: new Date().toISOString()
-                    });
-                } catch (err) {
-                    console.log(`[SLAMonitor] Could not log alert (table may not exist): ${err.message}`);
-                }
-                
-                // Update in-memory cache to prevent duplicate alerts
-                this.slaAlertCache.set(orgId, Date.now());
-                
-                // Also create staff notification for dashboard visibility
-                const ageDisplay = this.formatAgeDisplay(oldestItem.age_minutes);
-                try {
-                    const { default: StaffNotificationService } = await import('../../../domains/notifications/services/StaffNotificationService.js');
-                    const staffService = new StaffNotificationService();
-                    await staffService.createNotification({
-                        type: 'sla_breach',
-                        title: `SLA Breach: ${orgName}`,
-                        message: `${items.breached.length} items overdue (oldest: ${ageDisplay}). ${items.urgent.length} urgent.`,
-                        severity: severity === 'critical' ? 'critical' : 'warning',
-                        metadata: {
-                            organizationId: orgId,
-                            organizationName: orgName,
-                            breachedCount: items.breached.length,
-                            urgentCount: items.urgent.length,
-                            oldestAgeMinutes: oldestItem.age_minutes,
-                            escalationTier,
-                            actionUrl: '/prompt-engineer'
-                        }
-                    });
-                } catch (notifErr) {
-                    console.log(`[SLAMonitor] Could not create staff notification: ${notifErr.message}`);
-
                 }
             }
         }
         
-
-        console.log(`[SLAMonitor] Sent ${alertsSent} SMS alerts to prompt engineers`);
-
         console.log(`[SLAMonitor] Sent ${alertsSent} SMS alerts`);
         return alertsSent;
     }
