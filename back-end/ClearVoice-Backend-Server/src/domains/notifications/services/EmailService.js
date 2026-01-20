@@ -423,7 +423,6 @@ class EmailService {
                 padding: 24px; 
                 border-radius: 12px; 
                 margin: 20px 0;
-                border-left: 4px solid ${brand.colors.blue};
                 box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.05);
             }
             .message-box p {
@@ -522,7 +521,7 @@ class EmailService {
                         <p class="subtitle">${organizationName || 'lojiq.ai'}</p>
                     </div>
                     <div class="content">
-                        <div class="message-box" style="border-left-color: ${accentColor};">
+                        <div class="message-box">
                             <p>${message}</p>
                         </div>
                         <div style="text-align: center; margin-top: 24px;">
@@ -758,7 +757,7 @@ If you didn't create this account, please ignore this email or contact our suppo
                         <h2 style="color: ${brand.colors.textPrimary}; margin: 0 0 16px 0;">Join ${organizationName} on lojiq.ai</h2>
                         <p style="color: ${brand.colors.textSecondary};"><strong style="color: ${brand.colors.textPrimary};">${inviterName}</strong> has invited you to join <strong style="color: ${brand.colors.textPrimary};">${organizationName}</strong> on lojiq.ai.</p>
                         
-                        <div class="message-box" style="border-left-color: ${brand.colors.success};">
+                        <div class="message-box">
                             <p style="color: ${brand.colors.textSecondary};">lojiq.ai is an intelligent voice communication platform that helps teams manage calls, leads, and customer interactions more effectively.</p>
                         </div>
                         
