@@ -189,21 +189,57 @@ export function SubscriptionOnboarding({
           }
           
           const { data: plans } = await response.json();
-          const matchingPlan = plans?.find((p: any) => p.tier === preSelectedPlanTier);
+          console.log('[SubscriptionOnboarding] PROMO FLOW - Plans received:', plans);
+          
+          // Normalize the target tier for case-insensitive matching
+          const targetTier = preSelectedPlanTier?.toLowerCase();
+          
+          // Try to match by plan_tier (API field name) or tier, case-insensitive
+          const matchingPlan = plans?.find((p: any) => {
+            const pTier = (p.plan_tier || p.tier || '').toLowerCase();
+            return pTier === targetTier;
+          });
           
           if (!matchingPlan) {
+            console.error('[SubscriptionOnboarding] No matching plan found:', {
+              preSelectedPlanTier,
+              targetTier,
+              availableTiers: plans?.map((p: any) => p.plan_tier || p.tier)
+            });
             throw new Error(`Plan tier "${preSelectedPlanTier}" not found for service "${preSelectedService}"`);
+          }
+          
+          // Use plan_tier if available, otherwise fall back to tier
+          const planTier = (matchingPlan.plan_tier || matchingPlan.tier || '').toLowerCase();
+          
+          // Handle price mapping - API may return cents or dollars
+          let monthlyPrice = 0;
+          let annualPrice = 0;
+          
+          if (matchingPlan.monthly_price_cents !== undefined) {
+            monthlyPrice = matchingPlan.monthly_price_cents / 100;
+          } else if (matchingPlan.price !== undefined) {
+            monthlyPrice = matchingPlan.price;
+          }
+          
+          if (matchingPlan.annual_price_cents !== undefined) {
+            annualPrice = matchingPlan.annual_price_cents / 100;
+          } else if (matchingPlan.annualPrice !== undefined) {
+            annualPrice = matchingPlan.annualPrice;
+          } else {
+            // Default annual to monthly * 12 * 0.8 (20% discount) if not provided
+            annualPrice = monthlyPrice * 12 * 0.8;
           }
           
           const planObj: SubscriptionPlan = {
             id: matchingPlan.id,
             name: matchingPlan.name,
-            tier: matchingPlan.tier,
-            price: matchingPlan.monthly_price_cents / 100,
-            annualPrice: matchingPlan.annual_price_cents / 100,
+            tier: planTier,
+            price: monthlyPrice,
+            annualPrice: annualPrice,
             features: matchingPlan.features || [],
-            callsIncluded: matchingPlan.included_calls || 0,
-            recommended: matchingPlan.tier === 'basic'
+            callsIncluded: matchingPlan.included_calls || matchingPlan.callsIncluded || 0,
+            recommended: planTier === 'basic'
           };
           
           console.log('[SubscriptionOnboarding] PROMO FLOW - Plan loaded:', planObj);
