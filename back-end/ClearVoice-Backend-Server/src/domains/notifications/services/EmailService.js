@@ -782,10 +782,16 @@ To contact support, visit: ${this.productionUrl}/support
         
         return `
             <div style="background-color: ${brand.colors.bgCardLight}; border-radius: 12px; padding: 20px; margin: 20px 0;">
-                <div style="display: flex; justify-content: space-between; margin-bottom: 12px;">
-                    <span style="color: ${brand.colors.textSecondary}; font-size: 14px;">${label}</span>
-                    <span style="color: ${brand.colors.textPrimary}; font-weight: 600; font-size: 14px;">${progressPercent}%</span>
-                </div>
+                <table cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-bottom: 12px;">
+                    <tr>
+                        <td style="text-align: left;">
+                            <span style="color: ${brand.colors.textSecondary}; font-size: 14px;">${label}:</span>
+                        </td>
+                        <td style="text-align: right;">
+                            <span style="color: ${brand.colors.textPrimary}; font-weight: 600; font-size: 14px;">${progressPercent}%</span>
+                        </td>
+                    </tr>
+                </table>
                 <div style="background-color: ${brand.colors.bgDark}; border-radius: 8px; height: 12px; overflow: hidden;">
                     <div style="background: linear-gradient(90deg, ${brand.colors.purple} 0%, ${brand.colors.blue} 100%); width: ${progressPercent}%; height: 100%; border-radius: 8px; transition: width 0.3s;"></div>
                 </div>
