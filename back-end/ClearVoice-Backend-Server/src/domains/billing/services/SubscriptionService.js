@@ -556,14 +556,17 @@ class SubscriptionService {
             }
 
             // Make user an admin of the organization - THIS IS CRITICAL for onboarding to work
-            const { data: adminRole, error: roleError } = await supabase
+            // Note: The role slug is 'organization_admin', not 'admin'
+            const { data: adminRoles, error: roleError } = await supabase
                 .from('roles')
                 .select('id')
-                .eq('slug', 'admin')
-                .single();
+                .eq('slug', 'organization_admin')
+                .limit(1);
+
+            const adminRole = adminRoles && adminRoles.length > 0 ? adminRoles[0] : null;
 
             if (roleError || !adminRole) {
-                logError('SubscriptionService', 'CRITICAL: Failed to find admin role', {
+                logError('SubscriptionService', 'CRITICAL: Failed to find organization_admin role', {
                     error: roleError?.message,
                     userId: user_id,
                     organizationId: organization.id

@@ -408,146 +408,115 @@ function PaymentFormContent({
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <motion.div
-          initial={{ opacity: 0, scale: 0.8 }}
+          initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="text-center space-y-6"
+          transition={{ type: "spring", stiffness: 200, damping: 20 }}
+          className="relative bg-white/95 backdrop-blur-xl rounded-3xl border border-gray-200/80 shadow-2xl p-10 max-w-md mx-auto"
         >
-          <div className="relative w-32 h-20 mx-auto">
-            {/* Infinity Symbol SVG */}
-            <motion.svg
-              width="128"
-              height="80"
-              viewBox="0 0 128 80"
-              className="absolute inset-0"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.8 }}
-            >
-              {/* Infinity Path */}
-              <motion.path
-                d="M20,40 C20,25 30,15 45,15 C55,15 60,20 64,25 C68,20 73,15 83,15 C98,15 108,25 108,40 C108,55 98,65 83,65 C73,65 68,60 64,55 C60,60 55,65 45,65 C30,65 20,55 20,40 Z"
-                fill="none"
-                stroke="url(#infinityGradient)"
-                strokeWidth="3"
-                strokeLinecap="round"
-                initial={{ pathLength: 0, opacity: 0 }}
-                animate={{ pathLength: 1, opacity: 1 }}
-                transition={{ duration: 1.5, ease: "easeInOut" }}
-              />
-              
-              {/* Gradient Definition */}
-              <defs>
-                <motion.linearGradient
-                  id="infinityGradient"
-                  x1="0%"
-                  y1="0%"
-                  x2="100%"
-                  y2="0%"
-                  animate={{
-                    x1: ["0%", "100%", "0%"],
-                    x2: ["100%", "0%", "100%"],
-                  }}
-                  transition={{
-                    duration: 3,
-                    repeat: Infinity,
-                    ease: "easeInOut"
-                  }}
-                >
-                  <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.8" />
-                  <stop offset="25%" stopColor="#8B5CF6" stopOpacity="1" />
-                  <stop offset="50%" stopColor="#06B6D4" stopOpacity="1" />
-                  <stop offset="75%" stopColor="#8B5CF6" stopOpacity="1" />
-                  <stop offset="100%" stopColor="#3B82F6" stopOpacity="0.8" />
-                </motion.linearGradient>
+          <div className="text-center space-y-8">
+            <div className="relative w-36 h-24 mx-auto">
+              <motion.svg
+                width="144"
+                height="96"
+                viewBox="0 0 128 80"
+                className="absolute inset-0"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.8 }}
+              >
+                <motion.path
+                  d="M20,40 C20,25 30,15 45,15 C55,15 60,20 64,25 C68,20 73,15 83,15 C98,15 108,25 108,40 C108,55 98,65 83,65 C73,65 68,60 64,55 C60,60 55,65 45,65 C30,65 20,55 20,40 Z"
+                  fill="none"
+                  stroke="url(#infinityGradientProcessing)"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                  initial={{ pathLength: 0, opacity: 0 }}
+                  animate={{ pathLength: 1, opacity: 1 }}
+                  transition={{ duration: 1.5, ease: "easeInOut" }}
+                />
                 
-                {/* Glow Effect */}
-                <filter id="glow">
-                  <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
-                  <feMerge> 
-                    <feMergeNode in="coloredBlur"/>
-                    <feMergeNode in="SourceGraphic"/>
-                  </feMerge>
-                </filter>
-              </defs>
-            </motion.svg>
+                <defs>
+                  <motion.linearGradient
+                    id="infinityGradientProcessing"
+                    x1="0%"
+                    y1="0%"
+                    x2="100%"
+                    y2="0%"
+                    animate={{
+                      x1: ["0%", "100%", "0%"],
+                      x2: ["100%", "0%", "100%"],
+                    }}
+                    transition={{
+                      duration: 3,
+                      repeat: Infinity,
+                      ease: "easeInOut"
+                    }}
+                  >
+                    <stop offset="0%" stopColor="#3B82F6" stopOpacity="1" />
+                    <stop offset="25%" stopColor="#8B5CF6" stopOpacity="1" />
+                    <stop offset="50%" stopColor="#06B6D4" stopOpacity="1" />
+                    <stop offset="75%" stopColor="#8B5CF6" stopOpacity="1" />
+                    <stop offset="100%" stopColor="#3B82F6" stopOpacity="1" />
+                  </motion.linearGradient>
+                </defs>
+              </motion.svg>
 
-            {/* Flowing Particles */}
-            {Array.from({ length: 12 }).map((_, i) => (
               <motion.div
-                key={i}
-                className="absolute w-2 h-2 bg-gradient-to-r from-cyan-400 to-blue-500 rounded-full"
-                style={{
-                  filter: 'drop-shadow(0 0 4px rgba(59, 130, 246, 0.8))'
-                }}
+                className="absolute inset-0 flex items-center justify-center"
                 animate={{
-                  offsetDistance: ["0%", "100%"],
-                  scale: [0.8, 1.2, 0.8],
-                  opacity: [0.6, 1, 0.6]
-                }}
-                transition={{
-                  duration: 4,
-                  repeat: Infinity,
-                  delay: i * 0.3,
-                  ease: "linear"
-                }}
-                style={{
-                  offsetPath: "path('M20,40 C20,25 30,15 45,15 C55,15 60,20 64,25 C68,20 73,15 83,15 C98,15 108,25 108,40 C108,55 98,65 83,65 C73,65 68,60 64,55 C60,60 55,65 45,65 C30,65 20,55 20,40 Z')",
-                  offsetRotate: "0deg"
-                }}
-              />
-            ))}
-
-            {/* Central Glow */}
-            <motion.div
-              className="absolute inset-0 flex items-center justify-center"
-              animate={{
-                scale: [1, 1.1, 1],
-                opacity: [0.4, 0.8, 0.4]
-              }}
-              transition={{
-                duration: 2,
-                repeat: Infinity,
-                ease: "easeInOut"
-              }}
-            >
-              <div className="w-8 h-8 bg-gradient-to-r from-cyan-400 to-purple-500 rounded-full blur-sm" />
-            </motion.div>
-
-            {/* Ripple Effects */}
-            {Array.from({ length: 3 }).map((_, i) => (
-              <motion.div
-                key={`ripple-${i}`}
-                className="absolute inset-0 border-2 border-blue-400/30 rounded-full"
-                animate={{
-                  scale: [0.8, 2, 0.8],
-                  opacity: [0.8, 0, 0.8]
+                  scale: [1, 1.15, 1],
+                  opacity: [0.5, 0.9, 0.5]
                 }}
                 transition={{
                   duration: 2,
                   repeat: Infinity,
-                  delay: i * 0.6,
-                  ease: "easeOut"
+                  ease: "easeInOut"
                 }}
-              />
-            ))}
-          </div>
-          <div>
-            <h3 className="text-2xl font-bold text-gray-900 mb-2">
-              Processing Payment
-            </h3>
-            <motion.p 
-              className="text-gray-600 font-medium"
-              animate={{
-                opacity: [0.7, 1, 0.7]
-              }}
-              transition={{
-                duration: 1.5,
-                repeat: Infinity,
-                ease: "easeInOut"
-              }}
-            >
-              Please wait while we securely process your payment...
-            </motion.p>
+              >
+                <div className="w-10 h-10 bg-gradient-to-r from-blue-500 via-purple-500 to-cyan-400 rounded-full blur-md" />
+              </motion.div>
+
+              {Array.from({ length: 3 }).map((_, i) => (
+                <motion.div
+                  key={`ripple-${i}`}
+                  className="absolute inset-0 border-2 border-blue-400/40 rounded-full"
+                  animate={{
+                    scale: [0.6, 1.8],
+                    opacity: [0.6, 0]
+                  }}
+                  transition={{
+                    duration: 2,
+                    repeat: Infinity,
+                    delay: i * 0.6,
+                    ease: "easeOut"
+                  }}
+                />
+              ))}
+            </div>
+
+            <div className="space-y-3">
+              <h3 className="text-2xl font-bold text-gray-900">
+                Processing Payment
+              </h3>
+              <motion.p 
+                className="text-gray-600 text-base"
+                animate={{
+                  opacity: [0.6, 1, 0.6]
+                }}
+                transition={{
+                  duration: 2,
+                  repeat: Infinity,
+                  ease: "easeInOut"
+                }}
+              >
+                Please wait while we securely process your payment...
+              </motion.p>
+            </div>
+
+            <div className="flex items-center justify-center gap-2 text-sm text-gray-500">
+              <Lock className="w-4 h-4" />
+              <span>Secured by Stripe</span>
+            </div>
           </div>
         </motion.div>
       </div>
