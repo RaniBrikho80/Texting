@@ -4,14 +4,12 @@ import { X, ArrowRight, ArrowLeft, CheckCircle2, Sparkles, Settings, Mic, Bot, U
 import { VoiceCard } from './voice/VoiceCard';
 import type { Voice as VoiceModalVoice } from './voice/VoiceCard';
 import { useVoicePlayer } from '../hooks/useVoicePlayer';
-import { getVoiceAsset } from '../config/voiceAssets';
 import { PersonalityStep } from './PersonalityStep';
 import { PhoneNumberStep } from './PhoneNumberStep';
 import { ConfigurationStep } from './ConfigurationStep';
 import { AIConsultationStep } from './AIConsultationStep';
 import { BusinessHoursStep } from './BusinessHoursStep';
 import type { BehaviorMode } from './TimeGridSelector';
-import { useAuth } from '../lib/auth';
 import { useWizardNavigation, useNavigationGuard } from '../contexts/WizardNavigationContext';
 
 interface Voice {
@@ -152,8 +150,6 @@ export function ReceptionistCreationWizard({
   onSuccess,
   agentType = 'receptionist'
 }: ReceptionistCreationWizardProps) {
-  const { systemRole } = useAuth();
-  const isMasterAdmin = systemRole === 'master_admin';
   const isCustomAgent = agentType === 'custom';
   const [currentStep, setCurrentStep] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
@@ -720,9 +716,8 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
       case 1: // Personality/Name
         return formData.name.trim();
       case 2: // AI Consultation
-        // Master admins can proceed once consultation is complete
-        // Non-admins cannot proceed (button stays disabled)
-        return isMasterAdmin && consultationState.phase === 'complete';
+        // Any user can proceed once consultation is complete
+        return consultationState.phase === 'complete';
       case 3: // Configuration
         return true; // Configuration step is always valid
       case 4: // Business Hours
