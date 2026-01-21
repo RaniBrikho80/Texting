@@ -1,4 +1,5 @@
 import express from 'express';
+import { createClient } from '@supabase/supabase-js';
 import ReceptionistService from '../services/ReceptionistService.js';
 import RBACServiceClass from '../../organizations/services/RBACService.js';
 import { authenticateToken, requirePermission } from '../../../shared/middleware/auth.js';
@@ -11,6 +12,12 @@ import {
     receptionistErrorLog,
     receptionistPerfLog
 } from '../../../shared/logging-config.js';
+
+// Supabase client for subscription checks
+const supabaseServiceRole = createClient(
+    process.env.SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY
+);
 
 const router = express.Router();
 const RBACService = new RBACServiceClass();
