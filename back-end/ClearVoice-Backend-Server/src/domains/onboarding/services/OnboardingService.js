@@ -666,12 +666,82 @@ class OnboardingService {
                 })
                 .eq('id', userId);
 
-            // Mark organization setup as completed and submit for approval
+            // Determine organization status based on billing model
+            // Self-service subscription customers (billing_model === 'subscription') are auto-approved
+            // Enterprise/non-subscription customers require manual approval (status: 'pending_approval')
+            let finalStatus = 'pending_approval';
+            let isSubscriptionOrg = false;
+            
+            // Fetch the organization's billing model to determine if auto-approval applies
+            const { data: orgBillingData, error: billingQueryError } = await this.supabase
+                .from('organizations')
+                .select('billing_model')
+                .eq('id', organization.id)
+                .single();
+            
+            if (billingQueryError) {
+                logWarn('OnboardingService', 'Failed to fetch billing model, checking fallback', {
+                    organizationId: organization.id,
+                    error: billingQueryError.message
+                });
+            }
+            
+            // Primary check: billing_model === 'subscription'
+            if (orgBillingData?.billing_model === 'subscription') {
+                isSubscriptionOrg = true;
+            } else if (!orgBillingData?.billing_model || orgBillingData.billing_model === null) {
+                // Fallback: Check if org has active subscription records when billing_model is not set
+                // This handles legacy orgs or edge cases where billing_model wasn't populated
+                try {
+                    const { data: subscriptionRecords, error: subError } = await this.supabase
+                        .from('organization_subscriptions')
+                        .select('id, status')
+                        .eq('organization_id', organization.id)
+                        .in('status', ['active', 'trialing'])
+                        .limit(1);
+                    
+                    if (subError) {
+                        logWarn('OnboardingService', 'Fallback subscription query failed', {
+                            organizationId: organization.id,
+                            error: subError.message
+                        });
+                    } else if (subscriptionRecords && subscriptionRecords.length > 0) {
+                        isSubscriptionOrg = true;
+                        logInfo('OnboardingService', 'Detected subscription via fallback check', {
+                            organizationId: organization.id,
+                            subscriptionRecordId: subscriptionRecords[0].id,
+                            subscriptionStatus: subscriptionRecords[0].status
+                        });
+                    }
+                } catch (fallbackError) {
+                    logWarn('OnboardingService', 'Fallback subscription check failed with exception', {
+                        organizationId: organization.id,
+                        error: fallbackError.message
+                    });
+                }
+            }
+            
+            if (isSubscriptionOrg) {
+                finalStatus = 'active';
+                logInfo('OnboardingService', 'Auto-approving subscription customer organization', {
+                    organizationId: organization.id,
+                    billingModel: orgBillingData?.billing_model,
+                    reason: 'Subscription org detected - no manual approval required'
+                });
+            } else {
+                logInfo('OnboardingService', 'Requiring manual approval for non-subscription organization', {
+                    organizationId: organization.id,
+                    billingModel: orgBillingData?.billing_model || 'not_set',
+                    reason: 'Enterprise or unknown billing model - requires manual review'
+                });
+            }
+
+            // Mark organization setup as completed with appropriate status
             await this.supabase
                 .from('organizations')
                 .update({
                     setup_completed: true,
-                    status: 'pending_approval',  // Change status from pending_setup to pending_approval
+                    status: finalStatus,
                     approval_submitted_at: new Date().toISOString()
                 })
                 .eq('id', organization.id);
