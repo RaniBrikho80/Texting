@@ -299,7 +299,7 @@ export function ReceptionistCreationWizard({
       try {
         const token = localStorage.getItem('jwt_token');
         const response = await fetch(
-          `${import.meta.env.VITE_API_BASE_URL}/api/v1/billing/balance-requirements`,
+          `${import.meta.env.VITE_API_BASE_URL}/api/v1/payments/balance-requirements`,
           {
             headers: {
               'Authorization': `Bearer ${token}`,
@@ -502,7 +502,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
       // Check payment method AND balance requirements before creating receptionist (skip check when editing)
       if (!editingReceptionist) {
         try {
-          const requirementsCheck = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/billing/balance-requirements`, {
+          const requirementsCheck = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/payments/balance-requirements`, {
             headers: {
               'Authorization': `Bearer ${token}`,
               'X-Organization-ID': organization.id

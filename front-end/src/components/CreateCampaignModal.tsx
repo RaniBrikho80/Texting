@@ -131,7 +131,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
       try {
         const token = localStorage.getItem('jwt_token');
         const response = await fetch(
-          `${import.meta.env.VITE_API_BASE_URL}/api/v1/billing/balance-requirements`,
+          `${import.meta.env.VITE_API_BASE_URL}/api/v1/payments/balance-requirements`,
           {
             headers: {
               'Authorization': `Bearer ${token}`,
@@ -529,7 +529,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
 
       // Check payment method AND balance requirements before creating campaign
       try {
-        const requirementsCheck = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/billing/balance-requirements`, {
+        const requirementsCheck = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/payments/balance-requirements`, {
           headers: {
             'Authorization': `Bearer ${token}`,
             'X-Organization-ID': organization.id
