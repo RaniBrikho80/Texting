@@ -346,20 +346,21 @@ class ReceptionistService {
                 libraryAgent = agentData;
 
                 // Increment library usage count
-                await this.supabase
+                const { error: rpcError } = await this.supabase
                     .rpc("increment_library_usage", {
                         library_id: library_agent_id,
-                    })
-                    .catch(() => {
-                        // Fallback if RPC doesn't exist
-                        this.supabase
-                            .from("receptionist_agent_library")
-                            .update({
-                                usage_count:
-                                    (libraryAgent.usage_count || 0) + 1,
-                            })
-                            .eq("id", library_agent_id);
                     });
+                    
+                if (rpcError) {
+                    // Fallback if RPC doesn't exist
+                    await this.supabase
+                        .from("receptionist_agent_library")
+                        .update({
+                            usage_count:
+                                (libraryAgent.usage_count || 0) + 1,
+                        })
+                        .eq("id", library_agent_id);
+                }
 
                 logInfo(
                     "ReceptionistService",
@@ -785,16 +786,17 @@ class ReceptionistService {
                     configError: configError.message
                 });
                 
-                await this.supabase
+                const { error: cleanupErr } = await this.supabase
                     .from("ai_agents")
                     .delete()
-                    .eq("agent_id", agent.agent_id)
-                    .catch(cleanupErr => {
-                        logWarn("ReceptionistService", "Failed to cleanup orphaned agent after config error", {
-                            agentId: agent.agent_id,
-                            cleanupError: cleanupErr.message
-                        });
+                    .eq("agent_id", agent.agent_id);
+                    
+                if (cleanupErr) {
+                    logWarn("ReceptionistService", "Failed to cleanup orphaned agent after config error", {
+                        agentId: agent.agent_id,
+                        cleanupError: cleanupErr.message
                     });
+                }
                 
                 throw configError;
             }
