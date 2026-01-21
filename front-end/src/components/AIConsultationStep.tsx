@@ -60,16 +60,20 @@ export function AIConsultationStep({
   const inputRef = useRef<HTMLInputElement>(null);
   
   // Notify parent of state changes for persistence
+  // Use a ref to avoid onStateChange in dependency array (prevents infinite loops)
+  const onStateChangeRef = useRef(onStateChange);
+  onStateChangeRef.current = onStateChange;
+  
   useEffect(() => {
-    if (onStateChange) {
-      onStateChange({
+    if (onStateChangeRef.current) {
+      onStateChangeRef.current({
         messages,
         sessionId,
         phase,
         extractedData
       });
     }
-  }, [messages, sessionId, phase, extractedData, onStateChange]);
+  }, [messages, sessionId, phase, extractedData]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
