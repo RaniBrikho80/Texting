@@ -126,9 +126,10 @@ class PromptEngineerWorkspaceService {
           .eq('agent_configured', false)
           .order('created_at', { ascending: true }),
         supabase
-          .from('receptionist_configs')
+          .from('ai_agents')
           .select('created_at')
           .eq('organization_id', organizationId)
+          .eq('agent_role', 'RECEPTIONIST')
           .eq('agent_configured', false)
           .neq('configuration_status', 'approved')
           .order('created_at', { ascending: true }),
@@ -240,9 +241,10 @@ class PromptEngineerWorkspaceService {
 
   async getReceptionistPendingCount(organizationId) {
     const { count, error } = await supabase
-      .from('receptionist_configs')
+      .from('ai_agents')
       .select('*', { count: 'exact', head: true })
       .eq('organization_id', organizationId)
+      .eq('agent_role', 'RECEPTIONIST')
       .eq('agent_configured', false)
       .neq('configuration_status', 'approved');
 
@@ -652,9 +654,9 @@ class PromptEngineerWorkspaceService {
 
   async getPendingReceptionists(organizationId) {
     const { data, error } = await supabase
-      .from('receptionist_configs')
+      .from('ai_agents')
       .select(`
-        id,
+        agent_id,
         name,
         description,
         status,
@@ -662,9 +664,11 @@ class PromptEngineerWorkspaceService {
         configuration_status,
         created_at,
         updated_at,
-        assigned_prompt_engineer_id
+        assigned_prompt_engineer_id,
+        organization_id
       `)
       .eq('organization_id', organizationId)
+      .eq('agent_role', 'RECEPTIONIST')
       .eq('agent_configured', false)
       .neq('configuration_status', 'approved')
       .order('created_at', { ascending: true });
@@ -674,7 +678,7 @@ class PromptEngineerWorkspaceService {
       return [];
     }
 
-    return (data || []).map(r => ({ ...r, agent_type: 'receptionist' }));
+    return (data || []).map(r => ({ ...r, id: r.agent_id, agent_type: 'receptionist' }));
   }
 
   async getPendingCustomAgents(organizationId) {
