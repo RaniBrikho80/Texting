@@ -1861,10 +1861,10 @@ async function purchaseNewDID(areaCode, organization_id) {
             console.log(`\n=== Attempting to purchase DID for area code ${areaCode} for org ${organization_id} using subaccount ===`);
         }
 
-        // Fetch the org's TwiML App SID
+        // Fetch the org's TwiML App SID and billing model
         const { data: orgData, error: orgError } = await supabase
             .from('organizations')
-            .select('twiml_app_sid') // This is the TwiML App *within the subaccount*
+            .select('twiml_app_sid, billing_model') // Also get billing_model to check if subscription-based
             .eq('id', organization_id)
             .single();
 
@@ -1873,6 +1873,32 @@ async function purchaseNewDID(areaCode, organization_id) {
             throw new Error(`Organization TwiML App SID not found for org ${organization_id}.`);
         }
         const orgTwimlAppSid = orgData.twiml_app_sid;
+        
+        // Check if this is a subscription org - check billing_model first, then fallback to organization_subscriptions
+        let isSubscriptionOrg = orgData.billing_model === 'subscription';
+        
+        // Fallback: If billing_model not set, check if org has an active subscription record
+        if (!isSubscriptionOrg) {
+            try {
+                const { data: subscriptionCheck, error: subCheckError } = await supabase
+                    .from('organization_subscriptions')
+                    .select('id')
+                    .eq('organization_id', organization_id)
+                    .in('status', ['active', 'trialing'])
+                    .limit(1);
+                
+                if (subCheckError) {
+                    console.warn(`[DID] Error checking subscription status for org ${organization_id}:`, subCheckError.message);
+                    // On error, continue with isSubscriptionOrg=false - will use balance billing as safe default
+                } else if (subscriptionCheck && subscriptionCheck.length > 0) {
+                    isSubscriptionOrg = true;
+                    console.log(`[DID] Detected subscription org via organization_subscriptions table`);
+                }
+            } catch (subErr) {
+                console.warn(`[DID] Exception checking subscription status:`, subErr.message);
+                // Continue with default (balance billing)
+            }
+        }
 
         // Search for available numbers in the area code using the subaccount's client
         const availableNumbers = await orgTwilioClient.availablePhoneNumbers('US')
@@ -1901,31 +1927,71 @@ if (!DISABLE_DID_LOOKUP_LOGS) {
 }
 
 
-        // BILLING: Charge $1.50 initial setup fee before adding to database
+        // BILLING: Check if this is a subscription org - first DID is free for subscription accounts
         const SETUP_FEE_CENTS = 150; // $1.50
         const MONTHLY_COST_CENTS = 150; // $1.50
         
-        try {
-            // Check organization balance
-            const balanceResult = await billingService.getOrganizationBalance(organization_id);
-            const currentBalance = balanceResult?.balance || 0;
-            const balanceInCents = Math.round(currentBalance * 100);
+        // Check if this is the first DID for a subscription org (first DID is free)
+        let skipBalanceBilling = false;
+        if (isSubscriptionOrg) {
+            const { count: existingDIDCount } = await supabase
+                .from('phone_numbers')
+                .select('*', { count: 'exact', head: true })
+                .eq('organization_id', organization_id)
+                .eq('is_active', true);
             
-            if (!DISABLE_DID_LOOKUP_LOGS) {
-                console.log(`💰 Organization balance: $${currentBalance.toFixed(2)} (${balanceInCents} cents)`);
+            if ((existingDIDCount || 0) === 0) {
+                skipBalanceBilling = true;
+                console.log(`✅ Subscription org - first DID is free, skipping balance billing`);
             }
-            
-            // If insufficient balance, attempt auto-refill via Stripe
-            if (balanceInCents < SETUP_FEE_CENTS) {
-                console.log(`⚠️ Insufficient balance for DID purchase. Attempting auto-refill...`);
+        }
+        
+        if (!skipBalanceBilling) {
+            try {
+                // Check organization balance (only for non-subscription or additional DIDs)
+                const balanceResult = await billingService.getOrganizationBalance(organization_id);
+                const currentBalance = balanceResult?.balance || 0;
+                const balanceInCents = Math.round(currentBalance * 100);
                 
-                // Trigger auto-refill (this will use Stripe to add funds if auto_recharge is enabled)
-                const refillResult = await billingService.attemptAutoRefill(organization_id, SETUP_FEE_CENTS / 100);
+                if (!DISABLE_DID_LOOKUP_LOGS) {
+                    console.log(`💰 Organization balance: $${currentBalance.toFixed(2)} (${balanceInCents} cents)`);
+                }
                 
-                if (!refillResult.success) {
-                    console.error(`❌ Auto-refill failed: ${refillResult.error}`);
+                // If insufficient balance, attempt auto-refill via Stripe
+                if (balanceInCents < SETUP_FEE_CENTS) {
+                    console.log(`⚠️ Insufficient balance for DID purchase. Attempting auto-refill...`);
                     
-                    // Release the Twilio number we just purchased since we can't charge for it
+                    // Trigger auto-refill (this will use Stripe to add funds if auto_recharge is enabled)
+                    const refillResult = await billingService.attemptAutoRefill(organization_id, SETUP_FEE_CENTS / 100);
+                    
+                    if (!refillResult.success) {
+                        console.error(`❌ Auto-refill failed: ${refillResult.error}`);
+                        
+                        // Release the Twilio number we just purchased since we can't charge for it
+                        try {
+                            await orgTwilioClient.incomingPhoneNumbers(purchasedNumber.sid).remove();
+                            console.log(`🔄 Released Twilio number ${purchasedNumber.phoneNumber} due to billing failure`);
+                        } catch (releaseError) {
+                            console.error(`Failed to release Twilio number:`, releaseError);
+                        }
+                        
+                        throw new Error(`Insufficient balance and auto-refill failed. Please add funds to your account.`);
+                    }
+                    
+                    console.log(`✅ Auto-refill successful. New balance: $${refillResult.newBalance}`);
+                }
+                
+                // Deduct the setup fee from organization balance
+                const deductResult = await billingService.debitBalance(
+                    organization_id,
+                    SETUP_FEE_CENTS / 100,
+                    `DID setup fee for ${purchasedNumber.phoneNumber}`
+                );
+                
+                if (!deductResult.success) {
+                    console.error(`❌ Failed to deduct balance: ${deductResult.error}`);
+                    
+                    // Release the Twilio number
                     try {
                         await orgTwilioClient.incomingPhoneNumbers(purchasedNumber.sid).remove();
                         console.log(`🔄 Released Twilio number ${purchasedNumber.phoneNumber} due to billing failure`);
@@ -1933,39 +1999,16 @@ if (!DISABLE_DID_LOOKUP_LOGS) {
                         console.error(`Failed to release Twilio number:`, releaseError);
                     }
                     
-                    throw new Error(`Insufficient balance and auto-refill failed. Please add funds to your account.`);
+                    throw new Error(`Failed to charge setup fee: ${deductResult.error}`);
                 }
                 
-                console.log(`✅ Auto-refill successful. New balance: $${refillResult.newBalance}`);
-            }
-            
-            // Deduct the setup fee from organization balance
-            const deductResult = await billingService.debitBalance(
-                organization_id,
-                SETUP_FEE_CENTS / 100,
-                `DID setup fee for ${purchasedNumber.phoneNumber}`
-            );
-            
-            if (!deductResult.success) {
-                console.error(`❌ Failed to deduct balance: ${deductResult.error}`);
-                
-                // Release the Twilio number
-                try {
-                    await orgTwilioClient.incomingPhoneNumbers(purchasedNumber.sid).remove();
-                    console.log(`🔄 Released Twilio number ${purchasedNumber.phoneNumber} due to billing failure`);
-                } catch (releaseError) {
-                    console.error(`Failed to release Twilio number:`, releaseError);
+                if (!DISABLE_DID_LOOKUP_LOGS) {
+                    console.log(`✅ Charged $1.50 setup fee. New balance: $${deductResult.newBalance?.toFixed(2)}`);
                 }
-                
-                throw new Error(`Failed to charge setup fee: ${deductResult.error}`);
+            } catch (billingError) {
+                console.error(`Billing error during DID purchase:`, billingError);
+                throw billingError;
             }
-            
-            if (!DISABLE_DID_LOOKUP_LOGS) {
-                console.log(`✅ Charged $1.50 setup fee. New balance: $${deductResult.newBalance?.toFixed(2)}`);
-            }
-        } catch (billingError) {
-            console.error(`Billing error during DID purchase:`, billingError);
-            throw billingError;
         }
 
         // Add to our database with billing fields

@@ -440,7 +440,8 @@ class SubscriptionService {
                         owner_user_id: user_id,
                         industry: 'general',
                         status: 'active', // Self-service subscriptions are auto-approved (skip pending_approval)
-                        setup_completed: true, // Self-service: mark setup as complete to bypass approval flow
+                        setup_completed: false, // Start as false - wizard will set to true on completion
+                        billing_model: 'subscription', // Mark as subscription-based (first DID is free, no balance billing)
                         organization_type: 'business',
                         max_users: 50,
                         autodialer_is_active: false,
@@ -487,10 +488,11 @@ class SubscriptionService {
                 throw new Error(`Failed to create organization: ${errorMessage}`);
             }
 
-            logInfo('SubscriptionService', 'Created organization with active status (self-service auto-approved)', {
+            logInfo('SubscriptionService', 'Created subscription organization with active status', {
                 organizationId: organization.id,
                 organizationName: organization.name,
                 status: organization.status,
+                billingModel: organization.billing_model,
                 setupCompleted: organization.setup_completed
             });
 
@@ -678,7 +680,8 @@ class SubscriptionService {
                         {
                             provisionPhoneNumber: true,
                             createBalance: true,
-                            billingModel: 'subscription'
+                            billingModel: 'subscription',
+                            stripeCustomerId: stripeCustomer.id // Pass stripe customer ID for balance record
                         }
                     );
 

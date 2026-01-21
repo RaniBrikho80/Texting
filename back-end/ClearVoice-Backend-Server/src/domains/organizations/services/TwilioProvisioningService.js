@@ -151,7 +151,8 @@ class TwilioProvisioningService {
     const {
       initialBalance = 0,
       creditLimit = 0,
-      billingModel = 'subscription'
+      billingModel = 'subscription',
+      stripeCustomerId = null
     } = options;
 
     try {
@@ -168,7 +169,7 @@ class TwilioProvisioningService {
           auto_recharge_enabled: true,
           auto_recharge_threshold: 10,
           auto_recharge_amount: 50,
-          stripe_customer_id: null,
+          stripe_customer_id: stripeCustomerId, // Use passed stripe customer ID
           billing_model: billingModel,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString()
@@ -192,6 +193,7 @@ class TwilioProvisioningService {
       provisionPhoneNumber = true,
       createBalance = true,
       billingModel = 'subscription',
+      stripeCustomerId = null,
       preferredAreaCodes = ['810', '586', '248', '313']
     } = options;
 
@@ -209,7 +211,7 @@ class TwilioProvisioningService {
       }
 
       if (createBalance) {
-        results.balance = await this.createBalanceRecord(organizationId, { billingModel });
+        results.balance = await this.createBalanceRecord(organizationId, { billingModel, stripeCustomerId });
       }
 
       console.log(`[TwilioProvisioningService] Full provisioning complete for org ${organizationId}:`, {
