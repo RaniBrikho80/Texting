@@ -485,6 +485,26 @@ class ReceptionistService {
                         error: `This phone number is already assigned to an existing receptionist. Please use a different phone number or edit the existing receptionist.`
                     };
                 }
+                
+                // Also check ai_agents table for orphaned agents that may have this phone number
+                // This prevents duplicates when a previous creation failed after ai_agents insert but before receptionist_configs insert
+                const { data: existingAgents } = await this.supabase
+                    .from("ai_agents")
+                    .select("agent_id, agent_name")
+                    .eq("organization_id", organizationId)
+                    .eq("phone_number", phoneNumber);
+                    
+                if (existingAgents && existingAgents.length > 0) {
+                    logError("ReceptionistService", "Phone number already assigned to an agent (orphaned or active)", {
+                        phoneNumber,
+                        phoneNumberId,
+                        existingAgents: existingAgents.map(a => ({ id: a.agent_id, name: a.agent_name }))
+                    });
+                    return {
+                        success: false,
+                        error: `This phone number is already in use by another agent. Please use a different phone number or contact support to resolve the conflict.`
+                    };
+                }
             }
 
             // Validate required fields (including phoneNumberId to prevent duplicate issues)
