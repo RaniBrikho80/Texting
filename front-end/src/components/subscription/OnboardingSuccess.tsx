@@ -30,7 +30,7 @@ export function OnboardingSuccess({
   const handleSetupReceptionist = () => {
     localStorage.setItem('lojiq_first_time_setup', 'true');
     localStorage.setItem('lojiq_setup_service', 'receptionist');
-    navigate('/ai-calling/inbound');
+    navigate('/agentic-calling/inbound');
   };
   
   const handleGoToDashboard = () => {
