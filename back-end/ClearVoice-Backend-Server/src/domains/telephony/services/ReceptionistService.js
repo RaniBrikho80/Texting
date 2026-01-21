@@ -463,69 +463,30 @@ class ReceptionistService {
                 },
             );
 
-            // Check for duplicate agents with the same phone number to prevent orphaned agents
+            // Check if phone number already has a configured receptionist (prevent duplicates)
             if (phoneNumber && phoneNumber !== "TBD") {
-                const { data: existingAgents, error: existingError } = await this.supabase
-                    .from("ai_agents")
-                    .select("agent_id, agent_name, phone_number, configuration_status")
-                    .eq("organization_id", organizationId)
-                    .eq("phone_number", phoneNumber)
-                    .eq("agent_type", agentType);
+                // Check receptionist_configs directly for phone_number_id to see if it's already assigned
+                const { data: existingConfig } = await this.supabase
+                    .from("receptionist_configs")
+                    .select("id, agent_id")
+                    .eq("phone_number_id", phoneNumberId)
+                    .single();
 
-                if (!existingError && existingAgents && existingAgents.length > 0) {
-                    logWarn("ReceptionistService", "Found existing agent(s) with same phone number", {
-                        existingCount: existingAgents.length,
+                if (existingConfig) {
+                    logError("ReceptionistService", "Phone number already has a configured receptionist", {
                         phoneNumber,
-                        organizationId,
-                        existingAgents: existingAgents.map(a => ({ id: a.agent_id, name: a.agent_name, status: a.configuration_status }))
+                        phoneNumberId,
+                        existingConfigId: existingConfig.id,
+                        existingAgentId: existingConfig.agent_id
                     });
-
-                    // Check if any of them have a completed config (linked to receptionist_configs)
-                    for (const existingAgent of existingAgents) {
-                        const { data: existingConfig } = await this.supabase
-                            .from("receptionist_configs")
-                            .select("id")
-                            .eq("agent_id", existingAgent.agent_id)
-                            .single();
-
-                        if (existingConfig) {
-                            logError("ReceptionistService", "Phone number already has a configured receptionist", {
-                                phoneNumber,
-                                existingAgentId: existingAgent.agent_id,
-                                existingConfigId: existingConfig.id
-                            });
-                            return {
-                                success: false,
-                                error: `Phone number ${phoneNumber} is already assigned to an existing receptionist. Please use a different phone number.`
-                            };
-                        }
-                    }
-
-                    // Clean up orphaned agents (agents without configs)
-                    logInfo("ReceptionistService", "Cleaning up orphaned agents with same phone number", {
-                        orphanedCount: existingAgents.length,
-                        phoneNumber
-                    });
-                    
-                    const orphanedAgentIds = existingAgents.map(a => a.agent_id);
-                    const { error: cleanupError } = await this.supabase
-                        .from("ai_agents")
-                        .delete()
-                        .in("agent_id", orphanedAgentIds);
-                    
-                    if (cleanupError) {
-                        logWarn("ReceptionistService", "Failed to cleanup orphaned agents, proceeding anyway", {
-                            error: cleanupError.message
-                        });
-                    } else {
-                        logInfo("ReceptionistService", "Successfully cleaned up orphaned agents", {
-                            cleanedCount: orphanedAgentIds.length
-                        });
-                    }
+                    return {
+                        success: false,
+                        error: `This phone number is already assigned to an existing receptionist. Please use a different phone number or edit the existing receptionist.`
+                    };
                 }
             }
 
-            // Validate required fields
+            // Validate required fields (including phoneNumberId to prevent duplicate issues)
             if (!organizationId || !agentName || !voiceId) {
                 logError(
                     "ReceptionistService",
@@ -542,6 +503,19 @@ class ReceptionistService {
                 return {
                     success: false,
                     error: "Missing required fields: organizationId, agentName, voiceId",
+                };
+            }
+
+            // Require valid phoneNumberId to prevent duplicate creation issues
+            if (!phoneNumberId) {
+                logError("ReceptionistService", "Validation failed - phoneNumberId required", {
+                    phoneNumber,
+                    phoneNumberId,
+                    organizationId
+                });
+                return {
+                    success: false,
+                    error: "A valid phone number must be selected for the receptionist."
                 };
             }
 
