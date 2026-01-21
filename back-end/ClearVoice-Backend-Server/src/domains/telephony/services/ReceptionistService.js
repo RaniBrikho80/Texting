@@ -698,7 +698,6 @@ class ReceptionistService {
                 },
                 voicemail_enabled: voicemailEnabled,
                 context_memory_enabled: contextMemoryEnabled,
-                business_line_settings: businessLineSettings,
                 vip_transfers_enabled: vipTransfersEnabled,
                 transcript_summary_enabled: transcriptSummaryEnabled,
                 enable_call_recording: enableCallRecording,
