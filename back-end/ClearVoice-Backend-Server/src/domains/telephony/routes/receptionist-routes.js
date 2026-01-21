@@ -202,15 +202,59 @@ router.post('/', authenticateToken, checkReceptionistRequirements, async (req, r
             userId: req.user.id
         });
         
-        // Check permission with logging
-        logDebug('receptionist-routes', 'Checking user permissions', {
-            userId: req.user.id,
-            organizationId,
-            permission: 'receptionist.create'
-        });
-        receptionistServiceLog('Permission check initiated', { userId: req.user.id, organizationId });
+        // Check if organization has an active receptionist subscription
+        // Subscription account owners have implicit permission to create receptionists
+        let hasSubscriptionBypass = false;
+        try {
+            const { data: orgSubscriptions, error: subError } = await supabaseServiceRole
+                .from('organization_subscriptions')
+                .select(`
+                    id,
+                    status,
+                    current_period_end,
+                    subscription_plans:subscription_plan_id (
+                        service_type,
+                        plan_tier
+                    )
+                `)
+                .eq('organization_id', organizationId)
+                .in('status', ['active', 'trialing'])
+                .gte('current_period_end', new Date().toISOString())
+                .order('created_at', { ascending: false });
+            
+            if (orgSubscriptions && !subError && orgSubscriptions.length > 0) {
+                const receptionistSub = orgSubscriptions.find(sub => {
+                    const plan = sub.subscription_plans;
+                    return plan && plan.service_type === 'receptionist';
+                });
+                
+                if (receptionistSub) {
+                    const plan = receptionistSub.subscription_plans;
+                    const isSubscriptionPlan = ['starter', 'basic', 'pro', 'starter_trial'].includes(plan.plan_tier?.toLowerCase());
+                    
+                    if (isSubscriptionPlan) {
+                        hasSubscriptionBypass = true;
+                        logDebug('receptionist-routes', `Org ${organizationId} has active receptionist subscription (${plan.plan_tier}), granting implicit permission`);
+                    }
+                }
+            }
+        } catch (subCheckError) {
+            logError('receptionist-routes', 'Error checking subscription for permission bypass', subCheckError);
+        }
         
-        const hasPermission = await RBACService.hasOrganizationPermission(req.user.id, organizationId, 'receptionist.create');
+        // Check permission with logging (skip if subscription bypass is active)
+        let hasPermission = hasSubscriptionBypass;
+        if (!hasSubscriptionBypass) {
+            logDebug('receptionist-routes', 'Checking user permissions', {
+                userId: req.user.id,
+                organizationId,
+                permission: 'receptionist.create'
+            });
+            receptionistServiceLog('Permission check initiated', { userId: req.user.id, organizationId });
+            
+            hasPermission = await RBACService.hasOrganizationPermission(req.user.id, organizationId, 'receptionist.create');
+        }
+        
         if (!hasPermission) {
             logWarn('receptionist-routes', 'Permission denied for receptionist creation', {
                 userId: req.user.id,
