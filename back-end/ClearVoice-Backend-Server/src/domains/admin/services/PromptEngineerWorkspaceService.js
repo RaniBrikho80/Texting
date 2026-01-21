@@ -657,7 +657,7 @@ class PromptEngineerWorkspaceService {
       .from('ai_agents')
       .select(`
         agent_id,
-        name,
+        agent_name,
         description,
         status,
         agent_configured,
@@ -678,7 +678,7 @@ class PromptEngineerWorkspaceService {
       return [];
     }
 
-    return (data || []).map(r => ({ ...r, id: r.agent_id, agent_type: 'receptionist' }));
+    return (data || []).map(r => ({ ...r, id: r.agent_id, name: r.agent_name, agent_type: 'receptionist' }));
   }
 
   async getPendingCustomAgents(organizationId) {
