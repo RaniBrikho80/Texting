@@ -1593,38 +1593,79 @@ class OnboardingService {
                     throw new Error('User is already part of an active organization');
                 }
                 
-                // If organization is active but setup not completed, this shouldn't happen in normal flow
-                // Transition to pending_approval to require admin review (correcting improper active status)
+                // If organization is active but setup not completed, this can happen for subscription orgs
+                // Subscription orgs are set to 'active' immediately, but wizard hasn't finished yet
                 if (existingOrg.status === 'active' && existingOrg.setup_completed !== true) {
-                    logWarn('OnboardingService', 'UNEXPECTED: Found active organization with incomplete setup - transitioning to pending_approval', {
-                        userId,
-                        organizationId: existingOrg.id,
-                        currentStatus: existingOrg.status,
-                        setupCompleted: existingOrg.setup_completed,
-                        action: 'Transitioning to pending_approval for admin review'
-                    });
-
-                    // Update the existing organization and transition to pending_approval (not keeping active)
-                    const { data: updatedOrg, error: updateError } = await this.supabase
+                    // Check if this is a subscription organization - they should stay active
+                    const { data: orgBillingData } = await this.supabase
                         .from('organizations')
-                        .update({
-                            name,
-                            organization_type: type,
-                            industry,
-                            description,
-                            status: 'pending_approval', // Transition to pending_approval for admin review
-                            setup_completed: true,
-                            updated_at: new Date().toISOString()
-                        })
+                        .select('billing_model')
                         .eq('id', existingOrg.id)
-                        .select()
                         .single();
+                    
+                    const isSubscriptionOrg = orgBillingData?.billing_model === 'subscription';
+                    
+                    if (isSubscriptionOrg) {
+                        logInfo('OnboardingService', 'Subscription org completing wizard - keeping active status', {
+                            userId,
+                            organizationId: existingOrg.id,
+                            currentStatus: existingOrg.status,
+                            billingModel: orgBillingData?.billing_model
+                        });
+                        
+                        // Keep the organization active since it's a subscription customer
+                        const { data: updatedOrg, error: updateError } = await this.supabase
+                            .from('organizations')
+                            .update({
+                                name,
+                                organization_type: type,
+                                industry,
+                                description,
+                                status: 'active', // Keep active for subscription customers
+                                setup_completed: true,
+                                updated_at: new Date().toISOString()
+                            })
+                            .eq('id', existingOrg.id)
+                            .select()
+                            .single();
 
-                    if (updateError || !updatedOrg) {
-                        throw new Error('Failed to update existing organization');
+                        if (updateError || !updatedOrg) {
+                            throw new Error('Failed to update existing organization');
+                        }
+
+                        organization = updatedOrg;
+                    } else {
+                        logWarn('OnboardingService', 'UNEXPECTED: Found active non-subscription organization with incomplete setup - transitioning to pending_approval', {
+                            userId,
+                            organizationId: existingOrg.id,
+                            currentStatus: existingOrg.status,
+                            setupCompleted: existingOrg.setup_completed,
+                            billingModel: orgBillingData?.billing_model,
+                            action: 'Transitioning to pending_approval for admin review'
+                        });
+
+                        // Update the existing organization and transition to pending_approval (not keeping active)
+                        const { data: updatedOrg, error: updateError } = await this.supabase
+                            .from('organizations')
+                            .update({
+                                name,
+                                organization_type: type,
+                                industry,
+                                description,
+                                status: 'pending_approval', // Transition to pending_approval for admin review
+                                setup_completed: true,
+                                updated_at: new Date().toISOString()
+                            })
+                            .eq('id', existingOrg.id)
+                            .select()
+                            .single();
+
+                        if (updateError || !updatedOrg) {
+                            throw new Error('Failed to update existing organization');
+                        }
+
+                        organization = updatedOrg;
                     }
-
-                    organization = updatedOrg;
                 } else if (existingOrg.status === 'pending_setup') {
                     logInfo('OnboardingService', 'Updating existing organization from pending_setup to pending_approval', {
                         userId,
