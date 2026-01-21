@@ -311,13 +311,125 @@ class SubscriptionService {
                 throw new Error('User not found');
             }
 
+            // === STEP 1: CREATE STRIPE CUSTOMER FIRST ===
+            // This must happen before org creation so we have stripe_customer_id available
+            logInfo('SubscriptionService', 'Creating Stripe customer first', {
+                userId: user_id,
+                email: user.email
+            });
+
+            const stripeCustomer = await stripe.customers.create({
+                email: user.email,
+                name: user.full_name,
+                metadata: {
+                    user_id: user_id
+                }
+            });
+
+            logInfo('SubscriptionService', 'Created Stripe customer', {
+                stripeCustomerId: stripeCustomer.id
+            });
+
+            // === STEP 2: ATTACH AND VALIDATE PAYMENT METHOD ===
+            if (payment_method_id) {
+                try {
+                    await stripe.paymentMethods.attach(payment_method_id, {
+                        customer: stripeCustomer.id,
+                    });
+
+                    // Set as default payment method
+                    await stripe.customers.update(stripeCustomer.id, {
+                        invoice_settings: {
+                            default_payment_method: payment_method_id,
+                        },
+                    });
+
+                    logInfo('SubscriptionService', 'Payment method attached successfully', {
+                        stripeCustomerId: stripeCustomer.id
+                    });
+                } catch (paymentMethodError) {
+                    logError('SubscriptionService', 'Error attaching payment method', {
+                        error: paymentMethodError.message,
+                        paymentMethodId: payment_method_id,
+                        customerId: stripeCustomer.id
+                    });
+                    
+                    // Cleanup: Delete the Stripe customer
+                    try {
+                        await stripe.customers.del(stripeCustomer.id);
+                    } catch (cleanupError) {
+                        logError('SubscriptionService', 'Error during Stripe customer cleanup', {
+                            error: cleanupError.message
+                        });
+                    }
+                    
+                    throw new Error(`Invalid payment method: ${paymentMethodError.message}`);
+                }
+            }
+
+            // === STEP 3: CREATE STRIPE SUBSCRIPTION ===
+            // Build Stripe subscription options
+            const subscriptionOptions = {
+                customer: stripeCustomer.id,
+                items: [{ price: plan.stripe_price_id }],
+                metadata: {
+                    user_id: user_id,
+                    plan_id: plan.id,
+                    plan_name: plan.name,
+                    service_type: service_type,
+                    plan_tier: plan_tier,
+                    billing_cycle: billing_cycle,
+                    promo_code_id: promo_code_id || undefined
+                },
+                expand: ['latest_invoice.payment_intent']
+            };
+
+            // Add payment method if provided
+            if (payment_method_id) {
+                subscriptionOptions.default_payment_method = payment_method_id;
+            }
+
+            // Add trial period if promo code provides one
+            if (trial_days && trial_days > 0) {
+                subscriptionOptions.trial_period_days = trial_days;
+                logInfo('SubscriptionService', 'Creating subscription with trial period', {
+                    trialDays: trial_days
+                });
+            }
+
+            // Create Stripe subscription
+            let stripeSubscription;
+            try {
+                stripeSubscription = await stripe.subscriptions.create(subscriptionOptions);
+                logInfo('SubscriptionService', 'Created Stripe subscription', {
+                    stripeSubscriptionId: stripeSubscription.id,
+                    status: stripeSubscription.status
+                });
+            } catch (stripeSubError) {
+                logError('SubscriptionService', 'Error creating Stripe subscription', {
+                    error: stripeSubError.message
+                });
+                
+                // Cleanup: Delete the Stripe customer
+                try {
+                    await stripe.customers.del(stripeCustomer.id);
+                } catch (cleanupError) {
+                    logError('SubscriptionService', 'Error during Stripe cleanup after subscription failure', {
+                        error: cleanupError.message
+                    });
+                }
+                
+                throw new Error(`Failed to create subscription: ${stripeSubError.message}`);
+            }
+
+            // === STEP 4: NOW CREATE ORGANIZATION (after Stripe is confirmed) ===
             // Create organization for the user with unique name handling
             const baseName = `${user.full_name || user.email}'s Organization`;
             let orgName = baseName;
             let organization = null;
             let orgError = null;
             let attemptCount = 0;
-            const maxAttempts = 50;  // Increased from 10 to 50 to handle more naming collisions
+            const maxAttempts = 50;
 
             // Try to create organization with unique name
             while (!organization && attemptCount < maxAttempts) {
@@ -326,13 +438,15 @@ class SubscriptionService {
                     .insert({
                         name: orgName,
                         owner_user_id: user_id,
-                        industry: 'general', // Default industry, can be changed later
-                        status: 'pending_setup', // Organization starts in setup phase
+                        industry: 'general',
+                        status: 'active', // Self-service subscriptions are auto-approved (skip pending_approval)
+                        setup_completed: true, // Self-service: mark setup as complete to bypass approval flow
                         organization_type: 'business',
                         max_users: 50,
                         autodialer_is_active: false,
                         autodialer_dial_rate: 1.0,
-                        autodialer_max_concurrent_calls: 5
+                        autodialer_max_concurrent_calls: 5,
+                        stripe_customer_id: stripeCustomer.id // Set Stripe ID during creation
                     })
                     .select('*')
                     .single();
@@ -359,150 +473,42 @@ class SubscriptionService {
             if (!organization) {
                 const errorMessage = orgError ? orgError.message : 'Failed to create unique organization name after multiple attempts';
                 logError('SubscriptionService', 'Error creating organization', { error: errorMessage });
+                
+                // Cleanup: Cancel Stripe subscription and delete customer
+                try {
+                    await stripe.subscriptions.cancel(stripeSubscription.id);
+                    await stripe.customers.del(stripeCustomer.id);
+                } catch (cleanupError) {
+                    logError('SubscriptionService', 'Error during cleanup after org creation failure', {
+                        error: cleanupError.message
+                    });
+                }
+                
                 throw new Error(`Failed to create organization: ${errorMessage}`);
             }
 
-            if (orgError) {
-                logError('SubscriptionService', 'Error creating organization', { error: orgError.message });
-                throw new Error(`Failed to create organization: ${orgError.message}`);
-            }
-
-            logInfo('SubscriptionService', 'Created organization', {
+            logInfo('SubscriptionService', 'Created organization with active status (self-service auto-approved)', {
                 organizationId: organization.id,
-                organizationName: organization.name
+                organizationName: organization.name,
+                status: organization.status,
+                setupCompleted: organization.setup_completed
             });
 
-            // === PROVISION TWILIO RESOURCES FOR THE ORGANIZATION ===
-            // This is critical for phone number search/purchase and call functionality
+            // Update Stripe subscription metadata with organization_id
             try {
-                if (TwilioProvisioningService.isAvailable()) {
-                    logInfo('SubscriptionService', 'Provisioning Twilio resources for new subscription organization', {
-                        organizationId: organization.id,
-                        organizationName: organization.name
-                    });
-
-                    const provisioningResult = await TwilioProvisioningService.fullProvisionOrganization(
-                        organization.id,
-                        organization.name,
-                        {
-                            provisionPhoneNumber: true,
-                            createBalance: true,
-                            billingModel: 'subscription'
-                        }
-                    );
-
-                    logInfo('SubscriptionService', 'Twilio provisioning completed for subscription organization', {
-                        organizationId: organization.id,
-                        twilioSuccess: !!provisioningResult.twilio?.success,
-                        phoneNumber: provisioningResult.phoneNumber || 'none',
-                        balanceCreated: provisioningResult.balance
-                    });
-                } else {
-                    logWarn('SubscriptionService', 'Twilio provisioning service not available - organization will need manual Twilio setup', {
-                        organizationId: organization.id
-                    });
-                }
-            } catch (twilioError) {
-                // Log error but don't fail subscription creation
-                // Organization can still be used, but phone features will be limited
-                logError('SubscriptionService', 'Failed to provision Twilio resources for subscription organization', {
-                    organizationId: organization.id,
-                    error: twilioError.message
-                });
-                // Continue with subscription creation - Twilio can be set up later via admin panel
-            }
-            // === END TWILIO PROVISIONING ===
-
-            // Create Stripe customer for the organization
-            const stripeCustomer = await stripe.customers.create({
-                email: user.email,
-                name: user.full_name,
-                metadata: {
-                    user_id: user_id,
-                    organization_id: organization.id,
-                    organization_name: organization.name
-                }
-            });
-
-            // Update organization with Stripe customer ID
-            await supabase
-                .from('organizations')
-                .update({ stripe_customer_id: stripeCustomer.id })
-                .eq('id', organization.id);
-
-            // Attach payment method to customer with error handling (optional for trial subscriptions)
-            if (payment_method_id) {
-                try {
-                    await stripe.paymentMethods.attach(payment_method_id, {
-                        customer: stripeCustomer.id,
-                    });
-
-                    // Set as default payment method
-                    await stripe.customers.update(stripeCustomer.id, {
-                        invoice_settings: {
-                            default_payment_method: payment_method_id,
-                        },
-                    });
-                } catch (paymentMethodError) {
-                    logError('SubscriptionService', 'Error attaching payment method', {
-                        error: paymentMethodError.message,
-                        paymentMethodId: payment_method_id,
-                        customerId: stripeCustomer.id
-                    });
-                    
-                    // Cleanup: Delete the created organization and customer
-                    try {
-                        await stripe.customers.del(stripeCustomer.id);
-                        await supabase.from('organizations').delete().eq('id', organization.id);
-                    } catch (cleanupError) {
-                        logError('SubscriptionService', 'Error during payment method failure cleanup', {
-                            error: cleanupError.message
-                        });
+                await stripe.subscriptions.update(stripeSubscription.id, {
+                    metadata: {
+                        ...stripeSubscription.metadata,
+                        organization_id: organization.id
                     }
-                    
-                    throw new Error(`Invalid payment method: ${paymentMethodError.message}`);
-                }
-            }
-
-            // Build Stripe subscription options
-            const subscriptionOptions = {
-                customer: stripeCustomer.id,
-                items: [{ price: plan.stripe_price_id }],
-                metadata: {
-                    user_id: user_id,
-                    plan_id: plan.id,
-                    organization_id: organization.id,
-                    plan_name: plan.name,
-                    service_type: service_type,
-                    plan_tier: plan_tier,
-                    billing_cycle: billing_cycle,
-                    promo_code_id: promo_code_id || undefined
-                },
-                expand: ['latest_invoice.payment_intent']
-            };
-
-            // Add payment method if provided
-            if (payment_method_id) {
-                subscriptionOptions.default_payment_method = payment_method_id;
-            }
-
-            // Add trial period if promo code provides one
-            if (trial_days && trial_days > 0) {
-                subscriptionOptions.trial_period_days = trial_days;
-                logInfo('SubscriptionService', 'Creating subscription with trial period', {
-                    trialDays: trial_days,
-                    organizationId: organization.id
+                });
+            } catch (metadataError) {
+                logWarn('SubscriptionService', 'Failed to update Stripe subscription metadata with org ID', {
+                    error: metadataError.message
                 });
             }
 
-            // Create Stripe subscription
-            const stripeSubscription = await stripe.subscriptions.create(subscriptionOptions);
-
-            logInfo('SubscriptionService', 'Created Stripe subscription', {
-                stripeSubscriptionId: stripeSubscription.id,
-                status: stripeSubscription.status
-            });
-
+            // === STEP 5: CREATE ORGANIZATION_SUBSCRIPTIONS RECORD ===
             // Create subscription record directly in organization_subscriptions
             // (No longer using user_subscriptions for org billing - that table is for future consumer subscriptions)
             const subscriptionMetadata = {
@@ -555,6 +561,7 @@ class SubscriptionService {
                 throw new Error(`Failed to create subscription: ${subError.message}`);
             }
 
+            // === STEP 6: ASSIGN USER ADMIN ROLE ===
             // Make user an admin of the organization - THIS IS CRITICAL for onboarding to work
             // Note: The role slug is 'organization_admin', not 'admin'
             const { data: adminRoles, error: roleError } = await supabase
@@ -655,6 +662,48 @@ class SubscriptionService {
             }
             // === END QUOTA PROVISIONING ===
 
+            // === STEP 7: PROVISION TWILIO RESOURCES (AFTER STRIPE IS CONFIRMED) ===
+            // This happens at the end because Twilio provisioning may need stripe_customer_id for billing
+            let twilioProvisioningResult = null;
+            try {
+                if (TwilioProvisioningService.isAvailable()) {
+                    logInfo('SubscriptionService', 'Provisioning Twilio resources for new subscription organization', {
+                        organizationId: organization.id,
+                        organizationName: organization.name
+                    });
+
+                    twilioProvisioningResult = await TwilioProvisioningService.fullProvisionOrganization(
+                        organization.id,
+                        organization.name,
+                        {
+                            provisionPhoneNumber: true,
+                            createBalance: true,
+                            billingModel: 'subscription'
+                        }
+                    );
+
+                    logInfo('SubscriptionService', 'Twilio provisioning completed for subscription organization', {
+                        organizationId: organization.id,
+                        twilioSuccess: !!twilioProvisioningResult.twilio?.success,
+                        phoneNumber: twilioProvisioningResult.phoneNumber || 'none',
+                        balanceCreated: twilioProvisioningResult.balance
+                    });
+                } else {
+                    logWarn('SubscriptionService', 'Twilio provisioning service not available - organization will need manual Twilio setup', {
+                        organizationId: organization.id
+                    });
+                }
+            } catch (twilioError) {
+                // Log error but don't fail subscription creation
+                // Organization can still be used, but phone features will be limited
+                logError('SubscriptionService', 'Failed to provision Twilio resources for subscription organization', {
+                    organizationId: organization.id,
+                    error: twilioError.message
+                });
+                // Continue - Twilio can be set up later via admin panel
+            }
+            // === END TWILIO PROVISIONING ===
+
             logInfo('SubscriptionService', 'Successfully created subscription with organization', {
                 subscriptionId: subscription.id,
                 stripeSubscriptionId: stripeSubscription.id,
@@ -666,7 +715,8 @@ class SubscriptionService {
                 stripe_subscription: stripeSubscription,
                 organization,
                 client_secret: stripeSubscription.latest_invoice?.payment_intent?.client_secret,
-                requires_action: stripeSubscription.latest_invoice?.payment_intent?.status === 'requires_action'
+                requires_action: stripeSubscription.latest_invoice?.payment_intent?.status === 'requires_action',
+                twilio_provisioning: twilioProvisioningResult
             };
 
         } catch (error) {

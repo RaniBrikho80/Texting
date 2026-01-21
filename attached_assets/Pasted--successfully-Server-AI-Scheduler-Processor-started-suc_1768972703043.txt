@@ -1,0 +1,390 @@
+ successfully
+[Server] ✅ AI Scheduler Processor started successfully
+[Server] ✅ DID Daily Reset Service started successfully
+[Server] ✅ Campaign Auto-Launch Service started successfully
+[BillingMonitor] 🚀 Starting billing monitor (balance checks every 5 minutes, DID billing daily)
+[deal-auto-archive] No expired deals to archive
+[2026-01-21T05:16:21.786Z] 🟠 IMPORTANT [OrgAlertService] No recipients configured and no Organization Admins found {
+  organizationId: '4ae83481-58bf-41bb-a4f6-407d50390cf6',
+  alertType: 'low_balance'
+}
+[2026-01-21T05:16:22.190Z] 🟠 IMPORTANT [OrgAlertService] No recipients configured and no Organization Admins found {
+  organizationId: 'aef9512e-e05d-4766-8168-b9a6418c216b',
+  alertType: 'low_balance'
+}
+[2026-01-21T05:16:22.524Z] 🟠 IMPORTANT [OrgAlertService] No recipients configured and no Organization Admins found {
+  organizationId: '0bc55423-1c53-4e1f-b2b9-a50f5a3562a3',
+  alertType: 'low_balance'
+}
+[2026-01-21T05:16:22.801Z] 🟠 IMPORTANT [OrgAlertService] No recipients configured and no Organization Admins found {
+  organizationId: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  alertType: 'low_balance'
+}
+[BillingMonitor] 📞 Starting phone number billing check
+[PhoneNumberBilling] 🔍 Starting daily billing check
+[PhoneNumberBilling] No phone numbers due for billing or retries
+[BillingMonitor] ✅ Phone number billing check complete
+[BillingMonitor] 📅 Next phone number billing check scheduled for 2026-01-22T02:00:00.000Z
+[BillingMonitor] ✅ Billing monitor started successfully
+[Server] ✅ Billing Monitor Service started successfully (checks every 5 minutes)
+[Server] ✅ Salesforce Retry Processor started successfully (checks every 5 minutes)
+[Server] ✅ Drip Campaign Scheduler started successfully (polls every 60 seconds)
+[Server] ✅ Message Queue Worker started successfully (polls every 30 seconds)
+[SMSInactivityMonitor] Starting monitor
+[Server] ✅ SMS Inactivity Monitor started successfully (checks every 60 seconds for 5min inactivity)
+[Server] ✅ Warm Transfer Stuck Monitor started successfully (checks every 60 seconds for 5min stuck transfers)
+[Server] Background service initialization complete
+[SMSInactivityMonitor] ✅ Schema verified - monitor enabled
+[TwilioSyncWorker] Sync completed in 24504ms - 52 orgs synced, 0 blacklisted
+[a2p-status-poll] Starting A2P status polling for all active registrations
+[a2p-status-poll] Found 2 active A2P registrations to poll
+[A2P_POLL] Trust Product fetched: {
+  sid: 'BUee8f4223aeaca71bf8f0b31858984929',
+  status: 'draft',
+  failureReason: undefined,
+  friendlyName: 'lojiq - Internal - A2P Messaging'
+}
+[A2P_POLL] Detected inconsistency: Trust Product in draft but overall_status is brand_submitted. Attempting repair...
+[A2P_POLL] Current trust product assignments: [
+  {
+    sid: 'BV1f84e66bd9f4fc1e1254e5aafd4ca838',
+    objectSid: 'BU1584b885234f07050861cca840ffc621'
+  }
+]
+[A2P_POLL] Creating A2P Messaging Profile EndUser with full business data
+[A2P_POLL] A2P Profile attributes: {
+  company_type: 'private',
+  brand_name: 'Lojiq AI LLC',
+  business_registration_number: '39-4630426',
+  website: 'https://lojiq.ai',
+  business_identity: 'reseller',
+  first_name: 'Admin',
+  last_name: 'User',
+  email: 'admin@example.com',
+  phone_number: '+15555551234',
+  job_title: 'Owner',
+  business_street: '123 Main St',
+  business_city: 'San Francisco',
+  business_state: 'CA',
+  business_postal_code: '94105',
+  business_country: 'US',
+  business_regions_of_operation: 'US'
+}
+[A2P_POLL] Failed to create A2P EndUser: Attribute(s) (website, business_regions_of_operation, last_name, brand_name, business_city, business_registration_number, business_postal_code, business_country, business_identity, phone_number, first_name, job_title, email, business_street, business_state) not mapped to object (us_a2p_messaging_profile_information).
+[A2P_POLL] Draft Trust Product evaluation result: {
+  evaluationSid: 'ELca555804b90aec78e9caa73539fd7be0',
+  status: 'noncompliant',
+  results: [
+    {
+      error_code: null,
+      failure_reason: null,
+      fields: [Array],
+      friendly_name: 'Secondary Customer Profile Bundle Proof',
+      object_type: 'secondary_customer_profile_type_business',
+      passed: true,
+      requirement_friendly_name: 'Customer Profile',
+      requirement_name: 'customer_profile'
+    },
+    {
+      error_code: 22214,
+      failure_reason: 'US A2P Messaging Profile Business Information is missing',
+      fields: [Array],
+      friendly_name: 'US A2P Messaging Profile General Business Information',
+      object_type: 'us_a2p_messaging_profile_information',
+      passed: false,
+      requirement_friendly_name: 'US A2P Messaging Profile Information',
+      requirement_name: 'us_a2p_messaging_profile_information'
+    }
+  ]
+}
+[A2P_POLL] Repair failed: Evaluation not compliant {
+  status: 'noncompliant',
+  results: [
+    {
+      error_code: null,
+      failure_reason: null,
+      fields: [Array],
+      friendly_name: 'Secondary Customer Profile Bundle Proof',
+      object_type: 'secondary_customer_profile_type_business',
+      passed: true,
+      requirement_friendly_name: 'Customer Profile',
+      requirement_name: 'customer_profile'
+    },
+    {
+      error_code: 22214,
+      failure_reason: 'US A2P Messaging Profile Business Information is missing',
+      fields: [Array],
+      friendly_name: 'US A2P Messaging Profile General Business Information',
+      object_type: 'us_a2p_messaging_profile_information',
+      passed: false,
+      requirement_friendly_name: 'US A2P Messaging Profile Information',
+      requirement_name: 'us_a2p_messaging_profile_information'
+    }
+  ]
+}
+[2026-01-21T05:16:52.416Z] 🟠 IMPORTANT [A2PRegistration] Failed to fetch customer profile {
+  error: 'The requested resource /v1/CustomerProfiles/BU4b635afc0a9fdaa0e878a69b55b9dba2 was not found'
+}
+[2026-01-21T05:16:52.465Z] 🟠 IMPORTANT [A2PRegistration] Failed to fetch trust product {
+  error: 'The requested resource /v1/TrustProducts/BUafe483696e8746edc131b01235e63de5 was not found'
+}
+[a2p-status-poll] Completed: polled=2, updated=2, errors=0
+[2026-01-21T05:17:01.734Z] 🟠 IMPORTANT [AuthService] Sign-in attempt failed { error: 'Email not confirmed', email: 'jafjhkds21421@yopmail.com' }
+[PermissionService] DENIED: User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission "reporting:read" in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+requirePermission: User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission 'reporting:read' in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+[end-of-day-deals-summary] Checking for organizations ready for end-of-day deals summary...
+[BackgroundJobScheduler] Checking SLA breaches (2-hour SLA)...
+[2026-01-21T05:17:21.207Z] 🟠 IMPORTANT [PromptEngineerShiftService] Error checking working hours: Cannot read properties of undefined (reading 'includes')
+[SLAMonitor] Error fetching receptionists: column receptionist_configs.name does not exist
+[SLAMonitor] Error fetching custom_agents: column ai_agents.id does not exist
+[SLAMonitor] Found 17 pending items (0 snoozed), 17 breached (2h+)
+[SLAMonitor] Using in-memory dedup (table may not exist)
+[SLAMonitor] Alert: [CRITICAL] SLA Breach: Premium Merchant Funding has 3 item(s) waiting 4400h 56m+. Oldest: filtered_area_codes_404_954_786
+[SLAMonitor] Alert: [CRITICAL] SLA Breach: United Health Care has 1 item(s) waiting 4185h 29m+. Oldest: United Health Care
+[SLAMonitor] Alert: [CRITICAL] SLA Breach: Hyde Cannabis has 7 item(s) waiting 5025h 39m+. Oldest: Hyde Cannabis
+[SLAMonitor] Alert: [CRITICAL] SLA Breach: lojiq - Internal has 1 item(s) waiting 82h 31m+. Oldest: fsafsasaf
+[SLAMonitor] Alert: [CRITICAL] SLA Breach: Exposed App has 1 item(s) waiting 2644h 26m+. Oldest: diedd
+[SLAMonitor] Alert: [CRITICAL] SLA Breach: Joyology has 1 item(s) waiting 4688h 0m+. Oldest: Joyology 7/10 Oil Day Campaign
+[SLAMonitor] Alert: [CRITICAL] SLA Breach: First Class Cannabis has 1 item(s) waiting 4691h 1m+. Oldest: First Class Cannabis: 710 OIL Day
+[SLAMonitor] Alert: [CRITICAL] SLA Breach: PUFF has 1 item(s) waiting 4041h 56m+. Oldest: Zoom Mortgage
+[SLAMonitor] Alert: [CRITICAL] SLA Breach: Gatsby Cannabis - Royal Oak has 1 item(s) waiting 4705h 14m+. Oldest: Gatsby Cannabis Battle Creek
+[SLAMonitor] Sent 0 SMS alerts
+[LegalDocumentService] Recorded acceptance for user 8f3f7ba1-88fd-4491-817f-9d776b25a50d on document 2dfbb58b-0dfa-41f8-896e-cd8c0c0b008f
+[LegalRoutes] User 8f3f7ba1-88fd-4491-817f-9d776b25a50d accepted document 2dfbb58b-0dfa-41f8-896e-cd8c0c0b008f from IP 206.170.196.122
+[GET /organizations/me] Request received. req.user: {
+  id: '8f3f7ba1-88fd-4491-817f-9d776b25a50d',
+  aud: 'authenticated',
+  role: 'authenticated',
+  email: 'jafjhkds21421@yopmail.com',
+  email_confirmed_at: '2026-01-21T05:17:15.473973Z',
+  phone: '',
+  confirmation_sent_at: '2026-01-21T05:17:01.18845Z',
+  confirmed_at: '2026-01-21T05:17:15.473973Z',
+  recovery_sent_at: '2026-01-21T05:17:01.797063Z',
+  last_sign_in_at: '2026-01-21T05:17:20.459538Z',
+  app_metadata: { provider: 'email', providers: [ 'email' ] },
+  user_metadata: {
+    email: 'jafjhkds21421@yopmail.com',
+    email_verified: true,
+    full_name: 'Rani Brikho',
+    phone_verified: false,
+    sub: '8f3f7ba1-88fd-4491-817f-9d776b25a50d',
+    system_role: 'user'
+  },
+  identities: [
+    {
+      identity_id: '9115423e-ee26-47f8-9ee5-2500090a7c7d',
+      id: '8f3f7ba1-88fd-4491-817f-9d776b25a50d',
+      user_id: '8f3f7ba1-88fd-4491-817f-9d776b25a50d',
+      identity_data: [Object],
+      provider: 'email',
+      last_sign_in_at: '2026-01-21T05:17:01.185555Z',
+      created_at: '2026-01-21T05:17:01.185605Z',
+      updated_at: '2026-01-21T05:17:01.185605Z',
+      email: 'jafjhkds21421@yopmail.com'
+    }
+  ],
+  created_at: '2026-01-21T05:17:01.178844Z',
+  updated_at: '2026-01-21T05:17:20.461775Z',
+  is_anonymous: false,
+  organization_id: null,
+  system_role: 'user',
+  system_roles: []
+}
+[GET /organizations/me] userRole: user
+[GET /organizations/me] userId: 8f3f7ba1-88fd-4491-817f-9d776b25a50d
+[GET /organizations/me] Regular user branch: Fetching organizations for userId: 8f3f7ba1-88fd-4491-817f-9d776b25a50d
+[PromotionalCodeService] Code validated successfully: FREEMONTH
+[end-of-day-deals-summary] Completed: sent=0, skipped=0, failed=0
+[TwilioSyncWorker] Sync completed in 26779ms - 52 orgs synced, 0 blacklisted
+[PromotionalCodeService] Code validated successfully: FREEMONTH
+[TwilioProvisioningService] Starting Twilio provisioning for org aa902090-fdd7-4034-9373-8f4822e54ffc: Rani Brikho's Organization (15)
+[TwilioProvisioningService] Created subaccount: ACd19cae1a918001105ff156d8a3845002
+[TwilioProvisioningService] Created API Key: SKb7717aec6fc4c561e90b0b38390d942f
+[TwilioProvisioningService] Created TwiML App: AP9da87ccb5e1eba72baf05819ae41fa64
+[TwilioProvisioningService] Successfully provisioned Twilio for org aa902090-fdd7-4034-9373-8f4822e54ffc
+[TwilioProvisioningService] Provisioning phone number for org aa902090-fdd7-4034-9373-8f4822e54ffc
+[TwilioProvisioningService] Trying area code 810
+⚠️ Insufficient balance for DID purchase. Attempting auto-refill...
+[BillingService] ❌ Threshold charge failed: Error: No Stripe customer ID found for organization
+    at BillingService.chargeThresholdAmount (file:///app/src/domains/billing/services/BillingService.js:3233:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async BillingService.attemptAutoRefill (file:///app/src/domains/billing/services/BillingService.js:3147:28)
+    at async purchaseNewDID (file:///app/src/domains/telephony/services/dids.js:1923:38)
+    at async TwilioProvisioningService.provisionPhoneNumber (file:///app/src/domains/organizations/services/TwilioProvisioningService.js:135:29)
+    at async TwilioProvisioningService.fullProvisionOrganization (file:///app/src/domains/organizations/services/TwilioProvisioningService.js:208:31)
+    at async SubscriptionService.createSubscriptionWithOrganization (file:///app/src/domains/billing/services/SubscriptionService.js:384:48)
+    at async file:///app/src/domains/billing/routes/subscription-routes.js:154:24
+❌ Auto-refill failed: Auto-refill failed
+🔄 Released Twilio number +18106716621 due to billing failure
+[TwilioProvisioningService] Trying area code 586
+Billing error during DID purchase: Error: Insufficient balance and auto-refill failed. Please add funds to your account.
+    at purchaseNewDID (file:///app/src/domains/telephony/services/dids.js:1936:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async TwilioProvisioningService.provisionPhoneNumber (file:///app/src/domains/organizations/services/TwilioProvisioningService.js:135:29)
+    at async TwilioProvisioningService.fullProvisionOrganization (file:///app/src/domains/organizations/services/TwilioProvisioningService.js:208:31)
+    at async SubscriptionService.createSubscriptionWithOrganization (file:///app/src/domains/billing/services/SubscriptionService.js:384:48)
+    at async file:///app/src/domains/billing/routes/subscription-routes.js:154:24
+Error purchasing number for area code 810: Error: Insufficient balance and auto-refill failed. Please add funds to your account.
+    at purchaseNewDID (file:///app/src/domains/telephony/services/dids.js:1936:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async TwilioProvisioningService.provisionPhoneNumber (file:///app/src/domains/organizations/services/TwilioProvisioningService.js:135:29)
+    at async TwilioProvisioningService.fullProvisionOrganization (file:///app/src/domains/organizations/services/TwilioProvisioningService.js:208:31)
+    at async SubscriptionService.createSubscriptionWithOrganization (file:///app/src/domains/billing/services/SubscriptionService.js:384:48)
+    at async file:///app/src/domains/billing/routes/subscription-routes.js:154:24
+⚠️ Insufficient balance for DID purchase. Attempting auto-refill...
+[BillingService] ❌ Threshold charge failed: Error: No Stripe customer ID found for organization
+    at BillingService.chargeThresholdAmount (file:///app/src/domains/billing/services/BillingService.js:3233:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async BillingService.attemptAutoRefill (file:///app/src/domains/billing/services/BillingService.js:3147:28)
+    at async purchaseNewDID (file:///app/src/domains/telephony/services/dids.js:1923:38)
+    at async TwilioProvisioningService.provisionPhoneNumber (file:///app/src/domains/organizations/services/TwilioProvisioningService.js:135:29)
+    at async TwilioProvisioningService.fullProvisionOrganization (file:///app/src/domains/organizations/services/TwilioProvisioningService.js:208:31)
+    at async SubscriptionService.createSubscriptionWithOrganization (file:///app/src/domains/billing/services/SubscriptionService.js:384:48)
+    at async file:///app/src/domains/billing/routes/subscription-routes.js:154:24
+❌ Auto-refill failed: Auto-refill failed
+🔄 Released Twilio number +15867881082 due to billing failure
+Billing error during DID purchase: Error: Insufficient balance and auto-refill failed. Please add funds to your account.
+    at purchaseNewDID (file:///app/src/domains/telephony/services/dids.js:1936:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async TwilioProvisioningService.provisionPhoneNumber (file:///app/src/domains/organizations/services/TwilioProvisioningService.js:135:29)
+    at async TwilioProvisioningService.fullProvisionOrganization (file:///app/src/domains/organizations/services/TwilioProvisioningService.js:208:31)
+    at async SubscriptionService.createSubscriptionWithOrganization (file:///app/src/domains/billing/services/SubscriptionService.js:384:48)
+    at async file:///app/src/domains/billing/routes/subscription-routes.js:154:24
+Error purchasing number for area code 586: Error: Insufficient balance and auto-refill failed. Please add funds to your account.
+    at purchaseNewDID (file:///app/src/domains/telephony/services/dids.js:1936:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async TwilioProvisioningService.provisionPhoneNumber (file:///app/src/domains/organizations/services/TwilioProvisioningService.js:135:29)
+    at async TwilioProvisioningService.fullProvisionOrganization (file:///app/src/domains/organizations/services/TwilioProvisioningService.js:208:31)
+    at async SubscriptionService.createSubscriptionWithOrganization (file:///app/src/domains/billing/services/SubscriptionService.js:384:48)
+    at async file:///app/src/domains/billing/routes/subscription-routes.js:154:24
+[TwilioProvisioningService] Trying area code 248
+⚠️ Insufficient balance for DID purchase. Attempting auto-refill...
+[BillingService] ❌ Threshold charge failed: Error: No Stripe customer ID found for organization
+    at BillingService.chargeThresholdAmount (file:///app/src/domains/billing/services/BillingService.js:3233:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async BillingService.attemptAutoRefill (file:///app/src/domains/billing/services/BillingService.js:3147:28)
+    at async purchaseNewDID (file:///app/src/domains/telephony/services/dids.js:1923:38)
+    at async TwilioProvisioningService.provisionPhoneNumber (file:///app/src/domains/organizations/services/TwilioProvisioningService.js:135:29)
+    at async TwilioProvisioningService.fullProvisionOrganization (file:///app/src/domains/organizations/services/TwilioProvisioningService.js:208:31)
+    at async SubscriptionService.createSubscriptionWithOrganization (file:///app/src/domains/billing/services/SubscriptionService.js:384:48)
+    at async file:///app/src/domains/billing/routes/subscription-routes.js:154:24
+❌ Auto-refill failed: Auto-refill failed
+🔄 Released Twilio number +12482909646 due to billing failure
+[TwilioProvisioningService] Trying area code 313
+Billing error during DID purchase: Error: Insufficient balance and auto-refill failed. Please add funds to your account.
+    at purchaseNewDID (file:///app/src/domains/telephony/services/dids.js:1936:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async TwilioProvisioningService.provisionPhoneNumber (file:///app/src/domains/organizations/services/TwilioProvisioningService.js:135:29)
+    at async TwilioProvisioningService.fullProvisionOrganization (file:///app/src/domains/organizations/services/TwilioProvisioningService.js:208:31)
+    at async SubscriptionService.createSubscriptionWithOrganization (file:///app/src/domains/billing/services/SubscriptionService.js:384:48)
+    at async file:///app/src/domains/billing/routes/subscription-routes.js:154:24
+Error purchasing number for area code 248: Error: Insufficient balance and auto-refill failed. Please add funds to your account.
+    at purchaseNewDID (file:///app/src/domains/telephony/services/dids.js:1936:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async TwilioProvisioningService.provisionPhoneNumber (file:///app/src/domains/organizations/services/TwilioProvisioningService.js:135:29)
+    at async TwilioProvisioningService.fullProvisionOrganization (file:///app/src/domains/organizations/services/TwilioProvisioningService.js:208:31)
+    at async SubscriptionService.createSubscriptionWithOrganization (file:///app/src/domains/billing/services/SubscriptionService.js:384:48)
+    at async file:///app/src/domains/billing/routes/subscription-routes.js:154:24
+⚠️ Insufficient balance for DID purchase. Attempting auto-refill...
+[BillingService] ❌ Threshold charge failed: Error: No Stripe customer ID found for organization
+    at BillingService.chargeThresholdAmount (file:///app/src/domains/billing/services/BillingService.js:3233:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async BillingService.attemptAutoRefill (file:///app/src/domains/billing/services/BillingService.js:3147:28)
+    at async purchaseNewDID (file:///app/src/domains/telephony/services/dids.js:1923:38)
+    at async TwilioProvisioningService.provisionPhoneNumber (file:///app/src/domains/organizations/services/TwilioProvisioningService.js:135:29)
+    at async TwilioProvisioningService.fullProvisionOrganization (file:///app/src/domains/organizations/services/TwilioProvisioningService.js:208:31)
+    at async SubscriptionService.createSubscriptionWithOrganization (file:///app/src/domains/billing/services/SubscriptionService.js:384:48)
+    at async file:///app/src/domains/billing/routes/subscription-routes.js:154:24
+❌ Auto-refill failed: Auto-refill failed
+🔄 Released Twilio number +13135460414 due to billing failure
+Billing error during DID purchase: Error: Insufficient balance and auto-refill failed. Please add funds to your account.
+    at purchaseNewDID (file:///app/src/domains/telephony/services/dids.js:1936:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async TwilioProvisioningService.provisionPhoneNumber (file:///app/src/domains/organizations/services/TwilioProvisioningService.js:135:29)
+    at async TwilioProvisioningService.fullProvisionOrganization (file:///app/src/domains/organizations/services/TwilioProvisioningService.js:208:31)
+    at async SubscriptionService.createSubscriptionWithOrganization (file:///app/src/domains/billing/services/SubscriptionService.js:384:48)
+    at async file:///app/src/domains/billing/routes/subscription-routes.js:154:24
+Error purchasing number for area code 313: Error: Insufficient balance and auto-refill failed. Please add funds to your account.
+    at purchaseNewDID (file:///app/src/domains/telephony/services/dids.js:1936:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async TwilioProvisioningService.provisionPhoneNumber (file:///app/src/domains/organizations/services/TwilioProvisioningService.js:135:29)
+    at async TwilioProvisioningService.fullProvisionOrganization (file:///app/src/domains/organizations/services/TwilioProvisioningService.js:208:31)
+    at async SubscriptionService.createSubscriptionWithOrganization (file:///app/src/domains/billing/services/SubscriptionService.js:384:48)
+    at async file:///app/src/domains/billing/routes/subscription-routes.js:154:24
+[TwilioProvisioningService] Failed to provision phone number for org aa902090-fdd7-4034-9373-8f4822e54ffc
+[TwilioProvisioningService] Creating balance record for org aa902090-fdd7-4034-9373-8f4822e54ffc
+[TwilioProvisioningService] Failed to create balance record: {
+  code: 'PGRST204',
+  details: null,
+  hint: null,
+  message: "Could not find the 'billing_model' column of 'organization_balances' in the schema cache"
+}
+[TwilioProvisioningService] Full provisioning complete for org aa902090-fdd7-4034-9373-8f4822e54ffc: { twilioSuccess: true, phoneNumber: 'none', balanceCreated: false }
+[PromotionalCodeService] Code validated successfully: FREEMONTH
+[PromotionalCodeService] Code redeemed successfully: FREEMONTH by user 8f3f7ba1-88fd-4491-817f-9d776b25a50d
+🔔 Applying raw body parser for Stripe webhook
+🔔 WEBHOOK RECEIVED: {
+  hasSignature: true,
+  bodySize: 6163,
+  headers: [
+    'host',
+    'user-agent',
+    'content-length',
+    'accept',
+    'cache-control',
+    'content-type',
+    'stripe-signature',
+    'x-forwarded-for',
+    'x-forwarded-host',
+    'x-forwarded-proto',
+    'accept-encoding'
+  ]
+}
+✅ WEBHOOK EVENT: invoice.created evt_1SrtntFy93f5gRY3mDV8MoFY
+🔔 Applying raw body parser for Stripe webhook
+🔔 WEBHOOK RECEIVED: {
+  hasSignature: true,
+  bodySize: 6165,
+  headers: [
+    'host',
+    'user-agent',
+    'content-length',
+    'accept',
+    'cache-control',
+    'content-type',
+    'stripe-signature',
+    'x-forwarded-for',
+    'x-forwarded-host',
+    'x-forwarded-proto',
+    'accept-encoding'
+  ]
+}
+✅ WEBHOOK EVENT: invoice.finalized evt_1SrtntFy93f5gRY3oKBlK6v7
+🔔 Applying raw body parser for Stripe webhook
+🔔 WEBHOOK RECEIVED: {
+  hasSignature: true,
+  bodySize: 6160,
+  headers: [
+    'host',
+    'user-agent',
+    'content-length',
+    'accept',
+    'cache-control',
+    'content-type',
+    'stripe-signature',
+    'x-forwarded-for',
+    'x-forwarded-host',
+    'x-forwarded-proto',
+    'accept-encoding'
+  ]
+}
+✅ WEBHOOK EVENT: invoice.paid evt_1SrtntFy93f5gRY3Diz9CMvg
+💳 INVOICE PAID WEBHOOK - Subscription Renewal
+💳 Paid Invoice: {
+  id: 'in_1SrtnqFy93f5gRY3fDaFf6OL',
+  subscriptionId: undefined,
+  amountPaid: 0,
+  billingReason: 'subscription_create'
+}
+requirePermission: User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission 'reporting:read' in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c

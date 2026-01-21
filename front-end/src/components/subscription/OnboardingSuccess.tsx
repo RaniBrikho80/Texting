@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { CheckCircle2, Crown, Sparkles, ArrowRight, Zap, Phone, Settings } from 'lucide-react';
+import { CheckCircle2, Crown, ArrowRight, Rocket, Phone, Settings, Headphones } from 'lucide-react';
 import { ServiceType, SubscriptionPlan } from '../../types/subscription';
 
 interface OnboardingSuccessProps {
@@ -19,11 +19,13 @@ export function OnboardingSuccess({
   onComplete 
 }: OnboardingSuccessProps) {
   const navigate = useNavigate();
-  const Icon = service?.icon || Crown;
   
   const isReceptionist = service?.id === 'receptionist' || plan?.id?.includes('receptionist');
   
-  const serviceName = service?.name || plan?.name?.split(' ')[0] || 'AI';
+  // Use proper icons based on service type - fallback to Headphones for receptionist, Crown for others
+  const Icon = service?.icon || (isReceptionist ? Headphones : Crown);
+  
+  const serviceName = service?.name || (isReceptionist ? 'AI Receptionist' : plan?.name?.split(' ')[0] || 'AI');
   
   const handleSetupReceptionist = () => {
     localStorage.setItem('lojiq_first_time_setup', 'true');
@@ -55,8 +57,7 @@ export function OnboardingSuccess({
             className="w-32 h-32 bg-gradient-to-r from-green-500 to-emerald-600 
                      rounded-full flex items-center justify-center shadow-2xl"
             animate={{
-              scale: [1, 1.05, 1],
-              rotate: [0, 5, -5, 0]
+              scale: [1, 1.02, 1]
             }}
             transition={{
               duration: 2,
@@ -66,31 +67,6 @@ export function OnboardingSuccess({
           >
             <CheckCircle2 className="w-16 h-16 text-white" />
           </motion.div>
-          
-          {/* Sparkle Effects */}
-          {Array.from({ length: 6 }).map((_, i) => (
-            <motion.div
-              key={i}
-              className="absolute"
-              style={{
-                left: `${50 + Math.cos((i * 60) * Math.PI / 180) * 80}%`,
-                top: `${50 + Math.sin((i * 60) * Math.PI / 180) * 80}%`,
-              }}
-              animate={{
-                scale: [0, 1, 0],
-                rotate: [0, 180, 360],
-                opacity: [0, 1, 0]
-              }}
-              transition={{
-                duration: 2,
-                repeat: Infinity,
-                delay: i * 0.3,
-                ease: "easeInOut"
-              }}
-            >
-              <Sparkles className="w-6 h-6 text-yellow-400" />
-            </motion.div>
-          ))}
         </div>
 
         {/* Success Message */}
@@ -101,7 +77,7 @@ export function OnboardingSuccess({
           className="text-4xl md:text-5xl font-bold text-white drop-shadow-lg text-center">
           <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-green-400 via-emerald-400 to-green-400 
                        bg-clip-text text-transparent drop-shadow-lg">
-            {isRenewalFlow ? 'Welcome Back to Lojiq AI!' : 'Welcome to Lojiq AI!'}
+            {isRenewalFlow ? 'Welcome Back!' : "You're All Set!"}
           </h1>
           <p className="text-white text-lg mt-4 leading-relaxed text-center font-medium"
              style={{ textShadow: '0 2px 4px rgba(0,0,0,0.6)' }}>
@@ -162,10 +138,10 @@ export function OnboardingSuccess({
                  p-8 hover:bg-slate-900/70 hover:scale-[1.01] transition-all duration-300"
       >
         <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center">
-            <Zap className="w-5 h-5 text-white" />
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center">
+            <Rocket className="w-5 h-5 text-white" />
           </div>
-          {isRenewalFlow ? 'You\'re All Set!' : 'What\'s Next?'}
+          {isRenewalFlow ? 'Ready to Go!' : 'What\'s Next?'}
         </h3>
         
         {isRenewalFlow ? (
