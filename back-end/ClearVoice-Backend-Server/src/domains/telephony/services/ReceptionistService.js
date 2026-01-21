@@ -741,9 +741,6 @@ class ReceptionistService {
                 enable_call_recording: enableCallRecording,
                 agent_type: agentType,
                 intake_session_id: intakeSessionId, // AI Consultant session ID for linking
-                // Work queue fields - must match ai_agents table values
-                agent_configured: isLibraryAgent ? true : false,
-                configuration_status: isLibraryAgent ? "published" : "draft",
             };
 
             // Add phone_number_id if phoneNumberId is available
