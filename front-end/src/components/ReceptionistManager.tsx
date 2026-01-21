@@ -139,8 +139,8 @@ export function ReceptionistManager() {
     message: ''
   });
   
-  // Check if user can configure agents (master_admin, prompt_engineer, or organization_admin for their org)
-  const canConfigureAgent = systemRole === 'master_admin' || systemRole === 'prompt_engineer' || isOrganizationAdmin;
+  // Check if user can configure agents (master_admin or prompt_engineer only - NOT organization admins)
+  const canConfigureAgent = systemRole === 'master_admin' || systemRole === 'prompt_engineer';
 
   const formatPhoneNumber = (phone: string) => {
     if (!phone) return "N/A";
