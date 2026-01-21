@@ -1,0 +1,255 @@
+//localhost:6000/api/v1/socket.io/?organizationId=160b38f8-8a96-4c17-bdc9-35a7c93cc1a1&EIO=4&transport=polling&t=cilmkp53 net::ERR_UNSAFE_PORT
+_create @ socket__io-client.js?v=c7353de2:858
+_Request @ socket__io-client.js?v=c7353de2:798
+request @ socket__io-client.js?v=c7353de2:953
+doPoll @ socket__io-client.js?v=c7353de2:775
+_poll @ socket__io-client.js?v=c7353de2:646
+doOpen @ socket__io-client.js?v=c7353de2:607
+open @ socket__io-client.js?v=c7353de2:503
+_open @ socket__io-client.js?v=c7353de2:1328
+_SocketWithoutUpgrade @ socket__io-client.js?v=c7353de2:1289
+SocketWithUpgrade @ socket__io-client.js?v=c7353de2:1633
+Socket @ socket__io-client.js?v=c7353de2:1759
+open @ socket__io-client.js?v=c7353de2:3125
+(anonymous) @ socket__io-client.js?v=c7353de2:3343
+setTimeout
+reconnect @ socket__io-client.js?v=c7353de2:3337
+(anonymous) @ socket__io-client.js?v=c7353de2:3346
+onError @ socket__io-client.js?v=c7353de2:3139
+Emitter.emit @ socket__io-client.js?v=c7353de2:354
+_onError @ socket__io-client.js?v=c7353de2:1597
+Emitter.emit @ socket__io-client.js?v=c7353de2:354
+onError @ socket__io-client.js?v=c7353de2:495
+(anonymous) @ socket__io-client.js?v=c7353de2:778
+Emitter.emit @ socket__io-client.js?v=c7353de2:354
+_onError @ socket__io-client.js?v=c7353de2:876
+(anonymous) @ socket__io-client.js?v=c7353de2:854
+setTimeout
+xhr.onreadystatechange @ socket__io-client.js?v=c7353de2:853
+XMLHttpRequest.send
+_create @ socket__io-client.js?v=c7353de2:858
+_Request @ socket__io-client.js?v=c7353de2:798
+request @ socket__io-client.js?v=c7353de2:953
+doPoll @ socket__io-client.js?v=c7353de2:775
+_poll @ socket__io-client.js?v=c7353de2:646
+doOpen @ socket__io-client.js?v=c7353de2:607
+open @ socket__io-client.js?v=c7353de2:503
+_open @ socket__io-client.js?v=c7353de2:1328
+_SocketWithoutUpgrade @ socket__io-client.js?v=c7353de2:1289
+SocketWithUpgrade @ socket__io-client.js?v=c7353de2:1633
+Socket @ socket__io-client.js?v=c7353de2:1759
+open @ socket__io-client.js?v=c7353de2:3125
+(anonymous) @ socket__io-client.js?v=c7353de2:3343Understand this error
+socket__io-client.js?v=c7353de2:858  GET http://localhost:6000/api/v1/socket.io/?organizationId=160b38f8-8a96-4c17-bdc9-35a7c93cc1a1&EIO=4&transport=polling&t=ciphr0ud net::ERR_UNSAFE_PORT
+_create @ socket__io-client.js?v=c7353de2:858
+_Request @ socket__io-client.js?v=c7353de2:798
+request @ socket__io-client.js?v=c7353de2:953
+doPoll @ socket__io-client.js?v=c7353de2:775
+_poll @ socket__io-client.js?v=c7353de2:646
+doOpen @ socket__io-client.js?v=c7353de2:607
+open @ socket__io-client.js?v=c7353de2:503
+_open @ socket__io-client.js?v=c7353de2:1328
+_SocketWithoutUpgrade @ socket__io-client.js?v=c7353de2:1289
+SocketWithUpgrade @ socket__io-client.js?v=c7353de2:1633
+Socket @ socket__io-client.js?v=c7353de2:1759
+open @ socket__io-client.js?v=c7353de2:3125
+(anonymous) @ socket__io-client.js?v=c7353de2:3343
+setTimeout
+reconnect @ socket__io-client.js?v=c7353de2:3337
+(anonymous) @ socket__io-client.js?v=c7353de2:3346
+onError @ socket__io-client.js?v=c7353de2:3139
+Emitter.emit @ socket__io-client.js?v=c7353de2:354
+_onError @ socket__io-client.js?v=c7353de2:1597
+Emitter.emit @ socket__io-client.js?v=c7353de2:354
+onError @ socket__io-client.js?v=c7353de2:495
+(anonymous) @ socket__io-client.js?v=c7353de2:778
+Emitter.emit @ socket__io-client.js?v=c7353de2:354
+_onError @ socket__io-client.js?v=c7353de2:876
+(anonymous) @ socket__io-client.js?v=c7353de2:854
+setTimeout
+xhr.onreadystatechange @ socket__io-client.js?v=c7353de2:853
+XMLHttpRequest.send
+_create @ socket__io-client.js?v=c7353de2:858
+_Request @ socket__io-client.js?v=c7353de2:798
+request @ socket__io-client.js?v=c7353de2:953
+doPoll @ socket__io-client.js?v=c7353de2:775
+_poll @ socket__io-client.js?v=c7353de2:646
+doOpen @ socket__io-client.js?v=c7353de2:607
+open @ socket__io-client.js?v=c7353de2:503
+_open @ socket__io-client.js?v=c7353de2:1328
+_SocketWithoutUpgrade @ socket__io-client.js?v=c7353de2:1289
+SocketWithUpgrade @ socket__io-client.js?v=c7353de2:1633
+Socket @ socket__io-client.js?v=c7353de2:1759
+open @ socket__io-client.js?v=c7353de2:3125
+(anonymous) @ socket__io-client.js?v=c7353de2:3343
+setTimeout
+reconnect @ socket__io-client.js?v=c7353de2:3337
+(anonymous) @ socket__io-client.js?v=c7353de2:3346
+onError @ socket__io-client.js?v=c7353de2:3139
+Emitter.emit @ socket__io-client.js?v=c7353de2:354
+_onError @ socket__io-client.js?v=c7353de2:1597
+Emitter.emit @ socket__io-client.js?v=c7353de2:354
+onError @ socket__io-client.js?v=c7353de2:495
+(anonymous) @ socket__io-client.js?v=c7353de2:778
+Emitter.emit @ socket__io-client.js?v=c7353de2:354
+_onError @ socket__io-client.js?v=c7353de2:876
+(anonymous) @ socket__io-client.js?v=c7353de2:854
+setTimeout
+xhr.onreadystatechange @ socket__io-client.js?v=c7353de2:853
+XMLHttpRequest.send
+_create @ socket__io-client.js?v=c7353de2:858
+_Request @ socket__io-client.js?v=c7353de2:798
+request @ socket__io-client.js?v=c7353de2:953
+doPoll @ socket__io-client.js?v=c7353de2:775
+_poll @ socket__io-client.js?v=c7353de2:646
+doOpen @ socket__io-client.js?v=c7353de2:607
+open @ socket__io-client.js?v=c7353de2:503
+_open @ socket__io-client.js?v=c7353de2:1328
+_SocketWithoutUpgrade @ socket__io-client.js?v=c7353de2:1289
+SocketWithUpgrade @ socket__io-client.js?v=c7353de2:1633
+Socket @ socket__io-client.js?v=c7353de2:1759
+open @ socket__io-client.js?v=c7353de2:3125
+(anonymous) @ socket__io-client.js?v=c7353de2:3343Understand this error
+263b41234d0683768.js:2 If you do not provide children, you must specify an aria-label for accessibility
+(anonymous) @ 63b41234d0683768.js:2
+d @ 0d29bc7a257ca5a8.js:2
+(anonymous) @ 0d29bc7a257ca5a8.js:2
+am @ ed1e693c96a75807.js:2
+us @ ed1e693c96a75807.js:2
+o @ ed1e693c96a75807.js:2
+iV @ ed1e693c96a75807.js:2
+iU @ ed1e693c96a75807.js:2
+i_ @ ed1e693c96a75807.js:2
+C @ ed1e693c96a75807.js:2
+M @ ed1e693c96a75807.js:2Understand this warning
+socket__io-client.js?v=c7353de2:858  GET http://localhost:6000/api/v1/socket.io/?organizationId=160b38f8-8a96-4c17-bdc9-35a7c93cc1a1&EIO=4&transport=polling&t=citcz1zb net::ERR_UNSAFE_PORT
+_create @ socket__io-client.js?v=c7353de2:858
+_Request @ socket__io-client.js?v=c7353de2:798
+request @ socket__io-client.js?v=c7353de2:953
+doPoll @ socket__io-client.js?v=c7353de2:775
+_poll @ socket__io-client.js?v=c7353de2:646
+doOpen @ socket__io-client.js?v=c7353de2:607
+open @ socket__io-client.js?v=c7353de2:503
+_open @ socket__io-client.js?v=c7353de2:1328
+_SocketWithoutUpgrade @ socket__io-client.js?v=c7353de2:1289
+SocketWithUpgrade @ socket__io-client.js?v=c7353de2:1633
+Socket @ socket__io-client.js?v=c7353de2:1759
+open @ socket__io-client.js?v=c7353de2:3125
+(anonymous) @ socket__io-client.js?v=c7353de2:3343
+setTimeout
+reconnect @ socket__io-client.js?v=c7353de2:3337
+(anonymous) @ socket__io-client.js?v=c7353de2:3346
+onError @ socket__io-client.js?v=c7353de2:3139
+Emitter.emit @ socket__io-client.js?v=c7353de2:354
+_onError @ socket__io-client.js?v=c7353de2:1597
+Emitter.emit @ socket__io-client.js?v=c7353de2:354
+onError @ socket__io-client.js?v=c7353de2:495
+(anonymous) @ socket__io-client.js?v=c7353de2:778
+Emitter.emit @ socket__io-client.js?v=c7353de2:354
+_onError @ socket__io-client.js?v=c7353de2:876
+(anonymous) @ socket__io-client.js?v=c7353de2:854
+setTimeout
+xhr.onreadystatechange @ socket__io-client.js?v=c7353de2:853
+XMLHttpRequest.send
+_create @ socket__io-client.js?v=c7353de2:858
+_Request @ socket__io-client.js?v=c7353de2:798
+request @ socket__io-client.js?v=c7353de2:953
+doPoll @ socket__io-client.js?v=c7353de2:775
+_poll @ socket__io-client.js?v=c7353de2:646
+doOpen @ socket__io-client.js?v=c7353de2:607
+open @ socket__io-client.js?v=c7353de2:503
+_open @ socket__io-client.js?v=c7353de2:1328
+_SocketWithoutUpgrade @ socket__io-client.js?v=c7353de2:1289
+SocketWithUpgrade @ socket__io-client.js?v=c7353de2:1633
+Socket @ socket__io-client.js?v=c7353de2:1759
+open @ socket__io-client.js?v=c7353de2:3125
+(anonymous) @ socket__io-client.js?v=c7353de2:3343
+setTimeout
+reconnect @ socket__io-client.js?v=c7353de2:3337
+(anonymous) @ socket__io-client.js?v=c7353de2:3346
+onError @ socket__io-client.js?v=c7353de2:3139
+Emitter.emit @ socket__io-client.js?v=c7353de2:354
+_onError @ socket__io-client.js?v=c7353de2:1597
+Emitter.emit @ socket__io-client.js?v=c7353de2:354
+onError @ socket__io-client.js?v=c7353de2:495
+(anonymous) @ socket__io-client.js?v=c7353de2:778
+Emitter.emit @ socket__io-client.js?v=c7353de2:354
+_onError @ socket__io-client.js?v=c7353de2:876
+(anonymous) @ socket__io-client.js?v=c7353de2:854
+setTimeout
+xhr.onreadystatechange @ socket__io-client.js?v=c7353de2:853
+XMLHttpRequest.send
+_create @ socket__io-client.js?v=c7353de2:858
+_Request @ socket__io-client.js?v=c7353de2:798
+request @ socket__io-client.js?v=c7353de2:953
+doPoll @ socket__io-client.js?v=c7353de2:775
+_poll @ socket__io-client.js?v=c7353de2:646
+doOpen @ socket__io-client.js?v=c7353de2:607
+open @ socket__io-client.js?v=c7353de2:503
+_open @ socket__io-client.js?v=c7353de2:1328
+_SocketWithoutUpgrade @ socket__io-client.js?v=c7353de2:1289
+SocketWithUpgrade @ socket__io-client.js?v=c7353de2:1633
+Socket @ socket__io-client.js?v=c7353de2:1759
+open @ socket__io-client.js?v=c7353de2:3125
+(anonymous) @ socket__io-client.js?v=c7353de2:3343
+setTimeout
+reconnect @ socket__io-client.js?v=c7353de2:3337
+(anonymous) @ socket__io-client.js?v=c7353de2:3346
+onError @ socket__io-client.js?v=c7353de2:3139
+Emitter.emit @ socket__io-client.js?v=c7353de2:354
+_onError @ socket__io-client.js?v=c7353de2:1597
+Emitter.emit @ socket__io-client.js?v=c7353de2:354
+onError @ socket__io-client.js?v=c7353de2:495
+(anonymous) @ socket__io-client.js?v=c7353de2:778
+Emitter.emit @ socket__io-client.js?v=c7353de2:354
+_onError @ socket__io-client.js?v=c7353de2:876
+(anonymous) @ socket__io-client.js?v=c7353de2:854
+setTimeout
+xhr.onreadystatechange @ socket__io-client.js?v=c7353de2:853
+XMLHttpRequest.send
+_create @ socket__io-client.js?v=c7353de2:858
+_Request @ socket__io-client.js?v=c7353de2:798
+request @ socket__io-client.js?v=c7353de2:953
+doPoll @ socket__io-client.js?v=c7353de2:775
+_poll @ socket__io-client.js?v=c7353de2:646
+doOpen @ socket__io-client.js?v=c7353de2:607
+open @ socket__io-client.js?v=c7353de2:503
+_open @ socket__io-client.js?v=c7353de2:1328
+_SocketWithoutUpgrade @ socket__io-client.js?v=c7353de2:1289
+SocketWithUpgrade @ socket__io-client.js?v=c7353de2:1633
+Socket @ socket__io-client.js?v=c7353de2:1759
+open @ socket__io-client.js?v=c7353de2:3125
+(anonymous) @ socket__io-client.js?v=c7353de2:3343Understand this error
+63b41234d0683768.js:2 If you do not provide children, you must specify an aria-label for accessibility
+(anonymous) @ 63b41234d0683768.js:2
+d @ 0d29bc7a257ca5a8.js:2
+(anonymous) @ 0d29bc7a257ca5a8.js:2
+am @ ed1e693c96a75807.js:2
+us @ ed1e693c96a75807.js:2
+o @ ed1e693c96a75807.js:2
+iV @ ed1e693c96a75807.js:2
+iU @ ed1e693c96a75807.js:2
+i_ @ ed1e693c96a75807.js:2
+C @ ed1e693c96a75807.js:2
+M @ ed1e693c96a75807.js:2Understand this warning
+injected.js:214  POST https://873a2453-5ff8-4534-9708-7e325629d819-00-2hausu2d779ds.kirk.replit.dev/api/v1/telephony/receptionists 402 (Payment Required)
+apply @ injected.js:214
+handleCreate @ ReceptionistCreationWizard.tsx:656
+await in handleCreate
+callCallback2 @ chunk-6W5FFVKH.js?v=c7353de2:3674
+invokeGuardedCallbackDev @ chunk-6W5FFVKH.js?v=c7353de2:3699
+invokeGuardedCallback @ chunk-6W5FFVKH.js?v=c7353de2:3733
+invokeGuardedCallbackAndCatchFirstError @ chunk-6W5FFVKH.js?v=c7353de2:3736
+executeDispatch @ chunk-6W5FFVKH.js?v=c7353de2:7014
+processDispatchQueueItemsInOrder @ chunk-6W5FFVKH.js?v=c7353de2:7034
+processDispatchQueue @ chunk-6W5FFVKH.js?v=c7353de2:7043
+dispatchEventsForPlugins @ chunk-6W5FFVKH.js?v=c7353de2:7051
+(anonymous) @ chunk-6W5FFVKH.js?v=c7353de2:7174
+batchedUpdates$1 @ chunk-6W5FFVKH.js?v=c7353de2:18913
+batchedUpdates @ chunk-6W5FFVKH.js?v=c7353de2:3579
+dispatchEventForPluginEventSystem @ chunk-6W5FFVKH.js?v=c7353de2:7173
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ chunk-6W5FFVKH.js?v=c7353de2:5478
+dispatchEvent @ chunk-6W5FFVKH.js?v=c7353de2:5472
+dispatchDiscreteEvent @ chunk-6W5FFVKH.js?v=c7353de2:5449Understand this error
+injected.js:37 Error creating receptionist: Error: Payment method required to create receptionists
+    at handleCreate (ReceptionistCreationWizard.tsx:692:15)

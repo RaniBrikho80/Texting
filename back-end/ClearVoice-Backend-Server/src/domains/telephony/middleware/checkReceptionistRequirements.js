@@ -22,6 +22,50 @@ export async function checkReceptionistRequirements(req, res, next) {
 
         logDebug('checkReceptionistRequirements', `Checking receptionist requirements for org: ${organizationId}`);
 
+        // Check if organization has an active receptionist subscription
+        // Subscription accounts bypass ALL payment and balance requirements
+        try {
+            const { data: orgSubscriptions, error: subError } = await supabaseServiceRole
+                .from('organization_subscriptions')
+                .select(`
+                    id,
+                    status,
+                    current_period_end,
+                    subscription_plans:subscription_plan_id (
+                        id,
+                        name,
+                        service_type,
+                        plan_tier
+                    )
+                `)
+                .eq('organization_id', organizationId)
+                .in('status', ['active', 'trialing'])
+                .gte('current_period_end', new Date().toISOString())
+                .order('created_at', { ascending: false });
+            
+            if (orgSubscriptions && !subError && orgSubscriptions.length > 0) {
+                // Find a receptionist subscription among active subscriptions
+                const receptionistSub = orgSubscriptions.find(sub => {
+                    const plan = sub.subscription_plans;
+                    return plan && plan.service_type === 'receptionist';
+                });
+                
+                if (receptionistSub) {
+                    const plan = receptionistSub.subscription_plans;
+                    // For subscription-based plans (starter, basic, pro), bypass all requirements
+                    const isSubscriptionPlan = ['starter', 'basic', 'pro', 'starter_trial'].includes(plan.plan_tier?.toLowerCase());
+                    
+                    if (isSubscriptionPlan) {
+                        logDebug('checkReceptionistRequirements', `Org ${organizationId} has active receptionist subscription (${plan.plan_tier}), bypassing all requirements`);
+                        return next();
+                    }
+                }
+            }
+        } catch (subCheckError) {
+            // If subscription check fails, continue with normal flow
+            logError('checkReceptionistRequirements', 'Error checking subscription status', subCheckError);
+        }
+
         // Get organization's Stripe customer ID and bypass_payment flag from organizations table
         const customerIdField = stripeService._getCustomerIdField();
         const { data: org, error: orgError } = await supabaseServiceRole
