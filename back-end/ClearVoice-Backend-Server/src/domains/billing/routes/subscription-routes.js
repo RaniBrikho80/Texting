@@ -739,7 +739,52 @@ router.get('/status', authenticateToken, async (req, res) => {
         const adminRoles = userRoles ? userRoles.filter(ur => ur.roles && ur.roles.slug === 'organization_admin') : [];
         
         if (adminRoles.length === 0 && !hasActiveSubscriptions) {
-            // User is not an admin of any organization and has no subscriptions - show new user flow
+            // Before showing new_user flow, check if this is a promo signup user with an owned org but no subscription
+            // This handles the case where org was created but role assignment failed
+            const { data: userData } = await SubscriptionService.getSupabaseClient()
+                .from('users')
+                .select('promo_signup, promo_code, desired_plan, promo_source')
+                .eq('id', req.user.id)
+                .single();
+            
+            if (userData?.promo_signup && userData?.desired_plan) {
+                // Parse desired_plan to extract service_type and plan_tier
+                const planParts = userData.desired_plan.split('-');
+                const serviceType = planParts[0];
+                const planTier = planParts[1];
+                
+                // Check if user owns an org that has no subscription yet
+                const ownedOrgForPromo = ownedOrganizations && ownedOrganizations.length > 0 ? ownedOrganizations[0] : null;
+                
+                logInfo('SubscriptionRoutes', 'Promo signup user with owned org but no role/subscription - directing to payment', {
+                    userId: req.user.id,
+                    promoCode: userData.promo_code,
+                    desiredPlan: userData.desired_plan,
+                    serviceType,
+                    planTier,
+                    ownedOrgId: ownedOrgForPromo?.id,
+                    promoSource: userData.promo_source
+                });
+                
+                return res.json({
+                    success: true,
+                    data: {
+                        status: 'promo_signup_pending_payment',
+                        message: 'Promo signup user with owned org but incomplete subscription - skip to payment step.',
+                        organization_id: ownedOrgForPromo?.id || null,
+                        organization_name: ownedOrgForPromo?.name || null,
+                        is_admin: true,
+                        promo_signup: true,
+                        promo_code: userData.promo_code,
+                        desired_plan: userData.desired_plan,
+                        service_type: serviceType,
+                        plan_tier: planTier,
+                        promo_source: userData.promo_source
+                    }
+                });
+            }
+            
+            // Regular new user - show full subscription flow
             return res.json({
                 success: true,
                 data: {
