@@ -800,7 +800,7 @@ router.delete('/:id/unassign-phone', authenticateToken, async (req, res) => {
 /**
  * @route POST /api/v1/telephony/receptionists/:id/approve
  * @desc User approves receptionist after testing
- * @access Protected - Requires receptionist.update permission
+ * @access Protected - Requires organization:manage permission (organization admins)
  */
 router.post('/:id/approve', authenticateToken, async (req, res) => {
     try {
@@ -811,11 +811,11 @@ router.post('/:id/approve', authenticateToken, async (req, res) => {
             return res.status(400).json({ error: 'Organization ID is required' });
         }
         
-        // Check permission
+        // Check permission - organization admins can approve their own receptionists
         const hasPermission = await RBACService.hasOrganizationPermission(
             req.user.id,
             organizationId,
-            'receptionist.update'
+            'organization:manage'
         );
         
         if (!hasPermission) {
@@ -849,7 +849,7 @@ router.post('/:id/approve', authenticateToken, async (req, res) => {
 /**
  * @route POST /api/v1/telephony/receptionists/:id/request-changes
  * @desc User requests changes to receptionist after testing
- * @access Protected - Requires receptionist.update permission
+ * @access Protected - Requires organization:manage permission (organization admins)
  */
 router.post('/:id/request-changes', authenticateToken, async (req, res) => {
     try {
@@ -864,11 +864,11 @@ router.post('/:id/request-changes', authenticateToken, async (req, res) => {
             return res.status(400).json({ error: 'Please provide notes about what changes you would like' });
         }
         
-        // Check permission
+        // Check permission - organization admins can request changes for their own receptionists
         const hasPermission = await RBACService.hasOrganizationPermission(
             req.user.id,
             organizationId,
-            'receptionist.update'
+            'organization:manage'
         );
         
         if (!hasPermission) {
