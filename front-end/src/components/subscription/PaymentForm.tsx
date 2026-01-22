@@ -775,29 +775,29 @@ function PaymentFormContent({
               <span>Secured by Stripe • SSL Encrypted • PCI Compliant</span>
             </div>
 
-            {/* Navigation Buttons */}
-            <div className="flex items-center justify-between pt-6">
+            {/* Navigation Buttons - Stack on mobile, side by side on desktop */}
+            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-6">
               <motion.button
                 type="button"
                 onClick={onBack}
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                className="flex items-center gap-2 px-6 py-3 text-gray-600 bg-white/80 
+                className="flex items-center justify-center gap-2 px-6 py-3 text-gray-600 bg-white/80 
                          hover:bg-white border-2 border-gray-200 hover:border-gray-300 
-                         rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
-                         backdrop-blur-sm font-semibold"
+                         rounded-xl transition-all duration-200 shadow-md hover:shadow-lg
+                         backdrop-blur-sm font-semibold w-full sm:w-auto"
               >
-                <ArrowLeft className="w-5 h-5" />
-                Back to Plans
+                <ArrowLeft className="w-5 h-5 flex-shrink-0" />
+                <span>Back</span>
               </motion.button>
 
               <motion.button
-                type="submit" // Submit button
+                type="submit"
                 disabled={!cardComplete || isPaymentProcessing}
                 whileHover={{ scale: !cardComplete || isPaymentProcessing ? 1 : 1.02 }}
                 whileTap={{ scale: !cardComplete || isPaymentProcessing ? 1 : 0.98 }}
-                className={`flex items-center gap-2 px-8 py-3 rounded-xl font-bold 
-                          transition-all duration-200 shadow-lg hover:shadow-xl
+                className={`flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold 
+                          transition-all duration-200 shadow-md hover:shadow-lg w-full sm:w-auto
                           ${cardComplete && !isPaymentProcessing
                             ? 'bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:from-green-600 hover:to-emerald-700'
                             : 'bg-gray-300 text-gray-500 cursor-not-allowed'
@@ -805,17 +805,17 @@ function PaymentFormContent({
               >
                 {isPaymentProcessing ? (
                   <>
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    Processing...
+                    <Loader2 className="w-5 h-5 animate-spin flex-shrink-0" />
+                    <span>Processing...</span>
                   </>
                 ) : (
                   <>
-                    <CreditCard className="w-5 h-5" />
-                    Complete Payment
+                    <CreditCard className="w-5 h-5 flex-shrink-0" />
+                    <span>Complete Payment</span>
                   </>
                 )}
               </motion.button>
-            </div> {/* End of button container */}
+            </div>
         </motion.div>
       </form> {/* End of form */}
     </div>
