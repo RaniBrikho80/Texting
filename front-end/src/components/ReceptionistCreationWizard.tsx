@@ -988,8 +988,8 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
 
                 {currentStep === 0 && (
                   <div className="space-y-3 sm:space-y-4 max-w-6xl mx-auto">
-                    {/* Voice Selection Header */}
-                    <div className="text-center mb-2 sm:mb-3">
+                    {/* Voice Selection Header - Sticky on mobile */}
+                    <div className="sticky top-0 z-10 text-center py-2 sm:py-0 mb-1 sm:mb-3 bg-slate-900/95 sm:bg-transparent backdrop-blur-sm sm:backdrop-blur-none -mx-4 px-4 sm:mx-0 sm:px-0">
                       <h2 className="text-lg sm:text-xl font-bold text-white">Choose Your AI Voice</h2>
                     </div>
 
