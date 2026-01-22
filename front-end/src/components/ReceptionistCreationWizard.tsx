@@ -806,7 +806,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
       initial="hidden"
       animate="visible"
       exit="exit"
-      className="fixed inset-0 lg:left-80 bg-slate-900/95 backdrop-blur-xl lg:border-l border-slate-700/50 flex flex-col z-[9999] m-0 p-0"
+      className="fixed inset-0 lg:left-80 bg-slate-900 lg:border-l border-slate-700/50 flex flex-col z-[9999] m-0 p-0"
       style={{ margin: 0, padding: 0 }}
     >
       <motion.div
@@ -818,17 +818,17 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
         style={{ margin: 0, padding: 0 }}
       >
         {/* Premium Header */}
-        <div className={`border-b backdrop-blur-sm relative overflow-hidden flex-shrink-0 px-4 sm:px-6 m-0 ${
+        <div className={`border-b relative overflow-hidden flex-shrink-0 px-4 sm:px-6 m-0 ${
           isCustomAgent 
-            ? 'border-emerald-500/30 bg-slate-800/30' 
-            : 'border-slate-700/50 bg-slate-800/30'
+            ? 'border-emerald-500/30 bg-slate-800' 
+            : 'border-slate-700/50 bg-slate-800'
         }`}
              style={{ margin: 0, paddingTop: '1.5rem', paddingBottom: '1.5rem' }}>
             {/* Premium green glow border for custom agents */}
             {isCustomAgent && (
               <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 via-green-400 to-emerald-500 opacity-80" />
             )}
-            <div className={`absolute inset-0 backdrop-blur-sm ${
+            <div className={`absolute inset-0 ${
               isCustomAgent
                 ? 'bg-gradient-to-br from-emerald-500/10 via-green-600/10 to-teal-600/10'
                 : 'bg-gradient-to-br from-blue-500/10 via-indigo-600/10 to-purple-600/10'
