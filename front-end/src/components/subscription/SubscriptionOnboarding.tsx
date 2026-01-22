@@ -231,6 +231,15 @@ export function SubscriptionOnboarding({
             annualPrice = monthlyPrice * 12 * 0.8;
           }
           
+          // Static fallback for calls included by tier/service
+          const callsIncludedDefaults: Record<string, Record<string, number>> = {
+            'receptionist': { 'starter': 50, 'basic': 200, 'professional': 600 },
+            'custom_agents': { 'starter': 50, 'basic': 200, 'professional': 600 },
+            'outbound': { 'starter': 100, 'basic': 500, 'professional': 2000 }
+          };
+          
+          const staticCallsIncluded = callsIncludedDefaults[preSelectedService]?.[planTier] || 0;
+          
           const planObj: SubscriptionPlan = {
             id: matchingPlan.id,
             name: matchingPlan.name,
@@ -238,7 +247,7 @@ export function SubscriptionOnboarding({
             price: monthlyPrice,
             annualPrice: annualPrice,
             features: matchingPlan.features || [],
-            callsIncluded: matchingPlan.included_calls || matchingPlan.callsIncluded || 0,
+            callsIncluded: matchingPlan.included_calls || matchingPlan.callsIncluded || staticCallsIncluded,
             recommended: planTier === 'basic'
           };
           
@@ -478,21 +487,18 @@ export function SubscriptionOnboarding({
           ))}
         </div>
 
-        {/* Logo */}
-        <div className="absolute top-6 left-6 z-20">
-          <img 
-            src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/images/lojiq_logo_web.png"
-            alt="Lojiq AI" 
-            className="h-24 w-auto object-contain drop-shadow-lg"
-          />
-        </div>
+        {/* Header with Logo and Progress Steps - Mobile Optimized */}
+        <div className="absolute top-4 md:top-6 left-4 md:left-6 right-4 md:right-6 z-20">
+          <div className="flex items-center justify-between gap-4">
+            {/* Logo - Smaller on mobile */}
+            <img 
+              src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/images/lojiq_logo_web.png"
+              alt="Lojiq AI" 
+              className="h-12 md:h-24 w-auto object-contain drop-shadow-lg flex-shrink-0"
+            />
 
-        {/* Modern Header with Progress Steps - Top Right */}
-        <div className="absolute top-6 right-6 z-20">
-          <div className="max-w-6xl mx-auto">
-            {/* Progress Steps Container */}
-            <div className="relative bg-white/10 backdrop-blur-md rounded-full px-6 py-3 border border-white/20
-                          shadow-lg">
+            {/* Progress Steps Container - Hidden on mobile, visible on md+ */}
+            <div className="hidden md:block relative bg-white/10 backdrop-blur-md rounded-full px-6 py-3 border border-white/20 shadow-lg">
               <div className="flex items-center justify-between">
                 {currentSteps.map((step, index) => (
                   <React.Fragment key={step.id}>
@@ -533,6 +539,13 @@ export function SubscriptionOnboarding({
                   </React.Fragment>
                 ))}
               </div>
+            </div>
+
+            {/* Mobile Step Indicator - Compact version */}
+            <div className="md:hidden bg-white/10 backdrop-blur-md rounded-full px-3 py-2 border border-white/20">
+              <span className="text-white text-sm font-medium">
+                Step {context.currentStep} of {currentSteps.length}
+              </span>
             </div>
           </div>
         </div>

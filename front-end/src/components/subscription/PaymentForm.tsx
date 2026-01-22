@@ -523,18 +523,29 @@ function PaymentFormContent({
     );
   }
 
+  // Static fallback for calls included by tier
+  const callsIncludedDefaults: Record<string, number> = {
+    'starter': 50,
+    'basic': 200,
+    'professional': 600
+  };
+  
+  const displayCallsIncluded = plan.callsIncluded > 0 
+    ? plan.callsIncluded 
+    : callsIncludedDefaults[plan.tier] || 0;
+
   return (
-    <div className="max-w-2xl mx-auto space-y-8">
+    <div className="max-w-2xl mx-auto space-y-4 md:space-y-8 px-4 md:px-0">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="text-center space-y-4"
+        className="text-center space-y-2 md:space-y-4"
       >
-        <h1 className="text-3xl font-bold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
+        <h1 className="text-xl md:text-3xl font-bold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
           Complete Your Subscription
         </h1>
-        <p className="text-lg text-white/90 drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]">
+        <p className="text-sm md:text-lg text-white/90 drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]">
           You're subscribing to <strong>{plan.name}</strong> plan
         </p>
       </motion.div>
@@ -580,22 +591,22 @@ function PaymentFormContent({
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}
-        className="bg-white rounded-2xl border border-gray-200 p-6 shadow-xl"
+        className="bg-white rounded-2xl border border-gray-200 p-4 md:p-6 shadow-xl"
       >
-        <h3 className="text-lg font-bold text-gray-900 mb-4">Order Summary</h3>
+        <h3 className="text-base md:text-lg font-bold text-gray-900 mb-3 md:mb-4">Order Summary</h3>
         
-        <div className="space-y-3">
+        <div className="space-y-2 md:space-y-3">
           <div className="flex justify-between items-center">
-            <span className="text-gray-800 font-medium">{plan.name} Plan</span>
-            <span className="text-xl font-bold text-gray-900">{formatPrice(currentPrice)}</span>
+            <span className="text-sm md:text-base text-gray-800 font-medium">{plan.name} Plan</span>
+            <span className="text-lg md:text-xl font-bold text-gray-900">{formatPrice(currentPrice)}</span>
           </div>
-          <div className="flex justify-between items-center text-sm">
+          <div className="flex justify-between items-center text-xs md:text-sm">
             <span className="text-gray-600">Billing Cycle</span>
             <span className="text-gray-800 font-medium capitalize">{billingCycle}</span>
           </div>
-          <div className="flex justify-between items-center text-sm">
+          <div className="flex justify-between items-center text-xs md:text-sm">
             <span className="text-gray-600">Calls Included</span>
-            <span className="text-gray-800 font-medium">{plan.callsIncluded.toLocaleString()}</span>
+            <span className="text-gray-800 font-medium">{displayCallsIncluded.toLocaleString()}</span>
           </div>
 
           {/* Promo Code Section */}
