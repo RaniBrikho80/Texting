@@ -235,19 +235,19 @@ export function ConfigurationStep({
       variants={containerVariants}
       initial="hidden"
       animate="visible"
-      className="space-y-8"
+      className="space-y-4 sm:space-y-8"
     >
       {/* Header */}
-      <motion.div variants={itemVariants} className="text-center space-y-4">
-        <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-indigo-600 
-                     rounded-2xl flex items-center justify-center mx-auto shadow-lg">
-          <Settings className="w-8 h-8 text-white" />
+      <motion.div variants={itemVariants} className="text-center space-y-2 sm:space-y-4">
+        <div className="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-blue-500 to-indigo-600 
+                     rounded-xl sm:rounded-2xl flex items-center justify-center mx-auto shadow-lg">
+          <Settings className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
         </div>
         <div>
-          <h2 className="text-2xl font-bold text-white mb-2">
+          <h2 className="text-xl sm:text-2xl font-bold text-white mb-1 sm:mb-2">
             Configure Settings
           </h2>
-          <p className="text-blue-100/80 max-w-2xl mx-auto leading-relaxed font-light">
+          <p className="text-sm sm:text-base text-blue-100/80 max-w-2xl mx-auto leading-relaxed font-light px-2">
             Fine-tune your receptionist's behavior and operational settings.
           </p>
         </div>
@@ -256,77 +256,81 @@ export function ConfigurationStep({
       {/* Call Routing & Transfers Section */}
       <motion.div 
         variants={itemVariants}
-        className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 
+        className="bg-slate-800/50 backdrop-blur-xl rounded-xl sm:rounded-2xl p-4 sm:p-6 border border-slate-700/50 
                  shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
       >
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 bg-gradient-to-br from-indigo-500/20 to-blue-500/20 
-                       rounded-xl flex items-center justify-center border border-indigo-400/30">
-            <Phone className="w-5 h-5 text-indigo-400" />
+        <div className="flex items-center gap-2 sm:gap-3 mb-4 sm:mb-6">
+          <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-indigo-500/20 to-blue-500/20 
+                       rounded-lg sm:rounded-xl flex items-center justify-center border border-indigo-400/30">
+            <Phone className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-400" />
           </div>
           <div>
-            <h3 className="text-lg font-bold text-white">Call Routing & Transfers</h3>
-            <p className="text-xs text-slate-400 mt-0.5">Configure how customers reach your AI and how calls transfer to your team</p>
+            <h3 className="text-base sm:text-lg font-bold text-white">Call Routing & Transfers</h3>
+            <p className="text-xs text-slate-400 mt-0.5 hidden sm:block">Configure how customers reach your AI and how calls transfer to your team</p>
           </div>
         </div>
 
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6">
           {/* Routing Mode Selection */}
-          <div className="space-y-3">
-            <label className="block text-sm font-medium text-slate-300">
+          <div className="space-y-2 sm:space-y-3">
+            <label className="block text-xs sm:text-sm font-medium text-slate-300">
               How will customers reach your AI receptionist?
             </label>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-2 sm:gap-3">
               <button
                 type="button"
                 onClick={() => handleBusinessLineChange({ routingMode: 'forward' })}
-                className={`p-4 rounded-xl border text-left transition-all ${
+                className={`p-3 sm:p-4 rounded-lg sm:rounded-xl border text-left transition-all ${
                   businessLineSettings.routingMode === 'forward'
                     ? 'bg-indigo-500/20 border-indigo-500 ring-2 ring-indigo-500/30'
                     : 'bg-slate-700/30 border-slate-600/50 hover:border-slate-500'
                 }`}
               >
-                <div className="flex items-center gap-3 mb-2">
-                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                <div className="flex items-center gap-2 sm:gap-3">
+                  <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
                     businessLineSettings.routingMode === 'forward' 
                       ? 'bg-indigo-500/30 border border-indigo-400/50' 
                       : 'bg-slate-600/50 border border-slate-500/50'
                   }`}>
-                    <Route className={`w-4 h-4 ${businessLineSettings.routingMode === 'forward' ? 'text-indigo-400' : 'text-slate-400'}`} />
+                    <Route className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${businessLineSettings.routingMode === 'forward' ? 'text-indigo-400' : 'text-slate-400'}`} />
                   </div>
-                  <span className={`font-medium ${businessLineSettings.routingMode === 'forward' ? 'text-white' : 'text-slate-300'}`}>
-                    Forward my existing line
-                  </span>
+                  <div className="flex-1 min-w-0">
+                    <span className={`text-sm sm:text-base font-medium ${businessLineSettings.routingMode === 'forward' ? 'text-white' : 'text-slate-300'}`}>
+                      Forward my existing line
+                    </span>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Keep your current business number
+                    </p>
+                  </div>
                 </div>
-                <p className="text-xs text-slate-400 ml-11">
-                  Keep your current business number and forward calls to the AI
-                </p>
               </button>
               
               <button
                 type="button"
                 onClick={() => handleBusinessLineChange({ routingMode: 'direct' })}
-                className={`p-4 rounded-xl border text-left transition-all ${
+                className={`p-3 sm:p-4 rounded-lg sm:rounded-xl border text-left transition-all ${
                   businessLineSettings.routingMode === 'direct'
                     ? 'bg-indigo-500/20 border-indigo-500 ring-2 ring-indigo-500/30'
                     : 'bg-slate-700/30 border-slate-600/50 hover:border-slate-500'
                 }`}
               >
-                <div className="flex items-center gap-3 mb-2">
-                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                <div className="flex items-center gap-2 sm:gap-3">
+                  <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
                     businessLineSettings.routingMode === 'direct' 
                       ? 'bg-indigo-500/30 border border-indigo-400/50' 
                       : 'bg-slate-600/50 border border-slate-500/50'
                   }`}>
-                    <Phone className={`w-4 h-4 ${businessLineSettings.routingMode === 'direct' ? 'text-indigo-400' : 'text-slate-400'}`} />
+                    <Phone className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${businessLineSettings.routingMode === 'direct' ? 'text-indigo-400' : 'text-slate-400'}`} />
                   </div>
-                  <span className={`font-medium ${businessLineSettings.routingMode === 'direct' ? 'text-white' : 'text-slate-300'}`}>
-                    Use this as my main number
-                  </span>
+                  <div className="flex-1 min-w-0">
+                    <span className={`text-sm sm:text-base font-medium ${businessLineSettings.routingMode === 'direct' ? 'text-white' : 'text-slate-300'}`}>
+                      Use this as my main number
+                    </span>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Customers call the AI directly
+                    </p>
+                  </div>
                 </div>
-                <p className="text-xs text-slate-400 ml-11">
-                  Customers will call the AI receptionist's number directly
-                </p>
               </button>
             </div>
           </div>
@@ -497,18 +501,18 @@ export function ConfigurationStep({
       {/* VIP Transfers Section */}
       <motion.div 
         variants={itemVariants}
-        className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 
+        className="bg-slate-800/50 backdrop-blur-xl rounded-xl sm:rounded-2xl p-4 sm:p-6 border border-slate-700/50 
                  shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
       >
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-amber-500/20 to-yellow-500/20 
-                         rounded-xl flex items-center justify-center border border-amber-400/30">
-              <Star className="w-5 h-5 text-amber-400" />
+        <div className="flex items-center justify-between mb-4 sm:mb-6">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-amber-500/20 to-yellow-500/20 
+                         rounded-lg sm:rounded-xl flex items-center justify-center border border-amber-400/30">
+              <Star className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-white">VIP Transfers</h3>
-              <p className="text-xs text-slate-400 mt-0.5">Route important callers to designated contacts</p>
+              <h3 className="text-base sm:text-lg font-bold text-white">VIP Transfers</h3>
+              <p className="text-xs text-slate-400 mt-0.5 hidden sm:block">Route important callers to designated contacts</p>
             </div>
           </div>
           <Toggle
@@ -598,7 +602,7 @@ export function ConfigurationStep({
                     </div>
                   )}
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs text-slate-400 mb-1">VIP Phone Number *</label>
                       <input

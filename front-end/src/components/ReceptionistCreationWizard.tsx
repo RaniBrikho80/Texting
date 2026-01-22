@@ -987,14 +987,14 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                 )}
 
                 {currentStep === 0 && (
-                  <div className="space-y-4 max-w-6xl mx-auto">
+                  <div className="space-y-3 sm:space-y-4 max-w-6xl mx-auto">
                     {/* Voice Selection Header */}
-                    <div className="text-center mb-3">
-                      <h2 className="text-xl font-bold text-white">Choose Your AI Voice</h2>
+                    <div className="text-center mb-2 sm:mb-3">
+                      <h2 className="text-lg sm:text-xl font-bold text-white">Choose Your AI Voice</h2>
                     </div>
 
                     {/* Inline Voice Library Grid */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-4">
                       {voices.map((voice, index) => (
                         <div
                           key={voice.id}
@@ -1017,27 +1017,27 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                       <motion.div
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-4 border border-slate-700/50 max-w-md mx-auto mt-4"
+                        className="bg-slate-800/50 backdrop-blur-xl rounded-xl sm:rounded-2xl p-3 sm:p-4 border border-slate-700/50 max-w-md mx-auto mt-3 sm:mt-4"
                       >
-                        <div className="flex items-center gap-4">
-                          <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
+                        <div className="flex items-center gap-3 sm:gap-4">
+                          <div className={`w-12 h-12 sm:w-16 sm:h-16 rounded-xl sm:rounded-2xl flex items-center justify-center ${
                             voices.find(v => v.id === formData.voiceId)?.gender === 'male'
                               ? 'bg-gradient-to-br from-blue-500/20 to-blue-600/20 border-2 border-blue-400/30'
                               : 'bg-gradient-to-br from-pink-500/20 to-pink-600/20 border-2 border-pink-400/30'
                           }`}>
-                            <User className={`w-8 h-8 ${
+                            <User className={`w-6 h-6 sm:w-8 sm:h-8 ${
                               voices.find(v => v.id === formData.voiceId)?.gender === 'male' ? 'text-blue-400' : 'text-pink-400'
                             }`} />
                           </div>
                           
-                          <div className="flex-1 text-left">
+                          <div className="flex-1 text-left min-w-0">
                             <div className="flex items-center gap-2 mb-1">
-                              <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-                              <h4 className="font-bold text-lg text-white">
+                              <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400 flex-shrink-0" />
+                              <h4 className="font-bold text-base sm:text-lg text-white truncate">
                                 {voices.find(v => v.id === formData.voiceId)?.name}
                               </h4>
                             </div>
-                            <p className="text-sm text-slate-400">
+                            <p className="text-xs sm:text-sm text-slate-400 line-clamp-2">
                               {voices.find(v => v.id === formData.voiceId)?.description}
                             </p>
                           </div>

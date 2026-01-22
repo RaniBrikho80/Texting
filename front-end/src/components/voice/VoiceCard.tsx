@@ -73,13 +73,13 @@ export const VoiceCard: React.FC<VoiceCardProps> = ({
   return (
     <div
       className={`
-        group relative overflow-hidden rounded-3xl h-[380px]
+        group relative overflow-hidden rounded-2xl sm:rounded-3xl h-[200px] sm:h-[380px]
         transition-all duration-500 cursor-pointer
         ${isSelected 
-          ? `border-3 ${colors.border} shadow-2xl shadow-${voice.voice_id}-500/30 -translate-y-2` 
+          ? `border-3 ${colors.border} shadow-2xl shadow-${voice.voice_id}-500/30 sm:-translate-y-2` 
           : 'border-2 border-slate-700/50 hover:border-slate-600/50'
         }
-        hover:-translate-y-2 hover:shadow-2xl hover:shadow-slate-900/50
+        sm:hover:-translate-y-2 hover:shadow-2xl hover:shadow-slate-900/50
       `}
       onClick={onSelect}
     >
@@ -106,21 +106,21 @@ export const VoiceCard: React.FC<VoiceCardProps> = ({
       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
 
       {isSelected && (
-        <div className={`absolute top-4 right-4 w-10 h-10 rounded-full 
+        <div className={`absolute top-2 right-2 sm:top-4 sm:right-4 w-7 h-7 sm:w-10 sm:h-10 rounded-full 
                         ${voice.gender === 'male' ? 'bg-blue-500/90' : 'bg-pink-500/90'}
                         border-2 ${colors.border} flex items-center justify-center
                         animate-scale-in z-10 shadow-lg`}>
-          <Check className="w-6 h-6 text-white" />
+          <Check className="w-4 h-4 sm:w-6 sm:h-6 text-white" />
         </div>
       )}
 
-      <div className="relative h-full p-4 flex flex-col justify-between">
+      <div className="relative h-full p-2 sm:p-4 flex flex-col justify-between">
         {/* Gender/Age badge - top left corner */}
         <div className="flex justify-start">
-          <div className={`px-2.5 py-1 rounded-full 
+          <div className={`px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full 
                           ${voice.gender === 'male' ? 'bg-blue-500/90' : 'bg-pink-500/90'}
                           border ${colors.border} backdrop-blur-sm shadow-lg`}>
-            <span className="text-[10px] font-semibold text-white uppercase tracking-wider">
+            <span className="text-[8px] sm:text-[10px] font-semibold text-white uppercase tracking-wider">
               {voice.gender} • {voice.age}
             </span>
           </div>
@@ -129,17 +129,17 @@ export const VoiceCard: React.FC<VoiceCardProps> = ({
         {/* Name and description - positioned at bottom */}
         <div className="mt-auto">
           {isPlaying && (
-            <div className="mb-4 animate-fade-in">
+            <div className="mb-2 sm:mb-4 animate-fade-in">
               <VoiceWaveform isPlaying={isPlaying} color={colors.waveform} />
             </div>
           )}
 
-          <div className="space-y-2">
-            <h3 className="text-2xl font-bold text-white tracking-tight">
+          <div className="space-y-0.5 sm:space-y-2">
+            <h3 className="text-base sm:text-2xl font-bold text-white tracking-tight">
               {voice.name}
             </h3>
             
-            <p className="text-xs text-slate-200 leading-relaxed">
+            <p className="text-[10px] sm:text-xs text-slate-200 leading-relaxed line-clamp-2 hidden sm:block">
               {voice.description}
             </p>
           </div>
@@ -153,7 +153,7 @@ export const VoiceCard: React.FC<VoiceCardProps> = ({
           onPlayToggle();
         }}
         className={`
-          absolute bottom-4 right-4 w-12 h-12 rounded-full 
+          absolute bottom-2 right-2 sm:bottom-4 sm:right-4 w-8 h-8 sm:w-12 sm:h-12 rounded-full 
           flex items-center justify-center
           transition-all duration-300 z-10
           ${isPlaying 
@@ -163,9 +163,9 @@ export const VoiceCard: React.FC<VoiceCardProps> = ({
         `}
       >
         {isPlaying ? (
-          <Pause className="w-6 h-6 text-white" />
+          <Pause className="w-4 h-4 sm:w-6 sm:h-6 text-white" />
         ) : (
-          <Play className="w-6 h-6 text-white ml-0.5" />
+          <Play className="w-4 h-4 sm:w-6 sm:h-6 text-white ml-0.5" />
         )}
       </button>
 

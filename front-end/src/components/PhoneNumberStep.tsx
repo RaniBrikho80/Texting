@@ -208,34 +208,34 @@ export function PhoneNumberStep({ formData, onChange, voices, organizationId, bi
       variants={containerVariants}
       initial="hidden"
       animate="visible"
-      className="space-y-8"
+      className="space-y-4 sm:space-y-8"
     >
       {/* Header */}
-      <motion.div variants={itemVariants} className="text-center space-y-4">
-        <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-indigo-600 
-                     rounded-2xl flex items-center justify-center mx-auto shadow-lg">
-          <Phone className="w-8 h-8 text-white" />
+      <motion.div variants={itemVariants} className="text-center space-y-2 sm:space-y-4">
+        <div className="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-blue-500 to-indigo-600 
+                     rounded-xl sm:rounded-2xl flex items-center justify-center mx-auto shadow-lg">
+          <Phone className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
         </div>
         <div>
-          <h2 className="text-2xl font-bold text-white mb-2">
+          <h2 className="text-xl sm:text-2xl font-bold text-white mb-1 sm:mb-2">
             Phone Number & Summary
           </h2>
-          <p className="text-blue-100/80 max-w-2xl mx-auto leading-relaxed font-light">
-            Choose a phone number for your receptionist and review your configuration.
+          <p className="text-sm sm:text-base text-blue-100/80 max-w-2xl mx-auto leading-relaxed font-light px-2">
+            Choose a phone number and review your configuration.
           </p>
         </div>
       </motion.div>
 
       {/* Phone Number Selection */}
       <motion.div variants={itemVariants}>
-        <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 
+        <div className="bg-slate-800/50 backdrop-blur-xl rounded-xl sm:rounded-2xl p-4 sm:p-6 border border-slate-700/50 
                       shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 
-                         rounded-xl flex items-center justify-center shadow-sm">
-              <Phone className="w-5 h-5 text-white" />
+          <div className="flex items-center gap-2 sm:gap-3 mb-4 sm:mb-6">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-indigo-500 to-purple-600 
+                         rounded-lg sm:rounded-xl flex items-center justify-center shadow-sm">
+              <Phone className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
             </div>
-            <h3 className="text-lg font-bold text-white">Select Phone Number</h3>
+            <h3 className="text-base sm:text-lg font-bold text-white">Select Phone Number</h3>
           </div>
 
           {loading ? (

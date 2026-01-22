@@ -302,31 +302,31 @@ export function BusinessHoursStep({ formData, onChange }: BusinessHoursStepProps
   ];
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h3 className="text-lg font-semibold text-white mb-1">Business Hours</h3>
-        <p className="text-sm text-slate-400">When is your business open for calls?</p>
+    <div className="space-y-4 sm:space-y-6">
+      <div className="px-1">
+        <h3 className="text-base sm:text-lg font-semibold text-white mb-1">Business Hours</h3>
+        <p className="text-xs sm:text-sm text-slate-400">When is your business open for calls?</p>
       </div>
       
       {/* Schedule Summary Card */}
       <motion.div 
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-xl bg-gradient-to-r from-slate-800/80 to-slate-800/60 
-                   border border-slate-700/50 backdrop-blur-xl p-4
+        className="relative overflow-hidden rounded-lg sm:rounded-xl bg-gradient-to-r from-slate-800/80 to-slate-800/60 
+                   border border-slate-700/50 backdrop-blur-xl p-3 sm:p-4
                    shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.05)]"
       >
         <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 via-transparent to-amber-500/5" />
-        <div className="relative flex flex-wrap items-center gap-6">
+        <div className="relative flex flex-wrap items-center gap-4 sm:gap-6">
           {/* Operating Hours */}
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-indigo-500/20 to-blue-500/20 
-                         rounded-xl flex items-center justify-center border border-indigo-400/30">
-              <Calendar className="w-5 h-5 text-indigo-400" />
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-indigo-500/20 to-blue-500/20 
+                         rounded-lg sm:rounded-xl flex items-center justify-center border border-indigo-400/30">
+              <Calendar className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-400" />
             </div>
             <div>
-              <div className="text-xs text-slate-500 uppercase tracking-wider">Operating Hours</div>
-              <div className="text-sm font-semibold text-white">{getScheduleSummary.days}</div>
+              <div className="text-xs text-slate-500 uppercase tracking-wider hidden sm:block">Operating Hours</div>
+              <div className="text-xs sm:text-sm font-semibold text-white">{getScheduleSummary.days}</div>
               <div className="text-xs text-slate-400">{getScheduleSummary.hours}</div>
             </div>
           </div>
@@ -336,14 +336,14 @@ export function BusinessHoursStep({ formData, onChange }: BusinessHoursStepProps
           
           {/* After Hours Behavior */}
           {selectedPreset !== '24_7' && (
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-amber-500/20 to-orange-500/20 
-                           rounded-xl flex items-center justify-center border border-amber-400/30">
+            <div className="flex items-center gap-2 sm:gap-3">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-amber-500/20 to-orange-500/20 
+                           rounded-lg sm:rounded-xl flex items-center justify-center border border-amber-400/30">
                 <span className="text-amber-400">{getAfterHoursSummary.icon}</span>
               </div>
               <div>
-                <div className="text-xs text-slate-500 uppercase tracking-wider">After Hours</div>
-                <div className="text-sm font-semibold text-white">{getAfterHoursSummary.label}</div>
+                <div className="text-xs text-slate-500 uppercase tracking-wider hidden sm:block">After Hours</div>
+                <div className="text-xs sm:text-sm font-semibold text-white">{getAfterHoursSummary.label}</div>
                 {afterHoursSettings.action === 'transfer' && afterHoursSettings.transferNumber && (
                   <div className="text-xs text-slate-400">{afterHoursSettings.transferNumber}</div>
                 )}
@@ -352,14 +352,14 @@ export function BusinessHoursStep({ formData, onChange }: BusinessHoursStepProps
           )}
           
           {selectedPreset === '24_7' && (
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-emerald-500/20 to-green-500/20 
-                           rounded-xl flex items-center justify-center border border-emerald-400/30">
-                <Zap className="w-5 h-5 text-emerald-400" />
+            <div className="flex items-center gap-2 sm:gap-3">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-emerald-500/20 to-green-500/20 
+                           rounded-lg sm:rounded-xl flex items-center justify-center border border-emerald-400/30">
+                <Zap className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400" />
               </div>
               <div>
-                <div className="text-xs text-slate-500 uppercase tracking-wider">AI Status</div>
-                <div className="text-sm font-semibold text-emerald-400">Always Active</div>
+                <div className="text-xs text-slate-500 uppercase tracking-wider hidden sm:block">AI Status</div>
+                <div className="text-xs sm:text-sm font-semibold text-emerald-400">Always Active</div>
                 <div className="text-xs text-slate-400">No after-hours needed</div>
               </div>
             </div>
@@ -367,13 +367,13 @@ export function BusinessHoursStep({ formData, onChange }: BusinessHoursStepProps
         </div>
       </motion.div>
       
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
         {PRESETS.map((preset) => (
           <motion.button
             key={preset.id}
             type="button"
             onClick={() => handlePresetChange(preset.id)}
-            className={`relative p-4 rounded-xl border text-left transition-all ${
+            className={`relative p-3 sm:p-4 rounded-lg sm:rounded-xl border text-left transition-all ${
               selectedPreset === preset.id
                 ? 'border-indigo-500 bg-indigo-500/10 ring-2 ring-indigo-500/30 shadow-[0_0_20px_rgba(99,102,241,0.15)]'
                 : 'border-slate-600/50 bg-slate-800/30 hover:border-slate-500/70 hover:bg-slate-700/30'
@@ -381,15 +381,15 @@ export function BusinessHoursStep({ formData, onChange }: BusinessHoursStepProps
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
           >
-            <div className="flex items-start gap-3">
-              <div className={`p-2 rounded-lg transition-colors ${selectedPreset === preset.id ? 'bg-indigo-500/20 text-indigo-400' : 'bg-slate-700/50 text-slate-400'}`}>
+            <div className="flex items-start gap-2 sm:gap-3">
+              <div className={`p-1.5 sm:p-2 rounded-lg transition-colors ${selectedPreset === preset.id ? 'bg-indigo-500/20 text-indigo-400' : 'bg-slate-700/50 text-slate-400'}`}>
                 {preset.icon}
               </div>
-              <div>
-                <div className={`font-medium ${selectedPreset === preset.id ? 'text-white' : 'text-slate-300'}`}>
+              <div className="flex-1 min-w-0">
+                <div className={`text-sm sm:text-base font-medium ${selectedPreset === preset.id ? 'text-white' : 'text-slate-300'}`}>
                   {preset.label}
                 </div>
-                <div className="text-xs text-slate-500 mt-0.5">{preset.description}</div>
+                <div className="text-xs text-slate-500 mt-0.5 truncate">{preset.description}</div>
               </div>
             </div>
             {selectedPreset === preset.id && (
