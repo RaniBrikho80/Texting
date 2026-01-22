@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { CheckCircle2, Crown, ArrowRight, Rocket, Phone, Settings, Headphones } from 'lucide-react';
+import { CheckCircle2, ArrowRight, Rocket, Phone, Settings } from 'lucide-react';
 import { ServiceType, SubscriptionPlan } from '../../types/subscription';
 
 interface OnboardingSuccessProps {
@@ -21,9 +21,6 @@ export function OnboardingSuccess({
   const navigate = useNavigate();
   
   const isReceptionist = service?.id === 'receptionist' || plan?.id?.includes('receptionist');
-  
-  // Use proper icons based on service type - fallback to Headphones for receptionist, Crown for others
-  const Icon = service?.icon || (isReceptionist ? Headphones : Crown);
   
   const serviceName = service?.name || (isReceptionist ? 'AI Receptionist' : plan?.name?.split(' ')[0] || 'AI');
   
@@ -87,26 +84,6 @@ export function OnboardingSuccess({
             }
           </p>
         </motion.div>
-      </motion.div>
-
-      {/* Subscription Details - Simplified */}
-      <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.6 }}
-        className="backdrop-blur-xl bg-slate-900/60 border border-white/20 rounded-2xl shadow-2xl
-                 p-6 md:p-8 hover:bg-slate-900/70 hover:scale-[1.01] transition-all duration-300"
-      >
-        <div className="flex items-center justify-center gap-4">
-          <div className={`w-14 h-14 rounded-xl bg-gradient-to-br ${service?.color?.gradient || 'from-indigo-500 to-purple-600'} 
-                        flex items-center justify-center shadow-lg shadow-indigo-500/30`}>
-            <Icon className="w-7 h-7 text-white" />
-          </div>
-          <div className="text-left">
-            <div className="font-bold text-white text-lg">{serviceName}</div>
-            <div className="text-sm text-white/70">{plan?.name || 'Professional'} Plan</div>
-          </div>
-        </div>
       </motion.div>
 
       {/* Next Steps */}
