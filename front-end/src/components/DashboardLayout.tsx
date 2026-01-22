@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useEffect } from 'react';
-import { LogOut, Menu, X, Building2, Shield, UserCircle } from 'lucide-react';
+import { LogOut, Menu, X, Building2, Shield, UserCircle, Ticket } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { useOrganization } from '../lib/context';
 import { DashboardNav } from './DashboardNav';
@@ -10,6 +10,7 @@ import SupportChatWidget from './SupportChatWidget';
 import { ThemeToggle } from './ThemeToggle';
 import { useTheme } from '../contexts/ThemeContext';
 import { NotificationBell } from './NotificationBell';
+import { TicketHistoryPanel } from './TicketHistoryPanel';
 import { useNavigationGuard } from '../contexts/WizardNavigationContext';
 import { WizardNavigationConfirmDialog } from './WizardNavigationConfirmDialog';
 
@@ -21,6 +22,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { theme } = useTheme();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  const [showTicketHistory, setShowTicketHistory] = useState(false);
   const { guardNavigation } = useNavigationGuard();
   
   // Initialize organizations count from cache to prevent flickering on navigation
@@ -364,6 +366,16 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 <Building2 className="w-5 h-5 text-slate-300 group-hover:text-emerald-400 transition-colors" />
               </motion.button>
             )}
+            <motion.button
+              onClick={() => setShowTicketHistory(true)}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              className="p-2.5 rounded-lg theme-toggle border transition-all duration-300 group"
+              aria-label="Support History"
+              title="Support History"
+            >
+              <Ticket className="w-5 h-5 text-slate-300 group-hover:text-purple-400 transition-colors" />
+            </motion.button>
             {isAdmin && <NotificationBell />}
             <ThemeToggle />
           </div>
@@ -559,6 +571,19 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                       <Building2 className="w-5 h-5 text-slate-300 group-hover:text-emerald-400 transition-colors" />
                     </motion.button>
                   )}
+                  <motion.button
+                    onClick={() => {
+                      setShowTicketHistory(true);
+                      setIsSidebarOpen(false);
+                    }}
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    className="p-2.5 rounded-lg theme-toggle border transition-all duration-300 group"
+                    aria-label="Support History"
+                    title="Support History"
+                  >
+                    <Ticket className="w-5 h-5 text-slate-300 group-hover:text-purple-400 transition-colors" />
+                  </motion.button>
                   {isAdmin && <NotificationBell />}
                   <ThemeToggle />
                 </div>
@@ -612,6 +637,12 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
       {/* Support Chat Widget */}
       <SupportChatWidget />
+
+      {/* Ticket History Panel */}
+      <TicketHistoryPanel 
+        isOpen={showTicketHistory} 
+        onClose={() => setShowTicketHistory(false)} 
+      />
 
       {/* Wizard Navigation Warning Dialog */}
       <WizardNavigationConfirmDialog />
