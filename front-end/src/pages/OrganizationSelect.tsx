@@ -310,7 +310,8 @@ export function OrganizationSelect() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-          className="min-h-screen flex items-center justify-center bg-black relative overflow-hidden"
+          className="min-h-screen flex items-center justify-center relative overflow-hidden"
+          style={{ background: 'linear-gradient(135deg, #0a0f1a 0%, #0d1525 25%, #111d2d 50%, #0d1525 75%, #0a0f1a 100%)' }}
         >
           <motion.video
             initial={{ opacity: 0, scale: 1.02 }}
