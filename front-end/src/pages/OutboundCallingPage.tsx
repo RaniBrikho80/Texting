@@ -8,9 +8,11 @@ import { ManualDialModal } from "../components/ManualDialModal";
 import { CreateCampaignModal } from "../components/CreateCampaignModal";
 import ActiveCallsDisplay from "../components/ActiveCallsDisplay";
 import { ActiveCallsDetailedViewModal } from "../components/ActiveCallsDetailedViewModal";
+import { OutboundUpsellModal } from "../components/OutboundUpsellModal";
 import { useOrganization } from "../lib/context";
 import { useTheme } from "../contexts/ThemeContext";
 import { preloadVoiceVideos } from "../utils/videoPreloader";
+import { planDetectionAPI } from "../services/planDetectionApi";
 
 export function OutboundCallingPage() {
   const { theme } = useTheme();
@@ -26,6 +28,8 @@ export function OutboundCallingPage() {
   const [showRequirementsModal, setShowRequirementsModal] = useState(false);
   const [hasOngoingCampaign, setHasOngoingCampaign] = useState(true); // Default to true to hide button until we know
   const [campaignStatusLoaded, setCampaignStatusLoaded] = useState(false); // Track when we've received campaign status
+  const [showUpsellModal, setShowUpsellModal] = useState(false);
+  const [hasOutboundAccess, setHasOutboundAccess] = useState<boolean | null>(null);
   
   // Balance Requirements Check
   const [requirementsCheck, setRequirementsCheck] = useState<{
@@ -106,6 +110,35 @@ export function OutboundCallingPage() {
     };
     
     checkRequirements();
+  }, [organization?.id]);
+
+  // Check if user has outbound campaign access
+  useEffect(() => {
+    const checkOutboundAccess = async () => {
+      if (!organization?.id) {
+        setHasOutboundAccess(false);
+        return;
+      }
+
+      try {
+        const planOverview = await planDetectionAPI.getPlanOverview(organization.id);
+        if (planOverview.success && planOverview.data) {
+          const { ui_configuration, active_services } = planOverview.data;
+          const hasEnterprise = ui_configuration.enterprise_features_enabled;
+          const hasOutboundService = active_services.some(
+            (s) => s.service_type === 'outbound' && s.status === 'active'
+          );
+          setHasOutboundAccess(hasEnterprise || hasOutboundService);
+        } else {
+          setHasOutboundAccess(false);
+        }
+      } catch (error) {
+        console.error('Error checking outbound access:', error);
+        setHasOutboundAccess(false);
+      }
+    };
+
+    checkOutboundAccess();
   }, [organization?.id]);
 
   // Check campaign suspension status
@@ -253,12 +286,19 @@ export function OutboundCallingPage() {
 
   // Handle create campaign button click
   const handleCreateCampaignClick = useCallback(() => {
+    // First check if user has outbound access (enterprise or outbound subscription)
+    if (hasOutboundAccess === false) {
+      setShowUpsellModal(true);
+      return;
+    }
+    
+    // Then check balance requirements
     if (!requirementsCheck.loading && !requirementsCheck.meetsAllRequirements) {
       setShowRequirementsModal(true);
     } else {
       setShowCreateCampaignModal(true);
     }
-  }, [requirementsCheck.loading, requirementsCheck.meetsAllRequirements]);
+  }, [hasOutboundAccess, requirementsCheck.loading, requirementsCheck.meetsAllRequirements]);
 
   // Memoize particles to prevent re-randomization on every render
   const particles = useMemo(() => 
@@ -644,6 +684,12 @@ export function OutboundCallingPage() {
             </motion.div>
           </div>
         )}
+
+        {/* Outbound Upsell Modal for non-enterprise users */}
+        <OutboundUpsellModal
+          isOpen={showUpsellModal}
+          onClose={() => setShowUpsellModal(false)}
+        />
       </DashboardLayout>
     </motion.div>
   );

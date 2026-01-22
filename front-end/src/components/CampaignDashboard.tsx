@@ -44,6 +44,8 @@ import { normalizeAnalytics, DEFAULT_ANALYTICS } from "../models/analytics";
 import { CampaignSkeleton } from "./CampaignSkeleton";
 import { ConfigureAgentModal } from "./ConfigureAgentModal";
 import { CampaignTransferHistoryModal } from "./CampaignTransferHistoryModal";
+import { OutboundUpsellModal } from "./OutboundUpsellModal";
+import { planDetectionAPI } from "../services/planDetectionApi";
 import { io, Socket } from 'socket.io-client';
 
 interface Campaign {
@@ -120,6 +122,8 @@ export function CampaignDashboard({ onCampaignStatusChange }: CampaignDashboardP
   const [showRequirementsModal, setShowRequirementsModal] = useState(false);
   const [showBalanceErrorModal, setShowBalanceErrorModal] = useState(false);
   const [balanceErrorMessage, setBalanceErrorMessage] = useState<string>('');
+  const [showUpsellModal, setShowUpsellModal] = useState(false);
+  const [hasOutboundAccess, setHasOutboundAccess] = useState<boolean | null>(null);
   
   // Balance Requirements Check
   const [requirementsCheck, setRequirementsCheck] = useState<{
@@ -215,6 +219,35 @@ export function CampaignDashboard({ onCampaignStatusChange }: CampaignDashboardP
     };
     
     checkRequirements();
+  }, [organization?.id]);
+
+  // Check if user has outbound campaign access
+  useEffect(() => {
+    const checkOutboundAccess = async () => {
+      if (!organization?.id) {
+        setHasOutboundAccess(false);
+        return;
+      }
+
+      try {
+        const planOverview = await planDetectionAPI.getPlanOverview(organization.id);
+        if (planOverview.success && planOverview.data) {
+          const { ui_configuration, active_services } = planOverview.data;
+          const hasEnterprise = ui_configuration.enterprise_features_enabled;
+          const hasOutboundService = active_services.some(
+            (s) => s.service_type === 'outbound' && s.status === 'active'
+          );
+          setHasOutboundAccess(hasEnterprise || hasOutboundService);
+        } else {
+          setHasOutboundAccess(false);
+        }
+      } catch (error) {
+        console.error('Error checking outbound access:', error);
+        setHasOutboundAccess(false);
+      }
+    };
+
+    checkOutboundAccess();
   }, [organization?.id]);
 
   // Socket.IO connection setup for real-time campaign updates
@@ -751,6 +784,10 @@ export function CampaignDashboard({ onCampaignStatusChange }: CampaignDashboardP
 
   // Handle create campaign button click - check requirements first
   const handleCreateCampaignClick = () => {
+    if (hasOutboundAccess === false) {
+      setShowUpsellModal(true);
+      return;
+    }
     if (!requirementsCheck.loading && !requirementsCheck.meetsAllRequirements) {
       setShowRequirementsModal(true);
     } else {
@@ -1489,7 +1526,7 @@ export function CampaignDashboard({ onCampaignStatusChange }: CampaignDashboardP
             {!hasOngoingCampaign && (
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <motion.button
-                  onClick={() => setShowCreateModal(true)}
+                  onClick={handleCreateCampaignClick}
                   whileHover={{ scale: 1.05, y: -2 }}
                   whileTap={{ scale: 0.95 }}
                   className="inline-flex items-center gap-3 px-8 py-4 rounded-2xl 
@@ -1549,7 +1586,7 @@ export function CampaignDashboard({ onCampaignStatusChange }: CampaignDashboardP
                 {/* Only show New Campaign button if no ongoing campaign */}
                 {!hasOngoingCampaign && (
                   <motion.button
-                    onClick={(e) => { e.stopPropagation(); setShowCreateModal(true); }}
+                    onClick={(e) => { e.stopPropagation(); handleCreateCampaignClick(); }}
                     whileHover={{ scale: 1.05, y: -2 }}
                     whileTap={{ scale: 0.95 }}
                     className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 
@@ -1804,6 +1841,12 @@ export function CampaignDashboard({ onCampaignStatusChange }: CampaignDashboardP
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
         onSuccess={fetchCampaigns}
+      />
+
+      {/* Outbound Upsell Modal for non-enterprise users */}
+      <OutboundUpsellModal
+        isOpen={showUpsellModal}
+        onClose={() => setShowUpsellModal(false)}
       />
 
       {/* Requirements Not Met Modal */}
