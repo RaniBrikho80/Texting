@@ -89,42 +89,22 @@ export function OnboardingSuccess({
         </motion.div>
       </motion.div>
 
-      {/* Subscription Details */}
+      {/* Subscription Details - Simplified */}
       <motion.div
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.6 }}
         className="backdrop-blur-xl bg-slate-900/60 border border-white/20 rounded-2xl shadow-2xl
-                 p-8 hover:bg-slate-900/70 hover:scale-[1.01] transition-all duration-300"
+                 p-6 md:p-8 hover:bg-slate-900/70 hover:scale-[1.01] transition-all duration-300"
       >
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="text-center space-y-3">
-            <div className={`w-14 h-14 mx-auto rounded-xl bg-gradient-to-br ${service?.color?.gradient || 'from-indigo-500 to-purple-600'} 
-                          flex items-center justify-center shadow-lg shadow-indigo-500/30`}>
-              <Icon className="w-7 h-7 text-white" />
-            </div>
+        <div className="flex items-center justify-center gap-4">
+          <div className={`w-14 h-14 rounded-xl bg-gradient-to-br ${service?.color?.gradient || 'from-indigo-500 to-purple-600'} 
+                        flex items-center justify-center shadow-lg shadow-indigo-500/30`}>
+            <Icon className="w-7 h-7 text-white" />
+          </div>
+          <div className="text-left">
             <div className="font-bold text-white text-lg">{serviceName}</div>
             <div className="text-sm text-white/70">{plan?.name || 'Professional'} Plan</div>
-          </div>
-          
-          <div className="text-center space-y-3">
-            <div className="w-14 h-14 mx-auto rounded-xl bg-gradient-to-br from-blue-500 to-cyan-500 
-                          flex items-center justify-center shadow-lg shadow-blue-500/30">
-              <Phone className="w-7 h-7 text-white" />
-            </div>
-            <div className="font-bold text-white text-lg">
-              {plan?.callsIncluded === 0 ? 'Unlimited' : plan?.callsIncluded?.toLocaleString() || 'Unlimited'}
-            </div>
-            <div className="text-sm text-white/70">Calls per month</div>
-          </div>
-          
-          <div className="text-center space-y-3">
-            <div className="w-14 h-14 mx-auto rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 
-                          flex items-center justify-center shadow-lg shadow-purple-500/30">
-              <Crown className="w-7 h-7 text-white" />
-            </div>
-            <div className="font-bold text-white text-lg">Admin Access</div>
-            <div className="text-sm text-white/70">Full platform control</div>
           </div>
         </div>
       </motion.div>
