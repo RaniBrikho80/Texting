@@ -8,6 +8,7 @@ interface ServiceTypeSelectorProps {
   selectedService: ServiceType | null;
 }
 
+// TEMPORARILY DISABLED: custom_agents and outbound - only receptionist and enterprise available for now
 const services: ServiceType[] = [
   {
     id: 'receptionist',
@@ -33,58 +34,6 @@ const services: ServiceType[] = [
       'Professional services',
       'Real estate agencies',
       'Small business operations'
-    ]
-  },
-  {
-    id: 'custom_agents',
-    name: 'Custom Agents',
-    tagline: 'Tailored AI for Your Unique Needs',
-    description: 'Custom-built AI agents designed specifically for your business processes, handling complex workflows and specialized customer interactions with precision.',
-    icon: PhoneIncoming,
-    color: {
-      primary: '#10B981',
-      secondary: '#047857',
-      gradient: 'from-emerald-500 to-emerald-600',
-      bg: 'from-emerald-50 to-emerald-100/50'
-    },
-    benefits: [
-      'Fully customized AI agents for your business',
-      'Industry-specific conversation training',
-      'Complex workflow automation',
-      'Advanced integration capabilities',
-      'White-glove setup and optimization'
-    ],
-    useCases: [
-      'Enterprise customer service',
-      'Specialized industry workflows',
-      'Complex business processes',
-      'Multi-step customer journeys'
-    ]
-  },
-  {
-    id: 'outbound',
-    name: 'Outbound Campaigns',
-    tagline: 'Scale Your Sales and Follow-ups',
-    description: 'Automated outbound calling campaigns that qualify leads, book appointments, and drive conversions.',
-    icon: Megaphone,
-    color: {
-      primary: '#8B5CF6',
-      secondary: '#7C3AED',
-      gradient: 'from-purple-500 to-purple-600',
-      bg: 'from-purple-50 to-purple-100/50'
-    },
-    benefits: [
-      'Automated lead qualification',
-      'Appointment booking and scheduling',
-      'Follow-up campaign automation',
-      'Personalized conversation flows',
-      'Real-time analytics and reporting'
-    ],
-    useCases: [
-      'Sales development teams',
-      'Lead generation agencies',
-      'Mortgage and lending',
-      'B2B service providers'
     ]
   },
   {
@@ -181,8 +130,8 @@ export function ServiceTypeSelector({ onServiceSelect, selectedService }: Servic
 
       </div>
 
-      {/* Service Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      {/* Service Cards - 2 cards centered */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
         {services.map((service, index) => {
           const Icon = service.icon;
           const isHovered = hoveredService === service.id;
@@ -324,21 +273,16 @@ export function ServiceTypeSelector({ onServiceSelect, selectedService }: Servic
             and expand to others as they grow. You can always add more services later.
           </p>
           
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm max-w-2xl mx-auto">
             <div className="text-center p-4 bg-blue-500/20 backdrop-blur-sm rounded-xl border border-blue-400/30">
               <Phone className="w-6 h-6 text-blue-400 mx-auto mb-2" />
-              <div className="font-semibold text-blue-100">Start with Reception</div>
+              <div className="font-semibold text-blue-100">AI Receptionist</div>
               <div className="text-blue-200">Perfect for call management</div>
             </div>
-            <div className="text-center p-4 bg-emerald-500/20 backdrop-blur-sm rounded-xl border border-emerald-400/30">
-              <MessageSquare className="w-6 h-6 text-emerald-400 mx-auto mb-2" />
-              <div className="font-semibold text-emerald-100">Add Customer Service</div>
-              <div className="text-emerald-200">Scale support operations</div>
-            </div>
-            <div className="text-center p-4 bg-purple-500/20 backdrop-blur-sm rounded-xl border border-purple-400/30">
-              <BarChart3 className="w-6 h-6 text-purple-400 mx-auto mb-2" />
-              <div className="font-semibold text-purple-100">Grow with Outbound</div>
-              <div className="text-purple-200">Expand sales reach</div>
+            <div className="text-center p-4 bg-amber-500/20 backdrop-blur-sm rounded-xl border border-amber-400/30">
+              <Building2 className="w-6 h-6 text-amber-400 mx-auto mb-2" />
+              <div className="font-semibold text-amber-100">Enterprise Solutions</div>
+              <div className="text-amber-200">Custom high-volume needs</div>
             </div>
           </div>
         </div>
