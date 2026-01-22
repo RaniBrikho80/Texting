@@ -784,7 +784,12 @@ export function CampaignDashboard({ onCampaignStatusChange }: CampaignDashboardP
 
   // Handle create campaign button click - check requirements first
   const handleCreateCampaignClick = () => {
-    if (hasOutboundAccess === false) {
+    // Block if still loading (null) or explicitly no access (false)
+    if (hasOutboundAccess !== true) {
+      // If still loading, don't show upsell yet - just block
+      if (hasOutboundAccess === null) {
+        return;
+      }
       setShowUpsellModal(true);
       return;
     }

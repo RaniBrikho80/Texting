@@ -287,7 +287,12 @@ export function OutboundCallingPage() {
   // Handle create campaign button click
   const handleCreateCampaignClick = useCallback(() => {
     // First check if user has outbound access (enterprise or outbound subscription)
-    if (hasOutboundAccess === false) {
+    // Block if still loading (null) or explicitly no access (false)
+    if (hasOutboundAccess !== true) {
+      // If still loading, don't show upsell yet - just block
+      if (hasOutboundAccess === null) {
+        return;
+      }
       setShowUpsellModal(true);
       return;
     }
