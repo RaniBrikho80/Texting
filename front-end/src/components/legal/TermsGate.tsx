@@ -8,6 +8,22 @@ interface TermsGateProps {
   children: React.ReactNode;
 }
 
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(false);
+  
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+  
+  return isMobile;
+}
+
 export function TermsGate({ children }: TermsGateProps) {
   const { user, loading: authLoading, signOut } = useAuth();
   const [loading, setLoading] = useState(true);
@@ -18,6 +34,9 @@ export function TermsGate({ children }: TermsGateProps) {
   const [isAuthError, setIsAuthError] = useState(false);
   const [scrolledToBottom, setScrolledToBottom] = useState(false);
   const [documentNotConfigured, setDocumentNotConfigured] = useState(false);
+  const isMobile = useIsMobile();
+  
+  const canAccept = isMobile || scrolledToBottom;
 
   useEffect(() => {
     if (authLoading) {
@@ -279,7 +298,7 @@ export function TermsGate({ children }: TermsGateProps) {
 
             <div
               onScroll={handleScroll}
-              className="h-96 overflow-y-auto bg-slate-900/50 rounded-lg border border-slate-700/50 p-6 mb-6 prose prose-invert prose-sm max-w-none prose-headings:text-orange-400 prose-a:text-orange-400"
+              className="h-48 md:h-96 overflow-y-auto bg-slate-900/50 rounded-lg border border-slate-700/50 p-4 md:p-6 mb-4 md:mb-6 prose prose-invert prose-sm max-w-none prose-headings:text-orange-400 prose-a:text-orange-400"
             >
               {pendingDocument?.content ? (
                 <div 
@@ -298,7 +317,7 @@ export function TermsGate({ children }: TermsGateProps) {
               )}
             </div>
 
-            {!scrolledToBottom && (
+            {!canAccept && (
               <p className="text-center text-slate-500 text-sm mb-4">
                 Please scroll to the bottom to continue
               </p>
@@ -313,16 +332,16 @@ export function TermsGate({ children }: TermsGateProps) {
               </div>
             )}
 
-            <div className="flex items-center justify-between">
-              <p className="text-slate-500 text-sm">
+            <div className="flex flex-col md:flex-row items-center md:justify-between gap-4">
+              <p className="text-slate-500 text-sm text-center md:text-left">
                 By clicking "I Accept", you agree to be bound by these terms.
               </p>
               <button
                 onClick={handleAccept}
-                disabled={!scrolledToBottom || accepting}
+                disabled={!canAccept || accepting}
                 className={`
-                  flex items-center gap-2 px-6 py-3 rounded-lg font-semibold transition-all duration-200
-                  ${scrolledToBottom && !accepting
+                  flex items-center justify-center gap-2 w-full md:w-auto px-6 py-3 rounded-lg font-semibold transition-all duration-200
+                  ${canAccept && !accepting
                     ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white hover:from-orange-600 hover:to-amber-600 shadow-lg shadow-orange-500/25'
                     : 'bg-slate-700 text-slate-400 cursor-not-allowed'
                   }
