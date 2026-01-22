@@ -16,7 +16,7 @@ function loadVideo(url: string): Promise<void> {
     }
 
     const video = document.createElement('video');
-    video.preload = 'metadata';
+    video.preload = 'auto';
     video.muted = true;
     video.playsInline = true;
     video.style.display = 'none';

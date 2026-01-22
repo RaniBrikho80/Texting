@@ -91,8 +91,13 @@ export const VoiceCard: React.FC<VoiceCardProps> = ({
           loop
           muted
           playsInline
+          autoPlay
+          preload="auto"
           onLoadedData={() => setVideoLoaded(true)}
-          onError={() => setVideoError(true)}
+          onError={(e) => {
+            console.error('[VoiceCard] Video failed to load:', voiceAsset.videoUrl, e);
+            setVideoError(true);
+          }}
           poster={voiceAsset.thumbnailUrl}
         />
       ) : (
