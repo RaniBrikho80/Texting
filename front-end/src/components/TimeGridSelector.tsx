@@ -190,6 +190,31 @@ export function TimeGridSelector({
     setPreviewSelection(new Set());
   }, [isDragging, previewSelection, booleanGrid, behaviorGrid, dragMode, onChange, isBooleanMode, selectedBehavior]);
 
+  // Touch event handlers for mobile
+  const handleTouchStart = useCallback((day: number, slot: number, e: React.TouchEvent) => {
+    e.preventDefault();
+    handleMouseDown(day, slot);
+  }, [handleMouseDown]);
+
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    if (!isDragging || !gridRef.current) return;
+    
+    const touch = e.touches[0];
+    const cells = gridRef.current.querySelectorAll('[data-cell]');
+    
+    // Find which cell the touch is over
+    for (const cell of cells) {
+      const rect = cell.getBoundingClientRect();
+      if (touch.clientX >= rect.left && touch.clientX <= rect.right &&
+          touch.clientY >= rect.top && touch.clientY <= rect.bottom) {
+        const day = parseInt(cell.getAttribute('data-day') || '0');
+        const slot = parseInt(cell.getAttribute('data-slot') || '0');
+        handleMouseEnter(day, slot);
+        break;
+      }
+    }
+  }, [isDragging, handleMouseEnter]);
+
   useEffect(() => {
     const handleGlobalMouseUp = () => {
       if (isDragging) {
@@ -197,8 +222,18 @@ export function TimeGridSelector({
       }
     };
 
+    const handleGlobalTouchEnd = () => {
+      if (isDragging) {
+        handleMouseUp();
+      }
+    };
+
     window.addEventListener('mouseup', handleGlobalMouseUp);
-    return () => window.removeEventListener('mouseup', handleGlobalMouseUp);
+    window.addEventListener('touchend', handleGlobalTouchEnd);
+    return () => {
+      window.removeEventListener('mouseup', handleGlobalMouseUp);
+      window.removeEventListener('touchend', handleGlobalTouchEnd);
+    };
   }, [isDragging, handleMouseUp]);
 
   const getSlotTime = (slotIndex: number): string => {
@@ -222,13 +257,13 @@ export function TimeGridSelector({
   };
 
   const LegendContent = () => (
-    <div className={`flex flex-wrap items-center gap-3 text-xs text-slate-400 ${legendPosition === 'top-right' ? 'justify-end' : ''}`}>
+    <div className={`flex flex-wrap items-center gap-2 sm:gap-3 text-[10px] sm:text-xs text-slate-400 ${legendPosition === 'top-right' ? 'justify-end' : ''}`}>
       {multiBehaviorMode ? (
         <>
           {(Object.keys(BEHAVIOR_COLORS) as BehaviorMode[]).map((behavior) => (
             <label 
               key={behavior}
-              className={`flex items-center gap-2 cursor-pointer px-2 py-1 rounded-lg transition-all ${
+              className={`flex items-center gap-1.5 sm:gap-2 cursor-pointer px-1.5 sm:px-2 py-1 rounded-lg transition-all ${
                 selectedBehavior === behavior 
                   ? 'bg-slate-600/50 ring-1 ring-slate-400' 
                   : 'hover:bg-slate-700/50'
@@ -242,21 +277,28 @@ export function TimeGridSelector({
                 onChange={() => onBehaviorChange?.(behavior)}
                 className="sr-only"
               />
-              <div className={`w-4 h-4 rounded ${BEHAVIOR_COLORS[behavior].bg}`} />
-              <span className={selectedBehavior === behavior ? 'text-slate-200 font-medium' : ''}>
+              <div className={`w-3 h-3 sm:w-4 sm:h-4 rounded ${BEHAVIOR_COLORS[behavior].bg}`} />
+              <span className={`${selectedBehavior === behavior ? 'text-slate-200 font-medium' : ''} hidden sm:inline`}>
                 {BEHAVIOR_COLORS[behavior].label}
+              </span>
+              <span className={`${selectedBehavior === behavior ? 'text-slate-200 font-medium' : ''} sm:hidden`}>
+                {behavior === 'active' ? 'Active' : 
+                 behavior === 'inactive' ? 'Off' : 
+                 behavior === 'voicemail' ? 'VM' : 
+                 behavior === 'custom_message' ? 'Msg' : 
+                 'Xfer'}
               </span>
             </label>
           ))}
         </>
       ) : (
         <>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 bg-emerald-500/80 rounded" />
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="w-3 h-3 sm:w-4 sm:h-4 bg-emerald-500/80 rounded" />
             <span>Active</span>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 bg-slate-600/50 rounded" />
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="w-3 h-3 sm:w-4 sm:h-4 bg-slate-600/50 rounded" />
             <span>Inactive</span>
           </div>
         </>
@@ -282,39 +324,46 @@ export function TimeGridSelector({
         )}
       </div>
 
-      <div className="bg-slate-700/30 rounded-xl p-3 border border-slate-600/50 overflow-x-auto">
+      <div className="bg-slate-700/30 rounded-xl p-2 sm:p-3 border border-slate-600/50 overflow-x-auto">
         {/* Header row with day names */}
-        <div className="flex mb-1.5 min-w-0">
-          <div className="w-10 flex-shrink-0" />
-          <div className="flex-1 grid grid-cols-7 gap-px min-w-0">
+        <div className="flex mb-1.5" style={{ minWidth: '320px' }}>
+          <div className="w-8 sm:w-10 flex-shrink-0" />
+          <div className="flex-1 grid grid-cols-7 gap-0.5 sm:gap-px">
             {DAYS.map((day) => (
-              <div key={day} className="text-center">
-                <span className="text-xs font-medium text-slate-300">{day}</span>
+              <div key={day} className="text-center min-w-[36px] sm:min-w-0">
+                <span className="text-[10px] sm:text-xs font-medium text-slate-300">
+                  {/* Show single letter on mobile, 3 letters on larger screens */}
+                  <span className="sm:hidden">{day.charAt(0)}</span>
+                  <span className="hidden sm:inline">{day}</span>
+                </span>
               </div>
             ))}
           </div>
         </div>
 
         {/* Grid with time slots as rows, days as columns */}
+        {/* Grid with time slots as rows, days as columns */}
         <div 
           ref={gridRef}
-          className="space-y-px"
+          className="space-y-0.5 sm:space-y-px"
+          style={{ minWidth: '320px' }}
+          onTouchMove={handleTouchMove}
         >
           {Array.from({ length: totalSlots }).map((_, slotIndex) => {
             const isHourBoundary = slotIndex % slotsPerHour === 0;
             const hour = startHour + Math.floor(slotIndex / slotsPerHour);
             
             return (
-              <div key={slotIndex} className="flex items-center">
+              <div key={slotIndex} className="flex items-center" style={{ minWidth: '320px' }}>
                 {/* Hour label - only show on hour boundaries */}
-                <div className="w-10 flex-shrink-0 pr-1 text-right">
+                <div className="w-8 sm:w-10 flex-shrink-0 pr-0.5 sm:pr-1 text-right">
                   {isHourBoundary && (
-                    <span className="text-xs text-slate-400">{formatHour(hour)}</span>
+                    <span className="text-[9px] sm:text-xs text-slate-400">{formatHour(hour)}</span>
                   )}
                 </div>
 
                 {/* Day cells for this time slot */}
-                <div className="flex-1 grid grid-cols-7 gap-px min-w-0">
+                <div className="flex-1 grid grid-cols-7 gap-0.5 sm:gap-px">
                   {DAYS.map((_, dayIndex) => {
                     const key = getSlotKey(dayIndex, slotIndex);
                     const isInPreview = previewSelection.has(key);
@@ -338,8 +387,11 @@ export function TimeGridSelector({
                     return (
                       <motion.div
                         key={dayIndex}
+                        data-cell="true"
+                        data-day={dayIndex}
+                        data-slot={slotIndex}
                         className={`
-                          h-2 cursor-pointer transition-colors duration-75
+                          h-3 sm:h-2 cursor-pointer transition-colors duration-75 min-w-[36px] sm:min-w-0
                           ${isHourBoundary ? 'border-t border-slate-600/50' : ''}
                           ${previewBg} ${!isInPreview ? colors.hover : ''}
                           ${ringClass}
@@ -351,6 +403,7 @@ export function TimeGridSelector({
                           handleMouseDown(dayIndex, slotIndex);
                         }}
                         onMouseEnter={() => handleMouseEnter(dayIndex, slotIndex)}
+                        onTouchStart={(e) => handleTouchStart(dayIndex, slotIndex, e)}
                         title={`${FULL_DAYS[dayIndex]} ${getSlotTime(slotIndex)}${multiBehaviorMode && behaviorGrid ? ` - ${BEHAVIOR_COLORS[behaviorGrid[dayIndex][slotIndex]].label}` : ''}`}
                       />
                     );
@@ -362,12 +415,15 @@ export function TimeGridSelector({
         </div>
 
         {/* Footer row with day names */}
-        <div className="flex mt-1.5 min-w-0">
-          <div className="w-10 flex-shrink-0" />
-          <div className="flex-1 grid grid-cols-7 gap-px min-w-0">
+        <div className="flex mt-1.5" style={{ minWidth: '320px' }}>
+          <div className="w-8 sm:w-10 flex-shrink-0" />
+          <div className="flex-1 grid grid-cols-7 gap-0.5 sm:gap-px">
             {DAYS.map((day) => (
-              <div key={`footer-${day}`} className="text-center">
-                <span className="text-xs font-medium text-slate-300">{day}</span>
+              <div key={`footer-${day}`} className="text-center min-w-[36px] sm:min-w-0">
+                <span className="text-[10px] sm:text-xs font-medium text-slate-300">
+                  <span className="sm:hidden">{day.charAt(0)}</span>
+                  <span className="hidden sm:inline">{day}</span>
+                </span>
               </div>
             ))}
           </div>
