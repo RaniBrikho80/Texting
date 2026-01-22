@@ -67,28 +67,28 @@ export function PersonalityStep({
       variants={containerVariants}
       initial="hidden"
       animate="visible"
-      className="space-y-4 sm:space-y-8"
+      className="flex flex-col items-center justify-center min-h-[40vh] sm:min-h-[50vh] space-y-4 sm:space-y-8 px-4 sm:px-0"
     >
-      {/* Header */}
+      {/* Header - Compact on mobile */}
       <motion.div variants={itemVariants} className="text-center space-y-2 sm:space-y-4">
-        <div className="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-blue-500 to-indigo-600 
-                     rounded-xl sm:rounded-2xl flex items-center justify-center mx-auto shadow-lg">
-          <User className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
+        <div className="w-10 h-10 sm:w-16 sm:h-16 bg-gradient-to-br from-blue-500 to-indigo-600 
+                     rounded-lg sm:rounded-2xl flex items-center justify-center mx-auto shadow-lg">
+          <User className="w-5 h-5 sm:w-8 sm:h-8 text-white" />
         </div>
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-white mb-1 sm:mb-2">
+          <h2 className="text-lg sm:text-2xl font-bold text-white mb-1">
             Name Your Receptionist
           </h2>
-          <p className="text-sm sm:text-base text-blue-100/80 max-w-2xl mx-auto leading-relaxed font-light px-2">
+          <p className="text-xs sm:text-base text-blue-100/80 max-w-2xl mx-auto leading-relaxed font-light">
             Give your AI receptionist a friendly name that your team will recognize.
           </p>
         </div>
       </motion.div>
 
-      {/* Receptionist Name */}
-      <motion.div variants={itemVariants} className="max-w-md mx-auto space-y-2 sm:space-y-3 px-2 sm:px-0">
+      {/* Receptionist Name - Full width on mobile */}
+      <motion.div variants={itemVariants} className="w-full max-w-md mx-auto space-y-2 sm:space-y-3">
         <label className="block text-xs sm:text-sm font-semibold text-slate-300">
-          <User className="w-3.5 h-3.5 sm:w-4 sm:h-4 inline mr-1.5 sm:mr-2" />
+          <User className="w-3 h-3 sm:w-4 sm:h-4 inline mr-1 sm:mr-2" />
           Receptionist Name
         </label>
         <input
@@ -102,12 +102,12 @@ export function PersonalityStep({
             }
           }}
           placeholder="e.g., Sarah, Alex, Main Receptionist"
-          className="w-full px-4 sm:px-6 py-3 sm:py-4 border-2 border-slate-600/50 rounded-lg sm:rounded-xl 
+          className="w-full px-4 py-3 sm:px-6 sm:py-4 border-2 border-slate-600/50 rounded-lg sm:rounded-xl 
                    focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500
-                   transition-all duration-200 text-base sm:text-lg font-medium text-center
+                   transition-all duration-200 text-sm sm:text-lg font-medium text-center
                    bg-slate-700/50 text-white placeholder-slate-400 backdrop-blur-sm"
         />
-        <p className="text-xs sm:text-sm text-slate-400 text-center">
+        <p className="text-[10px] sm:text-sm text-slate-400 text-center">
           Choose a friendly name that your team will recognize
         </p>
       </motion.div>
