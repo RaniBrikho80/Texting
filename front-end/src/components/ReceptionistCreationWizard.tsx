@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ArrowRight, ArrowLeft, CheckCircle2, Sparkles, Settings, Mic, Bot, User, AlertCircle, MessageSquare, Clock } from 'lucide-react';
 import { VoiceCard } from './voice/VoiceCard';
@@ -799,13 +800,13 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
     };
   }, []);
 
-  return (
+  return createPortal(
     <motion.div
       variants={containerVariants}
       initial="hidden"
       animate="visible"
       exit="exit"
-      className="fixed inset-0 lg:left-80 bg-slate-900/95 backdrop-blur-xl lg:border-l border-slate-700/50 flex flex-col z-[999] m-0 p-0"
+      className="fixed inset-0 lg:left-80 bg-slate-900/95 backdrop-blur-xl lg:border-l border-slate-700/50 flex flex-col z-[9999] m-0 p-0"
       style={{ margin: 0, padding: 0 }}
     >
       <motion.div
@@ -1203,6 +1204,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
         )}
       </motion.div>
 
-    </motion.div>
+    </motion.div>,
+    document.body
   );
 }
