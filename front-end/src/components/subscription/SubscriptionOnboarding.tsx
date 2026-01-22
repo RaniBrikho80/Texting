@@ -490,11 +490,11 @@ export function SubscriptionOnboarding({
         {/* Header with Logo and Progress Steps - Mobile Optimized */}
         <div className="absolute top-4 md:top-6 left-4 md:left-6 right-4 md:right-6 z-20">
           <div className="flex items-center justify-between gap-4">
-            {/* Logo - Smaller on mobile */}
+            {/* Logo - Original size */}
             <img 
               src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/images/lojiq_logo_web.png"
               alt="Lojiq AI" 
-              className="h-12 md:h-24 w-auto object-contain drop-shadow-lg flex-shrink-0"
+              className="h-24 w-auto object-contain drop-shadow-lg flex-shrink-0"
             />
 
             {/* Progress Steps Container - Hidden on mobile, visible on md+ */}
