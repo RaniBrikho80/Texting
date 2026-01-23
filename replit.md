@@ -38,6 +38,7 @@ I prefer simple language and clear, concise explanations. I want iterative devel
 ### Feature Specifications
 - **Voice Campaigns:** AI-powered outbound, transcription, intent detection, warm transfers.
 - **SMS Texting:** AI text generation/classification, DNC, A2P 10DLC, drip campaigns, AI Journeys, scheduled bulk SMS campaigns, auto-call triggers.
+- **Public-Facing Sales Agent:** AI-powered inbound agent for lojiq's public support line (captureSalesLead, createSupportTicketFromCall, sendSMSFollowUp tools). Inbound Leads view at `/portal/inbound-leads`. SMS via Telnyx with feature flag. Docs at `documentation/lojiq-public-sales-agent-prompt.md`.
 - **AI Receptionist:** Inbound handling, time-based routing, voicemail with comprehensive management.
 - **Analytics:** Call transcripts, campaign performance, deal detection.
 - **Organizations:** RBAC, user management, industry templates.
