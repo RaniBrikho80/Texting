@@ -47,9 +47,18 @@ const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: (
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    console.log('[CheckoutForm] handleSubmit called!', {
+      hasStripe: !!stripe,
+      hasElements: !!elements,
+      elementReady,
+      elementLoadError,
+      processing
+    });
 
     if (!stripe || !elements) {
-      console.error('Stripe or Elements not loaded');
+      console.error('[CheckoutForm] Stripe or Elements not loaded - cannot process payment');
+      setError('Payment system is not ready. Please wait a moment and try again.');
       return;
     }
 
