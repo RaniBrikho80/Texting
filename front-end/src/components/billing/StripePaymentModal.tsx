@@ -25,10 +25,25 @@ const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: (
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [elementReady, setElementReady] = useState(false);
+  const [elementLoadError, setElementLoadError] = useState<string | null>(null);
 
   useEffect(() => {
-    console.log('[CheckoutForm] Mounted with stripe:', !!stripe, 'elements:', !!elements);
-  }, [stripe, elements]);
+    console.log('[CheckoutForm] State update - stripe:', !!stripe, 'elements:', !!elements, 'elementReady:', elementReady, 'error:', elementLoadError);
+  }, [stripe, elements, elementReady, elementLoadError]);
+
+  // Add timeout for element initialization - if not ready after 30 seconds, show error
+  useEffect(() => {
+    if (!elementReady && !elementLoadError) {
+      const timeout = setTimeout(() => {
+        if (!elementReady) {
+          console.error('[CheckoutForm] PaymentElement initialization timeout after 30 seconds');
+          setElementLoadError('Payment form took too long to load. Please close and try again.');
+        }
+      }, 30000);
+      return () => clearTimeout(timeout);
+    }
+  }, [elementReady, elementLoadError]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,17 +117,34 @@ const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: (
 
           <div className="space-y-3">
             <PaymentElement 
-              onReady={() => console.log('[PaymentElement] Successfully mounted and ready!')}
-              onLoadError={(error) => console.error('[PaymentElement] Load error:', error)}
+              onReady={() => {
+                console.log('[PaymentElement] Successfully mounted and ready!');
+                setElementReady(true);
+                setElementLoadError(null);
+              }}
+              onLoadError={(event) => {
+                console.error('[PaymentElement] Load error:', event.error);
+                setElementLoadError(event.error?.message || 'Failed to load payment form');
+              }}
               options={{
                 layout: 'auto',
-                // Remove paymentMethodOrder to allow saved payment methods to show
                 fields: {
                   billingDetails: 'auto',
                 }
               }}
             />
           </div>
+
+          {elementLoadError && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="bg-red-500/10 border border-red-400/30 rounded-lg p-3 flex items-start gap-3"
+            >
+              <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+              <p className="text-red-300 text-sm">{elementLoadError}</p>
+            </motion.div>
+          )}
 
           {error && (
             <motion.div
@@ -137,7 +169,7 @@ const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: (
             </button>
             <button
               type="submit"
-              disabled={!stripe || processing}
+              disabled={!stripe || !elements || !elementReady || processing || !!elementLoadError}
               className="flex-1 px-4 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-600 
                        hover:from-indigo-600 hover:to-purple-700 text-white rounded-lg 
                        font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed
@@ -147,6 +179,16 @@ const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: (
                 <>
                   <Loader2 className="w-5 h-5 animate-spin" />
                   Processing...
+                </>
+              ) : elementLoadError ? (
+                <>
+                  <AlertCircle className="w-5 h-5" />
+                  Cannot Pay
+                </>
+              ) : !elementReady ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  Loading...
                 </>
               ) : (
                 <>
@@ -173,32 +215,53 @@ const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
   const [customerId, setCustomerId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  
+  // Track if we're currently creating an intent to prevent duplicate requests
+  const isCreatingIntentRef = React.useRef(false);
 
-  // Reset state when modal closes to prevent stale data on next open
+  // Reset state when modal closes
   useEffect(() => {
     if (!isOpen) {
+      console.log('[PaymentModal] Modal closed - resetting state');
       setClientSecret(null);
       setCustomerSessionSecret(null);
       setCustomerId(null);
       setLoading(true);
       setError(null);
+      isCreatingIntentRef.current = false;
     }
   }, [isOpen]);
 
+  // Create payment intent when modal is open, amount is valid, and we don't have a clientSecret yet
+  // This runs on open AND whenever amount changes while open
   useEffect(() => {
-    console.log('[PaymentModal] useEffect triggered:', { isOpen, amount });
-    if (isOpen && amount > 0) {
-      createPaymentIntent();
+    console.log('[PaymentModal] Effect check:', { isOpen, amount, hasClientSecret: !!clientSecret, isCreating: isCreatingIntentRef.current });
+    
+    // Only create intent if:
+    // 1. Modal is open
+    // 2. Amount is valid (> 0)
+    // 3. We don't already have a clientSecret
+    // 4. We're not currently creating one
+    // 5. No error state (would need manual retry)
+    if (isOpen && amount > 0 && !clientSecret && !isCreatingIntentRef.current && !error) {
+      console.log('[PaymentModal] Triggering payment intent creation');
+      createPaymentIntentAsync();
     }
-  }, [isOpen, amount]);
-
-  const createPaymentIntent = async () => {
-    console.log('[PaymentModal] Creating payment intent for amount:', amount);
+  }, [isOpen, amount, clientSecret, error]);
+  
+  const createPaymentIntentAsync = async () => {
+    if (isCreatingIntentRef.current) {
+      console.log('[PaymentModal] Already creating intent, skipping');
+      return;
+    }
+    
+    isCreatingIntentRef.current = true;
     setLoading(true);
     setError(null);
-
+    
+    console.log('[PaymentModal] Creating payment intent for amount:', amount);
+    
     try {
-      // Organization context is required by backend for payment intent creation
       const response = await axios.post('/api/v1/payments/create-payment-intent', {
         amount: amount,
       });
@@ -219,7 +282,16 @@ const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
       setError(err.response?.data?.error || 'Failed to initialize payment');
     } finally {
       setLoading(false);
+      isCreatingIntentRef.current = false;
     }
+  };
+  
+  // Retry function for error state
+  const retryPaymentIntent = () => {
+    console.log('[PaymentModal] Retrying payment intent creation');
+    setError(null);
+    setClientSecret(null);
+    // The effect will trigger automatically once error is cleared
   };
 
   // Lock body scroll and scroll to top when modal is open
@@ -288,13 +360,23 @@ const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
                 <AlertCircle className="w-16 h-16 text-red-400 mx-auto mb-4" />
                 <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Payment Error</h3>
                 <p className="text-slate-300 mb-6">{error}</p>
-                <button
-                  onClick={onClose}
-                  className="px-6 py-2 billing-muted hover:billing-skeleton text-white rounded-lg 
-                           font-medium transition-colors"
-                >
-                  Close
-                </button>
+                <div className="flex gap-3 justify-center">
+                  <button
+                    onClick={onClose}
+                    className="px-6 py-2 billing-muted hover:billing-skeleton text-white rounded-lg 
+                             font-medium transition-colors"
+                  >
+                    Close
+                  </button>
+                  <button
+                    onClick={retryPaymentIntent}
+                    className="px-6 py-2 bg-gradient-to-r from-indigo-500 to-purple-600 
+                             hover:from-indigo-600 hover:to-purple-700 text-white rounded-lg 
+                             font-medium transition-all"
+                  >
+                    Try Again
+                  </button>
+                </div>
               </div>
             ) : clientSecret ? (
               <>
