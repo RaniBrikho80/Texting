@@ -489,15 +489,16 @@ const SupportChatWidget: React.FC = () => {
             initial={{ scale: 0, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0, opacity: 0 }}
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.9 }}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
             onClick={() => setShowSupportOptions(!showSupportOptions)}
-            className={`fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center text-white
+            className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 flex items-center gap-2 text-white font-medium
                      ${theme === 'dark' 
                        ? 'bg-gradient-to-br from-purple-600 to-indigo-600 hover:shadow-purple-500/50' 
                        : 'bg-gradient-to-br from-purple-500 to-pink-600 hover:shadow-purple-400/50'}`}
           >
-            <Headphones className="w-6 h-6" />
+            <Headphones className="w-5 h-5" />
+            <span className="text-sm uppercase tracking-wide">Support</span>
             {unreadCount > 0 && (
               <motion.div
                 initial={{ scale: 0 }}
