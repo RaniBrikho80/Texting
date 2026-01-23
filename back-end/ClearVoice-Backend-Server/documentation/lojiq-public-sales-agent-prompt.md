@@ -157,6 +157,49 @@ For lead capture:
 5. Set the environment variables for SMS (when ready to enable)
 6. Test by calling the number and going through sales and support scenarios
 
+## Tool Webhook Configuration
+
+The following tools are automatically registered in `ToolRegistry.js` and their webhooks are handled by the backend:
+
+| Tool Name | Webhook Endpoint | Auth Required |
+|-----------|------------------|---------------|
+| captureSalesLead | `/api/v1/sales-agent/tools/capture-lead` | No (Ultravox callback) |
+| createSupportTicketFromCall | `/api/v1/sales-agent/tools/create-support-ticket` | No (Ultravox callback) |
+| sendSMSFollowUp | `/api/v1/sales-agent/tools/send-sms-followup` | No (Ultravox callback) |
+
+### Tool Registration in ToolRegistry.js
+
+The tools are registered with Ultravox using the `temporaryTool` format. The registration includes:
+
+1. **captureSalesLead** - Captures lead information during the call
+   - Parameters: caller_name, caller_phone, caller_email, company_name, business_type, estimated_monthly_call_volume, current_solution, pain_points, interest_level, product_interest, free_trial_interested, conversation_summary, caller_questions, objections, next_steps, referral_source
+
+2. **createSupportTicketFromCall** - Creates a support ticket for issues needing human attention
+   - Parameters: caller_name, caller_phone, caller_email, subject, category, priority, issue_description, conversation_summary, callback_preferred, callback_time_preference
+
+3. **sendSMSFollowUp** - Sends an SMS follow-up with information
+   - Parameters: messageType (free_trial_signup, demo_info, pricing_info, contact_info, custom), recipientPhone, recipientName, customMessage
+
+### Admin Endpoints (Authenticated)
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/v1/sales-agent/leads` | GET | List all inbound leads (internal staff only) |
+| `/api/v1/sales-agent/leads/:leadId` | PATCH | Update lead status/details (internal staff only) |
+
+## Database Schema
+
+The inbound sales leads are stored in the `inbound_sales_leads` table. The SQL migration is located at:
+`database_migrations/pending/inbound_sales_leads.sql`
+
+Run this migration in the Supabase SQL Editor to create the table and RLS policies.
+
+## Client Portal Access
+
+Internal staff can view and manage leads at:
+- **Path:** `/portal/inbound-leads`
+- **Access:** Only visible to users in the lojiq-internal organization
+
 ## Suggested Additional Features
 
 Consider adding these tools/capabilities in future iterations:
