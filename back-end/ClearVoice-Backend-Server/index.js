@@ -159,6 +159,8 @@ import vicidialRoutes from './src/domains/integrations/routes/vicidial-routes.js
 import gohighlevelRoutes from './src/domains/integrations/routes/gohighlevel-routes.js';
 import emailIntakeRoutes from './src/domains/integrations/routes/email-intake-routes.js';
 import emailIntakeToolRoutes from './src/domains/integrations/routes/email-intake-tool-routes.js';
+import salesAgentToolRoutes from './src/domains/sales-agent/routes/sales-agent-tool-routes.js';
+import salesAgentAdminRoutes from './src/domains/sales-agent/routes/sales-agent-admin-routes.js';
 import campaignTransfersRoutes from './src/domains/campaigns/routes/campaign-transfers-routes.js';
 import legalRoutes from './src/domains/legal/routes/legal-routes.js';
 import { requireTermsAcceptance } from './src/domains/legal/middleware/legalGateMiddleware.js';
@@ -1289,6 +1291,8 @@ app.use('/api/v1/integrations/vicidial', authenticateToken, vicidialRoutes); // 
 app.use('/api/v1/integrations/gohighlevel', authenticateToken, gohighlevelRoutes); // GoHighLevel integration routes
 app.use('/api/v1/email-intake', authenticateToken, emailIntakeRoutes); // Email intake configuration routes
 app.use('/api/v1/email-intake/tools', emailIntakeToolRoutes); // Email intake tool webhook (Ultravox - no auth)
+app.use('/api/v1/sales-agent/tools', salesAgentToolRoutes); // Sales agent tool webhooks (Ultravox - no auth for tool calls)
+app.use('/api/v1/sales-agent', authenticateToken, salesAgentAdminRoutes); // Sales agent admin routes (with auth - internal staff only)
 
 // Add reporting routes
 app.use('/api/v1/master/reporting', authenticateToken, reportingRouter); // Master Admin reporting

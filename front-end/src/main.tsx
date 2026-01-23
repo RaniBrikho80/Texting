@@ -40,6 +40,7 @@ import { Analytics } from "./components/portal/Analytics";
 
 import { Settings } from "./components/portal/Settings";
 import { CRM } from "./pages/CRM";
+import { InboundLeads } from "./pages/InboundLeads";
 
 import OrganizationsList from "./pages/MasterAdmin/Organizations/OrganizationsList.tsx";
 import CreateOrganizationWizard from "./pages/MasterAdmin/Organizations/CreateOrganizationWizard.tsx";
@@ -217,6 +218,7 @@ createRoot(document.getElementById("root")!).render(
                               <Route path="crm" element={<CRM />} />
                               <Route path="my-day" element={<MyDay />} />
                               <Route path="analytics" element={<Analytics />} />
+                              <Route path="inbound-leads" element={<InboundLeads />} />
                             </Route>
                           </Routes>
                           </SubscriptionGate>

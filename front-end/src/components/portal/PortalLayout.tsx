@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Outlet, useLocation, Link } from 'react-router-dom';
-import { BarChart3, Calendar, GitBranch, LogOut, ArrowLeft, Users, ShieldAlert } from 'lucide-react';
+import { BarChart3, Calendar, GitBranch, LogOut, ArrowLeft, Users, ShieldAlert, PhoneIncoming } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../lib/auth';
 import { motion } from 'framer-motion';
@@ -38,6 +38,14 @@ const sidebarItems = [
     icon: BarChart3,
     path: '/portal/analytics',
     gradient: 'from-amber-500 to-orange-500'
+  },
+  {
+    id: 'inbound-leads',
+    label: 'Inbound Leads',
+    description: 'Sales leads from public support line',
+    icon: PhoneIncoming,
+    path: '/portal/inbound-leads',
+    gradient: 'from-rose-500 to-pink-500'
   }
 ];
 

@@ -647,6 +647,256 @@ export const TOOL_LIBRARY = {
         }
       }
     }
+  },
+
+  // ============================================
+  // PUBLIC SALES AGENT TOOLS (lojiq - Internal)
+  // ============================================
+  
+  captureSalesLead: {
+    id: 'captureSalesLead',
+    name: 'Capture Sales Lead',
+    category: 'sales',
+    description: 'Capture lead information from inbound sales/demo calls for lojiq AI platform',
+    ultravoxDefinition: {
+      temporaryTool: {
+        modelToolName: 'captureSalesLead',
+        description: 'Save lead information from a potential customer interested in lojiq AI services. Use this tool when: (1) you have gathered key qualification info (name, business type, pain points), (2) the caller has shown genuine interest, (3) you want to track the lead for follow-up. Call this tool BEFORE ending the call to ensure the lead is captured.',
+        automaticParameters: [
+          {
+            name: "ultravoxCallId",
+            location: "PARAMETER_LOCATION_BODY",
+            knownValue: "KNOWN_PARAM_CALL_ID"
+          }
+        ],
+        dynamicParameters: [
+          {
+            name: 'leadData',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'object',
+              description: 'The lead qualification information collected during the conversation.',
+              properties: {
+                caller_name: {
+                  type: 'string',
+                  description: 'Full name of the caller (required)'
+                },
+                caller_phone: {
+                  type: 'string',
+                  description: 'Phone number of the caller (usually available from call metadata)'
+                },
+                caller_email: {
+                  type: 'string',
+                  description: 'Email address if provided (optional but valuable)'
+                },
+                company_name: {
+                  type: 'string',
+                  description: 'Name of their business or organization'
+                },
+                business_type: {
+                  type: 'string',
+                  enum: ['mortgage', 'real_estate', 'insurance', 'cannabis', 'legal', 'healthcare', 'home_services', 'automotive', 'other'],
+                  description: 'Type of business or industry they operate in'
+                },
+                estimated_monthly_call_volume: {
+                  type: 'integer',
+                  description: 'Approximate number of calls they handle per month'
+                },
+                current_solution: {
+                  type: 'string',
+                  description: 'What solution they currently use for answering calls (human receptionist, voicemail, another AI service, etc.)'
+                },
+                pain_points: {
+                  type: 'string',
+                  description: 'Problems they are trying to solve (missed calls, after-hours coverage, high labor costs, etc.)'
+                },
+                interest_level: {
+                  type: 'string',
+                  enum: ['hot', 'warm', 'cold'],
+                  description: 'How interested the caller seems: hot (ready to buy/try), warm (interested but needs more info), cold (just exploring)'
+                },
+                product_interest: {
+                  type: 'string',
+                  enum: ['ai_receptionist', 'outbound_campaigns', 'sms_texting', 'full_platform'],
+                  description: 'Which product/service they are most interested in'
+                },
+                free_trial_interested: {
+                  type: 'boolean',
+                  description: 'Whether they expressed interest in the free trial offer'
+                },
+                conversation_summary: {
+                  type: 'string',
+                  description: 'Brief summary of the conversation and key points discussed'
+                },
+                caller_questions: {
+                  type: 'string',
+                  description: 'Questions the caller asked about lojiq AI'
+                },
+                objections: {
+                  type: 'string',
+                  description: 'Any concerns, objections, or hesitations they expressed'
+                },
+                next_steps: {
+                  type: 'string',
+                  description: 'Agreed upon next steps (e.g., "will start free trial", "wants demo call", "will think about it")'
+                },
+                referral_source: {
+                  type: 'string',
+                  description: 'How they heard about lojiq AI (referral from whom, ad, Google search, etc.)'
+                }
+              }
+            },
+            required: true
+          }
+        ],
+        http: {
+          baseUrlPattern: `${BASE_URL}/api/v1/sales-agent/tools/capture-lead`,
+          httpMethod: 'POST'
+        }
+      }
+    }
+  },
+
+  createSupportTicketFromCall: {
+    id: 'createSupportTicketFromCall',
+    name: 'Create Support Ticket',
+    category: 'support',
+    description: 'Create a support ticket during an inbound call when caller has an issue that needs human follow-up',
+    ultravoxDefinition: {
+      temporaryTool: {
+        modelToolName: 'createSupportTicketFromCall',
+        description: 'Create a support ticket for issues that require human attention. Use this when: (1) the caller has a technical problem you cannot solve, (2) the caller requests to speak with a human, (3) the issue requires account investigation, (4) billing or payment issues. Gather as much detail as possible before creating the ticket.',
+        automaticParameters: [
+          {
+            name: "ultravoxCallId",
+            location: "PARAMETER_LOCATION_BODY",
+            knownValue: "KNOWN_PARAM_CALL_ID"
+          }
+        ],
+        dynamicParameters: [
+          {
+            name: 'ticketData',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'object',
+              description: 'The support ticket information.',
+              properties: {
+                caller_name: {
+                  type: 'string',
+                  description: 'Name of the person calling'
+                },
+                caller_phone: {
+                  type: 'string',
+                  description: 'Phone number for callback'
+                },
+                caller_email: {
+                  type: 'string',
+                  description: 'Email address if provided'
+                },
+                subject: {
+                  type: 'string',
+                  description: 'Brief subject line summarizing the issue (e.g., "Billing Question", "Technical Issue with AI Receptionist")'
+                },
+                category: {
+                  type: 'string',
+                  enum: ['technical', 'billing', 'account_access', 'feature_request', 'general'],
+                  description: 'Category of the support request'
+                },
+                priority: {
+                  type: 'string',
+                  enum: ['low', 'medium', 'high', 'urgent'],
+                  description: 'Priority level based on impact and urgency'
+                },
+                issue_description: {
+                  type: 'string',
+                  description: 'Detailed description of the issue, including what the caller tried, what happened, and what they expected'
+                },
+                conversation_summary: {
+                  type: 'string',
+                  description: 'Summary of what was discussed during the call'
+                },
+                callback_preferred: {
+                  type: 'boolean',
+                  description: 'Whether the caller prefers a callback vs email response'
+                },
+                callback_time_preference: {
+                  type: 'string',
+                  description: 'Best time to call back if callback is preferred (e.g., "mornings", "after 3pm EST")'
+                }
+              }
+            },
+            required: true
+          }
+        ],
+        http: {
+          baseUrlPattern: `${BASE_URL}/api/v1/sales-agent/tools/create-support-ticket`,
+          httpMethod: 'POST'
+        }
+      }
+    }
+  },
+
+  sendSMSFollowUp: {
+    id: 'sendSMSFollowUp',
+    name: 'Send SMS Follow-Up',
+    category: 'sales',
+    description: 'Send an SMS follow-up message to the caller with signup link or information',
+    ultravoxDefinition: {
+      temporaryTool: {
+        modelToolName: 'sendSMSFollowUp',
+        description: 'Send a text message to the caller with helpful follow-up information. Use this when: (1) the caller agrees to receive a text with the signup link, (2) you want to send them documentation or resources, (3) they asked for written information. ALWAYS ask for permission before sending a text message.',
+        automaticParameters: [
+          {
+            name: "ultravoxCallId",
+            location: "PARAMETER_LOCATION_BODY",
+            knownValue: "KNOWN_PARAM_CALL_ID"
+          }
+        ],
+        dynamicParameters: [
+          {
+            name: 'messageType',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'string',
+              enum: ['free_trial_signup', 'demo_info', 'pricing_info', 'contact_info', 'custom'],
+              description: 'Type of follow-up message to send. Each type has a pre-configured template.'
+            },
+            required: true
+          },
+          {
+            name: 'recipientPhone',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'string',
+              description: 'Phone number to send the SMS to (usually the caller\'s number)'
+            },
+            required: true
+          },
+          {
+            name: 'recipientName',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'string',
+              description: 'Name of the recipient for personalization'
+            },
+            required: false
+          },
+          {
+            name: 'customMessage',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'string',
+              description: 'Custom message content (only used when messageType is "custom")'
+            },
+            required: false
+          }
+        ],
+        http: {
+          baseUrlPattern: `${BASE_URL}/api/v1/sales-agent/tools/send-sms-followup`,
+          httpMethod: 'POST'
+        }
+      }
+    }
   }
 };
 
