@@ -8116,10 +8116,9 @@ app.post('/api/v1/do-not-call', async (req, res) => {
     if (isUltravoxRequest) {
       // Search through all active calls to find the one with matching Ultravox callId
       for (const [callSid, callData] of callTracker.activeCalls.entries()) {
-        console.log(`Checking call ${callSid} for ultravoxCallId: ${callData.ultravoxCallId}`);
         if (callData.ultravoxCallId === callId) {
           foundCall = callData;
-          console.log(`Found matching call: ${callSid} with ultravoxCallId: ${callId}`);
+          console.log(`[DNC] Found matching call: ${callSid} with ultravoxCallId: ${callId}`);
           break;
         }
       }
