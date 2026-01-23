@@ -929,6 +929,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
         onSuccess={() => {
           fetchAllData();
         }}
+        organizationId={billingData?.organization?.id || organization?.id || ''}
       />
 
       {/* Add Payment Method Modal */}

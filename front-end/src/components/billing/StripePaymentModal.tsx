@@ -13,6 +13,7 @@ interface StripePaymentModalProps {
   onClose: () => void;
   amount: number;
   onSuccess: () => void;
+  organizationId?: string;
 }
 
 const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: () => void }> = ({ 
@@ -245,21 +246,27 @@ const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
   isOpen, 
   onClose, 
   amount,
-  onSuccess 
+  onSuccess,
+  organizationId
 }) => {
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [customerSessionSecret, setCustomerSessionSecret] = useState<string | null>(null);
   const [customerId, setCustomerId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [lastOrgId, setLastOrgId] = useState<string | undefined>(undefined);
   
   // Track if we're currently creating an intent to prevent duplicate requests
   const isCreatingIntentRef = React.useRef(false);
+  const wasOpenRef = React.useRef(false);
 
-  // Reset state when modal closes
+  // Reset state when modal opens OR closes - ensures fresh state every time
   useEffect(() => {
-    if (!isOpen) {
-      console.log('[PaymentModal] Modal closed - resetting state');
+    const justOpened = isOpen && !wasOpenRef.current;
+    const justClosed = !isOpen && wasOpenRef.current;
+    
+    if (justOpened) {
+      console.log('[PaymentModal] Modal OPENED - resetting state for fresh payment');
       setClientSecret(null);
       setCustomerSessionSecret(null);
       setCustomerId(null);
@@ -267,7 +274,36 @@ const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
       setError(null);
       isCreatingIntentRef.current = false;
     }
+    
+    if (justClosed) {
+      console.log('[PaymentModal] Modal closed - resetting state');
+      setClientSecret(null);
+      setCustomerSessionSecret(null);
+      setCustomerId(null);
+      setLoading(true);
+      setError(null);
+      isCreatingIntentRef.current = false;
+      setLastOrgId(undefined);
+    }
+    
+    wasOpenRef.current = isOpen;
   }, [isOpen]);
+
+  // Reset state when organization changes while modal is open
+  useEffect(() => {
+    if (isOpen && organizationId && lastOrgId && organizationId !== lastOrgId) {
+      console.log('[PaymentModal] Organization changed - resetting for new org:', { from: lastOrgId, to: organizationId });
+      setClientSecret(null);
+      setCustomerSessionSecret(null);
+      setCustomerId(null);
+      setLoading(true);
+      setError(null);
+      isCreatingIntentRef.current = false;
+    }
+    if (organizationId) {
+      setLastOrgId(organizationId);
+    }
+  }, [organizationId, isOpen, lastOrgId]);
 
   // Create payment intent when modal is open, amount is valid, and we don't have a clientSecret yet
   // This runs on open AND whenever amount changes while open
@@ -447,7 +483,7 @@ const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
                     },
                   }}
                 >
-                  <CheckoutForm amount={amount} onSuccess={onSuccess} onClose={onClose} />
+                  <CheckoutForm key={clientSecret} amount={amount} onSuccess={onSuccess} onClose={onClose} />
                 </Elements>
               </>
             ) : (
