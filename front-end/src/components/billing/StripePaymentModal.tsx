@@ -179,6 +179,16 @@ const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: (
             <button
               type="submit"
               disabled={!stripe || !elements || !elementReady || processing || !!elementLoadError}
+              onClick={() => {
+                console.log('[CheckoutForm] BUTTON CLICKED!', {
+                  stripe: !!stripe,
+                  elements: !!elements,
+                  elementReady,
+                  processing,
+                  elementLoadError,
+                  isDisabled: !stripe || !elements || !elementReady || processing || !!elementLoadError
+                });
+              }}
               className="flex-1 px-4 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-600 
                        hover:from-indigo-600 hover:to-purple-700 text-white rounded-lg 
                        font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed
