@@ -498,7 +498,7 @@ const SupportChatWidget: React.FC = () => {
                        : 'bg-gradient-to-br from-purple-500 to-pink-600 hover:shadow-purple-400/50'}`}
           >
             <Headphones className="w-5 h-5" />
-            <span className="text-sm uppercase tracking-wide">Support</span>
+            <span className="text-sm">Support</span>
             {unreadCount > 0 && (
               <motion.div
                 initial={{ scale: 0 }}
