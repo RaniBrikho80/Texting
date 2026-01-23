@@ -187,18 +187,18 @@ The tools are registered with Ultravox using the `temporaryTool` format. The reg
 | `/api/v1/sales-agent/leads` | GET | List all inbound leads (internal staff only) |
 | `/api/v1/sales-agent/leads/:leadId` | PATCH | Update lead status/details (internal staff only) |
 
-## Database Schema
+## Data Storage
 
-The inbound sales leads are stored in the `inbound_sales_leads` table. The SQL migration is located at:
-`database_migrations/pending/inbound_sales_leads.sql`
+**Important:** Leads from the public sales agent are stored in the existing `portal_leads` table (used by the lead collection chatbot) with `source='Inbound Sales Call'` to differentiate them. This uses the existing `PortalLeadService` infrastructure, so no additional database tables or migrations are required.
 
-Run this migration in the Supabase SQL Editor to create the table and RLS policies.
+The detailed call information (business type, interest level, pain points, etc.) is serialized into the `notes` field of the portal lead record in a structured format that the frontend can parse and display.
 
 ## Client Portal Access
 
-Internal staff can view and manage leads at:
+Internal staff can view and manage inbound sales leads at:
 - **Path:** `/portal/inbound-leads`
-- **Access:** Only visible to users in the lojiq-internal organization
+- **Access:** Available to authenticated users with portal access
+- **Features:** Priority-based filtering (Urgent/High/Medium/Low maps to Hot/Warm/Cold interest), stage tracking, and detailed lead information panel
 
 ## Suggested Additional Features
 

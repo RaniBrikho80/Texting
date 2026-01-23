@@ -1,8 +1,8 @@
 /**
  * Sales Agent Admin Routes
  * 
- * Protected admin endpoints for managing inbound sales leads.
- * These routes require authentication and are restricted to internal staff.
+ * Protected admin endpoints for viewing inbound sales leads from the portal_leads table.
+ * Filters leads by source='Inbound Sales Call' to show only leads from the public sales agent.
  */
 
 import express from 'express';
@@ -16,51 +16,29 @@ const supabaseServiceRole = createClient(
     process.env.SUPABASE_SERVICE_ROLE_KEY
 );
 
-const LOJIQ_INTERNAL_ORG_ID = process.env.LOJIQ_INTERNAL_ORG_ID;
-
 /**
  * GET /api/v1/sales-agent/leads
  * 
- * Get all inbound sales leads (for Client Portal)
- * Requires authentication and internal staff access.
+ * Get all inbound sales leads from the public sales agent (filtered from portal_leads).
+ * Requires authentication - accessible to all authenticated users with portal access.
  */
 router.get('/leads', async (req, res) => {
     try {
-        const { status, interest_level, limit = 50, offset = 0 } = req.query;
-        
-        if (!LOJIQ_INTERNAL_ORG_ID) {
-            logError('[SalesAgentAdmin] LOJIQ_INTERNAL_ORG_ID not configured');
-            return res.status(500).json({ success: false, error: 'Internal configuration error' });
-        }
-        
-        const userOrgId = req.user?.organization_id;
-        const isMasterAdmin = req.user?.is_master_admin === true;
-        
-        if (!isMasterAdmin && userOrgId !== LOJIQ_INTERNAL_ORG_ID) {
-            logError('[SalesAgentAdmin] Unauthorized access attempt to leads:', { 
-                userId: req.user?.id, 
-                userOrgId, 
-                requiredOrgId: LOJIQ_INTERNAL_ORG_ID 
-            });
-            return res.status(403).json({ 
-                success: false, 
-                error: 'Access denied. This page is only available to internal staff.' 
-            });
-        }
+        const { priority, stage, limit = 50, offset = 0 } = req.query;
         
         let query = supabaseServiceRole
-            .from('inbound_sales_leads')
+            .from('portal_leads')
             .select('*')
-            .eq('organization_id', LOJIQ_INTERNAL_ORG_ID)
+            .eq('source', 'Inbound Sales Call')
             .order('created_at', { ascending: false })
             .range(parseInt(offset), parseInt(offset) + parseInt(limit) - 1);
         
-        if (status) {
-            query = query.eq('status', status);
+        if (stage) {
+            query = query.eq('stage', stage);
         }
         
-        if (interest_level) {
-            query = query.eq('interest_level', interest_level);
+        if (priority) {
+            query = query.eq('priority', priority);
         }
         
         const { data: leads, error } = await query;
@@ -70,15 +48,32 @@ router.get('/leads', async (req, res) => {
             return res.status(500).json({ success: false, error: 'Failed to fetch leads' });
         }
         
+        const transformedLeads = leads.map(lead => ({
+            id: lead.id,
+            organizationName: lead.organization_name,
+            contactName: lead.contact_name,
+            email: lead.email,
+            phone: lead.phone,
+            stage: lead.stage,
+            lastContact: lead.last_contact,
+            priority: lead.priority,
+            source: lead.source,
+            assignedTo: lead.assigned_to,
+            createdAt: lead.created_at,
+            updatedAt: lead.updated_at,
+            tags: lead.tags || [],
+            notes: lead.notes
+        }));
+        
         logInfo('[SalesAgentAdmin] Leads fetched successfully:', { 
-            count: leads?.length || 0,
+            count: transformedLeads.length,
             userId: req.user?.id
         });
         
         return res.json({
             success: true,
-            leads,
-            count: leads?.length || 0
+            leads: transformedLeads,
+            count: transformedLeads.length
         });
         
     } catch (error) {
@@ -90,38 +85,24 @@ router.get('/leads', async (req, res) => {
 /**
  * PATCH /api/v1/sales-agent/leads/:leadId
  * 
- * Update a lead's status or details.
- * Requires authentication and internal staff access.
+ * Update a lead's stage or details.
+ * Requires authentication.
  */
 router.patch('/leads/:leadId', async (req, res) => {
     try {
         const { leadId } = req.params;
         const updates = req.body;
         
-        if (!LOJIQ_INTERNAL_ORG_ID) {
-            return res.status(500).json({ success: false, error: 'Internal configuration error' });
-        }
-        
-        const userOrgId = req.user?.organization_id;
-        const isMasterAdmin = req.user?.is_master_admin === true;
-        
-        if (!isMasterAdmin && userOrgId !== LOJIQ_INTERNAL_ORG_ID) {
-            return res.status(403).json({ 
-                success: false, 
-                error: 'Access denied. This action is only available to internal staff.' 
-            });
-        }
-        
         const allowedFields = [
-            'status', 'interest_level', 'assigned_to_user_id', 
-            'follow_up_required', 'follow_up_date', 'next_steps',
-            'notes'
+            'stage', 'priority', 'assigned_to', 
+            'notes', 'tags', 'last_contact'
         ];
         
         const filteredUpdates = {};
         for (const [key, value] of Object.entries(updates)) {
-            if (allowedFields.includes(key)) {
-                filteredUpdates[key] = value;
+            const snakeKey = key.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
+            if (allowedFields.includes(snakeKey)) {
+                filteredUpdates[snakeKey] = value;
             }
         }
         
@@ -129,13 +110,13 @@ router.patch('/leads/:leadId', async (req, res) => {
             return res.status(400).json({ success: false, error: 'No valid fields to update' });
         }
         
-        filteredUpdates.updated_at = new Date().toISOString();
+        filteredUpdates.updated_by = req.user?.id || null;
         
         const { data: lead, error } = await supabaseServiceRole
-            .from('inbound_sales_leads')
+            .from('portal_leads')
             .update(filteredUpdates)
             .eq('id', leadId)
-            .eq('organization_id', LOJIQ_INTERNAL_ORG_ID)
+            .eq('source', 'Inbound Sales Call')
             .select()
             .single();
         
@@ -152,7 +133,21 @@ router.patch('/leads/:leadId', async (req, res) => {
         
         return res.json({
             success: true,
-            lead
+            lead: {
+                id: lead.id,
+                organizationName: lead.organization_name,
+                contactName: lead.contact_name,
+                email: lead.email,
+                phone: lead.phone,
+                stage: lead.stage,
+                priority: lead.priority,
+                source: lead.source,
+                assignedTo: lead.assigned_to,
+                createdAt: lead.created_at,
+                updatedAt: lead.updated_at,
+                tags: lead.tags || [],
+                notes: lead.notes
+            }
         });
         
     } catch (error) {

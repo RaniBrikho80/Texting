@@ -8,6 +8,7 @@
 import express from 'express';
 import { createClient } from '@supabase/supabase-js';
 import { logInfo, logError, logWarn } from '../../../../logger.js';
+import { PortalLeadService } from '../../portal/services/PortalLeadService.js';
 
 const router = express.Router();
 
@@ -16,7 +17,7 @@ const supabaseServiceRole = createClient(
     process.env.SUPABASE_SERVICE_ROLE_KEY
 );
 
-const LOJIQ_INTERNAL_ORG_ID = process.env.LOJIQ_INTERNAL_ORG_ID;
+const portalLeadService = new PortalLeadService();
 
 const SMS_TEMPLATES = {
     free_trial_signup: (name) => `Hi${name ? ` ${name}` : ''}! Thanks for calling lojiq AI. Start your FREE month of AI Receptionist here: https://app.lojiq.ai/signup?promo=FREETRIAL - No credit card required. Questions? Just call us back!`,
@@ -66,55 +67,79 @@ router.post('/capture-lead', async (req, res) => {
         
         const callContext = await getCallContext(ultravoxCallId);
         
-        const organizationId = LOJIQ_INTERNAL_ORG_ID || callContext?.organization_id;
+        const fullNotes = [];
         
-        const leadRecord = {
-            organization_id: organizationId,
-            call_sid: callContext?.id || null,
-            ultravox_call_id: ultravoxCallId,
-            receptionist_config_id: callContext?.receptionist_config_id || null,
-            caller_name: leadData.caller_name,
-            caller_phone: leadData.caller_phone || callContext?.from_number,
-            caller_email: leadData.caller_email,
-            company_name: leadData.company_name,
-            business_type: leadData.business_type,
-            estimated_monthly_call_volume: leadData.estimated_monthly_call_volume,
-            current_solution: leadData.current_solution,
-            pain_points: leadData.pain_points,
-            interest_level: leadData.interest_level || 'unknown',
-            product_interest: leadData.product_interest || 'ai_receptionist',
-            free_trial_interested: leadData.free_trial_interested || false,
-            lead_source: 'inbound_call',
-            referral_source: leadData.referral_source,
-            conversation_summary: leadData.conversation_summary,
-            caller_questions: leadData.caller_questions,
-            objections: leadData.objections,
-            next_steps: leadData.next_steps,
-            follow_up_required: leadData.interest_level === 'hot' || leadData.interest_level === 'warm',
-            status: 'new'
+        if (leadData.business_type) {
+            fullNotes.push(`Business Type: ${leadData.business_type}`);
+        }
+        if (leadData.estimated_monthly_call_volume) {
+            fullNotes.push(`Est. Monthly Call Volume: ${leadData.estimated_monthly_call_volume}`);
+        }
+        if (leadData.current_solution) {
+            fullNotes.push(`Current Solution: ${leadData.current_solution}`);
+        }
+        if (leadData.pain_points) {
+            fullNotes.push(`Pain Points: ${leadData.pain_points}`);
+        }
+        if (leadData.interest_level) {
+            fullNotes.push(`Interest Level: ${leadData.interest_level.toUpperCase()}`);
+        }
+        if (leadData.product_interest) {
+            fullNotes.push(`Product Interest: ${leadData.product_interest}`);
+        }
+        if (leadData.free_trial_interested) {
+            fullNotes.push(`Free Trial Interested: Yes`);
+        }
+        if (leadData.conversation_summary) {
+            fullNotes.push(`Conversation Summary: ${leadData.conversation_summary}`);
+        }
+        if (leadData.caller_questions) {
+            fullNotes.push(`Questions Asked: ${leadData.caller_questions}`);
+        }
+        if (leadData.objections) {
+            fullNotes.push(`Objections: ${leadData.objections}`);
+        }
+        if (leadData.next_steps) {
+            fullNotes.push(`Next Steps: ${leadData.next_steps}`);
+        }
+        if (leadData.referral_source) {
+            fullNotes.push(`Referral Source: ${leadData.referral_source}`);
+        }
+        if (ultravoxCallId) {
+            fullNotes.push(`Ultravox Call ID: ${ultravoxCallId}`);
+        }
+        fullNotes.push(`Submitted via: Inbound Sales Call`);
+        fullNotes.push(`Timestamp: ${new Date().toISOString()}`);
+        
+        const interestToPriority = {
+            'hot': 'urgent',
+            'warm': 'high',
+            'cold': 'medium',
+            'unknown': 'medium'
         };
         
-        const { data: lead, error } = await supabaseServiceRole
-            .from('inbound_sales_leads')
-            .insert(leadRecord)
-            .select()
-            .single();
+        const portalLeadData = {
+            organizationName: leadData.company_name || `${leadData.caller_name || 'Unknown'}'s Company`,
+            contactName: leadData.caller_name || 'Inbound Caller',
+            email: leadData.caller_email || null,
+            phone: leadData.caller_phone || callContext?.from_number || null,
+            stage: 'lead',
+            priority: interestToPriority[leadData.interest_level] || 'high',
+            source: 'Inbound Sales Call',
+            notes: fullNotes.join('\n\n'),
+            assignedTo: 'sales-team',
+            tags: ['inbound-call', 'sales-agent', leadData.interest_level, leadData.product_interest].filter(Boolean)
+        };
         
-        if (error) {
-            logError('[SalesAgentTools] Error saving lead:', error);
-            return res.json({
-                success: false,
-                message: 'I captured your information but encountered a small issue saving it. Our team will follow up with you.',
-                speakableResponse: 'I\'ve noted your information. Our team will reach out to you soon.'
-            });
-        }
+        const lead = await portalLeadService.createLead(portalLeadData);
         
-        logInfo('[SalesAgentTools] Lead captured successfully:', { leadId: lead.id, interestLevel: lead.interest_level });
+        logInfo('[SalesAgentTools] Lead captured successfully:', { leadId: lead.id, priority: lead.priority });
         
-        if (global.io && organizationId) {
-            global.io.to(`org:${organizationId}`).emit('sales:new_lead', {
+        if (global.io) {
+            global.io.emit('portal:new_lead', {
                 lead,
-                ultravoxCallId
+                ultravoxCallId,
+                source: 'inbound_sales_call'
             });
         }
         
@@ -157,7 +182,8 @@ router.post('/create-support-ticket', async (req, res) => {
         }
         
         const callContext = await getCallContext(ultravoxCallId);
-        const organizationId = LOJIQ_INTERNAL_ORG_ID || callContext?.organization_id;
+        
+        const organizationId = callContext?.organization_id || process.env.LOJIQ_INTERNAL_ORG_ID || null;
         
         const ticketRecord = {
             organization_id: organizationId,
@@ -281,18 +307,10 @@ router.post('/send-sms-followup', async (req, res) => {
         const smsEnabled = process.env.LOJIQ_SUPPORT_AGENT_SMS_ENABLED === 'true';
         
         if (!smsEnabled) {
-            logWarn('[SalesAgentTools] SMS disabled - LOJIQ_SUPPORT_AGENT_SMS_ENABLED is not true');
-            
-            const callContext = await getCallContext(ultravoxCallId);
-            const organizationId = LOJIQ_INTERNAL_ORG_ID || callContext?.organization_id;
-            
-            await supabaseServiceRole
-                .from('inbound_sales_leads')
-                .update({
-                    sms_follow_up_sent: false,
-                    follow_up_notes: `SMS requested but not sent (SMS disabled). Type: ${messageType}, Phone: ${recipientPhone}`
-                })
-                .eq('ultravox_call_id', ultravoxCallId);
+            logWarn('[SalesAgentTools] SMS disabled - LOJIQ_SUPPORT_AGENT_SMS_ENABLED is not true', {
+                messageType,
+                recipientPhone: recipientPhone?.substring(0, 4) + '...'
+            });
             
             return res.json({
                 success: true,
@@ -345,16 +363,9 @@ router.post('/send-sms-followup', async (req, res) => {
             
             logInfo('[SalesAgentTools] SMS sent successfully:', { 
                 messageId: result.data?.id,
-                to: recipientPhone.substring(0, 4) + '...'
+                to: recipientPhone.substring(0, 4) + '...',
+                messageType
             });
-            
-            await supabaseServiceRole
-                .from('inbound_sales_leads')
-                .update({
-                    sms_follow_up_sent: true,
-                    sms_follow_up_sent_at: new Date().toISOString()
-                })
-                .eq('ultravox_call_id', ultravoxCallId);
             
             return res.json({
                 success: true,
