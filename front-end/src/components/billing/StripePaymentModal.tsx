@@ -56,10 +56,38 @@ const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: (
       processing
     });
 
+    // If stripe or elements not yet loaded, wait briefly and retry
     if (!stripe || !elements) {
-      console.error('[CheckoutForm] Stripe or Elements not loaded - cannot process payment');
-      setError('Payment system is not ready. Please wait a moment and try again.');
-      return;
+      console.warn('[CheckoutForm] Stripe or Elements not loaded yet - waiting briefly...');
+      setProcessing(true);
+      setError(null);
+      
+      // Wait up to 3 seconds for stripe/elements to be available
+      let attempts = 0;
+      const maxAttempts = 30;
+      
+      const waitForStripe = (): Promise<boolean> => {
+        return new Promise((resolve) => {
+          const checkInterval = setInterval(() => {
+            attempts++;
+            if (stripe && elements) {
+              clearInterval(checkInterval);
+              resolve(true);
+            } else if (attempts >= maxAttempts) {
+              clearInterval(checkInterval);
+              resolve(false);
+            }
+          }, 100);
+        });
+      };
+      
+      const stripeReady = await waitForStripe();
+      if (!stripeReady || !stripe || !elements) {
+        console.error('[CheckoutForm] Stripe or Elements not loaded after waiting');
+        setError('Payment system is not ready. Please close this dialog and try again.');
+        setProcessing(false);
+        return;
+      }
     }
 
     setProcessing(true);
@@ -178,17 +206,7 @@ const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: (
             </button>
             <button
               type="submit"
-              disabled={!stripe || !elements || !elementReady || processing || !!elementLoadError}
-              onClick={() => {
-                console.log('[CheckoutForm] BUTTON CLICKED!', {
-                  stripe: !!stripe,
-                  elements: !!elements,
-                  elementReady,
-                  processing,
-                  elementLoadError,
-                  isDisabled: !stripe || !elements || !elementReady || processing || !!elementLoadError
-                });
-              }}
+              disabled={!elementReady || processing || !!elementLoadError}
               className="flex-1 px-4 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-600 
                        hover:from-indigo-600 hover:to-purple-700 text-white rounded-lg 
                        font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed
