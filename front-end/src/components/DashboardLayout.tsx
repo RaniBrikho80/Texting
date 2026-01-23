@@ -15,7 +15,11 @@ import { useNavigationGuard } from '../contexts/WizardNavigationContext';
 import { WizardNavigationConfirmDialog } from './WizardNavigationConfirmDialog';
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { user, signOut, isAdmin } = useAuth();
+  const { user, signOut, isAdmin, systemRole } = useAuth();
+  
+  // Staff notification bell should only show for lojiq staff (master_admin or prompt_engineer)
+  // NOT for organization admins
+  const isLojiqStaff = systemRole === 'master_admin' || systemRole === 'prompt_engineer';
   const location = useLocation();
   const navigate = useNavigate();
   const { organization } = useOrganization();
@@ -376,7 +380,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             >
               <Ticket className="w-5 h-5 text-slate-300 group-hover:text-purple-400 transition-colors" />
             </motion.button>
-            {isAdmin && <NotificationBell />}
+            {isLojiqStaff && <NotificationBell />}
             <ThemeToggle />
           </div>
           
@@ -584,7 +588,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                   >
                     <Ticket className="w-5 h-5 text-slate-300 group-hover:text-purple-400 transition-colors" />
                   </motion.button>
-                  {isAdmin && <NotificationBell />}
+                  {isLojiqStaff && <NotificationBell />}
                   <ThemeToggle />
                 </div>
                 
