@@ -374,7 +374,7 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
       )}
 
       {/* Main Content Area - Apply animations here instead of root */}
-      <div className={`pt-16 sm:pt-20 px-3 sm:px-4 md:px-0 md:pt-16 md:ml-72 pb-[calc(3rem+env(safe-area-inset-bottom))] sm:pb-[calc(4rem+env(safe-area-inset-bottom))]
+      <div className={`pt-16 sm:pt-20 px-1.5 sm:px-4 md:px-0 md:pt-16 md:ml-72 pb-[calc(3rem+env(safe-area-inset-bottom))] sm:pb-[calc(4rem+env(safe-area-inset-bottom))]
                       transition-all duration-300 ease-out
                       ${isLoaded ? 'opacity-100 translate-x-0 scale-100' : 'opacity-0 translate-x-8 scale-98'}
                       ${isExiting ? 'opacity-0 -translate-x-8 scale-98' : ''}`}>
