@@ -305,9 +305,19 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
       <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#F5F0EA] dark:bg-slate-900/95 backdrop-blur-xl border-t border-slate-300 dark:border-slate-700/50 shadow-[0_-4px_20px_rgba(0,0,0,0.15)]">
         <div className="relative">
           {/* Left fade gradient - indicates more content on left */}
-          <div className="absolute left-0 top-0 bottom-0 w-6 bg-gradient-to-r from-[#F5F0EA] dark:from-slate-900 to-transparent z-10 pointer-events-none" />
-          {/* Right fade gradient - indicates more content on right */}
-          <div className="absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-[#F5F0EA] dark:from-slate-900 to-transparent z-10 pointer-events-none" />
+          <div className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-[#F5F0EA] via-[#F5F0EA]/80 dark:from-slate-900 dark:via-slate-900/80 to-transparent z-10 pointer-events-none" />
+          {/* Right fade gradient with chevron indicator */}
+          <div className="absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-[#F5F0EA] via-[#F5F0EA]/80 dark:from-slate-900 dark:via-slate-900/80 to-transparent z-10 pointer-events-none flex items-center justify-end pr-1">
+            <motion.div 
+              animate={{ x: [0, 3, 0] }}
+              transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+              className="text-slate-400 dark:text-slate-500"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </motion.div>
+          </div>
           
           <div 
             ref={bottomTabsRef}
