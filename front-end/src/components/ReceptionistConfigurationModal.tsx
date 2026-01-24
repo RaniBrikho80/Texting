@@ -60,6 +60,7 @@ interface ReceptionistConfig {
   timezone?: string;
   voice?: Voice;
   receptionist_config_summary?: ReceptionistConfigSummary;
+  context_memory_enabled?: boolean;
 }
 
 interface ReceptionistConfigurationModalProps {
@@ -84,7 +85,7 @@ export function ReceptionistConfigurationModal({
   const [name, setName] = useState(receptionist.name);
   const [status, setStatus] = useState(receptionist.status);
   const [voicemailEnabled, setVoicemailEnabled] = useState(true);
-  const [contextMemoryEnabled, setContextMemoryEnabled] = useState(true);
+  const [contextMemoryEnabled, setContextMemoryEnabled] = useState(receptionist.context_memory_enabled ?? false);
   const [transferTimeout, setTransferTimeout] = useState(30);
   const [smartRoutingEnabled, setSmartRoutingEnabled] = useState(true);
   const [callRecordingEnabled, setCallRecordingEnabled] = useState(true);
@@ -98,6 +99,7 @@ export function ReceptionistConfigurationModal({
     if (isOpen && receptionist) {
       setName(receptionist.name);
       setStatus(receptionist.status);
+      setContextMemoryEnabled(receptionist.context_memory_enabled ?? false);
       setSuccess(false);
       setError(null);
     }
@@ -723,21 +725,50 @@ export function ReceptionistConfigurationModal({
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div className="space-y-4">
-                        <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50 opacity-60">
+                        <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
                           <div className="flex-1">
-                            <div className="flex items-center gap-2">
-                              <label className="text-sm font-medium text-slate-300">Context Memory</label>
-                              <span className="px-2 py-0.5 text-xs font-semibold text-amber-400 bg-amber-500/20 border border-amber-400/30 rounded-full">
-                                Coming Soon
-                              </span>
-                            </div>
-                            <p className="text-xs text-slate-400 mt-1">Remember conversation context throughout calls</p>
+                            <label className="text-sm font-medium text-slate-300">Context Memory</label>
+                            <p className="text-xs text-slate-400 mt-1">Remember caller details across conversations</p>
                           </div>
                           <input
                             type="checkbox"
-                            checked={false}
-                            disabled={true}
-                            className="w-4 h-4 text-slate-600 bg-slate-700 border-slate-600 rounded cursor-not-allowed"
+                            checked={contextMemoryEnabled}
+                            onChange={async (e) => {
+                              const enabled = e.target.checked;
+                              const previousValue = contextMemoryEnabled;
+                              setContextMemoryEnabled(enabled);
+                              
+                              const token = localStorage.getItem('jwt_token');
+                              if (!token || !organization?.id) {
+                                setError('Authentication required');
+                                setContextMemoryEnabled(previousValue);
+                                return;
+                              }
+                              
+                              try {
+                                const response = await fetch(
+                                  `${import.meta.env.VITE_API_BASE_URL}/api/v1/telephony/receptionists/${receptionist.receptionist_config_summary?.id || receptionist.id}`,
+                                  {
+                                    method: 'PATCH',
+                                    headers: {
+                                      'Authorization': `Bearer ${token}`,
+                                      'X-Organization-ID': organization.id,
+                                      'Content-Type': 'application/json'
+                                    },
+                                    body: JSON.stringify({ context_memory_enabled: enabled })
+                                  }
+                                );
+                                
+                                if (!response.ok) {
+                                  throw new Error('Failed to save setting');
+                                }
+                              } catch (error) {
+                                console.error('Failed to update context memory setting:', error);
+                                setError('Failed to update context memory setting');
+                                setContextMemoryEnabled(previousValue);
+                              }
+                            }}
+                            className="w-4 h-4 text-cyan-600 bg-slate-600 border-slate-500 rounded focus:ring-cyan-500"
                           />
                         </div>
 

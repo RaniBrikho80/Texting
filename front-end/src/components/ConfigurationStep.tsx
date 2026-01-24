@@ -102,6 +102,7 @@ export function ConfigurationStep({
   const [vipFormError, setVipFormError] = useState('');
   const [transcriptSummaryEnabled, setTranscriptSummaryEnabled] = useState(formData.transcriptSummaryEnabled ?? false);
   const [enableCallRecording, setEnableCallRecording] = useState(formData.enableCallRecording ?? true);
+  const [contextMemoryEnabled, setContextMemoryEnabled] = useState(formData.contextMemoryEnabled ?? false);
   const [businessLineSettings, setBusinessLineSettings] = useState<BusinessLineSettings>(() => {
     const existing = formData.businessLineSettings || {
       originalBusinessLine: '',
@@ -765,21 +766,18 @@ export function ConfigurationStep({
               />
             </div>
 
-            <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50 opacity-60">
+            <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
               <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-slate-400">Context Memory</span>
-                  <span className="inline-flex items-center px-2 py-0.5 bg-slate-600/50 text-slate-400 border border-slate-500/50 rounded-full text-xs font-medium">
-                    Coming Soon
-                  </span>
-                </div>
-                <p className="text-xs text-slate-500 mt-0.5">Remember conversation context throughout the call</p>
+                <span className="text-sm font-medium text-slate-300">Context Memory</span>
+                <p className="text-xs text-slate-400 mt-0.5">Remember caller details across conversations</p>
               </div>
               <Toggle
-                enabled={false}
-                onChange={() => {}}
+                enabled={contextMemoryEnabled}
+                onChange={(enabled) => {
+                  setContextMemoryEnabled(enabled);
+                  onChange({ contextMemoryEnabled: enabled });
+                }}
                 size="sm"
-                disabled
               />
             </div>
           </div>

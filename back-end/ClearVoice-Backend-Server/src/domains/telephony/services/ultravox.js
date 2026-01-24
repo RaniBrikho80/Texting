@@ -654,7 +654,7 @@ export async function createUltravoxCall(callDetails) {
                 try {
                     const { data: receptionistConfig, error: configError } = await supabase
                         .from('receptionist_configs')
-                        .select('custom_prompt, id, prompt_injections_enabled')
+                        .select('custom_prompt, id, prompt_injections_enabled, context_memory_enabled')
                         .eq('agent_id', effectiveAgent.agent_id)
                         .single();
                     
@@ -684,6 +684,34 @@ export async function createUltravoxCall(callDetails) {
                             }
                         } catch (injectionError) {
                             logWarn('Phone book injection failed, using prompt without injection:', injectionError);
+                        }
+                        
+                        // INJECT CONVERSATION MEMORY CONTEXT (if context_memory_enabled)
+                        if (receptionistConfig.context_memory_enabled) {
+                            try {
+                                // Get caller phone number from call details
+                                const callerPhone = caller_id || lead?.phone_number || lead?.lead_phone || callDetails.phone_number;
+                                
+                                if (callerPhone) {
+                                    const { ConversationMemoryService } = await import('../../document-collection/services/conversation-memory-service.js');
+                                    const memoryContext = await ConversationMemoryService.getMemoryContext(
+                                        organization_id_for_prompt,
+                                        callerPhone
+                                    );
+                                    
+                                    if (memoryContext) {
+                                        // Inject memory context into the prompt
+                                        systemPromptTemplate = systemPromptTemplate + '\n\n' + memoryContext;
+                                        campaignLog(`🧠 Context memory injection complete: Previous conversation history injected for ${callerPhone}`);
+                                    } else {
+                                        campaignLog(`🧠 No previous conversation memory found for ${callerPhone}`);
+                                    }
+                                } else {
+                                    campaignLog('🧠 Context memory enabled but no caller phone number available');
+                                }
+                            } catch (memoryError) {
+                                logWarn('Context memory injection failed:', memoryError.message);
+                            }
                         }
                     } else {
                         campaignLog('⚠️ No custom_prompt found in receptionist_configs, falling back to PromptBuilder');
