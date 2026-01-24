@@ -303,27 +303,34 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
       
       {/* Mobile Bottom Tab Bar - Scrollable */}
       <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#F5F0EA] dark:bg-slate-900/95 backdrop-blur-xl border-t border-slate-300 dark:border-slate-700/50 shadow-[0_-4px_20px_rgba(0,0,0,0.15)]">
-        <div 
-          ref={bottomTabsRef}
-          className="flex overflow-x-auto scrollbar-hide gap-1 px-2 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
-          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-        >
-          {sidebarItems.map((item) => (
-            <button
-              key={item.label}
-              onClick={() => handleSectionChange(item.label)}
-              className={`flex-shrink-0 flex flex-col items-center justify-center px-3 py-1.5 rounded-xl transition-all duration-200 min-w-[4.5rem]
-                ${activeSection === item.label 
-                  ? `bg-gradient-to-r ${item.gradient} text-white shadow-lg` 
-                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/50 dark:hover:bg-slate-700/50'
-                }`}
-            >
-              <item.icon className={`w-5 h-5 mb-0.5 ${activeSection === item.label ? 'text-white' : ''}`} />
-              <span className={`text-[10px] font-medium leading-tight text-center whitespace-nowrap ${activeSection === item.label ? 'text-white' : ''}`}>
-                {item.label === 'Phone Numbers' ? 'Phone' : item.label === 'Notifications' ? 'Alerts' : item.label}
-              </span>
-            </button>
-          ))}
+        <div className="relative">
+          {/* Left fade gradient - indicates more content on left */}
+          <div className="absolute left-0 top-0 bottom-0 w-6 bg-gradient-to-r from-[#F5F0EA] dark:from-slate-900 to-transparent z-10 pointer-events-none" />
+          {/* Right fade gradient - indicates more content on right */}
+          <div className="absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-[#F5F0EA] dark:from-slate-900 to-transparent z-10 pointer-events-none" />
+          
+          <div 
+            ref={bottomTabsRef}
+            className="flex overflow-x-auto scrollbar-hide gap-1 px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+          >
+            {sidebarItems.map((item) => (
+              <button
+                key={item.label}
+                onClick={() => handleSectionChange(item.label)}
+                className={`flex-shrink-0 flex flex-col items-center justify-center px-3 py-1.5 rounded-xl transition-all duration-200 min-w-[4.5rem]
+                  ${activeSection === item.label 
+                    ? `bg-gradient-to-r ${item.gradient} text-white shadow-lg` 
+                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/50 dark:hover:bg-slate-700/50'
+                  }`}
+              >
+                <item.icon className={`w-5 h-5 mb-0.5 ${activeSection === item.label ? 'text-white' : ''}`} />
+                <span className={`text-[10px] font-medium leading-tight text-center whitespace-nowrap ${activeSection === item.label ? 'text-white' : ''}`}>
+                  {item.label === 'Phone Numbers' ? 'Phone' : item.label === 'Notifications' ? 'Alerts' : item.label}
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
