@@ -297,7 +297,7 @@ const MasterAdminPanel: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900/10 to-slate-900">
+      <div className="min-h-screen flex items-center justify-center admin-surface">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-500" />
       </div>
     );
@@ -305,11 +305,11 @@ const MasterAdminPanel: React.FC = () => {
 
   if (!isMasterAdmin) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900/10 to-slate-900">
+      <div className="min-h-screen flex items-center justify-center admin-surface">
         <div className="text-center">
           <Shield className="w-16 h-16 text-red-500 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-white mb-2">Access Denied</h2>
-          <p className="text-slate-400 mb-6">
+          <h2 className="text-2xl font-bold text-theme-primary mb-2">Access Denied</h2>
+          <p className="text-theme-secondary mb-6">
             Master Admin privileges required
           </p>
           <button
@@ -384,26 +384,26 @@ const MasterAdminPanel: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900/10 to-slate-900">
+    <div className="min-h-screen admin-surface">
       {/* Sidebar */}
       <motion.aside
         initial={{ x: -300 }}
         animate={{ x: 0 }}
-        className={`fixed top-0 left-0 h-screen bg-slate-900/95 backdrop-blur-xl border-r border-slate-800 z-40 transition-all duration-300 flex flex-col ${
+        className={`fixed top-0 left-0 h-screen admin-card backdrop-blur-xl admin-border border-r z-40 transition-all duration-300 flex flex-col ${
           isSidebarCollapsed ? "w-20" : "w-72"
         } hidden lg:block`}
       >
         {/* Logo Section */}
-        <div className="p-6 border-b border-slate-800 shrink-0">
+        <div className="p-6 admin-border border-b shrink-0">
           <div className="flex items-center gap-3">
             <div className="relative">
-              <div className="absolute inset-0 bg-purple-600 blur-xl opacity-50" />
+              <div className="absolute inset-0 bg-purple-600 blur-xl opacity-50 dark:opacity-50" />
               <Shield className="w-10 h-10 text-purple-500 relative" />
             </div>
             {!isSidebarCollapsed && (
               <div>
-                <h1 className="text-xl font-bold text-white">Master Admin</h1>
-                <p className="text-xs text-slate-400">lojiq Control Panel</p>
+                <h1 className="text-xl font-bold text-theme-primary">Master Admin</h1>
+                <p className="text-xs text-theme-secondary">lojiq Control Panel</p>
               </div>
             )}
           </div>
@@ -417,7 +417,7 @@ const MasterAdminPanel: React.FC = () => {
           {/* Dashboard Section */}
           {!isSidebarCollapsed && (
             <div className="px-4 py-2">
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <p className="text-xs font-semibold text-theme-tertiary uppercase tracking-wider">
                 Dashboard
               </p>
             </div>
@@ -435,7 +435,7 @@ const MasterAdminPanel: React.FC = () => {
           {/* Organizations Section */}
           {!isSidebarCollapsed && (
             <div className="px-4 py-2 mt-4">
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <p className="text-xs font-semibold text-theme-tertiary uppercase tracking-wider">
                 Organizations
               </p>
             </div>
@@ -453,7 +453,7 @@ const MasterAdminPanel: React.FC = () => {
           {/* Agent Management Section */}
           {!isSidebarCollapsed && (
             <div className="px-4 py-2 mt-4">
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <p className="text-xs font-semibold text-theme-tertiary uppercase tracking-wider">
                 Agent Management
               </p>
             </div>
@@ -471,7 +471,7 @@ const MasterAdminPanel: React.FC = () => {
           {/* AI Texting Section */}
           {!isSidebarCollapsed && (
             <div className="px-4 py-2 mt-4">
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <p className="text-xs font-semibold text-theme-tertiary uppercase tracking-wider">
                 AI Texting
               </p>
             </div>
@@ -489,7 +489,7 @@ const MasterAdminPanel: React.FC = () => {
           {/* User Management Section */}
           {!isSidebarCollapsed && (
             <div className="px-4 py-2 mt-4">
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <p className="text-xs font-semibold text-theme-tertiary uppercase tracking-wider">
                 Users
               </p>
             </div>
@@ -507,7 +507,7 @@ const MasterAdminPanel: React.FC = () => {
           {/* Analytics Section */}
           {!isSidebarCollapsed && (
             <div className="px-4 py-2 mt-4">
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <p className="text-xs font-semibold text-theme-tertiary uppercase tracking-wider">
                 Analytics
               </p>
             </div>
@@ -525,7 +525,7 @@ const MasterAdminPanel: React.FC = () => {
           {/* System Section */}
           {!isSidebarCollapsed && (
             <div className="px-4 py-2 mt-4">
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <p className="text-xs font-semibold text-theme-tertiary uppercase tracking-wider">
                 System
               </p>
             </div>
@@ -543,7 +543,7 @@ const MasterAdminPanel: React.FC = () => {
           {/* Telephony Section */}
           {!isSidebarCollapsed && (
             <div className="px-4 py-2 mt-4">
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <p className="text-xs font-semibold text-theme-tertiary uppercase tracking-wider">
                 Telephony
               </p>
             </div>
@@ -560,12 +560,12 @@ const MasterAdminPanel: React.FC = () => {
         </div>
 
         {/* Collapse Button */}
-        <div className="p-4 border-t border-slate-800">
+        <div className="p-4 admin-border border-t">
           <button
             onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-            className="w-full flex items-center justify-center p-2 rounded-lg hover:bg-slate-800 transition-colors"
+            className="w-full flex items-center justify-center p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
           >
-            <Menu className="w-5 h-5 text-slate-400" />
+            <Menu className="w-5 h-5 text-theme-secondary" />
           </button>
         </div>
       </motion.aside>
@@ -575,14 +575,14 @@ const MasterAdminPanel: React.FC = () => {
         className={`transition-all duration-300 ${isSidebarCollapsed ? "lg:ml-20" : "lg:ml-72"}`}
       >
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 bg-slate-900/80 backdrop-blur-xl border-b border-slate-800">
+        <header className="sticky top-0 z-30 admin-card backdrop-blur-xl admin-border border-b">
           <div className="flex items-center justify-between p-4">
             {/* Mobile Menu Button */}
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="lg:hidden p-2 rounded-lg hover:bg-slate-800 transition-colors"
+              className="lg:hidden p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
             >
-              <Menu className="w-6 h-6 text-slate-400" />
+              <Menu className="w-6 h-6 text-theme-secondary" />
             </button>
 
             {/* Spacer */}
@@ -591,7 +591,7 @@ const MasterAdminPanel: React.FC = () => {
             {/* Exit Button */}
             <button
               onClick={() => navigate("/select-org")}
-              className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl transition-colors"
+              className="flex items-center gap-2 px-4 py-2 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-theme-primary rounded-xl transition-colors"
             >
               <Home className="w-5 h-5" />
               <span className="hidden sm:block">Exit Master Admin</span>
@@ -617,17 +617,17 @@ const MasterAdminPanel: React.FC = () => {
 
       {/* Mobile Menu */}
       {isMobileMenuOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 bg-slate-900/95 backdrop-blur-xl">
+        <div className="lg:hidden fixed inset-0 z-50 admin-modal backdrop-blur-xl">
           <div className="p-4">
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-bold text-white">
+              <h2 className="text-xl font-bold text-theme-primary">
                 Master Admin Menu
               </h2>
               <button
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="p-2 rounded-lg hover:bg-slate-800 transition-colors"
+                className="p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
               >
-                <X className="w-6 h-6 text-slate-400" />
+                <X className="w-6 h-6 text-theme-secondary" />
               </button>
             </div>
             <div className="space-y-2">
@@ -641,7 +641,7 @@ const MasterAdminPanel: React.FC = () => {
                   className={`w-full flex items-center gap-3 p-3 rounded-xl transition-all ${
                     activeSection === item.id
                       ? "bg-purple-600 text-white"
-                      : "hover:bg-slate-800 text-slate-300"
+                      : "hover:bg-slate-200 dark:hover:bg-slate-800 text-theme-secondary"
                   }`}
                 >
                   <item.icon className="w-5 h-5" />
@@ -675,8 +675,8 @@ const SidebarButton: React.FC<{
       onClick={onClick}
       className={`w-full flex items-center gap-3 px-4 py-3 mx-2 my-1 rounded-xl transition-all ${
         isActive
-          ? `bg-gradient-to-r from-${item.color}-500/20 to-${item.color}-600/20 text-white border border-${item.color}-500/50`
-          : "hover:bg-slate-800 text-slate-400 hover:text-white"
+          ? `bg-gradient-to-r from-${item.color}-500/20 to-${item.color}-600/20 text-theme-primary border border-${item.color}-500/50`
+          : "hover:bg-slate-200 dark:hover:bg-slate-800 text-theme-secondary hover:text-theme-primary"
       }`}
     >
       <Icon

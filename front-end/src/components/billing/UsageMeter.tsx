@@ -130,7 +130,7 @@ export function UsageMeter({
             stroke="currentColor"
             strokeWidth="8"
             fill="none"
-            className="text-slate-700/50"
+            className="text-slate-300 dark:text-slate-700/50"
           />
           {/* Progress circle */}
           <motion.circle
@@ -189,7 +189,7 @@ export function UsageMeter({
 
         {callsIncluded !== 'unlimited' && (
           <div className="text-center">
-            <div className="text-lg font-semibold text-slate-300">
+            <div className="text-lg font-semibold text-slate-600 dark:text-slate-300">
               {typeof callsIncluded === 'number' ? (callsIncluded - callsUsed).toLocaleString() : 0} remaining
             </div>
             <div className="text-slate-400 text-sm">
@@ -225,7 +225,7 @@ export function UsageMeter({
         {legitimacyRate > 0 && (
           <div className="billing-card rounded-xl p-4 border admin-border">
             <div className="flex items-center justify-between">
-              <span className="text-slate-300 text-sm font-medium">Call Legitimacy</span>
+              <span className="text-slate-600 dark:text-slate-300 text-sm font-medium">Call Legitimacy</span>
               <span className="text-emerald-400 font-bold">{legitimacyRate.toFixed(1)}%</span>
             </div>
             <div className="w-full billing-skeleton rounded-full h-2 mt-2">

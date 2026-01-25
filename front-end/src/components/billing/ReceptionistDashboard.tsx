@@ -18,7 +18,7 @@ function ErrorCard({ message, onRetry, isRetrying }: { message: string; onRetry:
                     shadow-[0_8px_24px_rgba(0,0,0,0.3)] h-full min-h-[300px]
                     flex flex-col items-center justify-center text-center">
       <AlertCircle className="w-12 h-12 text-red-400 mb-4" />
-      <p className="text-slate-300 mb-4">{message}</p>
+      <p className="text-slate-600 dark:text-slate-300 mb-4">{message}</p>
       <button
         onClick={onRetry}
         disabled={isRetrying}

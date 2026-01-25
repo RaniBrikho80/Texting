@@ -165,7 +165,7 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
   // Show loading state while checking admin status
   if (adminLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center admin-surface">
         <div className="w-8 h-8 border-t-2 border-b-2 border-blue-500 rounded-full animate-spin"></div>
       </div>
     );

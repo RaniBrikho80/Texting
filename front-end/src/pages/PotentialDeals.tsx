@@ -875,7 +875,7 @@ export function PotentialDeals() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -50, scale: 0.9 }}
                 className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] min-w-[400px] max-w-lg overflow-hidden
-                         bg-slate-800/95 backdrop-blur-xl border border-emerald-400/30 
+                         admin-surface backdrop-blur-xl border border-emerald-400/30 
                          rounded-xl shadow-[0_8px_32px_rgba(16,185,129,0.25)]"
               >
                 <div className="p-4">
@@ -890,7 +890,7 @@ export function PotentialDeals() {
                     </div>
                     <button
                       onClick={() => setSuccessMessage(null)}
-                      className="flex-shrink-0 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700/50 transition-colors"
+                      className="flex-shrink-0 p-1.5 rounded-lg text-theme-secondary hover:text-theme-primary hover:opacity-80 transition-colors"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -925,10 +925,10 @@ export function PotentialDeals() {
                     {showArchives ? <Archive className="w-6 h-6 text-amber-400" /> : <Bot className="w-6 h-6 text-indigo-600" />}
                   </div>
                   <div>
-                    <h2 className="text-xl font-semibold text-white tracking-tight">
+                    <h2 className="text-xl font-semibold text-theme-primary tracking-tight">
                       {showArchives ? 'Archived Deals' : 'AI-Identified Opportunities'}
                     </h2>
-                    <p className="text-sm text-slate-400 mt-0.5 leading-relaxed">
+                    <p className="text-sm text-theme-secondary mt-0.5 leading-relaxed">
                       {showArchives 
                         ? 'View deals that were archived (expired or marked as not interested)' 
                         : 'Review potential leads automatically identified by our AI system'}
@@ -947,8 +947,8 @@ export function PotentialDeals() {
                       exportLoading 
                         ? 'bg-blue-500/20 border border-blue-400/50 text-blue-300 cursor-wait' 
                         : deals.length === 0
-                          ? 'bg-slate-800/30 border border-slate-700/30 text-slate-500 cursor-not-allowed'
-                          : 'bg-slate-800/50 border border-slate-700/50 text-slate-400 hover:text-white hover:bg-blue-600/30 hover:border-blue-500/50'
+                          ? 'surface-card border border-theme text-slate-500 cursor-not-allowed'
+                          : 'surface-card border border-theme text-theme-secondary hover:text-theme-primary hover:bg-blue-600/30 hover:border-blue-500/50'
                     }`}
                     title={deals.length === 0 ? 'No deals to export' : 'Export deals to CSV'}
                   >
@@ -968,7 +968,7 @@ export function PotentialDeals() {
                       className={`p-3 rounded-xl transition-all duration-300 ${
                         savedNotificationEmail 
                           ? 'bg-emerald-500/20 border border-emerald-400/50 text-emerald-300' 
-                          : 'bg-slate-800/50 border border-slate-700/50 text-slate-400 hover:text-white hover:bg-slate-700/50'
+                          : 'surface-card border border-theme text-theme-secondary hover:text-theme-primary hover:opacity-80'
                       }`}
                       title={savedNotificationEmail ? `Notifications enabled: ${savedNotificationEmail}` : 'Configure email notifications'}
                     >
@@ -989,7 +989,7 @@ export function PotentialDeals() {
                     className={`p-3 rounded-xl transition-all duration-300 ${
                       showArchives 
                         ? 'bg-amber-500/20 border border-amber-400/50 text-amber-300 shadow-lg shadow-amber-500/20' 
-                        : 'bg-slate-800/50 border border-slate-700/50 text-slate-400 hover:text-white hover:bg-slate-700/50'
+                        : 'surface-card border border-theme text-theme-secondary hover:text-theme-primary hover:opacity-80'
                     }`}
                     title={showArchives ? 'View Active Deals' : 'View Archived Deals'}
                   >
@@ -1005,11 +1005,11 @@ export function PotentialDeals() {
               <motion.div 
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="text-center py-16 bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 
+                className="text-center py-16 surface-card backdrop-blur-xl border border-theme 
                          rounded-3xl shadow-[0_12px_40px_rgba(0,0,0,0.4)] overflow-hidden"
               >
                 <div className="relative inline-block mb-6">
-                  <div className="w-20 h-20 bg-slate-700/50 border border-slate-600/50 rounded-2xl flex items-center justify-center">
+                  <div className="w-20 h-20 surface-muted border border-theme rounded-2xl flex items-center justify-center">
                     {showArchives ? (
                       <Archive className="w-10 h-10 text-amber-400" />
                     ) : (
@@ -1051,11 +1051,11 @@ export function PotentialDeals() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 20 }}
                     transition={{ delay: index * 0.1 }}
-                    className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 overflow-hidden 
+                    className="surface-card backdrop-blur-xl border border-theme overflow-hidden 
                              rounded-3xl shadow-[0_8px_24px_rgba(0,0,0,0.3)] hover:shadow-[0_12px_32px_rgba(59,130,246,0.2)] transition-all duration-300"
                   >
                     <div
-                      className="p-6 cursor-pointer hover:bg-slate-700/30"
+                      className="p-6 cursor-pointer hover:opacity-80"
                       onClick={() => setExpandedDeal(expandedDeal === deal.id ? null : deal.id)}
                     >
                       <div className="flex items-center justify-between">
@@ -1066,11 +1066,11 @@ export function PotentialDeals() {
                             <Timer className="w-6 h-6 text-blue-300" />
                           </div>
                           <div className="flex flex-col">
-                            <span className="text-sm text-slate-400">
+                            <span className="text-sm text-theme-secondary">
                               {formatEasternTime(deal.timestamp)}
                             </span>
-                            <h3 className="font-medium text-white">{deal.leadName}</h3>
-                            <p className="text-sm text-slate-400 font-mono">
+                            <h3 className="font-medium text-theme-primary">{deal.leadName}</h3>
+                            <p className="text-sm text-theme-secondary font-mono">
                               {formatPhoneNumber(deal.phoneNumber)}
                             </p>
                           </div>
@@ -1186,11 +1186,11 @@ export function PotentialDeals() {
                           initial={{ height: 0, opacity: 0 }}
                           animate={{ height: 'auto', opacity: 1 }}
                           exit={{ height: 0, opacity: 0 }}
-                          className="border-t border-slate-600/50"
+                          className="border-t border-theme"
                         >
                           {/* Audio Player */}
                           {deal.ultravox_call_id && (
-                            <div className="p-6 bg-slate-700/30 border-b border-slate-600/50">
+                            <div className="p-6 surface-muted border-b border-theme">
                               <div className="flex items-center gap-4">
                                 <button
                                   onClick={() => handleAudioPlay(deal.id, deal.ultravox_call_id!)}
@@ -1239,7 +1239,7 @@ export function PotentialDeals() {
                           <div className="p-6 space-y-3">
                             <div className="flex items-center gap-2 mb-4">
                               <MessageSquare className="w-5 h-5 text-slate-400" />
-                              <h4 className="font-medium text-white">Conversation Transcript</h4>
+                              <h4 className="font-medium text-theme-primary">Conversation Transcript</h4>
                             </div>
                             
                             <div className="space-y-3">
@@ -1248,10 +1248,10 @@ export function PotentialDeals() {
                                 const transcriptText = deal.transcript[0]?.trim();
                                 if (!transcriptText) {
                                   return (
-                                    <div className="bg-slate-800/50 rounded-xl p-6 border border-slate-700">
+                                    <div className="surface-card rounded-xl p-6 border border-theme">
                                       <div className="text-center py-8">
                                         <MessageSquare className="w-12 h-12 text-slate-600 mx-auto mb-3" />
-                                        <h3 className="text-lg font-semibold text-white mb-2">
+                                        <h3 className="text-lg font-semibold text-theme-primary mb-2">
                                           No Transcript Available
                                         </h3>
                                         <p className="text-slate-400 text-sm">
@@ -1271,10 +1271,10 @@ export function PotentialDeals() {
 
                                 if (messages.length === 0) {
                                   return (
-                                    <div className="bg-slate-800/50 rounded-xl p-6 border border-slate-700">
+                                    <div className="surface-card rounded-xl p-6 border border-theme">
                                       <div className="text-center py-8">
                                         <MessageSquare className="w-12 h-12 text-slate-600 mx-auto mb-3" />
-                                        <h3 className="text-lg font-semibold text-white mb-2">
+                                        <h3 className="text-lg font-semibold text-theme-primary mb-2">
                                           No Transcript Available
                                         </h3>
                                         <p className="text-slate-400 text-sm">
@@ -1318,7 +1318,7 @@ export function PotentialDeals() {
                           </div>
 
                           {/* Simplified Actions - Just Save to CRM and Delete for all deals */}
-                          <div className="p-6 bg-slate-700/30 border-t border-slate-600/50">
+                          <div className="p-6 surface-muted border-t border-theme">
                             <div className="flex items-center justify-end gap-3">
                               <motion.button
                                 onClick={() => setSaveDealModal({ isOpen: true, deal })}
@@ -1359,10 +1359,10 @@ export function PotentialDeals() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4
-                       bg-slate-800/30 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6"
+                       surface-card backdrop-blur-xl border border-theme rounded-2xl p-6"
             >
               {/* Results summary */}
-              <div className="text-sm text-slate-400">
+              <div className="text-sm text-theme-secondary">
                 Showing{' '}
                 <span className="font-semibold text-white">
                   {(currentPage - 1) * itemsPerPage + 1}
@@ -1383,9 +1383,9 @@ export function PotentialDeals() {
                   whileTap={{ scale: 0.95 }}
                   onClick={() => handlePageChange(Math.max(1, currentPage - 1))}
                   disabled={currentPage === 1}
-                  className="px-4 py-2 bg-slate-700/50 text-white rounded-lg
-                           hover:bg-slate-700 transition-colors disabled:opacity-30 disabled:cursor-not-allowed
-                           flex items-center gap-2 border border-slate-600/50"
+                  className="px-4 py-2 surface-muted text-theme-primary rounded-lg
+                           hover:opacity-80 transition-colors disabled:opacity-30 disabled:cursor-not-allowed
+                           flex items-center gap-2 border border-theme"
                 >
                   <ChevronDown className="w-4 h-4 rotate-90" />
                   Previous
@@ -1410,7 +1410,7 @@ export function PotentialDeals() {
                         <button
                           key={1}
                           onClick={() => handlePageChange(1)}
-                          className="w-10 h-10 rounded-lg bg-slate-700/30 text-slate-300 hover:bg-slate-700 transition-colors"
+                          className="w-10 h-10 rounded-lg surface-muted text-theme-secondary hover:opacity-80 transition-colors"
                         >
                           1
                         </button>
@@ -1432,7 +1432,7 @@ export function PotentialDeals() {
                           className={`w-10 h-10 rounded-lg transition-all ${
                             i === currentPage
                               ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/30'
-                              : 'bg-slate-700/30 text-slate-300 hover:bg-slate-700'
+                              : 'surface-muted text-theme-secondary hover:opacity-80'
                           }`}
                         >
                           {i}
@@ -1450,7 +1450,7 @@ export function PotentialDeals() {
                         <button
                           key={totalPages}
                           onClick={() => handlePageChange(totalPages)}
-                          className="w-10 h-10 rounded-lg bg-slate-700/30 text-slate-300 hover:bg-slate-700 transition-colors"
+                          className="w-10 h-10 rounded-lg surface-muted text-theme-secondary hover:opacity-80 transition-colors"
                         >
                           {totalPages}
                         </button>
@@ -1466,9 +1466,9 @@ export function PotentialDeals() {
                   whileTap={{ scale: 0.95 }}
                   onClick={() => handlePageChange(Math.min(Math.ceil(totalDeals / itemsPerPage), currentPage + 1))}
                   disabled={currentPage >= Math.ceil(totalDeals / itemsPerPage)}
-                  className="px-4 py-2 bg-slate-700/50 text-white rounded-lg
-                           hover:bg-slate-700 transition-colors disabled:opacity-30 disabled:cursor-not-allowed
-                           flex items-center gap-2 border border-slate-600/50"
+                  className="px-4 py-2 surface-muted text-theme-primary rounded-lg
+                           hover:opacity-80 transition-colors disabled:opacity-30 disabled:cursor-not-allowed
+                           flex items-center gap-2 border border-theme"
                 >
                   Next
                   <ChevronDown className="w-4 h-4 -rotate-90" />
@@ -1494,17 +1494,17 @@ export function PotentialDeals() {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-slate-800/95 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+              className="admin-surface backdrop-blur-xl border border-theme rounded-2xl p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto"
             >
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-2xl font-bold text-white flex items-center gap-2">
+                <h3 className="text-2xl font-bold text-theme-primary flex items-center gap-2">
                   <CheckCircle2 className="w-6 h-6 text-emerald-400" />
                   Save Deal
                 </h3>
                 <button
                   onClick={() => setSaveDealModal({ isOpen: false, deal: null })}
                   disabled={saveLoading}
-                  className="text-slate-400 hover:text-white transition-colors disabled:opacity-50"
+                  className="text-theme-secondary hover:text-theme-primary transition-colors disabled:opacity-50"
                 >
                   <XCircle className="w-6 h-6" />
                 </button>
@@ -1521,16 +1521,16 @@ export function PotentialDeals() {
               }}>
                 <div className="space-y-4">
                   {/* Lead Information (Read-only) */}
-                  <div className="bg-slate-900/50 rounded-lg p-4 border border-slate-700/30">
-                    <p className="text-slate-400 text-sm mb-1">Lead Name</p>
-                    <p className="text-white font-medium">{saveDealModal.deal.leadName}</p>
-                    <p className="text-slate-400 text-sm mt-2 mb-1">Phone</p>
+                  <div className="surface-muted rounded-lg p-4 border border-theme">
+                    <p className="text-theme-secondary text-sm mb-1">Lead Name</p>
+                    <p className="text-theme-primary font-medium">{saveDealModal.deal.leadName}</p>
+                    <p className="text-theme-secondary text-sm mt-2 mb-1">Phone</p>
                     <p className="text-white">{formatPhoneNumber(saveDealModal.deal.phoneNumber)}</p>
                   </div>
 
                   {/* Deal Value */}
                   <div>
-                    <label className="block text-slate-300 text-sm font-medium mb-2">
+                    <label className="block text-theme-secondary text-sm font-medium mb-2">
                       Estimated Deal Value
                     </label>
                     <input
@@ -1538,20 +1538,20 @@ export function PotentialDeals() {
                       name="deal_value"
                       defaultValue={saveDealModal.deal.deal_value || ''}
                       placeholder="e.g., $5,000"
-                      className="w-full px-4 py-2 bg-slate-900/50 border border-slate-700/50 rounded-lg
+                      className="w-full px-4 py-2 surface-muted border border-theme rounded-lg
                                text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/50"
                     />
                   </div>
 
                   {/* Pipeline Stage */}
                   <div>
-                    <label className="block text-slate-300 text-sm font-medium mb-2">
+                    <label className="block text-theme-secondary text-sm font-medium mb-2">
                       Pipeline Stage
                     </label>
                     <select
                       name="pipeline_stage"
                       defaultValue="new_lead"
-                      className="w-full px-4 py-2 bg-slate-900/50 border border-slate-700/50 rounded-lg
+                      className="w-full px-4 py-2 surface-muted border border-theme rounded-lg
                                text-white focus:outline-none focus:border-emerald-500/50"
                     >
                       <option value="new_lead">New Lead</option>
@@ -1566,7 +1566,7 @@ export function PotentialDeals() {
 
                   {/* Notes */}
                   <div>
-                    <label className="block text-slate-300 text-sm font-medium mb-2">
+                    <label className="block text-theme-secondary text-sm font-medium mb-2">
                       Additional Notes
                     </label>
                     <textarea
@@ -1574,7 +1574,7 @@ export function PotentialDeals() {
                       defaultValue={saveDealModal.deal.notes || ''}
                       rows={4}
                       placeholder="Add any additional notes about this deal..."
-                      className="w-full px-4 py-2 bg-slate-900/50 border border-slate-700/50 rounded-lg
+                      className="w-full px-4 py-2 surface-muted border border-theme rounded-lg
                                text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/50 resize-none"
                     />
                   </div>
@@ -1585,8 +1585,8 @@ export function PotentialDeals() {
                     type="button"
                     onClick={() => setSaveDealModal({ isOpen: false, deal: null })}
                     disabled={saveLoading}
-                    className="flex-1 px-4 py-3 bg-slate-700/50 text-white rounded-lg
-                             hover:bg-slate-700 transition-colors disabled:opacity-50"
+                    className="flex-1 px-4 py-3 surface-muted text-theme-primary rounded-lg
+                             hover:opacity-80 transition-colors disabled:opacity-50"
                   >
                     Cancel
                   </button>
@@ -1631,30 +1631,30 @@ export function PotentialDeals() {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-slate-800/95 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6 max-w-md w-full"
+              className="admin-surface backdrop-blur-xl border border-theme rounded-2xl p-6 max-w-md w-full"
             >
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-2xl font-bold text-white flex items-center gap-2">
+                <h3 className="text-2xl font-bold text-theme-primary flex items-center gap-2">
                   <XCircle className="w-6 h-6 text-red-400" />
                   Discard Deal
                 </h3>
                 <button
                   onClick={() => setDiscardDealModal({ isOpen: false, deal: null })}
                   disabled={discardLoading}
-                  className="text-slate-400 hover:text-white transition-colors disabled:opacity-50"
+                  className="text-theme-secondary hover:text-theme-primary transition-colors disabled:opacity-50"
                 >
                   <XCircle className="w-6 h-6" />
                 </button>
               </div>
 
-              <p className="text-slate-300 mb-4">
+              <p className="text-theme-secondary mb-4">
                 Are you sure you want to discard this deal? This action cannot be undone.
               </p>
 
-              <div className="bg-slate-900/50 rounded-lg p-4 border border-slate-700/30 mb-6">
-                <p className="text-slate-400 text-sm mb-1">Lead</p>
-                <p className="text-white font-medium">{discardDealModal.deal.leadName}</p>
-                <p className="text-slate-400 text-sm mt-2 mb-1">Phone</p>
+              <div className="surface-muted rounded-lg p-4 border border-theme mb-6">
+                <p className="text-theme-secondary text-sm mb-1">Lead</p>
+                <p className="text-theme-primary font-medium">{discardDealModal.deal.leadName}</p>
+                <p className="text-theme-secondary text-sm mt-2 mb-1">Phone</p>
                 <p className="text-white">{formatPhoneNumber(discardDealModal.deal.phoneNumber)}</p>
               </div>
 
@@ -1664,14 +1664,14 @@ export function PotentialDeals() {
                 handleDiscardDeal(formData.get('reason') as string);
               }}>
                 <div className="mb-6">
-                  <label className="block text-slate-300 text-sm font-medium mb-2">
+                  <label className="block text-theme-secondary text-sm font-medium mb-2">
                     Reason for discarding (optional)
                   </label>
                   <textarea
                     name="reason"
                     rows={3}
                     placeholder="Why are you discarding this deal?"
-                    className="w-full px-4 py-2 bg-slate-900/50 border border-slate-700/50 rounded-lg
+                    className="w-full px-4 py-2 surface-muted border border-theme rounded-lg
                              text-white placeholder-slate-500 focus:outline-none focus:border-red-500/50 resize-none"
                   />
                 </div>
@@ -1681,8 +1681,8 @@ export function PotentialDeals() {
                     type="button"
                     onClick={() => setDiscardDealModal({ isOpen: false, deal: null })}
                     disabled={discardLoading}
-                    className="flex-1 px-4 py-3 bg-slate-700/50 text-white rounded-lg
-                             hover:bg-slate-700 transition-colors disabled:opacity-50"
+                    className="flex-1 px-4 py-3 surface-muted text-theme-primary rounded-lg
+                             hover:opacity-80 transition-colors disabled:opacity-50"
                   >
                     Cancel
                   </button>
@@ -1727,17 +1727,17 @@ export function PotentialDeals() {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-slate-800/95 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6 max-w-md w-full"
+              className="admin-surface backdrop-blur-xl border border-theme rounded-2xl p-6 max-w-md w-full"
             >
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-bold text-white flex items-center gap-2">
+                <h3 className="text-xl font-bold text-theme-primary flex items-center gap-2">
                   <Mail className="w-6 h-6 text-indigo-400" />
                   Deal Notifications
                 </h3>
                 <button
                   onClick={() => setShowNotificationSettings(false)}
                   disabled={notificationSettingsLoading}
-                  className="text-slate-400 hover:text-white transition-colors disabled:opacity-50"
+                  className="text-theme-secondary hover:text-theme-primary transition-colors disabled:opacity-50"
                 >
                   <X className="w-6 h-6" />
                 </button>
@@ -1749,7 +1749,7 @@ export function PotentialDeals() {
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-slate-300 text-sm font-medium mb-2">
+                  <label className="block text-theme-secondary text-sm font-medium mb-2">
                     Notification Email
                   </label>
                   <input
@@ -1758,7 +1758,7 @@ export function PotentialDeals() {
                     onChange={(e) => setNotificationEmail(e.target.value)}
                     placeholder="sales@yourcompany.com"
                     disabled={notificationSettingsLoading}
-                    className="w-full px-4 py-3 bg-slate-900/50 border border-slate-700/50 rounded-xl
+                    className="w-full px-4 py-3 surface-muted border border-theme rounded-xl
                              text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500/50
                              disabled:opacity-50 transition-colors"
                   />
@@ -1780,8 +1780,8 @@ export function PotentialDeals() {
                     type="button"
                     onClick={() => setShowNotificationSettings(false)}
                     disabled={notificationSettingsLoading}
-                    className="flex-1 px-4 py-3 bg-slate-700/50 text-white rounded-xl
-                             hover:bg-slate-700 transition-colors disabled:opacity-50"
+                    className="flex-1 px-4 py-3 surface-muted text-theme-primary rounded-xl
+                             hover:opacity-80 transition-colors disabled:opacity-50"
                   >
                     Cancel
                   </button>

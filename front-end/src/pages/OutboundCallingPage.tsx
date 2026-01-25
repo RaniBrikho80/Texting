@@ -324,12 +324,15 @@ export function OutboundCallingPage() {
       exit="exit"
       className="min-h-screen relative overflow-hidden"
       style={{
-        background: `
-          radial-gradient(ellipse at 30% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
-          linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%),
-          radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
-          radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.1) 0%, transparent 50%)
-        `,
+        background: theme === 'dark'
+          ? `radial-gradient(ellipse at 30% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+             linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%),
+             radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
+             radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.1) 0%, transparent 50%)`
+          : `radial-gradient(ellipse at 30% 20%, rgba(99, 102, 241, 0.08) 0%, transparent 50%),
+             linear-gradient(135deg, #F5F0EA 0%, #EAE1D8 25%, #E5DBD1 50%, #EAE1D8 75%, #F5F0EA 100%),
+             radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.06) 0%, transparent 50%),
+             radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.06) 0%, transparent 50%)`,
       }}
     >
       {/* Floating particles background */}
@@ -337,7 +340,7 @@ export function OutboundCallingPage() {
         {particles.map((particle) => (
           <motion.div
             key={particle.id}
-            className="absolute w-1 h-1 bg-white/10 rounded-full"
+            className={`absolute w-1 h-1 rounded-full ${theme === 'dark' ? 'bg-white/10' : 'bg-indigo-500/15'}`}
             style={{
               left: `${particle.left}%`,
               top: `${particle.top}%`,
@@ -378,11 +381,9 @@ export function OutboundCallingPage() {
                     stiffness: 200,
                     damping: 15,
                   }}
-                  className="w-12 h-12 bg-slate-700/50 
-                           rounded-2xl flex items-center justify-center 
-                           shadow-lg
-                           hover:shadow-xl
-                           transition-all duration-300"
+                  className={`w-12 h-12 rounded-2xl flex items-center justify-center 
+                           shadow-lg hover:shadow-xl transition-all duration-300
+                           ${theme === 'dark' ? 'bg-slate-700/50' : 'bg-slate-200/70'}`}
                 >
                   <img
                     src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/images/megaphone%20(2).png"
@@ -396,7 +397,7 @@ export function OutboundCallingPage() {
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.3, duration: 0.4 }}
-                    className={`text-3xl font-bold leading-tight ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}
+                    className="text-3xl font-bold leading-tight text-theme-primary"
                   >
                     Outbound Campaigns
                   </motion.h1>
@@ -404,7 +405,7 @@ export function OutboundCallingPage() {
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.4, duration: 0.4 }}
-                    className={`mt-1 ${theme === 'dark' ? 'text-white/70' : 'text-gray-600'}`}
+                    className="mt-1 text-theme-secondary"
                   >
                     AI-powered campaign management & dialing
                   </motion.p>

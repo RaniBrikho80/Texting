@@ -497,26 +497,26 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          className="bg-slate-800 rounded-2xl border border-slate-700 shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto"
+          className="admin-modal rounded-2xl border border-theme shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto"
         >
           {/* Header */}
-          <div className="p-6 border-b border-slate-700 flex items-center justify-between">
+          <div className="p-6 border-b border-theme flex items-center justify-between">
             <div className="flex items-center gap-4">
               <div className="flex items-center justify-center w-12 h-12 bg-blue-500/20 rounded-xl">
                 <Phone className="w-6 h-6 text-blue-400" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-white">Test Agent</h2>
-                <p className="text-slate-400">Test your configured AI agent with a real phone call</p>
+                <h2 className="text-xl font-bold text-theme-primary">Test Agent</h2>
+                <p className="text-theme-secondary">Test your configured AI agent with a real phone call</p>
               </div>
             </div>
             
             {!isCallInProgress && (
               <button
                 onClick={onClose}
-                className="p-2 hover:bg-slate-700 rounded-lg transition-colors"
+                className="p-2 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors"
               >
-                <X className="w-5 h-5 text-slate-400" />
+                <X className="w-5 h-5 text-theme-secondary" />
               </button>
             )}
           </div>
@@ -524,7 +524,7 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
           <div className="p-6 space-y-6">
             {/* Phone Number Input */}
             <div className="space-y-3">
-              <label className="block text-sm font-medium text-slate-300">
+              <label className="block text-sm font-medium text-theme-secondary">
                 Test Phone Number
               </label>
               <div className="relative">
@@ -534,14 +534,14 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
                   onChange={handlePhoneNumberChange}
                   placeholder="(555) 123-4567"
                   disabled={isCallInProgress}
-                  className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600 rounded-xl 
-                           text-white placeholder-slate-400 focus:outline-none focus:ring-2 
+                  className="w-full px-4 py-3 bg-slate-100 dark:bg-slate-700/50 border border-slate-300 dark:border-slate-600 rounded-xl 
+                           text-theme-primary placeholder-slate-400 focus:outline-none focus:ring-2 
                            focus:ring-blue-500/50 focus:border-blue-500/50 disabled:opacity-50
                            disabled:cursor-not-allowed"
                 />
-                <Phone className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                <Phone className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-theme-secondary" />
               </div>
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-theme-tertiary">
                 Enter a US phone number to test the agent's configured prompt
               </p>
             </div>
@@ -563,13 +563,13 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-slate-700/30 rounded-xl p-4 space-y-4"
+                className="bg-slate-100 dark:bg-slate-700/30 rounded-xl p-4 space-y-4"
               >
                 <div className="flex items-center gap-3">
                   {getStatusIcon(callResult.status)}
                   <div>
-                    <h4 className="font-medium text-white">{getStatusText(callResult.status)}</h4>
-                    <p className="text-sm text-slate-400">Call ID: {callResult.call_id}</p>
+                    <h4 className="font-medium text-theme-primary">{getStatusText(callResult.status)}</h4>
+                    <p className="text-sm text-theme-secondary">Call ID: {callResult.call_id}</p>
                   </div>
                 </div>
 
@@ -613,8 +613,8 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
                   <button
                     onClick={onClose}
                     disabled={isCallInProgress}
-                    className="px-6 py-3 bg-slate-600 hover:bg-slate-500 disabled:opacity-50 
-                             disabled:cursor-not-allowed text-white rounded-xl font-medium 
+                    className="px-6 py-3 bg-slate-200 dark:bg-slate-600 hover:bg-slate-300 dark:hover:bg-slate-500 disabled:opacity-50 
+                             disabled:cursor-not-allowed text-theme-primary rounded-xl font-medium 
                              transition-all duration-200"
                   >
                     Cancel
@@ -630,21 +630,21 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
                     <div className={`rounded-xl p-4 transition-colors ${
                       saveToLibrary 
                         ? 'bg-green-500/10 border border-green-500/30' 
-                        : 'bg-slate-700/30 border border-slate-600/30'
+                        : 'bg-slate-100 dark:bg-slate-700/30 border border-slate-300 dark:border-slate-600/30'
                     }`}>
                       <label className="flex items-start gap-3 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={saveToLibrary}
                           onChange={(e) => setSaveToLibrary(e.target.checked)}
-                          className="mt-1 w-5 h-5 rounded border-slate-500 bg-slate-700 text-green-500 
+                          className="mt-1 w-5 h-5 rounded border-slate-400 dark:border-slate-500 bg-white dark:bg-slate-700 text-green-500 
                                    focus:ring-green-500/50 focus:ring-offset-0 cursor-pointer"
                         />
                         <div className="flex-1">
-                          <span className="text-white font-medium block mb-1">
+                          <span className="text-theme-primary font-medium block mb-1">
                             Save this agent to my library
                           </span>
-                          <span className="text-slate-400 text-sm">
+                          <span className="text-theme-secondary text-sm">
                             Enable this to add the agent to your library for instant reuse in future campaigns.
                           </span>
                         </div>
@@ -654,7 +654,7 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
 
                   {/* Optional message for request changes */}
                   <div className="space-y-2">
-                    <label className="block text-sm font-medium text-slate-300">
+                    <label className="block text-sm font-medium text-theme-secondary">
                       Optional: Add a note for requested changes
                     </label>
                     <textarea
@@ -662,8 +662,8 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
                       onChange={(e) => setChangeMessage(e.target.value)}
                       placeholder="Describe what needs to be changed..."
                       rows={3}
-                      className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600 rounded-xl 
-                               text-white placeholder-slate-400 focus:outline-none focus:ring-2 
+                      className="w-full px-4 py-3 bg-slate-100 dark:bg-slate-700/50 border border-slate-300 dark:border-slate-600 rounded-xl 
+                               text-theme-primary placeholder-slate-400 focus:outline-none focus:ring-2 
                                focus:ring-blue-500/50 focus:border-blue-500/50 resize-none"
                     />
                   </div>

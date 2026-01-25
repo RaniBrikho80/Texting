@@ -7,10 +7,12 @@ import { FirstTimeSetupTutorial } from '../components/subscription/FirstTimeSetu
 import { VoicemailModal } from '../components/VoicemailModal';
 import { Headphones, Sparkles, Bot, Voicemail } from 'lucide-react';
 import { preloadVoiceVideos } from '../utils/videoPreloader';
+import { useTheme } from '../contexts/ThemeContext';
 
 type TabType = 'receptionists' | 'custom-agents';
 
 export function InboundCallingPage() {
+  const { theme } = useTheme();
   const [showTutorial, setShowTutorial] = useState(false);
   const [activeTab, setActiveTab] = useState<TabType>('receptionists');
   const [showAllVoicemails, setShowAllVoicemails] = useState(false);
@@ -80,12 +82,15 @@ export function InboundCallingPage() {
       exit="exit"
       className="min-h-screen relative overflow-hidden"
       style={{
-        background: `
-          radial-gradient(ellipse at 30% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
-          linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%),
-          radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
-          radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.1) 0%, transparent 50%)
-        `
+        background: theme === 'dark'
+          ? `radial-gradient(ellipse at 30% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+             linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%),
+             radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
+             radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.1) 0%, transparent 50%)`
+          : `radial-gradient(ellipse at 30% 20%, rgba(99, 102, 241, 0.08) 0%, transparent 50%),
+             linear-gradient(135deg, #F5F0EA 0%, #EAE1D8 25%, #E5DBD1 50%, #EAE1D8 75%, #F5F0EA 100%),
+             radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.06) 0%, transparent 50%),
+             radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.06) 0%, transparent 50%)`
       }}
     >
       {/* Floating particles background */}
@@ -93,7 +98,7 @@ export function InboundCallingPage() {
         {Array.from({ length: 30 }).map((_, i) => (
           <motion.div
             key={i}
-            className="absolute w-1 h-1 bg-white/10 rounded-full"
+            className={`absolute w-1 h-1 rounded-full ${theme === 'dark' ? 'bg-white/10' : 'bg-indigo-500/15'}`}
             style={{
               left: `${Math.random() * 100}%`,
               top: `${Math.random() * 100}%`
@@ -128,15 +133,15 @@ export function InboundCallingPage() {
                   <Bot className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <h1 className="text-2xl sm:text-3xl font-bold text-white">Inbound AI Agents</h1>
-                  <p className="text-slate-400 text-sm">Intelligent agents that handle your incoming calls</p>
+                  <h1 className="text-2xl sm:text-3xl font-bold text-theme-primary">Inbound AI Agents</h1>
+                  <p className="text-theme-secondary text-sm">Intelligent agents that handle your incoming calls</p>
                 </div>
               </div>
             </div>
 
             {/* Tab Buttons with Voicemail Access */}
             <div className="flex items-center justify-between gap-4">
-              <div className="flex gap-2 p-1.5 bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 w-fit">
+              <div className={`flex gap-2 p-1.5 backdrop-blur-xl rounded-2xl w-fit ${theme === 'dark' ? 'bg-slate-800/50 border border-slate-700/50' : 'bg-white/70 border border-slate-200/70'}`}>
                 {tabs.map((tab) => (
                   <motion.button
                     key={tab.id}
@@ -146,7 +151,7 @@ export function InboundCallingPage() {
                     className={`relative flex items-center gap-2 px-4 sm:px-6 py-3 rounded-xl font-medium transition-all duration-300 ${
                       activeTab === tab.id
                         ? 'text-white shadow-lg'
-                        : 'text-slate-400 hover:text-slate-200'
+                        : theme === 'dark' ? 'text-slate-400 hover:text-slate-200' : 'text-slate-600 hover:text-slate-800'
                     }`}
                   >
                     {/* Active background */}
@@ -173,9 +178,10 @@ export function InboundCallingPage() {
                 onClick={() => setShowAllVoicemails(true)}
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
-                className="w-10 h-10 sm:w-11 sm:h-11 bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 
-                         flex items-center justify-center text-slate-400 hover:text-purple-400 hover:border-purple-500/50
-                         transition-all duration-200 group"
+                className={`w-10 h-10 sm:w-11 sm:h-11 backdrop-blur-xl rounded-xl 
+                         flex items-center justify-center hover:text-purple-400 hover:border-purple-500/50
+                         transition-all duration-200 group
+                         ${theme === 'dark' ? 'bg-slate-800/50 border border-slate-700/50 text-slate-400' : 'bg-white/70 border border-slate-200/70 text-slate-500'}`}
                 title="View all voicemails"
               >
                 <Voicemail className="w-5 h-5 group-hover:scale-110 transition-transform" />

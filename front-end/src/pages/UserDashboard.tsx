@@ -178,12 +178,15 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
     <div
       className="min-h-screen relative overflow-hidden"
       style={{
-        background: `
-          radial-gradient(ellipse at 30% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
-          linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%),
-          radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
-          radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.1) 0%, transparent 50%)
-        `
+        background: theme === 'dark'
+          ? `radial-gradient(ellipse at 30% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+             linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%),
+             radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
+             radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.1) 0%, transparent 50%)`
+          : `radial-gradient(ellipse at 30% 20%, rgba(99, 102, 241, 0.08) 0%, transparent 50%),
+             linear-gradient(135deg, #F5F0EA 0%, #EAE1D8 25%, #E5DBD1 50%, #EAE1D8 75%, #F5F0EA 100%),
+             radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.06) 0%, transparent 50%),
+             radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.06) 0%, transparent 50%)`
       }}
     >
       {/* Floating particles background */}
@@ -191,7 +194,7 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
         {Array.from({ length: 30 }).map((_, i) => (
           <div
             key={i}
-            className="absolute w-1 h-1 bg-white/10 rounded-full animate-pulse"
+            className={`absolute w-1 h-1 rounded-full animate-pulse ${theme === 'dark' ? 'bg-white/10' : 'bg-indigo-500/15'}`}
             style={{
               left: `${Math.random() * 100}%`,
               top: `${Math.random() * 100}%`
@@ -281,7 +284,7 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
           <div className="mb-4 sm:mb-6">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
               <div className="flex items-center gap-3 sm:gap-4">
-                <h2 className="text-base sm:text-lg font-medium text-slate-300">
+                <h2 className="text-base sm:text-lg font-medium text-theme-secondary">
                   {selectedCampaignId && selectedCampaignName
                     ? (selectedCampaignIsActive 
                         ? 'Results from your current campaign'
@@ -366,7 +369,7 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
               {/* Section Header */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                  <h2 className="text-2xl font-bold text-white">Call Management</h2>
+                  <h2 className="text-2xl font-bold text-theme-primary">Call Management</h2>
                   <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/20 text-blue-300 border border-blue-400/30">
                     Coming Soon
                   </span>
@@ -388,13 +391,12 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
               <div className="grid grid-cols-12 gap-4">
                 {/* Phone Status - 4 columns */}
                 <div className="col-span-12 lg:col-span-4">
-                  <div className="bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 
-                                shadow-[0_8px_32px_rgba(0,0,0,0.3)]
-                                hover:shadow-[0_12px_40px_rgba(0,0,0,0.4)]
-                                hover:border-slate-600/50
-                                transition-all duration-300 h-full">
+                  <div className={`backdrop-blur-xl rounded-xl transition-all duration-300 h-full
+                                ${theme === 'dark' 
+                                  ? 'bg-slate-800/50 border border-slate-700/50 shadow-[0_8px_32px_rgba(0,0,0,0.3)] hover:shadow-[0_12px_40px_rgba(0,0,0,0.4)] hover:border-slate-600/50' 
+                                  : 'bg-white/80 border border-slate-200/70 shadow-lg hover:shadow-xl'}`}>
                     {/* Aligned Header */}
-                    <div className="p-5 border-b border-slate-600/50">
+                    <div className={`p-5 border-b ${theme === 'dark' ? 'border-slate-600/50' : 'border-slate-200/50'}`}>
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 bg-gradient-to-br from-blue-500/20 to-indigo-500/20 
                                      rounded-xl flex items-center justify-center
@@ -402,8 +404,8 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
                           <Phone className="w-5 h-5 text-blue-600" />
                         </div>
                         <div className="flex-1">
-                          <h3 className="text-base font-semibold text-white">Phone Status</h3>
-                          <p className="text-sm text-slate-400">Device registration</p>
+                          <h3 className="text-base font-semibold text-theme-primary">Phone Status</h3>
+                          <p className="text-sm text-theme-secondary">Device registration</p>
                         </div>
                       </div>
                     </div>
@@ -427,18 +429,18 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
                       )}
                       
                       {isDeviceRegistered && (
-                        <div className="mt-6 pt-4 border-t border-slate-600/50">
+                        <div className={`mt-6 pt-4 border-t ${theme === 'dark' ? 'border-slate-600/50' : 'border-slate-200/50'}`}>
                           <div className="grid grid-cols-1 gap-3">
                             <div>
-                              <p className="text-xs font-medium text-slate-400 mb-2">Extension</p>
-                              <div className="bg-slate-700/50 rounded-lg px-3 py-2 border border-slate-600/50">
-                                <p className="font-mono text-sm text-white">{extension}</p>
+                              <p className="text-xs font-medium text-theme-secondary mb-2">Extension</p>
+                              <div className={`rounded-lg px-3 py-2 ${theme === 'dark' ? 'bg-slate-700/50 border border-slate-600/50' : 'bg-slate-100/70 border border-slate-200/50'}`}>
+                                <p className="font-mono text-sm text-theme-primary">{extension}</p>
                               </div>
                             </div>
                             <div>
-                              <p className="text-xs font-medium text-slate-400 mb-2">Phone Number</p>
-                              <div className="bg-slate-700/50 rounded-lg px-3 py-2 border border-slate-600/50">
-                                <p className="font-mono text-sm text-white">{phoneNumber}</p>
+                              <p className="text-xs font-medium text-theme-secondary mb-2">Phone Number</p>
+                              <div className={`rounded-lg px-3 py-2 ${theme === 'dark' ? 'bg-slate-700/50 border border-slate-600/50' : 'bg-slate-100/70 border border-slate-200/50'}`}>
+                                <p className="font-mono text-sm text-theme-primary">{phoneNumber}</p>
                               </div>
                             </div>
                           </div>
@@ -450,13 +452,12 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
                 
                 {/* Active Calls - 4 columns */}
                 <div className="col-span-12 lg:col-span-4">
-                  <div className="bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 
-                                shadow-[0_8px_32px_rgba(0,0,0,0.3)]
-                                hover:shadow-[0_12px_40px_rgba(0,0,0,0.4)]
-                                hover:border-slate-600/50
-                                transition-all duration-300 h-full">
+                  <div className={`backdrop-blur-xl rounded-xl transition-all duration-300 h-full
+                                ${theme === 'dark' 
+                                  ? 'bg-slate-800/50 border border-slate-700/50 shadow-[0_8px_32px_rgba(0,0,0,0.3)] hover:shadow-[0_12px_40px_rgba(0,0,0,0.4)] hover:border-slate-600/50' 
+                                  : 'bg-white/80 border border-slate-200/70 shadow-lg hover:shadow-xl'}`}>
                     {/* Aligned Header */}
-                    <div className="p-5 border-b border-slate-600/50">
+                    <div className={`p-5 border-b ${theme === 'dark' ? 'border-slate-600/50' : 'border-slate-200/50'}`}>
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 bg-gradient-to-br from-emerald-500/20 to-teal-500/20 
                                      rounded-xl flex items-center justify-center
@@ -464,8 +465,8 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
                           <PhoneCall className="w-5 h-5 text-emerald-600" />
                         </div>
                         <div className="flex-1">
-                          <h3 className="text-base font-semibold text-white">Active Calls</h3>
-                          <p className="text-sm text-slate-400">Current call status</p>
+                          <h3 className="text-base font-semibold text-theme-primary">Active Calls</h3>
+                          <p className="text-sm text-theme-secondary">Current call status</p>
                         </div>
                       </div>
                     </div>
@@ -476,12 +477,12 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
                                      shadow-[0_8px_24px_rgba(16,185,129,0.25)]">
                           <PhoneCall className="w-8 h-8 text-emerald-400" />
                         </div>
-                        <h4 className="text-white font-medium mb-2">No Active Calls</h4>
-                        <p className="text-slate-400 text-sm">Ready to handle incoming calls</p>
+                        <h4 className="text-theme-primary font-medium mb-2">No Active Calls</h4>
+                        <p className="text-theme-secondary text-sm">Ready to handle incoming calls</p>
                       </div>
                       
                       {/* Quick Call Actions - Disabled when no call */}
-                      <div className="flex items-center gap-2 pt-4 border-t border-slate-600/50">
+                      <div className={`flex items-center gap-2 pt-4 border-t ${theme === 'dark' ? 'border-slate-600/50' : 'border-slate-200/50'}`}>
                         {[
                           { label: 'Answer', icon: Phone, color: 'emerald' },
                           { label: 'Transfer', icon: PhoneCall, color: 'blue' },
@@ -506,13 +507,12 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
                 
                 {/* Transfer History - 4 columns */}
                 <div className="col-span-12 lg:col-span-4">
-                  <div className="bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 
-                                shadow-[0_8px_32px_rgba(0,0,0,0.3)]
-                                hover:shadow-[0_12px_40px_rgba(0,0,0,0.4)]
-                                hover:border-slate-600/50
-                                transition-all duration-300 h-full">
+                  <div className={`backdrop-blur-xl rounded-xl transition-all duration-300 h-full
+                                ${theme === 'dark' 
+                                  ? 'bg-slate-800/50 border border-slate-700/50 shadow-[0_8px_32px_rgba(0,0,0,0.3)] hover:shadow-[0_12px_40px_rgba(0,0,0,0.4)] hover:border-slate-600/50' 
+                                  : 'bg-white/80 border border-slate-200/70 shadow-lg hover:shadow-xl'}`}>
                     {/* Aligned Header */}
-                    <div className="p-5 border-b border-slate-600/50">
+                    <div className={`p-5 border-b ${theme === 'dark' ? 'border-slate-600/50' : 'border-slate-200/50'}`}>
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 bg-gradient-to-br from-purple-500/20 to-indigo-500/20 
                                      rounded-xl flex items-center justify-center
@@ -520,8 +520,8 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
                           <PhoneIncoming className="w-5 h-5 text-purple-600" />
                         </div>
                         <div className="flex-1">
-                          <h3 className="text-base font-semibold text-white">Transfer History</h3>
-                          <p className="text-sm text-slate-400">Recent transfers</p>
+                          <h3 className="text-base font-semibold text-theme-primary">Transfer History</h3>
+                          <p className="text-sm text-theme-secondary">Recent transfers</p>
                         </div>
                       </div>
                     </div>

@@ -325,10 +325,10 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                   </motion.div>
                 )}
                 
-                <h1 className="text-base font-bold text-white mb-1 tracking-tight">
+                <h1 className="text-base font-bold text-theme-primary mb-1 tracking-tight">
                   {organization?.name || 'Demo Organization'}
                 </h1>
-                <p className="text-xs text-slate-400 capitalize">
+                <p className="text-xs text-theme-tertiary capitalize">
                   {organization?.industry?.replace('_', ' ') || 'Enterprise'}
                 </p>
               </div>
@@ -347,7 +347,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         {/* Sidebar Footer - Action Buttons */}
         <div className="flex-none p-3 border-t dashboard-sidebar-header backdrop-blur-sm space-y-2">
           {/* Profile, Organizations, Notifications and Theme Icons Section */}
-          <div className="flex items-center justify-center gap-3 mb-3 pb-3 border-b border-slate-700/40">
+          <div className="flex items-center justify-center gap-3 mb-3 pb-3 border-b border-theme">
             <motion.button
               onClick={() => guardNavigation(() => navigate('/profile'))}
               whileHover={{ scale: 1.05 }}
@@ -356,7 +356,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               aria-label="User Profile"
               title="User Profile"
             >
-              <UserCircle className="w-5 h-5 text-slate-300 group-hover:text-blue-400 transition-colors" />
+              <UserCircle className="w-5 h-5 text-theme-nav group-hover:text-blue-400 transition-colors" />
             </motion.button>
             {organizationsCount > 1 && (
               <motion.button
@@ -367,7 +367,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 aria-label="Switch Organization"
                 title="Switch Organization"
               >
-                <Building2 className="w-5 h-5 text-slate-300 group-hover:text-emerald-400 transition-colors" />
+                <Building2 className="w-5 h-5 text-theme-nav group-hover:text-emerald-400 transition-colors" />
               </motion.button>
             )}
             <motion.button
@@ -378,7 +378,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               aria-label="Support History"
               title="Support History"
             >
-              <Ticket className="w-5 h-5 text-slate-300 group-hover:text-purple-400 transition-colors" />
+              <Ticket className="w-5 h-5 text-theme-nav group-hover:text-purple-400 transition-colors" />
             </motion.button>
             {isLojiqStaff && <NotificationBell />}
             <ThemeToggle />
@@ -421,7 +421,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               onClick={() => setIsSidebarOpen(true)}
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              className="p-2 sm:p-3 text-slate-300 hover:text-white rounded-lg sm:rounded-xl hover:bg-slate-700/50
+              className="p-2 sm:p-3 text-theme-nav hover:text-theme-primary rounded-lg sm:rounded-xl hover:bg-slate-200 dark:hover:bg-slate-700/50
                        transition-all duration-200"
             >
               <Menu className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -445,7 +445,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                   <Building2 className="w-3 h-3 sm:w-4 sm:h-4 text-blue-400" />
                 </div>
               )}
-              <span className="hidden sm:block text-sm sm:text-base text-white font-semibold truncate">
+              <span className="hidden sm:block text-sm sm:text-base text-theme-primary font-semibold truncate">
                 {organization?.name || 'Demo Organization'}
               </span>
             </motion.div>
@@ -492,7 +492,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                     onClick={() => setIsSidebarOpen(false)}
                     whileHover={{ scale: 1.05, rotate: 90 }}
                     whileTap={{ scale: 0.95 }}
-                    className="p-3 text-slate-300 hover:text-white rounded-xl hover:bg-slate-700/50
+                    className="p-3 text-theme-nav hover:text-theme-primary rounded-xl hover:bg-slate-200 dark:hover:bg-slate-700/50
                              transition-all duration-200"
                   >
                     <X className="w-6 h-6" />
@@ -524,10 +524,10 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                       </div>
                     )}
                     
-                    <h1 className="text-sm font-bold text-white mb-1">
+                    <h1 className="text-sm font-bold text-theme-primary mb-1">
                       {organization?.name || 'Demo Organization'}
                     </h1>
-                    <p className="text-xs text-slate-400 capitalize leading-tight">
+                    <p className="text-xs text-theme-tertiary capitalize leading-tight">
                       {organization?.industry?.replace('_', ' ') || 'Enterprise'}
                     </p>
                   </div>
@@ -546,7 +546,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               {/* Mobile Sidebar Footer */}
               <div className="flex-none p-4 border-t dashboard-sidebar-header backdrop-blur-sm space-y-2">
                 {/* Profile, Organizations, Notifications and Theme Icons Section */}
-                <div className="flex items-center justify-center gap-3 mb-3 pb-3 border-b border-slate-700/40">
+                <div className="flex items-center justify-center gap-3 mb-3 pb-3 border-b border-theme">
                   <motion.button
                     onClick={() => guardNavigation(() => {
                       navigate('/profile');
@@ -558,7 +558,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                     aria-label="User Profile"
                     title="User Profile"
                   >
-                    <UserCircle className="w-5 h-5 text-slate-300 group-hover:text-blue-400 transition-colors" />
+                    <UserCircle className="w-5 h-5 text-theme-nav group-hover:text-blue-400 transition-colors" />
                   </motion.button>
                   {organizationsCount > 1 && (
                     <motion.button
@@ -572,7 +572,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                       aria-label="Switch Organization"
                       title="Switch Organization"
                     >
-                      <Building2 className="w-5 h-5 text-slate-300 group-hover:text-emerald-400 transition-colors" />
+                      <Building2 className="w-5 h-5 text-theme-nav group-hover:text-emerald-400 transition-colors" />
                     </motion.button>
                   )}
                   <motion.button
@@ -586,7 +586,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                     aria-label="Support History"
                     title="Support History"
                   >
-                    <Ticket className="w-5 h-5 text-slate-300 group-hover:text-purple-400 transition-colors" />
+                    <Ticket className="w-5 h-5 text-theme-nav group-hover:text-purple-400 transition-colors" />
                   </motion.button>
                   {isLojiqStaff && <NotificationBell />}
                   <ThemeToggle />

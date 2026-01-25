@@ -335,7 +335,7 @@ export function CallHistory() {
             whileTap={{ scale: 0.95 }}
             className="flex items-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3 
                      glass-card glass-card-hover premium-button
-                     text-slate-300 hover:text-white 
+                     text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white 
                      rounded-xl shadow-lg hover:shadow-xl
                      disabled:opacity-50 font-semibold"
           >
@@ -385,7 +385,7 @@ export function CallHistory() {
               className={`flex items-center gap-2 px-4 py-3 rounded-xl transition-all duration-200 font-semibold premium-button
                        ${showFilters 
                          ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg' 
-                         : 'glass-card glass-card-hover text-slate-300 hover:text-white'
+                         : 'glass-card glass-card-hover text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                        }`}
             >
               <Filter className="w-4 h-4" />
@@ -472,8 +472,9 @@ export function CallHistory() {
                     }}
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
-                      className="flex-1 px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-300 hover:text-red-200
-                               border border-red-400/50 hover:border-red-400/70 rounded-lg transition-all duration-200 font-medium"
+                      className="flex-1 px-4 py-2 bg-red-500/10 dark:bg-red-500/20 hover:bg-red-500/20 dark:hover:bg-red-500/30 
+                               text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-200
+                               border border-red-400/30 dark:border-red-400/50 hover:border-red-400/50 dark:hover:border-red-400/70 rounded-lg transition-all duration-200 font-medium"
                     >
                       Clear Filters
                     </motion.button>
@@ -590,8 +591,8 @@ export function CallHistory() {
                           {formatPhoneNumber(call.to_number)}
                         </div>
                         {callerInfo.subtitle && (
-                          <div className="text-xs text-emerald-300 flex items-center gap-1 mt-1">
-                            <div className="w-1 h-1 bg-emerald-400 rounded-full"></div>
+                          <div className="text-xs text-emerald-600 dark:text-emerald-300 flex items-center gap-1 mt-1">
+                            <div className="w-1 h-1 bg-emerald-500 dark:bg-emerald-400 rounded-full"></div>
                             {callerInfo.subtitle}
                           </div>
                         )}
@@ -632,15 +633,15 @@ export function CallHistory() {
                     >
                       <div className="flex gap-2">
                         {call.data_availability?.has_recording && (
-                          <button className="flex-1 px-3 py-2 bg-blue-500/20 text-blue-300 rounded-lg text-xs font-medium
-                                           hover:bg-blue-500/30 transition-colors">
+                          <button className="flex-1 px-3 py-2 bg-blue-500/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-300 rounded-lg text-xs font-medium
+                                           hover:bg-blue-500/20 dark:hover:bg-blue-500/30 transition-colors">
                             <Play className="w-3 h-3 inline mr-1" />
                             Recording
                           </button>
                         )}
                         {call.data_availability?.has_transcript && (
-                          <button className="flex-1 px-3 py-2 bg-purple-500/20 text-purple-300 rounded-lg text-xs font-medium
-                                           hover:bg-purple-500/30 transition-colors">
+                          <button className="flex-1 px-3 py-2 bg-purple-500/10 dark:bg-purple-500/20 text-purple-600 dark:text-purple-300 rounded-lg text-xs font-medium
+                                           hover:bg-purple-500/20 dark:hover:bg-purple-500/30 transition-colors">
                             <FileText className="w-3 h-3 inline mr-1" />
                             Transcript
                           </button>
@@ -730,7 +731,7 @@ export function CallHistory() {
               </thead>
               
               {/* Enhanced Table Body */}
-              <tbody className="divide-y divide-slate-600/30">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-600/30">
                 {showSkeletonRows ? (
                   // Show skeleton rows during initial load
                   Array.from({ length: 8 }).map((_, index) => (
@@ -820,20 +821,20 @@ export function CallHistory() {
                                 
                                 return (
                                   <>
-                                    <div className="font-semibold text-white">
+                                    <div className="font-semibold text-slate-900 dark:text-white">
                                       {callerInfo.displayName}
                                     </div>
-                                    <div className="text-sm text-slate-400 font-mono">
+                                    <div className="text-sm text-slate-600 dark:text-slate-400 font-mono">
                                       {formatPhoneNumber(call.to_number)}
                                     </div>
                                     {callerInfo.subtitle && (
-                                      <div className="text-xs text-emerald-300 flex items-center gap-1">
-                                        <div className="w-1 h-1 bg-emerald-400 rounded-full"></div>
+                                      <div className="text-xs text-emerald-600 dark:text-emerald-300 flex items-center gap-1">
+                                        <div className="w-1 h-1 bg-emerald-500 dark:bg-emerald-400 rounded-full"></div>
                                         {callerInfo.subtitle}
                                       </div>
                                     )}
                                     {call.answered_by && (
-                                      <div className="text-xs text-purple-300">
+                                      <div className="text-xs text-purple-600 dark:text-purple-300">
                                         Agent: {call.answered_by}
                                       </div>
                                     )}
@@ -847,8 +848,8 @@ export function CallHistory() {
                         {/* Duration */}
                         <td className="px-8 py-6 relative z-10">
                           <div className="flex items-center gap-2">
-                            <Clock className="w-4 h-4 text-slate-400" />
-                            <span className="font-mono text-white font-semibold">
+                            <Clock className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                            <span className="font-mono text-slate-900 dark:text-white font-semibold">
                               {formatDuration(call.duration)}
                             </span>
                           </div>
@@ -857,8 +858,8 @@ export function CallHistory() {
                         {/* Date & Time */}
                         <td className="px-8 py-6 relative z-10">
                           <div className="space-y-1">
-                            <div className="font-semibold text-white">{dateTime.date}</div>
-                            <div className="text-sm text-slate-400">{dateTime.time}</div>
+                            <div className="font-semibold text-slate-900 dark:text-white">{dateTime.date}</div>
+                            <div className="text-sm text-slate-600 dark:text-slate-400">{dateTime.time}</div>
                           </div>
                         </td>
                         
@@ -882,9 +883,9 @@ export function CallHistory() {
                         <td className="px-8 py-6 relative z-10">
                           <div className="space-y-1">
                             {call.campaign_info?.name && (
-                              <div className="font-medium text-white">{call.campaign_info.name}</div>
+                              <div className="font-medium text-slate-900 dark:text-white">{call.campaign_info.name}</div>
                             )}
-                            <div className="text-sm text-slate-400">
+                            <div className="text-sm text-slate-600 dark:text-slate-400">
                               {call.call_type?.charAt(0).toUpperCase() + call.call_type?.slice(1) || 'Standard'}
                             </div>
                           </div>
@@ -989,51 +990,51 @@ export function CallHistory() {
             <div className="p-8 space-y-6">
               {/* Call Overview */}
               <div className="admin-card rounded-2xl p-6">
-                <h4 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-                  <Phone className="w-5 h-5 text-blue-400" />
+                <h4 className="text-lg font-semibold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                  <Phone className="w-5 h-5 text-blue-500 dark:text-blue-400" />
                   Call Overview
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-4">
                     <div className="flex justify-between items-center">
-                      <span className="text-slate-400 text-sm">Caller</span>
-                      <span className="text-white font-medium">
+                      <span className="text-slate-600 dark:text-slate-400 text-sm">Caller</span>
+                      <span className="text-slate-900 dark:text-white font-medium">
                         {expandedCall.answered_by || formatPhoneNumber(expandedCall.to_number) || 'Unknown Caller'}
                       </span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-slate-400 text-sm">Phone Number</span>
-                      <span className="text-white font-medium font-mono">
+                      <span className="text-slate-600 dark:text-slate-400 text-sm">Phone Number</span>
+                      <span className="text-slate-900 dark:text-white font-medium font-mono">
                         {formatPhoneNumber(expandedCall.to_number)}
                       </span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-slate-400 text-sm">Duration</span>
-                      <span className="text-white font-medium">
+                      <span className="text-slate-600 dark:text-slate-400 text-sm">Duration</span>
+                      <span className="text-slate-900 dark:text-white font-medium">
                         {formatDuration(expandedCall.duration)}
                       </span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-slate-400 text-sm">Call ID</span>
-                      <span className="text-slate-400 text-xs font-mono">
+                      <span className="text-slate-600 dark:text-slate-400 text-sm">Call ID</span>
+                      <span className="text-slate-500 dark:text-slate-400 text-xs font-mono">
                         #{expandedCall.id}
                       </span>
                     </div>
                   </div>
                   <div className="space-y-4">
                     <div className="flex justify-between items-center">
-                      <span className="text-slate-400 text-sm">Date & Time</span>
+                      <span className="text-slate-600 dark:text-slate-400 text-sm">Date & Time</span>
                       <div className="text-right">
-                        <div className="text-white font-medium">
+                        <div className="text-slate-900 dark:text-white font-medium">
                           {formatDateTime(expandedCall.created_at).date}
                         </div>
-                        <div className="text-slate-400 text-sm">
+                        <div className="text-slate-600 dark:text-slate-400 text-sm">
                           {formatDateTime(expandedCall.created_at).time}
                         </div>
                       </div>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-slate-400 text-sm">Status</span>
+                      <span className="text-slate-600 dark:text-slate-400 text-sm">Status</span>
                       <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border
                                      ${statusColors[expandedCall.status as keyof typeof statusColors] || statusColors.default}`}>
                         {React.createElement(getStatusIcon(expandedCall.status || 'completed'), { className: "w-3 h-3" })}
@@ -1041,14 +1042,14 @@ export function CallHistory() {
                       </span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-slate-400 text-sm">Call Type</span>
-                      <span className="text-white font-medium">
+                      <span className="text-slate-600 dark:text-slate-400 text-sm">Call Type</span>
+                      <span className="text-slate-900 dark:text-white font-medium">
                         AI Receptionist
                       </span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-slate-400 text-sm">Outcome</span>
-                      <span className="text-white font-medium capitalize">
+                      <span className="text-slate-600 dark:text-slate-400 text-sm">Outcome</span>
+                      <span className="text-slate-900 dark:text-white font-medium capitalize">
                         {expandedCall.call_outcome?.replace('_', ' ') || 'Completed'}
                       </span>
                     </div>
@@ -1059,22 +1060,22 @@ export function CallHistory() {
               {/* Transfer Information */}
               {expandedCall.transfer_info && expandedCall.transfer_info.status && expandedCall.transfer_info.status !== null && (
                 <div className="admin-card rounded-2xl p-6">
-                  <h4 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-                    <ExternalLink className="w-5 h-5 text-green-400" />
+                  <h4 className="text-lg font-semibold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                    <ExternalLink className="w-5 h-5 text-green-500 dark:text-green-400" />
                     Transfer Details
                   </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-4">
                       <div className="flex justify-between items-center">
-                        <span className="text-slate-400 text-sm">Transfer Status</span>
-                        <span className="text-green-400 font-medium capitalize">
+                        <span className="text-slate-600 dark:text-slate-400 text-sm">Transfer Status</span>
+                        <span className="text-green-600 dark:text-green-400 font-medium capitalize">
                           {expandedCall.transfer_info.status}
                         </span>
                       </div>
                       {expandedCall.transfer_info.transfer_number && (
                         <div className="flex justify-between items-center">
-                          <span className="text-slate-400 text-sm">Transfer Number</span>
-                          <span className="text-white font-medium font-mono">
+                          <span className="text-slate-600 dark:text-slate-400 text-sm">Transfer Number</span>
+                          <span className="text-slate-900 dark:text-white font-medium font-mono">
                             {expandedCall.transfer_info.transfer_number}
                           </span>
                         </div>
@@ -1083,15 +1084,15 @@ export function CallHistory() {
                     <div className="space-y-4">
                       {expandedCall.transfer_info.transferred_at && (
                         <div className="flex justify-between items-center">
-                          <span className="text-slate-400 text-sm">Transferred At</span>
-                          <span className="text-white font-medium">
+                          <span className="text-slate-600 dark:text-slate-400 text-sm">Transferred At</span>
+                          <span className="text-slate-900 dark:text-white font-medium">
                             {formatDateTime(expandedCall.transfer_info.transferred_at).time}
                           </span>
                         </div>
                       )}
                       <div className="flex justify-between items-center">
-                        <span className="text-slate-400 text-sm">Transfer Mode</span>
-                        <span className="text-white font-medium capitalize">
+                        <span className="text-slate-600 dark:text-slate-400 text-sm">Transfer Mode</span>
+                        <span className="text-slate-900 dark:text-white font-medium capitalize">
                           {expandedCall.transfer_info.transfer_mode || 'Phone'}
                         </span>
                       </div>
@@ -1099,7 +1100,7 @@ export function CallHistory() {
                   </div>
                   {expandedCall.transfer_info.transfer_notes && (
                     <div className="mt-4">
-                      <span className="text-slate-400 text-sm block mb-2">Transfer Notes</span>
+                      <span className="text-slate-600 dark:text-slate-400 text-sm block mb-2">Transfer Notes</span>
                       <div className="text-slate-800 dark:text-white admin-muted rounded-lg p-4 text-sm leading-relaxed">
                         {expandedCall.transfer_info.transfer_notes}
                       </div>
@@ -1156,8 +1157,8 @@ export function CallHistory() {
                 </h2>
                 <button
                   onClick={() => setExpandedCall(null)}
-                  className="bg-transparent border-none text-slate-400 hover:text-white text-2xl cursor-pointer p-2 rounded-md 
-                           hover:bg-slate-700/50 dark:hover:bg-slate-600/50 transition-all duration-200
+                  className="bg-transparent border-none text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white text-2xl cursor-pointer p-2 rounded-md 
+                           hover:bg-slate-200/50 dark:hover:bg-slate-600/50 transition-all duration-200
                            focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   ✕
@@ -1168,28 +1169,28 @@ export function CallHistory() {
               <div className="grid grid-cols-2 gap-6 mb-8">
                 <div className="flex flex-col gap-4">
                   <div>
-                    <label className="text-slate-400 dark:text-slate-400 light:text-slate-600 text-sm block mb-1">
+                    <label className="text-slate-600 dark:text-slate-400 text-sm block mb-1">
                       Phone Number
                     </label>
-                    <p className="text-white text-base font-mono m-0 font-medium">
+                    <p className="text-slate-900 dark:text-white text-base font-mono m-0 font-medium">
                       {expandedCall.to_number}
                     </p>
                   </div>
                   
                   <div>
-                    <label className="text-slate-400 dark:text-slate-400 light:text-slate-600 text-sm block mb-1">
+                    <label className="text-slate-600 dark:text-slate-400 text-sm block mb-1">
                       Duration
                     </label>
-                    <p className="text-white text-base m-0 font-medium">
+                    <p className="text-slate-900 dark:text-white text-base m-0 font-medium">
                       {expandedCall.formatted_duration}
                     </p>
                   </div>
 
                   <div>
-                    <label className="text-slate-400 dark:text-slate-400 light:text-slate-600 text-sm block mb-1">
+                    <label className="text-slate-600 dark:text-slate-400 text-sm block mb-1">
                       Call Type
                     </label>
-                    <p className="text-white text-base m-0 font-medium capitalize">
+                    <p className="text-slate-900 dark:text-white text-base m-0 font-medium capitalize">
                       {expandedCall.call_type.replace('_', ' ')}
                     </p>
                   </div>
@@ -1197,7 +1198,7 @@ export function CallHistory() {
                 
                 <div className="flex flex-col gap-4">
                   <div>
-                    <label className="text-slate-400 dark:text-slate-400 light:text-slate-600 text-sm block mb-1">
+                    <label className="text-slate-600 dark:text-slate-400 text-sm block mb-1">
                       Status
                     </label>
                     <span className={`inline-block px-3 py-1 rounded-full text-sm capitalize font-medium text-white
@@ -1207,19 +1208,19 @@ export function CallHistory() {
                   </div>
 
                   <div>
-                    <label className="text-slate-400 dark:text-slate-400 light:text-slate-600 text-sm block mb-1">
+                    <label className="text-slate-600 dark:text-slate-400 text-sm block mb-1">
                       Call ID
                     </label>
-                    <p className="text-white text-base font-mono m-0 font-medium">
+                    <p className="text-slate-900 dark:text-white text-base font-mono m-0 font-medium">
                       {expandedCall.id}
                     </p>
                   </div>
 
                   <div>
-                    <label className="text-slate-400 dark:text-slate-400 light:text-slate-600 text-sm block mb-1">
+                    <label className="text-slate-600 dark:text-slate-400 text-sm block mb-1">
                       Started At
                     </label>
-                    <p className="text-white text-base m-0 font-medium">
+                    <p className="text-slate-900 dark:text-white text-base m-0 font-medium">
                       {new Date(expandedCall.created_at).toLocaleString()}
                     </p>
                   </div>

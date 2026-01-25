@@ -149,7 +149,7 @@ export function CallHistoryTable({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-10 pr-4 py-2 billing-muted border admin-border rounded-lg
-                       text-white placeholder-slate-400 focus:border-purple-400 focus:outline-none
+                       text-slate-900 dark:text-white placeholder-slate-400 focus:border-purple-400 focus:outline-none
                        transition-all duration-300"
             />
           </div>
@@ -181,24 +181,24 @@ export function CallHistoryTable({
         <table className="w-full">
           <thead className="billing-card border-b admin-border">
             <tr>
-              <th className="px-6 py-4 text-left text-xs font-bold text-slate-300 uppercase tracking-wider">
+              <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
                 Call Details
               </th>
-              <th className="px-6 py-4 text-left text-xs font-bold text-slate-300 uppercase tracking-wider">
+              <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
                 Validation
               </th>
-              <th className="px-6 py-4 text-left text-xs font-bold text-slate-300 uppercase tracking-wider">
+              <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
                 Billing
               </th>
-              <th className="px-6 py-4 text-left text-xs font-bold text-slate-300 uppercase tracking-wider">
+              <th className="px-6 py-4 text-left text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
                 Duration
               </th>
-              <th className="px-6 py-4 text-right text-xs font-bold text-slate-300 uppercase tracking-wider">
+              <th className="px-6 py-4 text-right text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
                 Actions
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-600/30">
+          <tbody className="divide-y divide-slate-200 dark:divide-slate-600/30">
             <AnimatePresence>
               {filteredCalls.map((call, index) => {
                 const StatusIcon = getCallStatusIcon(call.is_legitimate, call.confidence);
@@ -270,7 +270,7 @@ export function CallHistoryTable({
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2">
                         <Clock className="w-4 h-4 text-slate-400" />
-                        <span className="font-mono text-slate-300">
+                        <span className="font-mono text-slate-600 dark:text-slate-300">
                           {formatDuration(call.duration)}
                         </span>
                       </div>
@@ -304,7 +304,7 @@ export function CallHistoryTable({
             onClick={onLoadMore}
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
-            className="px-6 py-3 billing-muted text-slate-300 hover:text-white
+            className="px-6 py-3 billing-muted text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white
                      border admin-border hover:admin-border 
                      rounded-xl transition-all duration-200 font-medium"
           >

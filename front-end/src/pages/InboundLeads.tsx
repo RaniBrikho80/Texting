@@ -141,14 +141,14 @@ export function InboundLeads() {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-6 space-y-6 admin-surface min-h-screen">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-3">
+          <h1 className="text-2xl font-bold text-theme-primary flex items-center gap-3">
             <PhoneIncoming className="w-7 h-7 text-rose-400" />
             Inbound Sales Leads
           </h1>
-          <p className="text-slate-400 mt-1">Leads captured from the public AI sales line</p>
+          <p className="text-theme-secondary mt-1">Leads captured from the public AI sales line</p>
         </div>
       </div>
 
@@ -156,15 +156,15 @@ export function InboundLeads() {
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-gradient-to-br from-slate-800/50 to-slate-900/50 backdrop-blur-sm rounded-xl p-4 border border-slate-700/50"
+          className="admin-card backdrop-blur-sm rounded-xl p-4 border admin-border"
         >
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-purple-500/20">
               <Users className="w-5 h-5 text-purple-300" />
             </div>
             <div>
-              <p className="text-2xl font-bold text-white">{metrics.total}</p>
-              <p className="text-xs text-slate-400">Total Leads</p>
+              <p className="text-2xl font-bold text-theme-primary">{metrics.total}</p>
+              <p className="text-xs text-theme-secondary">Total Leads</p>
             </div>
           </div>
         </motion.div>
@@ -173,15 +173,15 @@ export function InboundLeads() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
-          className="bg-gradient-to-br from-slate-800/50 to-slate-900/50 backdrop-blur-sm rounded-xl p-4 border border-slate-700/50"
+          className="admin-card backdrop-blur-sm rounded-xl p-4 border admin-border"
         >
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-red-500/20">
               <Flame className="w-5 h-5 text-red-300" />
             </div>
             <div>
-              <p className="text-2xl font-bold text-white">{metrics.urgent}</p>
-              <p className="text-xs text-slate-400">Hot (Urgent)</p>
+              <p className="text-2xl font-bold text-theme-primary">{metrics.urgent}</p>
+              <p className="text-xs text-theme-secondary">Hot (Urgent)</p>
             </div>
           </div>
         </motion.div>
@@ -190,15 +190,15 @@ export function InboundLeads() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
-          className="bg-gradient-to-br from-slate-800/50 to-slate-900/50 backdrop-blur-sm rounded-xl p-4 border border-slate-700/50"
+          className="admin-card backdrop-blur-sm rounded-xl p-4 border admin-border"
         >
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-amber-500/20">
               <ThermometerSun className="w-5 h-5 text-amber-300" />
             </div>
             <div>
-              <p className="text-2xl font-bold text-white">{metrics.high}</p>
-              <p className="text-xs text-slate-400">Warm (High)</p>
+              <p className="text-2xl font-bold text-theme-primary">{metrics.high}</p>
+              <p className="text-xs text-theme-secondary">Warm (High)</p>
             </div>
           </div>
         </motion.div>
@@ -207,15 +207,15 @@ export function InboundLeads() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          className="bg-gradient-to-br from-slate-800/50 to-slate-900/50 backdrop-blur-sm rounded-xl p-4 border border-slate-700/50"
+          className="admin-card backdrop-blur-sm rounded-xl p-4 border admin-border"
         >
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-blue-500/20">
               <Snowflake className="w-5 h-5 text-blue-300" />
             </div>
             <div>
-              <p className="text-2xl font-bold text-white">{metrics.medium}</p>
-              <p className="text-xs text-slate-400">Cold (Medium)</p>
+              <p className="text-2xl font-bold text-theme-primary">{metrics.medium}</p>
+              <p className="text-xs text-theme-secondary">Cold (Medium)</p>
             </div>
           </div>
         </motion.div>
@@ -224,35 +224,35 @@ export function InboundLeads() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4 }}
-          className="bg-gradient-to-br from-slate-800/50 to-slate-900/50 backdrop-blur-sm rounded-xl p-4 border border-slate-700/50"
+          className="admin-card backdrop-blur-sm rounded-xl p-4 border admin-border"
         >
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-emerald-500/20">
               <AlertCircle className="w-5 h-5 text-emerald-300" />
             </div>
             <div>
-              <p className="text-2xl font-bold text-white">{metrics.newLeads}</p>
-              <p className="text-xs text-slate-400">New Leads</p>
+              <p className="text-2xl font-bold text-theme-primary">{metrics.newLeads}</p>
+              <p className="text-xs text-theme-secondary">New Leads</p>
             </div>
           </div>
         </motion.div>
       </div>
 
-      <div className="bg-gradient-to-br from-slate-800/50 to-slate-900/50 backdrop-blur-sm rounded-xl border border-slate-700/50 p-4">
+      <div className="admin-card backdrop-blur-sm rounded-xl border admin-border p-4">
         <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
           <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-theme-tertiary" />
             <input
               type="text"
               placeholder="Search by name, company, phone, or email..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500/50"
+              className="w-full pl-10 pr-4 py-2 surface-card border admin-border rounded-lg text-theme-primary placeholder:text-theme-tertiary focus:outline-none focus:ring-2 focus:ring-rose-500/50"
             />
             {searchTerm && (
               <button
                 onClick={() => setSearchTerm('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-theme-tertiary hover:text-theme-primary"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -264,7 +264,7 @@ export function InboundLeads() {
               <select
                 value={stageFilter}
                 onChange={(e) => setStageFilter(e.target.value)}
-                className="appearance-none pl-4 pr-10 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-rose-500/50 cursor-pointer"
+                className="appearance-none pl-4 pr-10 py-2 surface-card border admin-border rounded-lg text-theme-primary focus:outline-none focus:ring-2 focus:ring-rose-500/50 cursor-pointer"
               >
                 <option value="">All Stages</option>
                 <option value="lead">New Lead</option>
@@ -274,14 +274,14 @@ export function InboundLeads() {
                 <option value="converted">Converted</option>
                 <option value="lost">Lost</option>
               </select>
-              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-theme-tertiary pointer-events-none" />
             </div>
 
             <div className="relative">
               <select
                 value={priorityFilter}
                 onChange={(e) => setPriorityFilter(e.target.value)}
-                className="appearance-none pl-4 pr-10 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-rose-500/50 cursor-pointer"
+                className="appearance-none pl-4 pr-10 py-2 surface-card border admin-border rounded-lg text-theme-primary focus:outline-none focus:ring-2 focus:ring-rose-500/50 cursor-pointer"
               >
                 <option value="">All Priorities</option>
                 <option value="urgent">Urgent (Hot)</option>
@@ -289,7 +289,7 @@ export function InboundLeads() {
                 <option value="medium">Medium (Cold)</option>
                 <option value="low">Low</option>
               </select>
-              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-theme-tertiary pointer-events-none" />
             </div>
           </div>
         </div>
@@ -301,7 +301,7 @@ export function InboundLeads() {
         </div>
       ) : error ? (
         <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-6 text-center">
-          <p className="text-red-300">{error}</p>
+          <p className="text-red-400">{error}</p>
           <button
             onClick={loadLeads}
             className="mt-4 px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-300 rounded-lg transition-colors"
@@ -310,27 +310,27 @@ export function InboundLeads() {
           </button>
         </div>
       ) : filteredLeads.length === 0 ? (
-        <div className="bg-slate-800/50 rounded-xl p-12 text-center border border-slate-700/50">
-          <PhoneIncoming className="w-12 h-12 text-slate-500 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-white mb-2">No Leads Found</h3>
-          <p className="text-slate-400">
+        <div className="admin-card rounded-xl p-12 text-center border admin-border">
+          <PhoneIncoming className="w-12 h-12 text-theme-tertiary mx-auto mb-4" />
+          <h3 className="text-lg font-medium text-theme-primary mb-2">No Leads Found</h3>
+          <p className="text-theme-secondary">
             {searchTerm || stageFilter || priorityFilter
               ? 'Try adjusting your filters or search term.'
               : 'Leads from the public AI sales line will appear here.'}
           </p>
         </div>
       ) : (
-        <div className="bg-gradient-to-br from-slate-800/50 to-slate-900/50 backdrop-blur-sm rounded-xl border border-slate-700/50 overflow-hidden">
+        <div className="admin-card backdrop-blur-sm rounded-xl border admin-border overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-slate-700/50">
-                  <th className="text-left py-4 px-4 text-sm font-medium text-slate-400">Contact</th>
-                  <th className="text-left py-4 px-4 text-sm font-medium text-slate-400">Company</th>
-                  <th className="text-left py-4 px-4 text-sm font-medium text-slate-400">Priority</th>
-                  <th className="text-left py-4 px-4 text-sm font-medium text-slate-400">Stage</th>
-                  <th className="text-left py-4 px-4 text-sm font-medium text-slate-400">Date</th>
-                  <th className="text-left py-4 px-4 text-sm font-medium text-slate-400">Actions</th>
+                <tr className="border-b admin-border">
+                  <th className="text-left py-4 px-4 text-sm font-medium text-theme-secondary">Contact</th>
+                  <th className="text-left py-4 px-4 text-sm font-medium text-theme-secondary">Company</th>
+                  <th className="text-left py-4 px-4 text-sm font-medium text-theme-secondary">Priority</th>
+                  <th className="text-left py-4 px-4 text-sm font-medium text-theme-secondary">Stage</th>
+                  <th className="text-left py-4 px-4 text-sm font-medium text-theme-secondary">Date</th>
+                  <th className="text-left py-4 px-4 text-sm font-medium text-theme-secondary">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -345,7 +345,7 @@ export function InboundLeads() {
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: index * 0.03 }}
-                      className="border-b border-slate-700/30 hover:bg-slate-700/20 transition-colors cursor-pointer"
+                      className="border-b admin-border hover:surface-muted transition-colors cursor-pointer"
                       onClick={() => setSelectedLead(lead)}
                     >
                       <td className="py-4 px-4">
@@ -354,15 +354,15 @@ export function InboundLeads() {
                             <PriorityIcon className={`w-4 h-4 ${priority.text}`} />
                           </div>
                           <div>
-                            <p className="font-medium text-white">{lead.contactName || 'Unknown'}</p>
-                            <p className="text-sm text-slate-400">{formatPhone(lead.phone)}</p>
+                            <p className="font-medium text-theme-primary">{lead.contactName || 'Unknown'}</p>
+                            <p className="text-sm text-theme-secondary">{formatPhone(lead.phone)}</p>
                           </div>
                         </div>
                       </td>
                       <td className="py-4 px-4">
                         <div className="flex items-center gap-2">
-                          <Building2 className="w-4 h-4 text-slate-400" />
-                          <span className="text-slate-300">{lead.organizationName || 'N/A'}</span>
+                          <Building2 className="w-4 h-4 text-theme-tertiary" />
+                          <span className="text-theme-secondary">{lead.organizationName || 'N/A'}</span>
                         </div>
                       </td>
                       <td className="py-4 px-4">
@@ -376,7 +376,7 @@ export function InboundLeads() {
                         </span>
                       </td>
                       <td className="py-4 px-4">
-                        <div className="flex items-center gap-2 text-slate-400">
+                        <div className="flex items-center gap-2 text-theme-secondary">
                           <Calendar className="w-4 h-4" />
                           <span className="text-sm">{formatDate(lead.createdAt)}</span>
                         </div>
@@ -387,7 +387,7 @@ export function InboundLeads() {
                             e.stopPropagation();
                             setSelectedLead(lead);
                           }}
-                          className="px-3 py-1.5 bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 rounded-lg text-sm transition-colors"
+                          className="px-3 py-1.5 surface-muted text-theme-secondary rounded-lg text-sm transition-colors hover:opacity-80"
                         >
                           View Details
                         </button>

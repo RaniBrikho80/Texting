@@ -124,7 +124,7 @@ export function AnalyticsDashboard({
             value={timeframe}
             onChange={(e) => onTimeframeChange(e.target.value)}
             className="px-4 py-2 billing-muted border admin-border rounded-xl
-                     text-white focus:border-cyan-400 focus:outline-none
+                     text-slate-900 dark:text-white focus:border-cyan-400 focus:outline-none
                      transition-all duration-300"
           >
             <option value="week">Last Week</option>
@@ -138,7 +138,7 @@ export function AnalyticsDashboard({
               whileHover={{ scale: 1.05, rotate: 180 }}
               whileTap={{ scale: 0.95 }}
               className="p-2 billing-muted border admin-border rounded-lg
-                       text-slate-300 hover:text-white hover:billing-skeleton
+                       text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:billing-skeleton
                        transition-all duration-300"
             >
               <RefreshCcw className="w-5 h-5" />
@@ -152,7 +152,7 @@ export function AnalyticsDashboard({
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               className="flex items-center gap-2 px-4 py-2 billing-muted border admin-border 
-                       text-slate-300 hover:text-white hover:billing-skeleton
+                       text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:billing-skeleton
                        rounded-xl transition-all duration-300"
             >
               <Download className="w-4 h-4" />
@@ -171,14 +171,14 @@ export function AnalyticsDashboard({
                 >
                   <button
                     onClick={() => handleExport('pdf')}
-                    className="w-full text-left px-4 py-2 text-slate-300 hover:text-white 
+                    className="w-full text-left px-4 py-2 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white 
                              hover:billing-muted transition-colors text-sm"
                   >
                     Export PDF
                   </button>
                   <button
                     onClick={() => handleExport('csv')}
-                    className="w-full text-left px-4 py-2 text-slate-300 hover:text-white 
+                    className="w-full text-left px-4 py-2 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white 
                              hover:billing-muted transition-colors text-sm"
                   >
                     Export CSV

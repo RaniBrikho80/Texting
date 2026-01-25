@@ -417,7 +417,7 @@ export function Scheduler() {
                 >
                   <Loader2 className="w-10 h-10 text-indigo-400 animate-spin" />
                 </motion.div>
-                <h3 className="text-2xl font-bold text-white mb-2">Loading Follow-up Scheduler</h3>
+                <h3 className="text-2xl font-bold text-theme-primary mb-2">Loading Follow-up Scheduler</h3>
                 <p className="text-slate-300 font-medium">Preparing your AI-powered scheduling interface...</p>
               </motion.div>
             </div>
@@ -508,7 +508,7 @@ export function Scheduler() {
           <motion.div 
             variants={cardVariants}
             className="bg-gradient-to-br from-slate-800/50 via-indigo-900/20 to-purple-900/30 
-                     rounded-3xl border-2 border-slate-700/50 p-8 mb-8 
+                     rounded-3xl border-2 border-theme p-8 mb-8 
                      shadow-[0_12px_40px_rgba(0,0,0,0.4)]
                      hover:shadow-[0_16px_48px_rgba(79,70,229,0.3)]
                      transition-all duration-300 backdrop-blur-xl"
@@ -582,7 +582,7 @@ export function Scheduler() {
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: 0.4, duration: 0.3 }}
-                  className="flex items-center bg-slate-700/50 rounded-xl p-1 border border-slate-600/50"
+                  className="flex items-center surface-muted rounded-xl p-1 border border-theme"
                 >
                   <motion.button
                     onClick={() => setViewMode('list')}
@@ -620,8 +620,8 @@ export function Scheduler() {
                   transition={{ delay: 0.5, duration: 0.3 }}
                   whileHover={{ scale: 1.05, y: -2 }}
                   whileTap={{ scale: 0.95 }}
-                  className="flex items-center gap-2 px-6 py-3 text-slate-300 bg-slate-700/50 
-                           hover:bg-slate-600/50 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
+                  className="flex items-center gap-2 px-6 py-3 text-theme-secondary surface-muted 
+                           hover:opacity-80 hover:text-theme-primary border border-theme 
                            rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
                            transform hover:-translate-y-0.5 font-semibold backdrop-blur-sm"
                 >
@@ -654,8 +654,8 @@ export function Scheduler() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ delay: 0.7, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
                 whileHover={{ scale: 1.05, y: -5 }}
-                className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50
-                         shadow-sm hover:shadow-lg hover:border-slate-600/50 transition-all duration-300 group"
+                className="surface-card backdrop-blur-xl rounded-2xl p-6 border border-theme
+                         shadow-sm hover:shadow-lg hover:border-theme transition-all duration-300 group"
               >
                 <div className="flex items-center justify-between mb-4">
                   <div className="w-12 h-12 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 
@@ -664,10 +664,10 @@ export function Scheduler() {
                     <Calendar className="w-6 h-6 text-white" />
                   </div>
                 </div>
-                <div className="text-3xl font-bold text-white mb-2">
+                <div className="text-3xl font-bold text-theme-primary mb-2">
                   {scheduledCalls.length}
                 </div>
-                <div className="text-slate-400 font-medium">Total Scheduled</div>
+                <div className="text-theme-secondary font-medium">Total Scheduled</div>
               </motion.div>
 
               <motion.div
@@ -675,8 +675,8 @@ export function Scheduler() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ delay: 0.8, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
                 whileHover={{ scale: 1.05, y: -5 }}
-                className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50
-                         shadow-sm hover:shadow-lg hover:border-slate-600/50 transition-all duration-300 group"
+                className="surface-card backdrop-blur-xl rounded-2xl p-6 border border-theme
+                         shadow-sm hover:shadow-lg hover:border-theme transition-all duration-300 group"
               >
                 <div className="flex items-center justify-between mb-4">
                   <div className="w-12 h-12 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 
@@ -685,10 +685,10 @@ export function Scheduler() {
                     <Target className="w-6 h-6 text-white" />
                   </div>
                 </div>
-                <div className="text-3xl font-bold text-white mb-2">
+                <div className="text-3xl font-bold text-theme-primary mb-2">
                   {scheduledCalls.filter(call => call.status === 'scheduled').length}
                 </div>
-                <div className="text-slate-400 font-medium">Pending Calls</div>
+                <div className="text-theme-secondary font-medium">Pending Calls</div>
               </motion.div>
 
               <motion.div
@@ -696,8 +696,8 @@ export function Scheduler() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ delay: 0.9, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
                 whileHover={{ scale: 1.05, y: -5 }}
-                className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50
-                         shadow-sm hover:shadow-lg hover:border-slate-600/50 transition-all duration-300 group"
+                className="surface-card backdrop-blur-xl rounded-2xl p-6 border border-theme
+                         shadow-sm hover:shadow-lg hover:border-theme transition-all duration-300 group"
               >
                 <div className="flex items-center justify-between mb-4">
                   <div className="w-12 h-12 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 
@@ -706,10 +706,10 @@ export function Scheduler() {
                     <Clock className="w-6 h-6 text-white" />
                   </div>
                 </div>
-                <div className="text-3xl font-bold text-white mb-2">
+                <div className="text-3xl font-bold text-theme-primary mb-2">
                   {scheduledCalls.filter(call => call.status === 'completed').length}
                 </div>
-                <div className="text-slate-400 font-medium">Completed</div>
+                <div className="text-theme-secondary font-medium">Completed</div>
               </motion.div>
 
               <motion.div
@@ -717,8 +717,8 @@ export function Scheduler() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ delay: 1.0, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
                 whileHover={{ scale: 1.05, y: -5 }}
-                className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50
-                         shadow-sm hover:shadow-lg hover:border-slate-600/50 transition-all duration-300 group"
+                className="surface-card backdrop-blur-xl rounded-2xl p-6 border border-theme
+                         shadow-sm hover:shadow-lg hover:border-theme transition-all duration-300 group"
               >
                 <div className="flex items-center justify-between mb-4">
                   <div className="w-12 h-12 rounded-xl bg-gradient-to-r from-purple-500 to-violet-600 
@@ -727,10 +727,10 @@ export function Scheduler() {
                     <Bot className="w-6 h-6 text-white" />
                   </div>
                 </div>
-                <div className="text-3xl font-bold text-white mb-2">
+                <div className="text-3xl font-bold text-theme-primary mb-2">
                   {Math.round(scheduledCalls.filter(call => call.status === 'completed').length / Math.max(scheduledCalls.length, 1) * 100)}%
                 </div>
-                <div className="text-slate-400 font-medium">Success Rate</div>
+                <div className="text-theme-secondary font-medium">Success Rate</div>
               </motion.div>
             </div>
           </motion.div>
@@ -739,7 +739,7 @@ export function Scheduler() {
           <motion.div 
             variants={cardVariants}
             className="bg-gradient-to-br from-slate-800/50 via-indigo-900/20 to-purple-900/30 
-                     rounded-3xl border-2 border-slate-700/50 p-8 mb-8 
+                     rounded-3xl border-2 border-theme p-8 mb-8 
                      shadow-[0_12px_40px_rgba(0,0,0,0.4)]
                      hover:shadow-[0_16px_48px_rgba(79,70,229,0.3)]
                      transition-all duration-300 backdrop-blur-xl"
@@ -755,7 +755,7 @@ export function Scheduler() {
                 </motion.div>
                 <div>
                   <h2 className="text-2xl font-bold text-white mb-1">Calendar Integrations</h2>
-                  <p className="text-slate-400">Connect external calendars to prevent scheduling conflicts</p>
+                  <p className="text-theme-secondary">Connect external calendars to prevent scheduling conflicts</p>
                 </div>
               </div>
               <motion.button
@@ -763,8 +763,8 @@ export function Scheduler() {
                 disabled={integrationsLoading}
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
-                className="flex items-center gap-2 px-4 py-2 text-slate-300 bg-slate-700/50 
-                         hover:bg-slate-600/50 hover:text-white border border-slate-600/50 
+                className="flex items-center gap-2 px-4 py-2 text-theme-secondary surface-muted 
+                         hover:bg-slate-600/50 hover:text-white border border-theme 
                          rounded-lg transition-all duration-200"
               >
                 <RefreshCcw className={`w-4 h-4 ${integrationsLoading ? 'animate-spin' : ''}`} />
@@ -783,8 +783,8 @@ export function Scheduler() {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.1 }}
-                    className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50
-                             hover:border-slate-600/50 transition-all duration-300"
+                    className="surface-card backdrop-blur-xl rounded-2xl p-6 border border-theme
+                             hover:border-theme transition-all duration-300"
                   >
                     <div className="flex items-start justify-between mb-4">
                       <div className="flex items-center gap-3">
@@ -793,8 +793,8 @@ export function Scheduler() {
                           <Calendar className="w-5 h-5 text-white" />
                         </div>
                         <div>
-                          <h3 className="text-lg font-semibold text-white">Google Calendar</h3>
-                          <p className="text-sm text-slate-400">Gmail & Google Workspace</p>
+                          <h3 className="text-lg font-semibold text-theme-primary">Google Calendar</h3>
+                          <p className="text-sm text-theme-secondary">Gmail & Google Workspace</p>
                         </div>
                       </div>
                       <div className={`px-3 py-1 rounded-full text-xs font-medium border ${
@@ -807,7 +807,7 @@ export function Scheduler() {
                     </div>
                     
                     {isConnected && googleIntegration && (
-                      <div className="mb-4 p-3 bg-slate-700/50 rounded-lg">
+                      <div className="mb-4 p-3 surface-muted rounded-lg">
                         <div className="flex items-center gap-2 text-sm text-slate-300">
                           <User className="w-4 h-4" />
                           <span>{googleIntegration.display_name || googleIntegration.email}</span>
@@ -848,8 +848,8 @@ export function Scheduler() {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.2 }}
-                    className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50
-                             hover:border-slate-600/50 transition-all duration-300"
+                    className="surface-card backdrop-blur-xl rounded-2xl p-6 border border-theme
+                             hover:border-theme transition-all duration-300"
                   >
                     <div className="flex items-start justify-between mb-4">
                       <div className="flex items-center gap-3">
@@ -858,8 +858,8 @@ export function Scheduler() {
                           <Mail className="w-5 h-5 text-white" />
                         </div>
                         <div>
-                          <h3 className="text-lg font-semibold text-white">Microsoft Outlook</h3>
-                          <p className="text-sm text-slate-400">Office 365 & Outlook.com</p>
+                          <h3 className="text-lg font-semibold text-theme-primary">Microsoft Outlook</h3>
+                          <p className="text-sm text-theme-secondary">Office 365 & Outlook.com</p>
                         </div>
                       </div>
                       <div className={`px-3 py-1 rounded-full text-xs font-medium border ${
@@ -872,7 +872,7 @@ export function Scheduler() {
                     </div>
                     
                     {isConnected && outlookIntegration && (
-                      <div className="mb-4 p-3 bg-slate-700/50 rounded-lg">
+                      <div className="mb-4 p-3 surface-muted rounded-lg">
                         <div className="flex items-center gap-2 text-sm text-slate-300">
                           <User className="w-4 h-4" />
                           <span>{outlookIntegration.display_name || outlookIntegration.email}</span>
@@ -905,7 +905,7 @@ export function Scheduler() {
             </div>
 
             {/* Integration Benefits */}
-            <div className="mt-6 p-4 bg-slate-700/30 rounded-xl border border-slate-600/30">
+            <div className="mt-6 p-4 surface-muted rounded-xl border border-theme">
               <div className="flex items-start gap-3">
                 <div className="w-8 h-8 bg-gradient-to-r from-emerald-500 to-teal-600 
                              rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
@@ -959,12 +959,12 @@ export function Scheduler() {
           {/* Premium Scheduled Calls Section */}
           <motion.div 
             variants={cardVariants}
-            className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl overflow-hidden
+            className="surface-card backdrop-blur-xl border border-theme rounded-3xl overflow-hidden
                      shadow-[0_8px_24px_rgba(0,0,0,0.3)]
                      hover:shadow-[0_12px_32px_rgba(59,130,246,0.2)] transition-all duration-300"
           >
             {/* Enhanced Header */}
-            <div className="p-8 border-b border-slate-600/50 bg-slate-700/30">
+            <div className="p-8 border-b border-theme surface-muted">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 bg-gradient-to-br from-purple-500/20 to-indigo-500/20 
@@ -973,15 +973,15 @@ export function Scheduler() {
                     <CalendarDays className="w-6 h-6 text-purple-600" />
                   </div>
                   <div>
-                    <h2 className="text-2xl font-bold text-white tracking-tight">Scheduled Events</h2>
-                    <p className="text-sm text-slate-400 mt-0.5 leading-relaxed">
+                    <h2 className="text-2xl font-bold text-theme-primary tracking-tight">Scheduled Events</h2>
+                    <p className="text-sm text-theme-secondary mt-0.5 leading-relaxed">
                       {scheduledCalls.length} scheduled call{scheduledCalls.length !== 1 ? 's' : ''} • {appointments.length} appointment{appointments.length !== 1 ? 's' : ''} • AI-powered automation
                     </p>
                   </div>
                 </div>
 
                 {/* Tab Selector */}
-                <div className="flex items-center bg-slate-700/50 rounded-xl p-1 border border-slate-600/50">
+                <div className="flex items-center surface-muted rounded-xl p-1 border border-theme">
                   <button
                     onClick={() => setActiveTab('all')}
                     className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 font-medium text-sm ${
@@ -1038,7 +1038,7 @@ export function Scheduler() {
               {viewMode === 'calendar' ? (
                 /* Calendar View */
                 <div className="p-6">
-                  <div className="bg-slate-900 rounded-xl overflow-hidden shadow-lg" style={{ 
+                  <div className="admin-surface rounded-xl overflow-hidden shadow-lg" style={{ 
                     '--rbc-bg-color': '#1e293b',
                     '--rbc-today-bg': '#334155',
                     '--rbc-header-color': '#f1f5f9',
@@ -1155,8 +1155,8 @@ export function Scheduler() {
                   >
                     <Calendar className="w-12 h-12 text-slate-400" />
                   </motion.div>
-                  <h3 className="text-2xl font-bold text-white mb-3">No Events Scheduled</h3>
-                  <p className="text-slate-400 text-lg mb-8 max-w-md mx-auto leading-relaxed">
+                  <h3 className="text-2xl font-bold text-theme-primary mb-3">No Events Scheduled</h3>
+                  <p className="text-theme-secondary text-lg mb-8 max-w-md mx-auto leading-relaxed">
                     Get started by scheduling AI-powered follow-up calls or booking appointments via your AI receptionist
                   </p>
                   <motion.button
@@ -1182,7 +1182,7 @@ export function Scheduler() {
                         animate={{ opacity: 1, x: 0 }}
                         exit={{ opacity: 0, x: 20 }}
                         transition={{ delay: index * 0.1, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                        className="hover:bg-slate-700/30 transition-all duration-200"
+                        className="hover:surface-muted transition-all duration-200"
                       >
                         <motion.div 
                           className="p-8 cursor-pointer"
@@ -1210,7 +1210,7 @@ export function Scheduler() {
                               </motion.div>
                               <div>
                                 <div className="flex items-center gap-3 mb-1">
-                                  <h3 className="text-xl font-bold text-white">{event.contactName}</h3>
+                                  <h3 className="text-xl font-bold text-theme-primary">{event.contactName}</h3>
                                   <span className={`px-2 py-0.5 rounded text-xs font-medium ${
                                     event.type === 'appointment'
                                       ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
@@ -1224,7 +1224,7 @@ export function Scheduler() {
                                     </span>
                                   )}
                                 </div>
-                                <div className="flex items-center gap-4 text-slate-300">
+                                <div className="flex items-center gap-4 text-theme-secondary">
                                   {event.contactPhone && (
                                     <div className="flex items-center gap-2">
                                       <Phone className="w-4 h-4" />
@@ -1238,7 +1238,7 @@ export function Scheduler() {
                                     </div>
                                   )}
                                 </div>
-                                <div className="mt-2 text-sm text-slate-400">
+                                <div className="mt-2 text-sm text-theme-secondary">
                                   {event.purpose || (event.type === 'appointment' ? 'Appointment booked via AI' : 'Scheduled follow-up call')}
                                 </div>
                               </div>
@@ -1246,7 +1246,7 @@ export function Scheduler() {
                             
                             <div className="flex items-center gap-6">
                               <div className="text-right">
-                                <div className="text-lg font-bold text-white mb-1">
+                                <div className="text-lg font-bold text-theme-primary mb-1">
                                   {formatDateTime(event.datetime)}
                                 </div>
                                 <div className="flex items-center gap-2 justify-end">
@@ -1278,7 +1278,7 @@ export function Scheduler() {
                               animate={{ height: 'auto', opacity: 1 }}
                               exit={{ height: 0, opacity: 0 }}
                               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                              className="border-t border-slate-600/50 bg-slate-700/30 overflow-hidden"
+                              className="border-t border-theme surface-muted overflow-hidden"
                             >
                               <div className="p-8 space-y-6">
                                 {/* Event Type Badge */}
@@ -1306,11 +1306,11 @@ export function Scheduler() {
                                 {/* Contact Details */}
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                   <div className="space-y-3">
-                                    <h4 className="text-lg font-bold text-white flex items-center gap-2">
+                                    <h4 className="text-lg font-bold text-theme-primary flex items-center gap-2">
                                       <User className="w-5 h-5 text-blue-400" />
                                       Contact Details
                                     </h4>
-                                    <div className="bg-slate-600/30 rounded-xl p-4 border border-slate-500/30 space-y-2">
+                                    <div className="surface-card rounded-xl p-4 border border-theme space-y-2">
                                       <div className="flex justify-between">
                                         <span className="text-slate-400">Name:</span>
                                         <span className="text-white font-medium">{event.contactName}</span>
@@ -1331,11 +1331,11 @@ export function Scheduler() {
                                   </div>
                                   
                                   <div className="space-y-3">
-                                    <h4 className="text-lg font-bold text-white flex items-center gap-2">
+                                    <h4 className="text-lg font-bold text-theme-primary flex items-center gap-2">
                                       <Target className="w-5 h-5 text-emerald-400" />
                                       Event Details
                                     </h4>
-                                    <div className="bg-slate-600/30 rounded-xl p-4 border border-slate-500/30 space-y-2">
+                                    <div className="surface-card rounded-xl p-4 border border-theme space-y-2">
                                       <div className="flex justify-between">
                                         <span className="text-slate-400">Scheduled:</span>
                                         <span className="text-white font-medium">{formatDateTime(event.datetime)}</span>
@@ -1353,7 +1353,7 @@ export function Scheduler() {
                                         </div>
                                       )}
                                       {event.notes && (
-                                        <div className="mt-3 pt-3 border-t border-slate-500/30">
+                                        <div className="mt-3 pt-3 border-t border-theme">
                                           <span className="text-slate-400 text-sm">Notes:</span>
                                           <p className="text-white text-sm mt-1">{event.notes}</p>
                                         </div>

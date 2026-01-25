@@ -652,11 +652,11 @@ export function PromptEngineerWorkspace() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center">
+      <div className="min-h-screen admin-surface flex items-center justify-center">
         <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="flex items-center gap-3 text-white"
+          className="flex items-center gap-3 text-theme-primary"
         >
           <RefreshCw className="w-6 h-6 animate-spin" />
           <span className="text-lg">Loading organizations...</span>
@@ -666,11 +666,11 @@ export function PromptEngineerWorkspace() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+    <div className="min-h-screen admin-surface">
       <motion.header 
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-black/20 backdrop-blur-xl border-b border-white/10"
+        className="surface-glass backdrop-blur-xl border-b admin-border"
       >
         <div className="px-6 py-4">
           <div className="flex items-center justify-between">
@@ -679,18 +679,18 @@ export function PromptEngineerWorkspace() {
                 onClick={mainView === 'organization-detail' ? handleBackToOrganizations : () => navigate('/select-org')}
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
-                className="flex items-center gap-2 px-4 py-2 bg-slate-700/50 hover:bg-slate-600/50 
-                         text-slate-300 hover:text-white rounded-lg transition-all duration-200"
+                className="flex items-center gap-2 px-4 py-2 admin-card 
+                         text-theme-secondary hover:text-theme-primary rounded-lg transition-all duration-200"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span>{mainView === 'organization-detail' ? 'All Organizations' : 'Back'}</span>
               </motion.button>
               
               <div>
-                <h1 className="text-2xl font-bold text-white">
+                <h1 className="text-2xl font-bold text-theme-primary">
                   {mainView === 'organization-detail' && selectedOrg ? selectedOrg.name : 'Agent Factory'}
                 </h1>
-                <p className="text-slate-400">
+                <p className="text-theme-secondary">
                   {mainView === 'organization-detail' 
                     ? 'Manage work queue and agent history'
                     : 'Organization-centered agent configuration workspace'}
@@ -704,7 +704,7 @@ export function PromptEngineerWorkspace() {
                   onClick={() => setShowSettingsModal(true)}
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
-                  className="p-2 rounded-lg bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 hover:text-white transition-all duration-200"
+                  className="p-2 rounded-lg admin-card text-theme-secondary hover:text-theme-primary transition-all duration-200"
                   title="Working Hours Settings"
                 >
                   <Settings className="w-5 h-5" />
@@ -718,16 +718,16 @@ export function PromptEngineerWorkspace() {
                 whileTap={{ scale: refreshing ? 1 : 0.95 }}
                 className={`p-2 rounded-lg transition-all duration-200 ${
                   refreshing 
-                    ? 'bg-slate-600/30 text-slate-400 cursor-not-allowed'
-                    : 'bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 hover:text-white'
+                    ? 'surface-muted text-theme-tertiary cursor-not-allowed'
+                    : 'admin-card text-theme-secondary hover:text-theme-primary'
                 }`}
               >
                 <RefreshCw className={`w-5 h-5 ${refreshing ? 'animate-spin' : ''}`} />
               </motion.button>
               
               <div className="text-right">
-                <div className="text-sm font-medium text-white">{user?.user_metadata?.full_name || user?.email}</div>
-                <div className="text-xs text-slate-400 capitalize">{systemRole?.replace('_', ' ')}</div>
+                <div className="text-sm font-medium text-theme-primary">{user?.user_metadata?.full_name || user?.email}</div>
+                <div className="text-xs text-theme-secondary capitalize">{systemRole?.replace('_', ' ')}</div>
               </div>
             </div>
           </div>
@@ -745,18 +745,18 @@ export function PromptEngineerWorkspace() {
           >
             <div className="mb-6">
               <div className="relative max-w-md">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-theme-tertiary" />
                 <input
                   type="text"
                   placeholder="Search organizations..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 bg-slate-800/50 border border-slate-700/50 rounded-xl
-                           text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-green-500/50
+                  className="w-full pl-10 pr-4 py-3 admin-card border admin-border rounded-xl
+                           text-theme-primary placeholder:text-theme-tertiary focus:outline-none focus:ring-2 focus:ring-green-500/50
                            focus:border-green-500/50 transition-all duration-200"
                 />
               </div>
-              <div className="mt-3 text-sm text-slate-400">
+              <div className="mt-3 text-sm text-theme-secondary">
                 {sortedOrganizations.length} organizations with active work
               </div>
             </div>
@@ -769,14 +769,14 @@ export function PromptEngineerWorkspace() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.05 }}
                   onClick={() => handleSelectOrganization(org)}
-                  className={`bg-slate-800/50 backdrop-blur-sm border rounded-xl p-4
-                           hover:bg-slate-700/50 cursor-pointer transition-all duration-200
+                  className={`admin-card backdrop-blur-sm border rounded-xl p-4
+                           hover:opacity-90 cursor-pointer transition-all duration-200
                            group ${
                              org.work_queue.has_overdue 
                                ? 'border-red-500/70 hover:border-red-400/70' 
                                : org.work_queue.has_urgent 
                                  ? 'border-orange-500/50 hover:border-orange-400/50'
-                                 : 'border-slate-700/50 hover:border-slate-600/50'
+                                 : 'admin-border'
                            }`}
                 >
                   <div className="flex items-start justify-between mb-3">
@@ -784,18 +784,18 @@ export function PromptEngineerWorkspace() {
                       {org.logo_url ? (
                         <img src={org.logo_url} alt={org.name} className="w-10 h-10 rounded-lg object-cover" />
                       ) : (
-                        <div className="w-10 h-10 rounded-lg bg-slate-700 flex items-center justify-center">
-                          <Building2 className="w-5 h-5 text-slate-400" />
+                        <div className="w-10 h-10 rounded-lg surface-muted flex items-center justify-center">
+                          <Building2 className="w-5 h-5 text-theme-tertiary" />
                         </div>
                       )}
                       <div>
-                        <h3 className="font-medium text-white group-hover:text-green-400 transition-colors line-clamp-1">
+                        <h3 className="font-medium text-theme-primary group-hover:text-green-400 transition-colors line-clamp-1">
                           {org.name}
                         </h3>
-                        <p className="text-xs text-slate-400 capitalize">{org.industry}</p>
+                        <p className="text-xs text-theme-secondary capitalize">{org.industry}</p>
                       </div>
                     </div>
-                    <ChevronRight className="w-5 h-5 text-slate-500 group-hover:text-green-400 transition-colors" />
+                    <ChevronRight className="w-5 h-5 text-theme-tertiary group-hover:text-green-400 transition-colors" />
                   </div>
 
                   <div className="flex items-center gap-2 flex-wrap">
@@ -843,9 +843,9 @@ export function PromptEngineerWorkspace() {
                 animate={{ opacity: 1 }}
                 className="text-center py-16"
               >
-                <Building2 className="w-16 h-16 text-slate-600 mx-auto mb-4" />
-                <h3 className="text-xl font-medium text-white mb-2">No Organizations Found</h3>
-                <p className="text-slate-400">
+                <Building2 className="w-16 h-16 text-theme-tertiary mx-auto mb-4" />
+                <h3 className="text-xl font-medium text-theme-primary mb-2">No Organizations Found</h3>
+                <p className="text-theme-secondary">
                   {searchQuery ? 'No organizations match your search.' : 'No organizations with pending work.'}
                 </p>
               </motion.div>
@@ -859,14 +859,14 @@ export function PromptEngineerWorkspace() {
             exit={{ opacity: 0, x: 20 }}
             className="flex flex-col h-[calc(100vh-100px)]"
           >
-            <div className="border-b border-slate-700/50 bg-slate-800/30">
+            <div className="border-b admin-border surface-muted">
               <div className="flex">
                 <button
                   onClick={() => setDetailTab('work-queue')}
                   className={`flex items-center gap-2 px-6 py-4 border-b-2 transition-all duration-200 ${
                     detailTab === 'work-queue'
                       ? 'border-green-400 text-green-400 bg-green-400/5'
-                      : 'border-transparent text-slate-400 hover:text-slate-300 hover:bg-slate-700/30'
+                      : 'border-transparent text-theme-secondary hover:text-theme-primary hover:bg-black/5 dark:hover:bg-white/5'
                   }`}
                 >
                   <Inbox className="w-5 h-5" />
@@ -882,7 +882,7 @@ export function PromptEngineerWorkspace() {
                   className={`flex items-center gap-2 px-6 py-4 border-b-2 transition-all duration-200 ${
                     detailTab === 'agent-library'
                       ? 'border-purple-400 text-purple-400 bg-purple-400/5'
-                      : 'border-transparent text-slate-400 hover:text-slate-300 hover:bg-slate-700/30'
+                      : 'border-transparent text-theme-secondary hover:text-theme-primary hover:bg-black/5 dark:hover:bg-white/5'
                   }`}
                 >
                   <BookOpen className="w-5 h-5" />
@@ -898,12 +898,12 @@ export function PromptEngineerWorkspace() {
                   className={`flex items-center gap-2 px-6 py-4 border-b-2 transition-all duration-200 ${
                     detailTab === 'agent-history'
                       ? 'border-blue-400 text-blue-400 bg-blue-400/5'
-                      : 'border-transparent text-slate-400 hover:text-slate-300 hover:bg-slate-700/30'
+                      : 'border-transparent text-theme-secondary hover:text-theme-primary hover:bg-black/5 dark:hover:bg-white/5'
                   }`}
                 >
                   <History className="w-5 h-5" />
                   <span className="font-medium">Agent History</span>
-                  <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-medium bg-slate-600 text-slate-300">
+                  <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-medium surface-muted text-theme-secondary">
                     {agentHistory.length}
                   </span>
                 </button>
@@ -913,15 +913,15 @@ export function PromptEngineerWorkspace() {
             <div className="flex-1 overflow-y-auto p-6">
               {loadingDetail ? (
                 <div className="flex items-center justify-center py-16">
-                  <RefreshCw className="w-6 h-6 animate-spin text-slate-400" />
+                  <RefreshCw className="w-6 h-6 animate-spin text-theme-tertiary" />
                 </div>
               ) : detailTab === 'work-queue' ? (
                 <div className="space-y-4">
                   {workQueue.length === 0 ? (
                     <div className="text-center py-16">
                       <CheckCircle2 className="w-16 h-16 text-green-500/50 mx-auto mb-4" />
-                      <h3 className="text-xl font-medium text-white mb-2">All Caught Up</h3>
-                      <p className="text-slate-400">No pending work items for this organization.</p>
+                      <h3 className="text-xl font-medium text-theme-primary mb-2">All Caught Up</h3>
+                      <p className="text-theme-secondary">No pending work items for this organization.</p>
                     </div>
                   ) : (
                     workQueue.map((item, index) => {
@@ -935,8 +935,8 @@ export function PromptEngineerWorkspace() {
                           initial={{ opacity: 0, y: 10 }}
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ delay: index * 0.05 }}
-                          className={`bg-slate-800/50 border rounded-xl p-4 hover:bg-slate-700/50 transition-all ${
-                            liveIsOverdue ? 'border-red-500/50' : 'border-slate-700/50'
+                          className={`admin-card border rounded-xl p-4 hover:opacity-90 transition-all ${
+                            liveIsOverdue ? 'border-red-500/50' : 'admin-border'
                           } ${slaConfig.pulse ? 'animate-pulse' : ''}`}
                         >
                           <div className="flex items-center justify-between">
@@ -946,19 +946,19 @@ export function PromptEngineerWorkspace() {
                               </div>
                               <div>
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <h4 className="font-medium text-white">{item.name}</h4>
+                                  <h4 className="font-medium text-theme-primary">{item.name}</h4>
                                   <span className={`px-2 py-0.5 rounded text-xs font-medium border ${slaConfig.bgColor} ${slaConfig.textColor} ${slaConfig.borderColor}`}>
                                     {slaConfig.label}
                                   </span>
                                 </div>
-                                <div className="flex items-center gap-3 mt-1 text-sm text-slate-400 flex-wrap">
+                                <div className="flex items-center gap-3 mt-1 text-sm text-theme-secondary flex-wrap">
                                   <span className="capitalize">{getTypeLabel(item.type)}</span>
                                   <span className="flex items-center gap-1">
                                     <Clock className="w-3 h-3" />
                                     Waiting {formatWaitingTime(item.age_hours, item.age_days)}
                                   </span>
-                                  <span className="text-slate-500">|</span>
-                                  <span className={`flex items-center gap-1 ${liveIsOverdue ? 'text-red-400 font-medium' : 'text-slate-400'}`}>
+                                  <span className="text-theme-tertiary">|</span>
+                                  <span className={`flex items-center gap-1 ${liveIsOverdue ? 'text-red-400 font-medium' : 'text-theme-secondary'}`}>
                                     <Timer className="w-3 h-3" />
                                     {liveIsOverdue ? (
                                       <span className="flex items-center gap-1">
@@ -970,7 +970,7 @@ export function PromptEngineerWorkspace() {
                                     )}
                                   </span>
                                 </div>
-                                <div className="text-xs text-slate-500 mt-1">
+                                <div className="text-xs text-theme-tertiary mt-1">
                                   Created {new Date(item.created_at).toLocaleDateString()} at {new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                 </div>
                               </div>
@@ -990,7 +990,7 @@ export function PromptEngineerWorkspace() {
                                 </span>
                               )}
                               {item.is_snoozed && (
-                                <span className="flex items-center gap-1 px-2 py-1 rounded bg-slate-600/50 text-slate-300 text-xs">
+                                <span className="flex items-center gap-1 px-2 py-1 rounded surface-muted text-theme-secondary text-xs">
                                   <BellOff className="w-3 h-3" />
                                   Snoozed
                                 </span>
@@ -1003,7 +1003,7 @@ export function PromptEngineerWorkspace() {
                                     disabled={snoozingItem === item.id}
                                     whileHover={{ scale: 1.05 }}
                                     whileTap={{ scale: 0.95 }}
-                                    className="flex items-center gap-1 px-3 py-2 bg-slate-700 hover:bg-slate-600 text-slate-300 rounded-lg text-sm transition-colors"
+                                    className="flex items-center gap-1 px-3 py-2 surface-muted text-theme-secondary rounded-lg text-sm transition-colors hover:opacity-80"
                                   >
                                     <Bell className="w-4 h-4" />
                                     Resume
@@ -1015,18 +1015,18 @@ export function PromptEngineerWorkspace() {
                                       disabled={snoozingItem === item.id}
                                       whileHover={{ scale: 1.05 }}
                                       whileTap={{ scale: 0.95 }}
-                                      className="flex items-center gap-1 px-3 py-2 bg-slate-700 hover:bg-slate-600 text-slate-300 rounded-lg text-sm transition-colors"
+                                      className="flex items-center gap-1 px-3 py-2 surface-muted text-theme-secondary rounded-lg text-sm transition-colors hover:opacity-80"
                                     >
                                       <BellOff className="w-4 h-4" />
                                       Snooze
                                     </motion.button>
                                     {snoozeMenuOpen === item.id && (
-                                      <div className="absolute right-0 mt-1 bg-slate-800 border border-slate-700 rounded-lg shadow-xl z-20 py-1 min-w-[120px]">
+                                      <div className="absolute right-0 mt-1 surface-card border admin-border rounded-lg shadow-xl z-20 py-1 min-w-[120px]">
                                         {SNOOZE_OPTIONS.map((option) => (
                                           <button
                                             key={option.value}
                                             onClick={() => handleSnooze(item, option.value)}
-                                            className="w-full px-3 py-2 text-left text-sm text-slate-300 hover:bg-slate-700 hover:text-white transition-colors"
+                                            className="w-full px-3 py-2 text-left text-sm text-theme-secondary hover:surface-muted hover:text-theme-primary transition-colors"
                                           >
                                             {option.label}
                                           </button>
@@ -1058,8 +1058,8 @@ export function PromptEngineerWorkspace() {
                   {agentLibrary.length === 0 ? (
                     <div className="text-center py-16">
                       <BookOpen className="w-16 h-16 text-purple-500/50 mx-auto mb-4" />
-                      <h3 className="text-xl font-medium text-white mb-2">No Saved Agents</h3>
-                      <p className="text-slate-400">No reusable agents have been saved for this organization yet.</p>
+                      <h3 className="text-xl font-medium text-theme-primary mb-2">No Saved Agents</h3>
+                      <p className="text-theme-secondary">No reusable agents have been saved for this organization yet.</p>
                     </div>
                   ) : (
                     <div className="grid gap-4">
@@ -1069,7 +1069,7 @@ export function PromptEngineerWorkspace() {
                           initial={{ opacity: 0, y: 10 }}
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ delay: index * 0.03 }}
-                          className="bg-slate-800/50 border border-purple-500/20 rounded-xl p-4 hover:bg-slate-700/50 transition-all"
+                          className="admin-card border border-purple-500/20 rounded-xl p-4 hover:opacity-90 transition-all"
                         >
                           <div className="flex items-start justify-between">
                             <div className="flex items-start gap-4">
@@ -1078,9 +1078,9 @@ export function PromptEngineerWorkspace() {
                               </div>
                               <div className="flex-1">
                                 <div className="flex items-center gap-2 mb-1 flex-wrap">
-                                  <h4 className="font-medium text-white">{agent.name}</h4>
+                                  <h4 className="font-medium text-theme-primary">{agent.name}</h4>
                                   {agent.industry && (
-                                    <span className="px-2 py-0.5 rounded text-xs font-medium bg-slate-700/50 text-slate-400">
+                                    <span className="px-2 py-0.5 rounded text-xs font-medium surface-muted text-theme-secondary">
                                       {agent.industry}
                                     </span>
                                   )}
@@ -1088,7 +1088,7 @@ export function PromptEngineerWorkspace() {
                                     Approved
                                   </span>
                                 </div>
-                                <div className="flex items-center gap-3 text-sm text-slate-400 mb-2 flex-wrap">
+                                <div className="flex items-center gap-3 text-sm text-theme-secondary mb-2 flex-wrap">
                                   {agent.usage_count !== undefined && agent.usage_count > 0 && (
                                     <span>Used {agent.usage_count}x</span>
                                   )}
@@ -1100,7 +1100,7 @@ export function PromptEngineerWorkspace() {
                                   )}
                                 </div>
                                 {agent.description && (
-                                  <p className="text-sm text-slate-400 mb-2">{agent.description}</p>
+                                  <p className="text-sm text-theme-secondary mb-2">{agent.description}</p>
                                 )}
                                 {agent.use_case_tags && agent.use_case_tags.length > 0 && (
                                   <div className="flex gap-1 flex-wrap">
@@ -1110,7 +1110,7 @@ export function PromptEngineerWorkspace() {
                                       </span>
                                     ))}
                                     {agent.use_case_tags.length > 4 && (
-                                      <span className="px-2 py-0.5 rounded text-xs bg-slate-700/50 text-slate-400">
+                                      <span className="px-2 py-0.5 rounded text-xs surface-muted text-theme-secondary">
                                         +{agent.use_case_tags.length - 4} more
                                       </span>
                                     )}

@@ -309,7 +309,7 @@ export function MultiServiceDashboard() {
                 whileHover={{ scale: 1.05, y: -2 }}
                 whileTap={{ scale: 0.95 }}
                 className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 lg:px-6 py-1.5 sm:py-2 lg:py-3 billing-muted 
-                         hover:billing-skeleton text-slate-300 hover:text-white 
+                         hover:billing-skeleton text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white 
                          border admin-border hover:admin-border 
                          rounded-lg sm:rounded-xl transition-all duration-200 shadow-md sm:shadow-lg hover:shadow-xl
                          disabled:opacity-50 font-medium text-sm sm:text-base"

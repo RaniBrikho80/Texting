@@ -974,7 +974,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
               <div className="space-y-4">
                 <div className="p-4 billing-surface border admin-border rounded-lg">
                   <h4 className="font-medium text-slate-900 dark:text-white mb-2">How it works:</h4>
-                  <ul className="space-y-2 text-sm text-slate-300">
+                  <ul className="space-y-2 text-sm text-slate-600 dark:text-slate-300">
                     <li className="flex items-start gap-2">
                       <ChevronRight className="w-4 h-4 text-green-400 mt-0.5" />
                       <span>Automatically adds $500 when balance drops below $50</span>
@@ -1355,7 +1355,7 @@ const ServiceDetailTab: React.FC<{
             {serviceData.daily_trend.slice(-7).map((day) => (
               <div key={day.date} className="flex items-center justify-between p-3 
                                            billing-muted rounded-lg hover:opacity-90 transition-all">
-                <span className="text-sm text-slate-300">
+                <span className="text-sm text-slate-600 dark:text-slate-300">
                   {new Date(day.date).toLocaleDateString()}
                 </span>
                 <div className="flex items-center gap-4">
