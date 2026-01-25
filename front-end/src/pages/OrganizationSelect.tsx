@@ -417,7 +417,7 @@ export function OrganizationSelect() {
               <img 
                 src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/images/lojiq_logo_web.png" 
                 alt="Lojiq AI" 
-               className="h-10 sm:h-16 w-auto object-contain"
+               className="h-10 sm:h-16 w-auto object-contain dark:brightness-100 brightness-0"
               />
             </motion.div>
             
@@ -433,11 +433,12 @@ export function OrganizationSelect() {
                   onClick={() => navigate('/master-admin')}
                   whileHover={{ scale: 1.05, y: -2 }}
                   whileTap={{ scale: 0.95 }}
-                  className="flex items-center gap-1 sm:gap-2 px-3 sm:px-6 py-2 sm:py-3 bg-purple-500/20 hover:bg-purple-500/30 
-                           text-purple-200 hover:text-white dark:text-purple-200 dark:hover:text-white border border-purple-400/30 hover:border-purple-400/50
+                  className="flex items-center gap-1 sm:gap-2 px-3 sm:px-6 py-2 sm:py-3 
+                           bg-purple-500 hover:bg-purple-600 dark:bg-purple-500/20 dark:hover:bg-purple-500/30 
+                           text-white dark:text-purple-200 dark:hover:text-white 
+                           border border-purple-600 dark:border-purple-400/30 hover:border-purple-700 dark:hover:border-purple-400/50
                            rounded-lg sm:rounded-xl backdrop-blur-sm transition-all duration-300
-                           shadow-lg hover:shadow-purple-500/25 text-xs sm:text-base
-                           dark:bg-purple-500/20 dark:hover:bg-purple-500/30 dark:border-purple-400/30 dark:hover:border-purple-400/50"
+                           shadow-lg hover:shadow-purple-500/25 text-xs sm:text-base"
                 >
                   <span className="font-medium hidden sm:block">Master Admin</span>
                   <span className="font-medium sm:hidden">Admin</span>
@@ -449,11 +450,12 @@ export function OrganizationSelect() {
                   onClick={() => navigate('/portal')}
                   whileHover={{ scale: 1.05, y: -2 }}
                   whileTap={{ scale: 0.95 }}
-                  className="flex items-center gap-1 sm:gap-2 px-3 sm:px-6 py-2 sm:py-3 bg-indigo-500/20 hover:bg-indigo-500/30 
-                           text-indigo-200 hover:text-white dark:text-indigo-200 dark:hover:text-white border border-indigo-400/30 hover:border-indigo-400/50
+                  className="flex items-center gap-1 sm:gap-2 px-3 sm:px-6 py-2 sm:py-3 
+                           bg-indigo-500 hover:bg-indigo-600 dark:bg-indigo-500/20 dark:hover:bg-indigo-500/30 
+                           text-white dark:text-indigo-200 dark:hover:text-white 
+                           border border-indigo-600 dark:border-indigo-400/30 hover:border-indigo-700 dark:hover:border-indigo-400/50
                            rounded-lg sm:rounded-xl backdrop-blur-sm transition-all duration-300
-                           shadow-lg hover:shadow-indigo-500/25 text-xs sm:text-base
-                           dark:bg-indigo-500/20 dark:hover:bg-indigo-500/30 dark:border-indigo-400/30 dark:hover:border-indigo-400/50"
+                           shadow-lg hover:shadow-indigo-500/25 text-xs sm:text-base"
                 >
                   <span className="font-medium hidden sm:block">Client Portal</span>
                   <span className="font-medium sm:hidden">Portal</span>
@@ -465,11 +467,12 @@ export function OrganizationSelect() {
                   onClick={() => navigate('/prompt-engineer')}
                   whileHover={{ scale: 1.05, y: -2 }}
                   whileTap={{ scale: 0.95 }}
-                  className="flex items-center gap-1 sm:gap-2 px-3 sm:px-6 py-2 sm:py-3 bg-green-500/20 hover:bg-green-500/30 
-                           text-green-200 hover:text-white dark:text-green-200 dark:hover:text-white border border-green-400/30 hover:border-green-400/50
+                  className="flex items-center gap-1 sm:gap-2 px-3 sm:px-6 py-2 sm:py-3 
+                           bg-green-500 hover:bg-green-600 dark:bg-green-500/20 dark:hover:bg-green-500/30 
+                           text-white dark:text-green-200 dark:hover:text-white 
+                           border border-green-600 dark:border-green-400/30 hover:border-green-700 dark:hover:border-green-400/50
                            rounded-lg sm:rounded-xl backdrop-blur-sm transition-all duration-300
-                           shadow-lg hover:shadow-green-500/25 text-xs sm:text-base
-                           dark:bg-green-500/20 dark:hover:bg-green-500/30 dark:border-green-400/30 dark:hover:border-green-400/50"
+                           shadow-lg hover:shadow-green-500/25 text-xs sm:text-base"
                 >
                   <span className="font-medium hidden sm:block">Prompt Engineer</span>
                   <span className="font-medium sm:hidden">Prompts</span>
@@ -481,11 +484,12 @@ export function OrganizationSelect() {
                   onClick={() => navigate('/staff-support')}
                   whileHover={{ scale: 1.05, y: -2 }}
                   whileTap={{ scale: 0.95 }}
-                  className="flex items-center gap-1 sm:gap-2 px-3 sm:px-6 py-2 sm:py-3 bg-cyan-500/20 hover:bg-cyan-500/30 
-                           text-cyan-200 hover:text-white dark:text-cyan-200 dark:hover:text-white border border-cyan-400/30 hover:border-cyan-400/50
+                  className="flex items-center gap-1 sm:gap-2 px-3 sm:px-6 py-2 sm:py-3 
+                           bg-cyan-500 hover:bg-cyan-600 dark:bg-cyan-500/20 dark:hover:bg-cyan-500/30 
+                           text-white dark:text-cyan-200 dark:hover:text-white 
+                           border border-cyan-600 dark:border-cyan-400/30 hover:border-cyan-700 dark:hover:border-cyan-400/50
                            rounded-lg sm:rounded-xl backdrop-blur-sm transition-all duration-300
-                           shadow-lg hover:shadow-cyan-500/25 text-xs sm:text-base
-                           dark:bg-cyan-500/20 dark:hover:bg-cyan-500/30 dark:border-cyan-400/30 dark:hover:border-cyan-400/50"
+                           shadow-lg hover:shadow-cyan-500/25 text-xs sm:text-base"
                 >
                   <span className="font-medium hidden sm:block">Staff Support</span>
                   <span className="font-medium sm:hidden">Support</span>
@@ -496,11 +500,12 @@ export function OrganizationSelect() {
                 onClick={handleSignOut}
                 whileHover={{ scale: 1.05, y: -2 }}
                 whileTap={{ scale: 0.95 }}
-                className="flex items-center gap-1 sm:gap-2 px-3 sm:px-6 py-2 sm:py-3 bg-red-500/20 hover:bg-red-500/30 
-                         text-red-200 hover:text-white dark:text-red-200 dark:hover:text-white border border-red-400/30 hover:border-red-400/50
+                className="flex items-center gap-1 sm:gap-2 px-3 sm:px-6 py-2 sm:py-3 
+                         bg-red-500 hover:bg-red-600 dark:bg-red-500/20 dark:hover:bg-red-500/30 
+                         text-white dark:text-red-200 dark:hover:text-white 
+                         border border-red-600 dark:border-red-400/30 hover:border-red-700 dark:hover:border-red-400/50
                          rounded-lg sm:rounded-xl backdrop-blur-sm transition-all duration-300
-                         shadow-lg hover:shadow-red-500/25 text-xs sm:text-base
-                         dark:bg-red-500/20 dark:hover:bg-red-500/30 dark:border-red-400/30 dark:hover:border-red-400/50"
+                         shadow-lg hover:shadow-red-500/25 text-xs sm:text-base"
               >
                 <LogOut className="w-4 h-4 sm:w-5 sm:h-5" />
                 <span className="font-medium hidden sm:block">Sign Out</span>
@@ -521,27 +526,7 @@ export function OrganizationSelect() {
             className="text-center mb-8"
           >
             <motion.h1 
-              className="text-2xl sm:text-3xl md:text-4xl font-bold mb-4 leading-tight"
-              style={{
-                background: `linear-gradient(135deg, 
-                  #ffffff 0%, 
-                  #e0e7ff 25%, 
-                  #c7d2fe 50%, 
-                  #a5b4fc 75%, 
-                  #8b5cf6 100%
-                )`,
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                backgroundClip: 'text'
-              }}
-              animate={{
-                backgroundPosition: ['0% 50%', '100% 50%', '0% 50%']
-              }}
-              transition={{
-                duration: 8,
-                repeat: Infinity,
-                ease: "easeInOut"
-              }}
+              className="text-2xl sm:text-3xl md:text-4xl font-bold mb-4 leading-tight bg-gradient-to-r from-purple-600 via-indigo-600 to-violet-600 dark:from-white dark:via-indigo-200 dark:to-purple-400 bg-clip-text text-transparent"
             >
               Select Your Organization
             </motion.h1>
