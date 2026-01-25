@@ -321,7 +321,7 @@ export function Login() {
   };
 
   return (
-    <div className="min-h-screen relative overflow-hidden bg-slate-900">
+    <div data-theme="dark" className="min-h-screen relative overflow-hidden bg-slate-900">
       {/* Video Background */}
       <div className="absolute inset-0">
         <video
