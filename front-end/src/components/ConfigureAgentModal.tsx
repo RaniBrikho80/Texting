@@ -27,6 +27,7 @@ import { VoiceSelect } from './VoiceSelect';
 import { PromptPreviewPanel } from './PromptPreviewPanel';
 import { AIBriefPanel } from './AIBriefPanel';
 import VoicemailTab from './VoicemailTab';
+import { PromptConflictAnalyzer } from './PromptConflictAnalyzer';
 
 interface Campaign {
   id: string;
@@ -116,6 +117,42 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
   
   // Preview mode
   const [previewContent, setPreviewContent] = useState('');
+  
+  // Conflict analysis state
+  const [lastAnalysisResult, setLastAnalysisResult] = useState<{
+    hasWarnings: boolean;
+    criticalCount: number;
+    warningCount: number;
+  } | null>(null);
+  const [checkingConflicts, setCheckingConflicts] = useState(false);
+  
+  const checkConflictsBeforePublish = async () => {
+    if (!campaign || !promptInjectionsEnabled) {
+      setShowPublishConfirm(true);
+      return;
+    }
+    
+    setCheckingConflicts(true);
+    try {
+      const endpoint = `${import.meta.env.VITE_API_BASE_URL}/api/v1/agents/${campaign.id}/analyze-conflicts?agentType=${isReceptionist ? 'receptionist' : 'campaign'}&organizationId=${campaign.organization?.id || ''}`;
+      
+      const response = await fetchWithAuth(endpoint, { method: 'POST' });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setLastAnalysisResult({
+          hasWarnings: data.summary?.total > 0,
+          criticalCount: data.summary?.bySeverity?.critical || 0,
+          warningCount: data.summary?.bySeverity?.warning || 0
+        });
+      }
+    } catch (err) {
+      console.error('Error checking conflicts:', err);
+    } finally {
+      setCheckingConflicts(false);
+      setShowPublishConfirm(true);
+    }
+  };
 
   // Load existing prompt and templates when modal opens
   useEffect(() => {
@@ -941,6 +978,24 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                           </div>
                         )}
                         
+                        {/* Prompt Conflict Analysis */}
+                        {promptInjectionsEnabled && campaign && (
+                          <div className="mb-4 p-4 bg-slate-800/50 border border-slate-700/50 rounded-lg">
+                            <PromptConflictAnalyzer
+                              agentId={campaign.id}
+                              agentType={isReceptionist ? 'receptionist' : 'campaign'}
+                              organizationId={campaign.organization?.id || ''}
+                              onAnalysisComplete={(result) => {
+                                setLastAnalysisResult({
+                                  hasWarnings: result.summary?.total > 0,
+                                  criticalCount: result.summary?.bySeverity?.critical || 0,
+                                  warningCount: result.summary?.bySeverity?.warning || 0
+                                });
+                              }}
+                            />
+                          </div>
+                        )}
+                        
                         {/* Switchable Content Area */}
                         <div className="min-h-[500px]">
                           {showInjectedPrompt ? (
@@ -1363,13 +1418,13 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                     return;
                   }
                   
-                  if (saving || publishing) {
+                  if (saving || publishing || checkingConflicts) {
                     return; // Already in progress
                   }
                   
-                  setShowPublishConfirm(true);
+                  checkConflictsBeforePublish();
                 }}
-                disabled={saving || publishing}
+                disabled={saving || publishing || checkingConflicts}
                 whileHover={{ scale: (saving || publishing) ? 1 : 1.02 }}
                 whileTap={{ scale: (saving || publishing) ? 1 : 0.98 }}
                 title={!voiceConfig ? 'Please select a voice before publishing' : ''}
@@ -1383,6 +1438,11 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
                     Publishing...
+                  </>
+                ) : checkingConflicts ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Checking...
                   </>
                 ) : (
                   <>
@@ -1439,11 +1499,30 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                 <p className="text-sm text-slate-300 mb-4">
                   This will:
                 </p>
-                <ul className="text-sm text-slate-300 space-y-2 mb-6 list-disc list-inside">
+                <ul className="text-sm text-slate-300 space-y-2 mb-4 list-disc list-inside">
                   <li>Mark the agent as published and ready for use</li>
                   <li>Send an email notification to the customer</li>
                   <li>Grant customer access to configure and use the agent</li>
                 </ul>
+                
+                {lastAnalysisResult?.hasWarnings && (
+                  <div className="mb-4 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30">
+                    <div className="flex items-start gap-2">
+                      <AlertCircle className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-sm font-medium text-amber-300">
+                          Prompt Conflicts Detected
+                        </p>
+                        <p className="text-xs text-amber-300/80 mt-1">
+                          {lastAnalysisResult.criticalCount > 0 && (
+                            <span className="text-red-300">{lastAnalysisResult.criticalCount} critical, </span>
+                          )}
+                          {lastAnalysisResult.warningCount} warnings found. You can still publish, but consider reviewing the analysis results first.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
                 <div className="flex gap-3 justify-end">
                   <button
                     onClick={() => setShowPublishConfirm(false)}
