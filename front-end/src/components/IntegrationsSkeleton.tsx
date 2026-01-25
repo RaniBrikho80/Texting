@@ -58,7 +58,7 @@ function SkeletonIntegrationCard({ index }: { index: number }) {
     <motion.div
       variants={itemVariants}
       transition={{ delay: index * 0.05 }}
-      className="bg-slate-800/50 rounded-xl p-6 border border-slate-700/50 relative overflow-hidden"
+      className="bg-white/50 dark:bg-slate-800/50 rounded-xl p-6 border border-slate-200/50 dark:border-slate-700/50 relative overflow-hidden"
     >
       {/* Shimmer effect */}
       <motion.div
@@ -75,12 +75,12 @@ function SkeletonIntegrationCard({ index }: { index: number }) {
           animate="animate"
           className="p-2 bg-purple-500/20 rounded-lg"
         >
-          <div className="w-5 h-5 bg-slate-600/50 rounded" />
+          <div className="w-5 h-5 bg-slate-200 dark:bg-slate-600/50 rounded" />
         </motion.div>
         <motion.div
           variants={pulseVariants}
           animate="animate"
-          className="h-6 w-32 bg-slate-600/50 rounded"
+          className="h-6 w-32 bg-slate-200 dark:bg-slate-600/50 rounded"
         />
       </div>
       
@@ -89,12 +89,12 @@ function SkeletonIntegrationCard({ index }: { index: number }) {
         <motion.div
           variants={pulseVariants}
           animate="animate"
-          className="h-4 w-full bg-slate-700/40 rounded"
+          className="h-4 w-full bg-slate-200/70 dark:bg-slate-700/40 rounded"
         />
         <motion.div
           variants={pulseVariants}
           animate="animate"
-          className="h-4 w-3/4 bg-slate-700/40 rounded"
+          className="h-4 w-3/4 bg-slate-200/70 dark:bg-slate-700/40 rounded"
         />
       </div>
       
@@ -102,7 +102,7 @@ function SkeletonIntegrationCard({ index }: { index: number }) {
       <motion.div
         variants={pulseVariants}
         animate="animate"
-        className="h-10 w-full bg-slate-600/50 rounded-lg"
+        className="h-10 w-full bg-slate-200 dark:bg-slate-600/50 rounded-lg"
       />
     </motion.div>
   );
@@ -119,7 +119,7 @@ export function IntegrationsSkeleton({ className = '', cardCount = 3 }: Integrat
       {/* Header */}
       <motion.div
         variants={itemVariants}
-        className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-xl p-6 border border-slate-700/50 shadow-xl relative overflow-hidden"
+        className="bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900 rounded-xl p-6 border border-slate-200/50 dark:border-slate-700/50 shadow-xl relative overflow-hidden"
       >
         <motion.div
           variants={shimmerVariants}
@@ -140,12 +140,12 @@ export function IntegrationsSkeleton({ className = '', cardCount = 3 }: Integrat
             <motion.div
               variants={pulseVariants}
               animate="animate"
-              className="h-8 w-40 bg-slate-600/50 rounded"
+              className="h-8 w-40 bg-slate-200 dark:bg-slate-600/50 rounded"
             />
             <motion.div
               variants={pulseVariants}
               animate="animate"
-              className="h-4 w-64 bg-slate-700/40 rounded"
+              className="h-4 w-64 bg-slate-200/70 dark:bg-slate-700/40 rounded"
             />
           </div>
         </div>
@@ -154,7 +154,7 @@ export function IntegrationsSkeleton({ className = '', cardCount = 3 }: Integrat
       {/* Tabs */}
       <motion.div
         variants={itemVariants}
-        className="flex gap-2 border-b border-slate-700/50"
+        className="flex gap-2 border-b border-slate-200/50 dark:border-slate-700/50"
       >
         <div className="px-4 py-2 border-b-2 border-purple-400">
           <div className="flex items-center gap-2">
@@ -162,7 +162,7 @@ export function IntegrationsSkeleton({ className = '', cardCount = 3 }: Integrat
             <motion.div
               variants={pulseVariants}
               animate="animate"
-              className="h-5 w-40 bg-slate-600/50 rounded"
+              className="h-5 w-40 bg-slate-200 dark:bg-slate-600/50 rounded"
             />
           </div>
         </div>
@@ -172,7 +172,7 @@ export function IntegrationsSkeleton({ className = '', cardCount = 3 }: Integrat
             <motion.div
               variants={pulseVariants}
               animate="animate"
-              className="h-5 w-28 bg-slate-700/40 rounded"
+              className="h-5 w-28 bg-slate-200/70 dark:bg-slate-700/40 rounded"
             />
           </div>
         </div>

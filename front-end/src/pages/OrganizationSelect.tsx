@@ -311,7 +311,7 @@ export function OrganizationSelect() {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
           className="min-h-screen flex items-center justify-center relative overflow-hidden"
-          style={{ background: 'linear-gradient(135deg, #0a0f1a 0%, #0d1525 25%, #111d2d 50%, #0d1525 75%, #0a0f1a 100%)' }}
+          style={{ background: 'var(--ambient-gradient-2)' }}
         >
           <motion.video
             initial={{ opacity: 0, scale: 1.02 }}
@@ -330,7 +330,7 @@ export function OrganizationSelect() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: 0.4 }}
-            className="relative z-10 text-white text-lg font-semibold"
+            className="relative z-10 text-theme-primary text-lg font-semibold"
           >
             {/* You can add a small loading text or logo here if desired */}
           </motion.div>
@@ -356,8 +356,8 @@ export function OrganizationSelect() {
         className="min-h-screen relative overflow-hidden"
         style={{
           background: `
-            radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
-            linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%),
+            radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, var(--ambient-gradient-1) 0%, transparent 50%),
+            var(--ambient-gradient-2),
             radial-gradient(ellipse at 20% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
             radial-gradient(ellipse at 80% 20%, rgba(59, 130, 246, 0.1) 0%, transparent 50%)
           `
@@ -369,7 +369,7 @@ export function OrganizationSelect() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1, backdropFilter: "blur(8px)" }}
           transition={{ duration: 0.4 }}
-          className="absolute inset-0 bg-white/20 z-40"
+          className="absolute inset-0 bg-white/20 dark:bg-white/20 z-40"
         />
       )}
       
@@ -378,7 +378,7 @@ export function OrganizationSelect() {
         {Array.from({ length: 30 }).map((_, i) => (
           <motion.div
             key={i}
-            className="absolute w-1 h-1 bg-white/10 rounded-full"
+            className="absolute w-1 h-1 rounded-full dashboard-particle"
             style={{
               left: `${Math.random() * 100}%`,
               top: `${Math.random() * 100}%`
@@ -403,7 +403,7 @@ export function OrganizationSelect() {
         initial={{ opacity: 0, y: -50 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-        className="fixed top-0 left-0 right-0 bg-black/20 backdrop-blur-xl border-b border-white/10 z-50"
+        className="fixed top-0 left-0 right-0 admin-surface/20 backdrop-blur-xl border-b border-theme z-50"
       >
         <div className="px-4 sm:px-8 py-4 sm:py-6">
           <div className="flex items-center justify-between">
@@ -434,9 +434,10 @@ export function OrganizationSelect() {
                   whileHover={{ scale: 1.05, y: -2 }}
                   whileTap={{ scale: 0.95 }}
                   className="flex items-center gap-1 sm:gap-2 px-3 sm:px-6 py-2 sm:py-3 bg-purple-500/20 hover:bg-purple-500/30 
-                           text-purple-200 hover:text-white border border-purple-400/30 hover:border-purple-400/50
+                           text-purple-200 hover:text-white dark:text-purple-200 dark:hover:text-white border border-purple-400/30 hover:border-purple-400/50
                            rounded-lg sm:rounded-xl backdrop-blur-sm transition-all duration-300
-                           shadow-lg hover:shadow-purple-500/25 text-xs sm:text-base"
+                           shadow-lg hover:shadow-purple-500/25 text-xs sm:text-base
+                           dark:bg-purple-500/20 dark:hover:bg-purple-500/30 dark:border-purple-400/30 dark:hover:border-purple-400/50"
                 >
                   <span className="font-medium hidden sm:block">Master Admin</span>
                   <span className="font-medium sm:hidden">Admin</span>
@@ -449,9 +450,10 @@ export function OrganizationSelect() {
                   whileHover={{ scale: 1.05, y: -2 }}
                   whileTap={{ scale: 0.95 }}
                   className="flex items-center gap-1 sm:gap-2 px-3 sm:px-6 py-2 sm:py-3 bg-indigo-500/20 hover:bg-indigo-500/30 
-                           text-indigo-200 hover:text-white border border-indigo-400/30 hover:border-indigo-400/50
+                           text-indigo-200 hover:text-white dark:text-indigo-200 dark:hover:text-white border border-indigo-400/30 hover:border-indigo-400/50
                            rounded-lg sm:rounded-xl backdrop-blur-sm transition-all duration-300
-                           shadow-lg hover:shadow-indigo-500/25 text-xs sm:text-base"
+                           shadow-lg hover:shadow-indigo-500/25 text-xs sm:text-base
+                           dark:bg-indigo-500/20 dark:hover:bg-indigo-500/30 dark:border-indigo-400/30 dark:hover:border-indigo-400/50"
                 >
                   <span className="font-medium hidden sm:block">Client Portal</span>
                   <span className="font-medium sm:hidden">Portal</span>
@@ -464,9 +466,10 @@ export function OrganizationSelect() {
                   whileHover={{ scale: 1.05, y: -2 }}
                   whileTap={{ scale: 0.95 }}
                   className="flex items-center gap-1 sm:gap-2 px-3 sm:px-6 py-2 sm:py-3 bg-green-500/20 hover:bg-green-500/30 
-                           text-green-200 hover:text-white border border-green-400/30 hover:border-green-400/50
+                           text-green-200 hover:text-white dark:text-green-200 dark:hover:text-white border border-green-400/30 hover:border-green-400/50
                            rounded-lg sm:rounded-xl backdrop-blur-sm transition-all duration-300
-                           shadow-lg hover:shadow-green-500/25 text-xs sm:text-base"
+                           shadow-lg hover:shadow-green-500/25 text-xs sm:text-base
+                           dark:bg-green-500/20 dark:hover:bg-green-500/30 dark:border-green-400/30 dark:hover:border-green-400/50"
                 >
                   <span className="font-medium hidden sm:block">Prompt Engineer</span>
                   <span className="font-medium sm:hidden">Prompts</span>
@@ -479,9 +482,10 @@ export function OrganizationSelect() {
                   whileHover={{ scale: 1.05, y: -2 }}
                   whileTap={{ scale: 0.95 }}
                   className="flex items-center gap-1 sm:gap-2 px-3 sm:px-6 py-2 sm:py-3 bg-cyan-500/20 hover:bg-cyan-500/30 
-                           text-cyan-200 hover:text-white border border-cyan-400/30 hover:border-cyan-400/50
+                           text-cyan-200 hover:text-white dark:text-cyan-200 dark:hover:text-white border border-cyan-400/30 hover:border-cyan-400/50
                            rounded-lg sm:rounded-xl backdrop-blur-sm transition-all duration-300
-                           shadow-lg hover:shadow-cyan-500/25 text-xs sm:text-base"
+                           shadow-lg hover:shadow-cyan-500/25 text-xs sm:text-base
+                           dark:bg-cyan-500/20 dark:hover:bg-cyan-500/30 dark:border-cyan-400/30 dark:hover:border-cyan-400/50"
                 >
                   <span className="font-medium hidden sm:block">Staff Support</span>
                   <span className="font-medium sm:hidden">Support</span>
@@ -493,9 +497,10 @@ export function OrganizationSelect() {
                 whileHover={{ scale: 1.05, y: -2 }}
                 whileTap={{ scale: 0.95 }}
                 className="flex items-center gap-1 sm:gap-2 px-3 sm:px-6 py-2 sm:py-3 bg-red-500/20 hover:bg-red-500/30 
-                         text-red-200 hover:text-white border border-red-400/30 hover:border-red-400/50
+                         text-red-200 hover:text-white dark:text-red-200 dark:hover:text-white border border-red-400/30 hover:border-red-400/50
                          rounded-lg sm:rounded-xl backdrop-blur-sm transition-all duration-300
-                         shadow-lg hover:shadow-red-500/25 text-xs sm:text-base"
+                         shadow-lg hover:shadow-red-500/25 text-xs sm:text-base
+                         dark:bg-red-500/20 dark:hover:bg-red-500/30 dark:border-red-400/30 dark:hover:border-red-400/50"
               >
                 <LogOut className="w-4 h-4 sm:w-5 sm:h-5" />
                 <span className="font-medium hidden sm:block">Sign Out</span>
@@ -552,14 +557,14 @@ export function OrganizationSelect() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.8, duration: 0.6 }}
-                className="flex items-center gap-3 px-4 py-2 bg-white/5 backdrop-blur-sm 
-                         rounded-full border border-white/10"
+                className="flex items-center gap-3 px-4 py-2 surface-glass
+                         rounded-full"
               >
                 <div className="w-6 h-6 rounded-full bg-gradient-to-r from-blue-400 to-cyan-400 
                               flex items-center justify-center">
-                  <Users className="w-3 h-3 text-white" />
+                  <Users className="w-3 h-3 text-white dark:text-white" />
                 </div>
-                <span className="text-white/80 font-medium text-sm">{organizations.length} Organizations</span>
+                <span className="text-theme-secondary font-medium text-sm">{organizations.length} Organizations</span>
               </motion.div>
             </motion.div>
           </motion.div>
@@ -577,14 +582,13 @@ export function OrganizationSelect() {
                            rounded-full blur-lg opacity-0 group-hover:opacity-100 group-focus-within:opacity-100
                            transition-all duration-500" />
               
-              <div className="relative bg-white/10 backdrop-blur-xl border border-white/20 
-                           rounded-full p-2 shadow-2xl">
+              <div className="relative surface-glass rounded-full p-2 shadow-2xl">
                 <div className="flex items-center gap-2 sm:gap-4 px-3 sm:px-6 py-3 sm:py-4">
                   <motion.div
                     animate={{ rotate: searchQuery ? 360 : 0 }}
                     transition={{ duration: 0.6, ease: "easeInOut" }}
                   >
-                    <Search className="w-5 h-5 sm:w-6 sm:h-6 text-white/60" />
+                    <Search className="w-5 h-5 sm:w-6 sm:h-6 text-theme-secondary" />
                   </motion.div>
                   
                   <input
@@ -592,7 +596,7 @@ export function OrganizationSelect() {
                     placeholder="Search organizations..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="flex-1 bg-transparent text-white placeholder-white/50 text-sm sm:text-lg font-medium
+                    className="flex-1 bg-transparent text-theme-primary placeholder-theme-tertiary text-sm sm:text-lg font-medium
                              outline-none border-none"
                   />
                   
@@ -600,7 +604,7 @@ export function OrganizationSelect() {
                     <motion.div
                       initial={{ opacity: 0, scale: 0 }}
                       animate={{ opacity: 1, scale: 1 }}
-                      className="px-2 sm:px-3 py-1 bg-white/20 text-white/80 rounded-full text-xs sm:text-sm font-medium"
+                      className="px-2 sm:px-3 py-1 surface-accent text-theme-secondary rounded-full text-xs sm:text-sm font-medium"
                     >
                       {filteredOrganizations.length} found
                     </motion.div>
@@ -614,10 +618,10 @@ export function OrganizationSelect() {
             <motion.div 
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="max-w-2xl mx-auto mb-12 p-6 bg-red-500/10 backdrop-blur-sm border border-red-400/30 
+              className="max-w-2xl mx-auto mb-12 p-6 badge-critical backdrop-blur-sm
                        rounded-2xl text-center"
             >
-              <p className="text-red-200 text-lg">{error}</p>
+              <p className="badge-critical text-lg">{error}</p>
             </motion.div>
           )}
 
@@ -666,11 +670,11 @@ export function OrganizationSelect() {
                     }`} />
                     
                     {/* Main Card */}
-                    <div className={`relative bg-white/5 backdrop-blur-xl border rounded-3xl p-8 h-80
-                                  shadow-2xl transition-all duration-500 overflow-hidden ${
+                    <div className={`relative surface-glass rounded-3xl p-8 h-80
+                                  transition-all duration-500 overflow-hidden ${
                       isSelectedOrg
-                        ? 'border-white/30 shadow-blue-500/30 ring-2 ring-blue-400/50'
-                        : 'border-white/10 group-hover:border-white/20 group-hover:shadow-purple-500/20'
+                        ? 'border-blue-400/50 shadow-blue-500/30 ring-2 ring-blue-400/50'
+                        : 'group-hover:border-theme/50 group-hover:shadow-purple-500/20'
                     }`}>
                       
                       {/* Card background pattern */}
@@ -688,8 +692,7 @@ export function OrganizationSelect() {
                         transition={{ duration: 0.6, ease: "easeInOut" }}
                       >
                         <div className="relative">
-                          <div className="w-20 h-20 bg-gradient-to-br from-white/20 to-white/5 backdrop-blur-sm
-                                       rounded-2xl border border-white/20 flex items-center justify-center
+                          <div className="w-20 h-20 surface-glass rounded-2xl flex items-center justify-center
                                        shadow-xl group-hover:shadow-2xl transition-all duration-500">
                             {org.logo_url ? (
                               <img 
@@ -734,7 +737,7 @@ export function OrganizationSelect() {
                               duration: 2,
                               repeat: org.status === 'active' ? Infinity : 0
                             }}
-                            className={`absolute -bottom-1 -right-1 w-6 h-6 rounded-full border-2 border-white/20
+                            className={`absolute -bottom-1 -right-1 w-6 h-6 rounded-full border-2 border-theme
                               ${org.status === 'active' ? 'bg-emerald-400' : 
                                 org.status === 'suspended' ? 'bg-red-400' : 'bg-amber-400'}`}
                           />
@@ -744,7 +747,7 @@ export function OrganizationSelect() {
                       {/* Organization Info */}
                       <div className="relative z-10 text-center space-y-4">
                         <motion.h3 
-                          className="text-2xl font-bold text-white group-hover:text-blue-100 
+                          className="text-2xl font-bold text-theme-primary group-hover:text-blue-100 dark:group-hover:text-blue-100
                                    transition-colors duration-300"
                           animate={hoveredOrgId === org.id ? { scale: [1, 1.05, 1] } : {}}
                           transition={{ duration: 0.6 }}
@@ -754,9 +757,8 @@ export function OrganizationSelect() {
                         
                         <div className="space-y-3">
                           {org.industry && (
-                            <div className="px-4 py-2 bg-white/10 backdrop-blur-sm rounded-full 
-                                         border border-white/20 inline-block">
-                              <span className="text-white/80 text-sm font-medium">{org.industry}</span>
+                            <div className="px-4 py-2 surface-accent rounded-full inline-block">
+                              <span className="text-theme-secondary text-sm font-medium">{org.industry}</span>
                             </div>
                           )}
                         </div>
@@ -775,10 +777,9 @@ export function OrganizationSelect() {
                         transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
                         className="absolute bottom-4 right-4 z-20"
                       >
-                        <div className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-500/20 to-purple-500/20 
-                                     backdrop-blur-sm rounded-full border border-white/30 shadow-lg">
-                          <span className="text-white font-medium text-sm">Enter</span>
-                          <ArrowRight className="w-4 h-4 text-white" />
+                        <div className="flex items-center gap-2 px-4 py-2 surface-glass rounded-full shadow-lg">
+                          <span className="text-theme-primary font-medium text-sm">Enter</span>
+                          <ArrowRight className="w-4 h-4 text-theme-primary" />
                         </div>
                       </motion.div>
 
@@ -808,12 +809,12 @@ export function OrganizationSelect() {
                 animate={{ opacity: 1, scale: 1 }}
                 className="text-center py-20"
               >
-                <div className="w-24 h-24 bg-white/10 backdrop-blur-sm rounded-3xl 
-                             flex items-center justify-center mx-auto mb-6 border border-white/20">
-                  <Search className="w-12 h-12 text-white/40" />
+                <div className="w-24 h-24 surface-glass rounded-3xl 
+                             flex items-center justify-center mx-auto mb-6">
+                  <Search className="w-12 h-12 text-theme-tertiary" />
                 </div>
-                <h3 className="text-2xl font-bold text-white mb-2">No matches found</h3>
-                <p className="text-white/60 text-lg">
+                <h3 className="text-2xl font-bold text-theme-primary mb-2">No matches found</h3>
+                <p className="text-theme-tertiary text-lg">
                   Try adjusting your search terms
                 </p>
               </motion.div>
@@ -823,11 +824,11 @@ export function OrganizationSelect() {
       </div>
 
       {/* Ambient lighting effects */}
-      <div className="fixed inset-0 pointer-events-none">
+      <div className="fixed inset-0 pointer-events-none dark:block hidden">
         <motion.div
           className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full opacity-20 blur-3xl"
           style={{
-            background: `radial-gradient(circle, #3b82f6 0%, transparent 70%)`,
+            background: `radial-gradient(circle, var(--glow-1-color) 0%, transparent 70%)`,
             transform: `translate(${mousePosition.x * 0.02}px, ${mousePosition.y * 0.02}px)`
           }}
           animate={{
@@ -840,7 +841,7 @@ export function OrganizationSelect() {
         <motion.div
           className="absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full opacity-15 blur-3xl"
           style={{
-            background: `radial-gradient(circle, #8b5cf6 0%, transparent 70%)`,
+            background: `radial-gradient(circle, var(--glow-2-color) 0%, transparent 70%)`,
             transform: `translate(${mousePosition.x * -0.03}px, ${mousePosition.y * -0.03}px)`
           }}
           animate={{
@@ -852,7 +853,7 @@ export function OrganizationSelect() {
       </div>
 
       {/* Bottom decoration */}
-      <div className="fixed bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-slate-900/50 to-transparent pointer-events-none" />
+      <div className="fixed bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-slate-900/50 dark:from-slate-900/50 to-transparent pointer-events-none" />
       
       {/* Skeleton Overlay */}
       {showSkeleton && (

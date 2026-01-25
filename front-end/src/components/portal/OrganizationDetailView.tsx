@@ -273,14 +273,14 @@ export function OrganizationDetailView({ organization, onClose, onBack }: Organi
       {/* Header */}
       <motion.div 
         variants={cardVariants}
-        className="relative z-10 p-8 border-b border-slate-700/50 bg-slate-800/50 backdrop-blur-sm"
+        className="relative z-10 p-8 border-b border-theme surface-card backdrop-blur-sm"
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-6">
             <motion.button
               onClick={onBack}
-              className="p-3 rounded-xl bg-slate-700/50 border border-slate-600/50 text-slate-300
-                       hover:text-white hover:bg-slate-600/50 transition-all duration-300"
+              className="p-3 rounded-xl bg-gray-100 dark:bg-slate-700/50 border border-theme text-theme-secondary
+                       hover:text-theme-primary hover:bg-gray-200 dark:hover:bg-slate-600/50 transition-all duration-300"
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
             >
@@ -315,9 +315,9 @@ export function OrganizationDetailView({ organization, onClose, onBack }: Organi
               </motion.div>
               
               <div>
-                <h1 className="text-3xl font-bold text-white mb-2">{organization.name}</h1>
+                <h1 className="text-3xl font-bold text-theme-primary mb-2">{organization.name}</h1>
                 <div className="flex items-center gap-4">
-                  <span className="text-slate-400 capitalize">
+                  <span className="text-theme-secondary capitalize">
                     {organization.organization_type.replace('_', ' ')}
                   </span>
                   <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium
@@ -339,8 +339,8 @@ export function OrganizationDetailView({ organization, onClose, onBack }: Organi
             <motion.button
               onClick={handleRefresh}
               disabled={isRefreshing}
-              className="p-3 rounded-xl bg-slate-700/50 border border-slate-600/50 text-slate-300
-                       hover:text-white hover:bg-slate-600/50 transition-all duration-300
+              className="p-3 rounded-xl bg-gray-100 dark:bg-slate-700/50 border border-theme text-theme-secondary
+                       hover:text-theme-primary hover:bg-gray-200 dark:hover:bg-slate-600/50 transition-all duration-300
                        disabled:opacity-50"
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
@@ -350,8 +350,8 @@ export function OrganizationDetailView({ organization, onClose, onBack }: Organi
             
             <motion.button
               onClick={onClose}
-              className="p-3 rounded-xl bg-slate-700/50 border border-slate-600/50 text-slate-300
-                       hover:text-white hover:bg-slate-600/50 transition-all duration-300"
+              className="p-3 rounded-xl bg-gray-100 dark:bg-slate-700/50 border border-theme text-theme-secondary
+                       hover:text-theme-primary hover:bg-gray-200 dark:hover:bg-slate-600/50 transition-all duration-300"
               whileHover={{ scale: 1.05, rotate: 90 }}
               whileTap={{ scale: 0.95 }}
             >
@@ -377,8 +377,8 @@ export function OrganizationDetailView({ organization, onClose, onBack }: Organi
                 onClick={() => setActiveSection(section.id as any)}
                 className={`flex items-center gap-3 px-6 py-3 rounded-xl font-medium transition-all duration-300
                   ${isActive 
-                    ? 'bg-gradient-to-r from-cyan-500/20 to-purple-500/20 text-white border border-cyan-400/50' 
-                    : 'text-slate-400 hover:text-white hover:bg-slate-700/50 border border-transparent'
+                    ? 'bg-gradient-to-r from-cyan-500/20 to-purple-500/20 text-theme-primary border border-cyan-400/50' 
+                    : 'text-theme-secondary hover:text-theme-primary hover:bg-gray-100 dark:hover:bg-slate-700/50 border border-transparent'
                   }`}
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
@@ -412,8 +412,8 @@ export function OrganizationDetailView({ organization, onClose, onBack }: Organi
                       initial={{ opacity: 0, y: 20 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: index * 0.1 }}
-                      className="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-2xl p-6
-                               hover:border-slate-600/50 transition-all duration-300 group cursor-pointer"
+                      className="surface-card backdrop-blur-sm border border-theme rounded-2xl p-6
+                               hover:border-gray-300 dark:hover:border-slate-600/50 transition-all duration-300 group cursor-pointer"
                       whileHover={{ scale: 1.02, y: -5 }}
                       onClick={() => setExpandedMetric(expandedMetric === metric.label ? null : metric.label)}
                     >
@@ -424,9 +424,9 @@ export function OrganizationDetailView({ organization, onClose, onBack }: Organi
                         </div>
                         {metric.change && (
                           <div className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium
-                            ${metric.trend === 'up' ? 'text-emerald-400 bg-emerald-500/20' :
-                              metric.trend === 'down' ? 'text-red-400 bg-red-500/20' :
-                              'text-slate-400 bg-slate-500/20'}`}>
+                            ${metric.trend === 'up' ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/20' :
+                              metric.trend === 'down' ? 'text-red-600 dark:text-red-400 bg-red-500/20' :
+                              'text-gray-600 dark:text-slate-400 bg-slate-500/20'}`}>
                             <TrendingUp className={`w-3 h-3 ${metric.trend === 'down' ? 'rotate-180' : ''}`} />
                             {metric.change}
                           </div>
@@ -434,10 +434,10 @@ export function OrganizationDetailView({ organization, onClose, onBack }: Organi
                       </div>
                       
                       <div>
-                        <div className="text-2xl font-bold text-white mb-1 group-hover:text-cyan-400 transition-colors">
+                        <div className="text-2xl font-bold text-theme-primary mb-1 group-hover:text-cyan-500 dark:group-hover:text-cyan-400 transition-colors">
                           {metric.value}
                         </div>
-                        <div className="text-slate-400 text-sm">{metric.label}</div>
+                        <div className="text-theme-secondary text-sm">{metric.label}</div>
                       </div>
 
                       {/* Expanded Details */}
@@ -447,18 +447,18 @@ export function OrganizationDetailView({ organization, onClose, onBack }: Organi
                             initial={{ height: 0, opacity: 0 }}
                             animate={{ height: 'auto', opacity: 1 }}
                             exit={{ height: 0, opacity: 0 }}
-                            className="mt-4 pt-4 border-t border-slate-600/50"
+                            className="mt-4 pt-4 border-t border-theme"
                           >
                             <div className="space-y-2 text-sm">
-                              <div className="flex justify-between text-slate-300">
+                              <div className="flex justify-between text-theme-secondary">
                                 <span>Last Month:</span>
                                 <span>${(organization.monthly_recurring_revenue * 0.95).toLocaleString()}</span>
                               </div>
-                              <div className="flex justify-between text-slate-300">
+                              <div className="flex justify-between text-theme-secondary">
                                 <span>Growth Rate:</span>
-                                <span className="text-emerald-400">+{metric.change}</span>
+                                <span className="text-emerald-600 dark:text-emerald-400">+{metric.change}</span>
                               </div>
-                              <div className="flex justify-between text-slate-300">
+                              <div className="flex justify-between text-theme-secondary">
                                 <span>Trend:</span>
                                 <span className="capitalize">{metric.trend}</span>
                               </div>
@@ -476,7 +476,7 @@ export function OrganizationDetailView({ organization, onClose, onBack }: Organi
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.6 }}
-                className="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-2xl p-8"
+                className="surface-card backdrop-blur-sm border border-theme rounded-2xl p-8"
               >
                 <div className="flex items-center justify-between mb-6">
                   <div className="flex items-center gap-3">
@@ -485,14 +485,14 @@ export function OrganizationDetailView({ organization, onClose, onBack }: Organi
                       <Shield className="w-6 h-6 text-white" />
                     </div>
                     <div>
-                      <h3 className="text-xl font-bold text-white">Organization Health Score</h3>
-                      <p className="text-slate-400">Comprehensive wellness indicator</p>
+                      <h3 className="text-xl font-bold text-theme-primary">Organization Health Score</h3>
+                      <p className="text-theme-secondary">Comprehensive wellness indicator</p>
                     </div>
                   </div>
                   
                   <div className="text-right">
-                    <div className="text-3xl font-bold text-emerald-400">94</div>
-                    <div className="text-slate-400 text-sm">Excellent</div>
+                    <div className="text-3xl font-bold text-emerald-600 dark:text-emerald-400">94</div>
+                    <div className="text-theme-secondary text-sm">Excellent</div>
                   </div>
                 </div>
 
@@ -513,7 +513,7 @@ export function OrganizationDetailView({ organization, onClose, onBack }: Organi
                             stroke="currentColor"
                             strokeWidth="4"
                             fill="none"
-                            className="text-slate-700"
+                            className="text-gray-300 dark:text-slate-700"
                           />
                           <motion.circle
                             cx="32"
@@ -530,10 +530,10 @@ export function OrganizationDetailView({ organization, onClose, onBack }: Organi
                           />
                         </svg>
                         <div className="absolute inset-0 flex items-center justify-center">
-                          <span className="text-white font-bold text-sm">{item.score}</span>
+                          <span className="text-theme-primary font-bold text-sm">{item.score}</span>
                         </div>
                       </div>
-                      <div className="text-slate-400 text-sm">{item.label}</div>
+                      <div className="text-theme-secondary text-sm">{item.label}</div>
                     </div>
                   ))}
                 </div>
@@ -557,8 +557,8 @@ export function OrganizationDetailView({ organization, onClose, onBack }: Organi
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: index * 0.05 }}
-                    className="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-2xl p-6
-                             hover:border-slate-600/50 transition-all duration-300"
+                    className="surface-card backdrop-blur-sm border border-theme rounded-2xl p-6
+                             hover:border-gray-300 dark:hover:border-slate-600/50 transition-all duration-300"
                     whileHover={{ scale: 1.02, y: -5 }}
                   >
                     <div className="flex items-center justify-between mb-4">
@@ -568,9 +568,9 @@ export function OrganizationDetailView({ organization, onClose, onBack }: Organi
                       </div>
                       {metric.change && (
                         <div className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium
-                          ${metric.trend === 'up' ? 'text-emerald-400 bg-emerald-500/20' :
-                            metric.trend === 'down' ? 'text-red-400 bg-red-500/20' :
-                            'text-slate-400 bg-slate-500/20'}`}>
+                          ${metric.trend === 'up' ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/20' :
+                            metric.trend === 'down' ? 'text-red-600 dark:text-red-400 bg-red-500/20' :
+                            'text-gray-600 dark:text-slate-400 bg-slate-500/20'}`}>
                           <TrendingUp className={`w-3 h-3 ${metric.trend === 'down' ? 'rotate-180' : ''}`} />
                           {metric.change}
                         </div>
@@ -578,8 +578,8 @@ export function OrganizationDetailView({ organization, onClose, onBack }: Organi
                     </div>
                     
                     <div>
-                      <div className="text-2xl font-bold text-white mb-1">{metric.value}</div>
-                      <div className="text-slate-400 text-sm">{metric.label}</div>
+                      <div className="text-2xl font-bold text-theme-primary mb-1">{metric.value}</div>
+                      <div className="text-theme-secondary text-sm">{metric.label}</div>
                     </div>
                   </motion.div>
                 );
@@ -595,9 +595,9 @@ export function OrganizationDetailView({ organization, onClose, onBack }: Organi
               exit={{ opacity: 0, x: -20 }}
               className="space-y-6"
             >
-              <div className="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-2xl p-6">
-                <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-3">
-                  <Activity className="w-6 h-6 text-cyan-400" />
+              <div className="surface-card backdrop-blur-sm border border-theme rounded-2xl p-6">
+                <h3 className="text-xl font-bold text-theme-primary mb-6 flex items-center gap-3">
+                  <Activity className="w-6 h-6 text-cyan-500 dark:text-cyan-400" />
                   Recent Activity
                 </h3>
                 
@@ -610,8 +610,8 @@ export function OrganizationDetailView({ organization, onClose, onBack }: Organi
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: index * 0.1 }}
-                        className="flex items-start gap-4 p-4 rounded-xl bg-slate-700/30 border border-slate-600/30
-                                 hover:bg-slate-700/50 transition-all duration-300"
+                        className="flex items-start gap-4 p-4 rounded-xl bg-gray-100 dark:bg-slate-700/30 border border-theme
+                                 hover:bg-gray-200 dark:hover:bg-slate-700/50 transition-all duration-300"
                       >
                         <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${getActivityColor(activity.severity)}`}>
                           <Icon className="w-5 h-5" />
@@ -619,10 +619,10 @@ export function OrganizationDetailView({ organization, onClose, onBack }: Organi
                         
                         <div className="flex-1">
                           <div className="flex items-center justify-between">
-                            <h4 className="font-medium text-white">{activity.title}</h4>
-                            <span className="text-slate-400 text-sm">{activity.timestamp}</span>
+                            <h4 className="font-medium text-theme-primary">{activity.title}</h4>
+                            <span className="text-theme-tertiary text-sm">{activity.timestamp}</span>
                           </div>
-                          <p className="text-slate-400 text-sm mt-1">{activity.description}</p>
+                          <p className="text-theme-secondary text-sm mt-1">{activity.description}</p>
                         </div>
                       </motion.div>
                     );
@@ -650,8 +650,8 @@ export function OrganizationDetailView({ organization, onClose, onBack }: Organi
                       initial={{ opacity: 0, y: 20 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: index * 0.1 }}
-                      className="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-2xl p-6
-                               hover:border-slate-600/50 transition-all duration-300"
+                      className="surface-card backdrop-blur-sm border border-theme rounded-2xl p-6
+                               hover:border-gray-300 dark:hover:border-slate-600/50 transition-all duration-300"
                       whileHover={{ scale: 1.02, y: -5 }}
                     >
                       <div className="flex items-center justify-between mb-4">
@@ -662,8 +662,8 @@ export function OrganizationDetailView({ organization, onClose, onBack }: Organi
                       </div>
                       
                       <div>
-                        <div className="text-2xl font-bold text-white mb-1">{metric.value}</div>
-                        <div className="text-slate-400 text-sm">{metric.label}</div>
+                        <div className="text-2xl font-bold text-theme-primary mb-1">{metric.value}</div>
+                        <div className="text-theme-secondary text-sm">{metric.label}</div>
                       </div>
                     </motion.div>
                   );
@@ -671,9 +671,9 @@ export function OrganizationDetailView({ organization, onClose, onBack }: Organi
               </div>
 
               {/* System Status */}
-              <div className="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-2xl p-6">
-                <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-3">
-                  <Database className="w-6 h-6 text-cyan-400" />
+              <div className="surface-card backdrop-blur-sm border border-theme rounded-2xl p-6">
+                <h3 className="text-xl font-bold text-theme-primary mb-6 flex items-center gap-3">
+                  <Database className="w-6 h-6 text-cyan-500 dark:text-cyan-400" />
                   System Health
                 </h3>
                 
@@ -689,13 +689,13 @@ export function OrganizationDetailView({ organization, onClose, onBack }: Organi
                       initial={{ opacity: 0, scale: 0.8 }}
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ delay: index * 0.1 }}
-                      className="text-center p-4 bg-slate-700/30 rounded-xl border border-slate-600/30"
+                      className="text-center p-4 bg-gray-100 dark:bg-slate-700/30 rounded-xl border border-theme"
                     >
                       <div className="w-8 h-8 bg-emerald-500 rounded-full mx-auto mb-2 flex items-center justify-center">
                         <CheckCircle2 className="w-4 h-4 text-white" />
                       </div>
-                      <div className="text-white font-medium text-sm">{item.component}</div>
-                      <div className="text-slate-400 text-xs mt-1">{item.response_time}</div>
+                      <div className="text-theme-primary font-medium text-sm">{item.component}</div>
+                      <div className="text-theme-tertiary text-xs mt-1">{item.response_time}</div>
                     </motion.div>
                   ))}
                 </div>

@@ -576,30 +576,30 @@ export function Pipeline() {
             
             <div className="flex items-center gap-4">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-theme-tertiary" />
                 <input
                   type="text"
                   placeholder="Search leads..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9 pr-4 py-3 border border-slate-600/50 rounded-xl 
+                  className="pl-9 pr-4 py-3 border border-theme rounded-xl 
                            focus:ring-2 focus:ring-purple-400/20 focus:border-purple-400
-                           bg-slate-700/50 text-white placeholder-slate-400 backdrop-blur-sm
-                           shadow-sm hover:border-slate-500/60 transition-all duration-200"
+                           bg-white dark:bg-slate-700/50 text-theme-primary placeholder-slate-400 backdrop-blur-sm
+                           shadow-sm hover:border-gray-400 dark:hover:border-slate-500/60 transition-all duration-200"
                 />
               </div>
               
               <select
                 value={filterStage}
                 onChange={(e) => setFilterStage(e.target.value as LeadStage | 'all')}
-                className="px-3 py-3 border border-slate-600/50 rounded-xl 
+                className="px-3 py-3 border border-theme rounded-xl 
                          focus:ring-2 focus:ring-purple-400/20 focus:border-purple-400
-                         bg-slate-700/50 text-white backdrop-blur-sm
-                         shadow-sm hover:border-slate-500/60 transition-all duration-200"
+                         bg-white dark:bg-slate-700/50 text-theme-primary backdrop-blur-sm
+                         shadow-sm hover:border-gray-400 dark:hover:border-slate-500/60 transition-all duration-200"
               >
-                <option value="all" className="bg-slate-700">All Stages</option>
+                <option value="all" className="bg-white dark:bg-slate-700">All Stages</option>
                 {stages.map(stage => (
-                  <option key={stage.id} value={stage.id} className="bg-slate-700">{stage.label}</option>
+                  <option key={stage.id} value={stage.id} className="bg-white dark:bg-slate-700">{stage.label}</option>
                 ))}
               </select>
               

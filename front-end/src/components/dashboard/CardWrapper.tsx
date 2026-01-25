@@ -86,7 +86,7 @@ export function CardWrapper({
           <div className="relative ml-4">
             <motion.button
               onClick={() => setShowMenu(!showMenu)}
-              className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-700/50 
+              className="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700/50 
                        transition-all duration-200"
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
@@ -175,16 +175,16 @@ export function CardWrapper({
               exit={{ opacity: 0, y: 20 }}
               className="text-center py-8"
             >
-              <div className="w-12 h-12 bg-red-500/20 rounded-xl flex items-center justify-center mx-auto mb-4">
-                <AlertCircle className="w-6 h-6 text-red-400" />
+              <div className="w-12 h-12 bg-red-100 dark:bg-red-500/20 rounded-xl flex items-center justify-center mx-auto mb-4">
+                <AlertCircle className="w-6 h-6 text-red-600 dark:text-red-400" />
               </div>
-              <p className="text-red-300 text-sm mb-4">{error}</p>
+              <p className="text-red-600 dark:text-red-300 text-sm mb-4">{error}</p>
               {onRefresh && (
                 <motion.button
                   onClick={handleRefresh}
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
-                  className="px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-300 
+                  className="px-4 py-2 bg-red-100 hover:bg-red-200 dark:bg-red-500/20 dark:hover:bg-red-500/30 text-red-600 dark:text-red-300 
                            rounded-lg transition-colors text-sm font-medium"
                 >
                   Retry

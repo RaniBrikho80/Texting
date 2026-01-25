@@ -168,25 +168,25 @@ export function CreateLeadModal({ isOpen, onClose, onCreateLead, initialStage = 
               leaveFrom="opacity-100 scale-100"
               leaveTo="opacity-0 scale-95"
             >
-              <Dialog.Panel className="w-full max-w-2xl transform overflow-hidden rounded-xl bg-white shadow-xl transition-all">
-                <div className="bg-gradient-to-r from-purple-50 to-indigo-50 px-6 py-4">
+              <Dialog.Panel className="w-full max-w-2xl transform overflow-hidden rounded-xl bg-white dark:bg-slate-800 shadow-xl transition-all">
+                <div className="bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-900/30 dark:to-indigo-900/30 px-6 py-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-purple-100 rounded-xl flex items-center justify-center">
-                        <Building2 className="w-5 h-5 text-purple-600" />
+                      <div className="w-10 h-10 bg-purple-100 dark:bg-purple-500/20 rounded-xl flex items-center justify-center">
+                        <Building2 className="w-5 h-5 text-purple-600 dark:text-purple-400" />
                       </div>
                       <div>
-                        <Dialog.Title className="text-lg font-semibold text-gray-900">
+                        <Dialog.Title className="text-lg font-semibold text-theme-primary">
                           Create New Lead
                         </Dialog.Title>
-                        <p className="text-sm text-gray-600">
+                        <p className="text-sm text-theme-secondary">
                           Add a new lead to the {initialStage} stage
                         </p>
                       </div>
                     </div>
                     <button
                       onClick={onClose}
-                      className="p-2 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-white/50"
+                      className="p-2 text-theme-tertiary hover:text-theme-primary rounded-lg hover:bg-white/50 dark:hover:bg-slate-700/50"
                     >
                       <X className="w-5 h-5" />
                     </button>
@@ -197,18 +197,18 @@ export function CreateLeadModal({ isOpen, onClose, onCreateLead, initialStage = 
                   {/* Required Fields */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label htmlFor="organizationName" className="block text-sm font-medium text-gray-700 mb-1">
+                      <label htmlFor="organizationName" className="block text-sm font-medium text-theme-secondary mb-1">
                         Organization Name <span className="text-red-500">*</span>
                       </label>
                       <div className="relative">
-                        <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                        <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-theme-tertiary" />
                         <input
                           type="text"
                           id="organizationName"
                           value={organizationName}
                           onChange={(e) => setOrganizationName(e.target.value)}
-                          className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-400 focus:border-transparent ${
-                            errors.organizationName ? 'border-red-300 bg-red-50' : 'border-gray-200'
+                          className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-400 focus:border-transparent bg-white dark:bg-slate-700/50 text-theme-primary ${
+                            errors.organizationName ? 'border-red-300 bg-red-50 dark:bg-red-900/20' : 'border-theme'
                           }`}
                           placeholder="Enter organization name"
                           required
@@ -220,18 +220,18 @@ export function CreateLeadModal({ isOpen, onClose, onCreateLead, initialStage = 
                     </div>
 
                     <div>
-                      <label htmlFor="contactName" className="block text-sm font-medium text-gray-700 mb-1">
+                      <label htmlFor="contactName" className="block text-sm font-medium text-theme-secondary mb-1">
                         Contact Name <span className="text-red-500">*</span>
                       </label>
                       <div className="relative">
-                        <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                        <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-theme-tertiary" />
                         <input
                           type="text"
                           id="contactName"
                           value={contactName}
                           onChange={(e) => setContactName(e.target.value)}
-                          className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-400 focus:border-transparent ${
-                            errors.contactName ? 'border-red-300 bg-red-50' : 'border-gray-200'
+                          className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-400 focus:border-transparent bg-white dark:bg-slate-700/50 text-theme-primary ${
+                            errors.contactName ? 'border-red-300 bg-red-50 dark:bg-red-900/20' : 'border-theme'
                           }`}
                           placeholder="Enter contact name"
                           required
@@ -246,18 +246,18 @@ export function CreateLeadModal({ isOpen, onClose, onCreateLead, initialStage = 
                   {/* Contact Information */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
+                      <label htmlFor="email" className="block text-sm font-medium text-theme-secondary mb-1">
                         Email Address
                       </label>
                       <div className="relative">
-                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-theme-tertiary" />
                         <input
                           type="email"
                           id="email"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
-                          className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-400 focus:border-transparent ${
-                            errors.email ? 'border-red-300 bg-red-50' : 'border-gray-200'
+                          className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-400 focus:border-transparent bg-white dark:bg-slate-700/50 text-theme-primary ${
+                            errors.email ? 'border-red-300 bg-red-50 dark:bg-red-900/20' : 'border-theme'
                           }`}
                           placeholder="contact@company.com"
                         />
@@ -268,18 +268,18 @@ export function CreateLeadModal({ isOpen, onClose, onCreateLead, initialStage = 
                     </div>
 
                     <div>
-                      <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-1">
+                      <label htmlFor="phone" className="block text-sm font-medium text-theme-secondary mb-1">
                         Phone Number
                       </label>
                       <div className="relative">
-                        <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                        <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-theme-tertiary" />
                         <input
                           type="tel"
                           id="phone"
                           value={phone}
                           onChange={handlePhoneChange}
-                          className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-400 focus:border-transparent ${
-                            errors.phone ? 'border-red-300 bg-red-50' : 'border-gray-200'
+                          className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-400 focus:border-transparent bg-white dark:bg-slate-700/50 text-theme-primary ${
+                            errors.phone ? 'border-red-300 bg-red-50 dark:bg-red-900/20' : 'border-theme'
                           }`}
                           placeholder="(555) 123-4567"
                         />
@@ -293,16 +293,16 @@ export function CreateLeadModal({ isOpen, onClose, onCreateLead, initialStage = 
                   {/* Deal Information */}
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
-                      <label htmlFor="priority" className="block text-sm font-medium text-gray-700 mb-1">
+                      <label htmlFor="priority" className="block text-sm font-medium text-theme-secondary mb-1">
                         Priority
                       </label>
                       <div className="relative">
-                        <Flag className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                        <Flag className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-theme-tertiary" />
                         <select
                           id="priority"
                           value={priority}
                           onChange={(e) => setPriority(e.target.value as any)}
-                          className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-400 focus:border-transparent"
+                          className="w-full pl-10 pr-4 py-2 border border-theme rounded-lg focus:ring-2 focus:ring-purple-400 focus:border-transparent bg-white dark:bg-slate-700/50 text-theme-primary"
                         >
                           {priorityOptions.map((option) => (
                             <option key={option.value} value={option.value}>
@@ -314,18 +314,18 @@ export function CreateLeadModal({ isOpen, onClose, onCreateLead, initialStage = 
                     </div>
 
                     <div>
-                      <label htmlFor="value" className="block text-sm font-medium text-gray-700 mb-1">
+                      <label htmlFor="value" className="block text-sm font-medium text-theme-secondary mb-1">
                         Deal Value ($)
                       </label>
                       <div className="relative">
-                        <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                        <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-theme-tertiary" />
                         <input
                           type="number"
                           id="value"
                           value={value}
                           onChange={(e) => setValue(e.target.value)}
-                          className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-400 focus:border-transparent ${
-                            errors.value ? 'border-red-300 bg-red-50' : 'border-gray-200'
+                          className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-400 focus:border-transparent bg-white dark:bg-slate-700/50 text-theme-primary ${
+                            errors.value ? 'border-red-300 bg-red-50 dark:bg-red-900/20' : 'border-theme'
                           }`}
                           placeholder="15000"
                           min="0"
@@ -338,14 +338,14 @@ export function CreateLeadModal({ isOpen, onClose, onCreateLead, initialStage = 
                     </div>
 
                     <div>
-                      <label htmlFor="source" className="block text-sm font-medium text-gray-700 mb-1">
+                      <label htmlFor="source" className="block text-sm font-medium text-theme-secondary mb-1">
                         Lead Source
                       </label>
                       <select
                         id="source"
                         value={source}
                         onChange={(e) => setSource(e.target.value)}
-                        className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-400 focus:border-transparent"
+                        className="w-full px-4 py-2 border border-theme rounded-lg focus:ring-2 focus:ring-purple-400 focus:border-transparent bg-white dark:bg-slate-700/50 text-theme-primary"
                       >
                         {sourceOptions.map((option) => (
                           <option key={option} value={option}>
@@ -358,16 +358,16 @@ export function CreateLeadModal({ isOpen, onClose, onCreateLead, initialStage = 
 
                   {/* Assignment */}
                   <div>
-                    <label htmlFor="assignedTo" className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="assignedTo" className="block text-sm font-medium text-theme-secondary mb-1">
                       Assigned To
                     </label>
                     <div className="relative">
-                      <Users className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                      <Users className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-theme-tertiary" />
                       <select
                         id="assignedTo"
                         value={assignedTo}
                         onChange={(e) => setAssignedTo(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-400 focus:border-transparent"
+                        className="w-full pl-10 pr-4 py-2 border border-theme rounded-lg focus:ring-2 focus:ring-purple-400 focus:border-transparent bg-white dark:bg-slate-700/50 text-theme-primary"
                       >
                         {mockUsers.map((user) => (
                           <option key={user.id} value={user.id}>
@@ -380,27 +380,27 @@ export function CreateLeadModal({ isOpen, onClose, onCreateLead, initialStage = 
 
                   {/* Notes */}
                   <div>
-                    <label htmlFor="notes" className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="notes" className="block text-sm font-medium text-theme-secondary mb-1">
                       Notes
                     </label>
                     <div className="relative">
-                      <FileText className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
+                      <FileText className="absolute left-3 top-3 w-5 h-5 text-theme-tertiary" />
                       <textarea
                         id="notes"
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
                         rows={3}
-                        className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-400 focus:border-transparent resize-none"
+                        className="w-full pl-10 pr-4 py-2 border border-theme rounded-lg focus:ring-2 focus:ring-purple-400 focus:border-transparent resize-none bg-white dark:bg-slate-700/50 text-theme-primary"
                         placeholder="Add any additional notes about this lead..."
                       />
                     </div>
                   </div>
 
                   {/* Stage Indicator */}
-                  <div className="bg-purple-50 rounded-lg p-4 border border-purple-200">
+                  <div className="bg-purple-50 dark:bg-purple-500/20 rounded-lg p-4 border border-purple-200 dark:border-purple-400/50">
                     <div className="flex items-center gap-2">
                       <div className="w-3 h-3 rounded-full bg-purple-500"></div>
-                      <span className="text-sm font-medium text-purple-700">
+                      <span className="text-sm font-medium text-purple-700 dark:text-purple-300">
                         This lead will be created in the <strong className="capitalize">{initialStage}</strong> stage
                       </span>
                     </div>
@@ -408,8 +408,8 @@ export function CreateLeadModal({ isOpen, onClose, onCreateLead, initialStage = 
 
                   {/* Error Message */}
                   {errors.submit && (
-                    <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-                      <p className="text-sm text-red-600">{errors.submit}</p>
+                    <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-400/50 rounded-lg p-4">
+                      <p className="text-sm text-red-600 dark:text-red-400">{errors.submit}</p>
                     </div>
                   )}
 
@@ -418,7 +418,7 @@ export function CreateLeadModal({ isOpen, onClose, onCreateLead, initialStage = 
                     <button
                       type="button"
                       onClick={onClose}
-                      className="px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
+                      className="px-4 py-2 text-theme-secondary bg-gray-100 dark:bg-slate-700/50 hover:bg-gray-200 dark:hover:bg-slate-600/50 rounded-lg transition-colors"
                     >
                       Cancel
                     </button>

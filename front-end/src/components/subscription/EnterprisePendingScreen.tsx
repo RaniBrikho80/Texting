@@ -60,8 +60,8 @@ export function EnterprisePendingScreen({ onBackToHome }: EnterprisePendingScree
           
           <div className="grid gap-4 text-left">
             <div className="flex items-start gap-4 p-4 rounded-xl bg-white/5 border border-white/10">
-              <div className="w-10 h-10 rounded-full bg-amber-500/20 flex items-center justify-center flex-shrink-0">
-                <span className="text-amber-400 font-bold">1</span>
+              <div className="w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-500/20 flex items-center justify-center flex-shrink-0">
+                <span className="text-amber-600 dark:text-amber-400 font-bold">1</span>
               </div>
               <div>
                 <h3 className="font-semibold text-white">Review & Analysis</h3>
@@ -72,8 +72,8 @@ export function EnterprisePendingScreen({ onBackToHome }: EnterprisePendingScree
             </div>
             
             <div className="flex items-start gap-4 p-4 rounded-xl bg-white/5 border border-white/10">
-              <div className="w-10 h-10 rounded-full bg-amber-500/20 flex items-center justify-center flex-shrink-0">
-                <span className="text-amber-400 font-bold">2</span>
+              <div className="w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-500/20 flex items-center justify-center flex-shrink-0">
+                <span className="text-amber-600 dark:text-amber-400 font-bold">2</span>
               </div>
               <div>
                 <h3 className="font-semibold text-white">Personalized Outreach</h3>
@@ -84,8 +84,8 @@ export function EnterprisePendingScreen({ onBackToHome }: EnterprisePendingScree
             </div>
             
             <div className="flex items-start gap-4 p-4 rounded-xl bg-white/5 border border-white/10">
-              <div className="w-10 h-10 rounded-full bg-amber-500/20 flex items-center justify-center flex-shrink-0">
-                <span className="text-amber-400 font-bold">3</span>
+              <div className="w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-500/20 flex items-center justify-center flex-shrink-0">
+                <span className="text-amber-600 dark:text-amber-400 font-bold">3</span>
               </div>
               <div>
                 <h3 className="font-semibold text-white">Custom Demo & Proposal</h3>

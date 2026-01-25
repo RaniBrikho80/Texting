@@ -338,12 +338,12 @@ export function MyDay() {
                 <select
                   value={filterType}
                   onChange={(e) => setFilterType(e.target.value as any)}
-                  className="px-3 py-2 border border-slate-600/50 rounded-lg focus:ring-2 focus:ring-purple-400/20 focus:border-purple-400
-                           bg-slate-700/50 text-white backdrop-blur-sm shadow-sm hover:border-slate-500/60 transition-all duration-200"
+                  className="px-3 py-2 border border-theme rounded-lg focus:ring-2 focus:ring-purple-400/20 focus:border-purple-400
+                           bg-white dark:bg-slate-700/50 text-theme-primary backdrop-blur-sm shadow-sm hover:border-gray-400 dark:hover:border-slate-500/60 transition-all duration-200"
                 >
-                  <option value="all" className="bg-slate-700">All Tasks</option>
-                  <option value="pending" className="bg-slate-700">Pending</option>
-                  <option value="completed" className="bg-slate-700">Completed</option>
+                  <option value="all" className="bg-white dark:bg-slate-700">All Tasks</option>
+                  <option value="pending" className="bg-white dark:bg-slate-700">Pending</option>
+                  <option value="completed" className="bg-white dark:bg-slate-700">Completed</option>
                 </select>
                 
                 <motion.button

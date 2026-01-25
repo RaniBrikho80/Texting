@@ -109,14 +109,14 @@ export function PortalLayout() {
   // If user doesn't have access, show access denied screen
   if (!userHasAccess) {
     return (
-      <div className="h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+      <div className="h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 [data-theme='light']:from-gray-100 [data-theme='light']:via-gray-50 [data-theme='light']:to-gray-100">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
           className="max-w-md w-full mx-4"
         >
-          <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 p-8 shadow-2xl">
+          <div className="surface-card backdrop-blur-xl rounded-2xl border border-theme p-8 shadow-2xl">
             <div className="flex flex-col items-center text-center space-y-6">
               <motion.div
                 initial={{ scale: 0 }}
@@ -128,8 +128,8 @@ export function PortalLayout() {
               </motion.div>
               
               <div className="space-y-2">
-                <h1 className="text-2xl font-bold text-white">Access Denied</h1>
-                <p className="text-slate-400">
+                <h1 className="text-2xl font-bold text-theme-primary">Access Denied</h1>
+                <p className="text-theme-secondary">
                   {getPortalAccessDeniedMessage()}
                 </p>
               </div>

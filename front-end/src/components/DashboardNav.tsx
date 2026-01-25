@@ -467,7 +467,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                       className={`relative z-10 ${sizeVariant.iconSize} rounded-lg flex items-center justify-center
                                 ${parentActive 
                                   ? 'bg-white/20 text-white' 
-                                  : 'bg-slate-200 dark:bg-slate-700/50 text-slate-600 dark:text-slate-400 group-hover:bg-slate-300 dark:group-hover:bg-slate-600/50 group-hover:text-slate-900 dark:group-hover:text-white'
+                                  : 'bg-slate-100 dark:bg-slate-700/50 text-slate-600 dark:text-slate-400 group-hover:bg-slate-200 dark:group-hover:bg-slate-600/50 group-hover:text-slate-900 dark:group-hover:text-white'
                                 } transition-all duration-300`}
                       whileHover={{ rotate: parentActive ? 0 : 8 }}
                       transition={{ type: "spring", stiffness: 300 }}
@@ -620,7 +620,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                                 className={`relative z-10 ${sizeVariant.childIconSize} rounded-lg flex items-center justify-center
                                           ${isChildActiveState 
                                             ? 'bg-white/20 text-white' 
-                                            : 'bg-slate-200 dark:bg-slate-700/50 text-slate-600 dark:text-slate-400 group-hover:bg-slate-300 dark:group-hover:bg-slate-600/50 group-hover:text-slate-900 dark:group-hover:text-white'
+                                            : 'bg-slate-100 dark:bg-slate-700/50 text-slate-600 dark:text-slate-400 group-hover:bg-slate-200 dark:group-hover:bg-slate-600/50 group-hover:text-slate-900 dark:group-hover:text-white'
                                           } transition-all duration-300`}
                                 whileHover={{ rotate: isChildActiveState ? 0 : 5 }}
                                 transition={{ type: "spring", stiffness: 300 }}
@@ -783,7 +783,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                                       className={`relative z-10 ${sizeVariant.childIconSize} rounded-lg flex items-center justify-center
                                                 ${isChildActiveState 
                                                   ? 'bg-white/20 text-white' 
-                                                  : 'bg-slate-200 dark:bg-slate-700/50 text-slate-600 dark:text-slate-400 group-hover:bg-slate-300 dark:group-hover:bg-slate-600/50 group-hover:text-slate-900 dark:group-hover:text-white'
+                                                  : 'bg-slate-100 dark:bg-slate-700/50 text-slate-600 dark:text-slate-400 group-hover:bg-slate-200 dark:group-hover:bg-slate-600/50 group-hover:text-slate-900 dark:group-hover:text-white'
                                                 } transition-all duration-300`}
                                       whileHover={{ rotate: isChildActiveState ? 0 : 5 }}
                                       transition={{ type: "spring", stiffness: 300 }}
@@ -949,7 +949,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                     className={`relative z-10 ${sizeVariant.iconSize} rounded-lg flex items-center justify-center
                               ${isActive 
                                 ? 'bg-white/20 text-white' 
-                                : 'bg-slate-200 dark:bg-slate-700/50 text-slate-600 dark:text-slate-400 group-hover:bg-slate-300 dark:group-hover:bg-slate-600/50 group-hover:text-slate-900 dark:group-hover:text-white'
+                                : 'bg-slate-100 dark:bg-slate-700/50 text-slate-600 dark:text-slate-400 group-hover:bg-slate-200 dark:group-hover:bg-slate-600/50 group-hover:text-slate-900 dark:group-hover:text-white'
                               } transition-all duration-300`}
                     whileHover={{ rotate: isActive ? 0 : 8, scale: 1.05 }}
                     transition={{ type: "spring", stiffness: 300 }}
