@@ -897,6 +897,35 @@ export const TOOL_LIBRARY = {
         }
       }
     }
+  },
+
+  getCurrentDateTime: {
+    id: 'getCurrentDateTime',
+    name: 'Get Current Date and Time',
+    category: 'utilities',
+    description: 'Get the current date and time for scheduling, time-aware conversations, and context',
+    ultravoxDefinition: {
+      temporaryTool: {
+        modelToolName: 'getCurrentDateTime',
+        description: 'Get the current date and time. Use this when you need to know what time or day it is - for example, when discussing scheduling, mentioning how long it has been since a previous conversation, or providing time-relevant information. This helps you speak naturally about time.',
+        dynamicParameters: [
+          {
+            name: 'timezone',
+            location: 'PARAMETER_LOCATION_QUERY',
+            schema: {
+              type: 'string',
+              description: 'Optional timezone (e.g., "America/New_York"). If not provided, defaults to Eastern time.',
+              default: 'America/New_York'
+            },
+            required: false
+          }
+        ],
+        http: {
+          baseUrlPattern: `${BASE_URL}/api/v1/utilities/tools/get-current-datetime`,
+          httpMethod: 'GET'
+        }
+      }
+    }
   }
 };
 

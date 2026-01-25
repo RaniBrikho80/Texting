@@ -42,7 +42,10 @@ export class ConversationMemoryService {
     nextRecommendedAction,
     recommendedApproach,
     fullTranscript = null,
-    customData = {}
+    customData = {},
+    emotionalTone = null,
+    communicationPreferences = {},
+    memorableDetails = []
   }) {
     
     try {
@@ -94,7 +97,12 @@ export class ConversationMemoryService {
           is_first_interaction: isFirstInteraction,
           previous_interaction_id: previousInteractionId,
           full_transcript: fullTranscript,
-          custom_data: customData
+          custom_data: {
+            ...customData,
+            emotional_tone: emotionalTone,
+            communication_preferences: communicationPreferences,
+            memorable_details: memorableDetails
+          }
         })
         .select()
         .single();
@@ -173,17 +181,20 @@ export class ConversationMemoryService {
         callDuration,
         callStatus,
         transcript,
-        conversationSummary: extracted.conversation_summary,
-        keyDetails: extracted.key_details,
-        sentimentScore: extracted.sentiment_score,
-        trustLevel: extracted.trust_level,
-        commitmentsMade: extracted.commitments_made,
-        objectionsRaised: extracted.objections_raised,
-        questionsAsked: extracted.questions_asked,
-        memoryContext: extracted.memory_context,
-        nextRecommendedAction: extracted.next_recommended_action,
-        recommendedApproach: extracted.recommended_approach,
-        fullTranscript: transcript
+        conversationSummary: extracted.conversationSummary,
+        keyDetails: extracted.keyDetails,
+        sentimentScore: extracted.sentimentScore,
+        trustLevel: extracted.trustLevel,
+        commitmentsMade: extracted.commitmentsMade,
+        objectionsRaised: extracted.objectionsRaised,
+        questionsAsked: extracted.questionsAsked,
+        memoryContext: extracted.memoryContext,
+        nextRecommendedAction: extracted.nextRecommendedAction,
+        recommendedApproach: extracted.recommendedApproach,
+        fullTranscript: transcript,
+        emotionalTone: extracted.emotionalTone,
+        communicationPreferences: extracted.communicationPreferences,
+        memorableDetails: extracted.memorableDetails
       });
       
     } catch (error) {

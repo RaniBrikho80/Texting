@@ -57,7 +57,10 @@ export class ConversationMemoryExtractor {
         questionsAsked: extracted.questions_asked || [],
         memoryContext: extracted.memory_context,
         nextRecommendedAction: extracted.next_recommended_action,
-        recommendedApproach: extracted.recommended_approach
+        recommendedApproach: extracted.recommended_approach,
+        emotionalTone: extracted.emotional_tone || 'neutral',
+        communicationPreferences: extracted.communication_preferences || {},
+        memorableDetails: extracted.memorable_details || []
       };
       
       console.log('[MemoryExtractor] Successfully extracted insights:', {
@@ -84,7 +87,10 @@ export class ConversationMemoryExtractor {
         questionsAsked: [],
         memoryContext: 'No detailed context available from this call.',
         nextRecommendedAction: 'Follow up as planned.',
-        recommendedApproach: 'Standard professional approach.'
+        recommendedApproach: 'Standard professional approach.',
+        emotionalTone: 'neutral',
+        communicationPreferences: {},
+        memorableDetails: []
       };
     }
   }
@@ -161,7 +167,20 @@ You must return a JSON object with these exact fields:
   
   "next_recommended_action": "What should happen next and when?",
   
-  "recommended_approach": "How should the next agent approach this person? (tone, style, what to emphasize)"
+  "recommended_approach": "How should the next agent approach this person? (tone, style, what to emphasize)",
+  
+  "emotional_tone": "warm" | "friendly" | "professional" | "reserved" | "frustrated" | "anxious" | "enthusiastic" | "neutral",
+  // Overall emotional quality of the conversation - how did it FEEL?
+  
+  "communication_preferences": {
+    // How does this person like to communicate?
+    // Examples: {"pace": "fast", "detail_level": "brief", "prefers_texts": true, "best_time": "mornings", "tone_preference": "casual"}
+  },
+  
+  "memorable_details": [
+    // Small personal details that would impress if remembered
+    // Examples: "mentioned daughter starting college in fall", "said they're training for a marathon", "mentioned vacation to Hawaii next month"
+  ]
 }
 
 ## ANALYSIS GUIDELINES
@@ -218,6 +237,43 @@ Pay attention to:
   }
 
   /**
+   * Calculate relative time description
+   * @param {Date} timestamp - The timestamp to describe
+   * @returns {string} - Human-readable relative time
+   */
+  static getRelativeTimeDescription(timestamp) {
+    const now = new Date();
+    const then = new Date(timestamp);
+    const diffMs = now - then;
+    const diffMinutes = Math.floor(diffMs / (1000 * 60));
+    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    const diffWeeks = Math.floor(diffDays / 7);
+    const diffMonths = Math.floor(diffDays / 30);
+    
+    if (diffMinutes < 60) {
+      return 'earlier today';
+    } else if (diffHours < 24) {
+      return 'earlier today';
+    } else if (diffDays === 1) {
+      return 'yesterday';
+    } else if (diffDays < 7) {
+      const dayName = then.toLocaleDateString('en-US', { weekday: 'long' });
+      return `last ${dayName}`;
+    } else if (diffWeeks === 1) {
+      return 'about a week ago';
+    } else if (diffWeeks < 4) {
+      return `about ${diffWeeks} weeks ago`;
+    } else if (diffMonths === 1) {
+      return 'about a month ago';
+    } else if (diffMonths < 12) {
+      return `about ${diffMonths} months ago`;
+    } else {
+      return 'over a year ago';
+    }
+  }
+
+  /**
    * Build memory context summary from previous conversations
    * @param {Array} previousConversations - Array of previous conversation records
    * @returns {string} - Context summary for prompt injection
@@ -228,39 +284,108 @@ Pay attention to:
     }
 
     const contextParts = [];
+    const interactionCount = previousConversations.length;
+    const latestConv = previousConversations[0];
+    const timeSinceLastContact = this.getRelativeTimeDescription(latestConv.conversation_timestamp);
     
-    contextParts.push(`## CONVERSATION HISTORY WITH THIS CONTACT\n`);
-    contextParts.push(`This person has interacted with us ${previousConversations.length} time(s) before:\n`);
+    // Behavioral instructions section
+    contextParts.push(`## YOU HAVE MEMORY OF THIS CALLER - USE IT ACTIVELY`);
+    contextParts.push(``);
+    contextParts.push(`This is a RETURNING caller. You've spoken with them ${interactionCount} time(s) before. Your last conversation was ${timeSinceLastContact}.`);
+    contextParts.push(``);
+    contextParts.push(`### HOW TO USE YOUR MEMORY NATURALLY:`);
+    contextParts.push(`- **Imperfect recall**: Use phrases like "If I remember correctly...", "I believe last time...", "I think you mentioned..."  - this sounds more human than perfect recall`);
+    contextParts.push(`- **Emotional connection**: Reference how previous conversations went: "It was great chatting with you last time" or "I hope things have improved since we spoke"`);
+    
+    // Progressive familiarity based on interaction count
+    if (interactionCount === 1) {
+      contextParts.push(`- **Familiarity level**: This is their second call. Be warm but still somewhat professional. Acknowledge you've spoken before.`);
+    } else if (interactionCount === 2) {
+      contextParts.push(`- **Familiarity level**: You're becoming acquainted. Be warmer and more casual. Reference previous conversations naturally.`);
+    } else if (interactionCount >= 3) {
+      contextParts.push(`- **Familiarity level**: This is a regular caller! Be friendly and familiar. Use their name, reference past topics, build on the relationship.`);
+    }
+    
+    contextParts.push(`- **Small details impress**: If you remember personal details (family, hobbies, work), mention them naturally - this shows you care`);
+    contextParts.push(`- **Preference awareness**: Adapt to how they like to communicate (fast/slow, detailed/brief, casual/formal)`);
+    contextParts.push(``);
+    
+    // Conversation history section
+    contextParts.push(`### CONVERSATION HISTORY:`);
+    contextParts.push(``);
     
     previousConversations.forEach((conv, index) => {
       const interactionNum = previousConversations.length - index;
-      const agentTypeLabel = conv.agent_type.replace('_', ' ').toUpperCase();
-      const date = new Date(conv.conversation_timestamp).toLocaleDateString();
+      const timestamp = new Date(conv.conversation_timestamp);
+      const fullDateTime = timestamp.toLocaleString('en-US', { 
+        weekday: 'long',
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true
+      });
+      const relativeTime = this.getRelativeTimeDescription(timestamp);
       
-      contextParts.push(`\n**Interaction #${interactionNum}** (${agentTypeLabel} - ${date}):`);
-      contextParts.push(`- Summary: ${conv.conversation_summary || 'No summary'}`);
+      contextParts.push(`**Conversation ${interactionNum}** - ${fullDateTime} (${relativeTime})`);
+      contextParts.push(`Summary: ${conv.conversation_summary || 'No summary available'}`);
       
-      if (conv.sentiment_score !== null) {
-        const sentiment = conv.sentiment_score > 0.3 ? 'Positive' : conv.sentiment_score < -0.3 ? 'Negative' : 'Neutral';
-        contextParts.push(`- Sentiment: ${sentiment} (${conv.sentiment_score})`);
+      // Emotional tone from custom_data
+      const customData = conv.custom_data || {};
+      if (customData.emotional_tone) {
+        contextParts.push(`Emotional Tone: ${customData.emotional_tone}`);
       }
       
       if (conv.trust_level) {
-        contextParts.push(`- Trust Level: ${conv.trust_level}`);
+        contextParts.push(`Trust Level: ${conv.trust_level}`);
       }
       
       if (conv.memory_context) {
-        contextParts.push(`- Key Insight: ${conv.memory_context}`);
+        contextParts.push(`Key Insight: ${conv.memory_context}`);
       }
+      
+      // Memorable details from custom_data
+      if (customData.memorable_details && customData.memorable_details.length > 0) {
+        contextParts.push(`Personal Details Mentioned: ${customData.memorable_details.join('; ')}`);
+      }
+      
+      contextParts.push(``);
     });
     
-    // Add aggregated insights
-    const latestConv = previousConversations[0];
+    // Known facts section
     if (latestConv.key_details && Object.keys(latestConv.key_details).length > 0) {
-      contextParts.push(`\n**Known Facts About This Person:**`);
+      contextParts.push(`### KNOWN FACTS ABOUT THIS PERSON:`);
       Object.entries(latestConv.key_details).forEach(([key, value]) => {
-        contextParts.push(`- ${key.replace('_', ' ')}: ${value}`);
+        const formattedKey = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+        contextParts.push(`- ${formattedKey}: ${value}`);
       });
+      contextParts.push(``);
+    }
+    
+    // Communication preferences from latest conversation
+    const latestCustomData = latestConv.custom_data || {};
+    if (latestCustomData.communication_preferences && Object.keys(latestCustomData.communication_preferences).length > 0) {
+      contextParts.push(`### COMMUNICATION PREFERENCES:`);
+      Object.entries(latestCustomData.communication_preferences).forEach(([key, value]) => {
+        const formattedKey = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+        contextParts.push(`- ${formattedKey}: ${value}`);
+      });
+      contextParts.push(``);
+    }
+    
+    // Memorable details aggregated
+    const allMemorableDetails = previousConversations
+      .map(conv => conv.custom_data?.memorable_details || [])
+      .flat()
+      .filter((detail, index, arr) => arr.indexOf(detail) === index);
+    
+    if (allMemorableDetails.length > 0) {
+      contextParts.push(`### MEMORABLE PERSONAL DETAILS (impress by remembering these):`);
+      allMemorableDetails.forEach(detail => {
+        contextParts.push(`- ${detail}`);
+      });
+      contextParts.push(``);
     }
     
     return contextParts.join('\n');

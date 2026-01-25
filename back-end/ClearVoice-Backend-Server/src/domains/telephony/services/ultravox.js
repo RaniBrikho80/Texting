@@ -8,7 +8,7 @@ import { logInfo, logError, logWarn } from '../../../shared/logger.js';
 import { debugLog, webhookLog, campaignLog, logCampaignDebug, logWebhookDebug, logDIDDebug } from '../../../shared/logging-config.js';
 import ContextAwarenessEngine from '../../campaigns/services/ContextAwarenessEngine.js';
 import PromptBuilder from '../../campaigns/services/PromptBuilder.js';
-import { buildSelectedTools, buildEmailIntakeTool, getDefaultSelectedTools } from './ToolRegistry.js';
+import { buildSelectedTools, buildEmailIntakeTool, getDefaultSelectedTools, getToolById } from './ToolRegistry.js';
 import PromptInjectionService from '../../../shared/services/PromptInjectionService.js';
 import emailIntakeService from '../../integrations/services/EmailIntakeService.js';
 
@@ -839,6 +839,26 @@ export async function createUltravoxCall(callDetails) {
             }
         } catch (emailIntakeError) {
             logWarn('Failed to load email intake config, using default tool:', emailIntakeError.message);
+        }
+    }
+    
+    // Add getCurrentDateTime tool for inbound calls - enables time-aware conversations
+    // This is outside the inbound-specific block to ensure it's always added for receptionists
+    if (call_type === 'inbound') {
+        try {
+            const dateTimeTool = getToolById('getCurrentDateTime');
+            if (dateTimeTool && dateTimeTool.ultravoxDefinition) {
+                // Check if not already present
+                const hasDateTimeTool = config.selectedTools?.some(
+                    t => t?.temporaryTool?.modelToolName === 'getCurrentDateTime'
+                );
+                if (!hasDateTimeTool) {
+                    config.selectedTools.push(dateTimeTool.ultravoxDefinition);
+                    campaignLog('Added getCurrentDateTime tool for time-aware conversations');
+                }
+            }
+        } catch (dateTimeToolError) {
+            logWarn('Failed to add getCurrentDateTime tool:', dateTimeToolError.message);
         }
     }
 

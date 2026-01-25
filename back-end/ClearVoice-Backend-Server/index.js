@@ -161,6 +161,7 @@ import emailIntakeRoutes from './src/domains/integrations/routes/email-intake-ro
 import emailIntakeToolRoutes from './src/domains/integrations/routes/email-intake-tool-routes.js';
 import salesAgentToolRoutes from './src/domains/sales-agent/routes/sales-agent-tool-routes.js';
 import salesAgentAdminRoutes from './src/domains/sales-agent/routes/sales-agent-admin-routes.js';
+import utilityToolRoutes from './src/domains/utilities/routes/utility-tool-routes.js';
 import campaignTransfersRoutes from './src/domains/campaigns/routes/campaign-transfers-routes.js';
 import legalRoutes from './src/domains/legal/routes/legal-routes.js';
 import { requireTermsAcceptance } from './src/domains/legal/middleware/legalGateMiddleware.js';
@@ -1154,6 +1155,7 @@ app.use('/api/v1/calendar-integration', calendarIntegrationRouter);
 app.use('/api/v1/appointments', appointmentRoutes); // Unified appointments system (inbound + outbound + manual)
 app.use('/api/v1/document-collection', documentCollectionRouter);
 app.use('/api/v1/salesforce/tools', salesforceToolRoutes); // Salesforce Ultravox tool endpoints (no auth - called by Ultravox)
+app.use('/api/v1/utilities/tools', utilityToolRoutes); // Utility Ultravox tool endpoints (no auth - called by Ultravox)
 
 // User management routes (must be before more general /api/v1 routes)
 app.use('/api/v1/users', authenticateToken, (req, res, next) => {
