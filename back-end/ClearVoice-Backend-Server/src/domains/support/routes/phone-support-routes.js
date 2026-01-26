@@ -84,9 +84,14 @@ const validateTwilioWebhook = async (req, res, next) => {
     return res.status(500).send('Server configuration error');
   }
   
-  // Use production webhook URL from environment
-  const webhookBaseUrl = process.env.PROD_WEBHOOK_BASE_URL || process.env.TWILIO_WEBHOOK_BASE_URL;
+  // Use production webhook URL from environment (PROD_APP_URL as primary fallback since backend is hosted there)
+  const webhookBaseUrl = process.env.PROD_WEBHOOK_BASE_URL || process.env.PROD_APP_URL || process.env.TWILIO_WEBHOOK_BASE_URL;
   const fullUrl = `${webhookBaseUrl}${req.originalUrl}`;
+  
+  logInfo('PHONE_SUPPORT_ROUTES', `Validating webhook signature`, {
+    webhookBaseUrl,
+    path: req.originalUrl.substring(0, 80)
+  });
   
   const isValid = twilio.validateRequest(authToken, twilioSignature, fullUrl, req.body || {});
   
