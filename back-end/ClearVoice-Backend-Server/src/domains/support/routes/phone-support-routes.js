@@ -108,9 +108,9 @@ const validateTwilioWebhook = async (req, res, next) => {
 
 const validateToolRequest = async (req, res, next) => {
   // callId comes from Ultravox automaticParameters (knownValue: KNOWN_PARAM_CALL_ID)
-  // secret comes from URL query parameter
+  // secret comes from X-Tool-Secret header
   const { callId } = req.body;
-  const toolSecret = req.query.secret;
+  const toolSecret = req.headers['x-tool-secret'];
   
   if (!callId) {
     logWarn('PHONE_SUPPORT_ROUTES', 'Tool request missing callId');
@@ -118,7 +118,7 @@ const validateToolRequest = async (req, res, next) => {
   }
   
   if (!toolSecret) {
-    logWarn('PHONE_SUPPORT_ROUTES', 'Tool request missing secret in query params');
+    logWarn('PHONE_SUPPORT_ROUTES', 'Tool request missing X-Tool-Secret header');
     return res.status(400).json({ success: false, error: 'Missing secret' });
   }
   

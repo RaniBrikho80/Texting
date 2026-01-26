@@ -324,8 +324,11 @@ AVAILABLE TOOLS
             { name: 'callId', location: 'PARAMETER_LOCATION_BODY', knownValue: 'KNOWN_PARAM_CALL_ID' }
           ],
           http: {
-            baseUrlPattern: `${baseUrl}/api/v1/support/phone-support/tools/notify-engineer?secret=${encodeURIComponent(toolSecret)}`,
-            httpMethod: 'POST'
+            baseUrlPattern: `${baseUrl}/api/v1/support/phone-support/tools/notify-engineer`,
+            httpMethod: 'POST',
+            headers: [
+              { name: 'X-Tool-Secret', value: toolSecret }
+            ]
           }
         }
       },
@@ -342,8 +345,11 @@ AVAILABLE TOOLS
             { name: 'callId', location: 'PARAMETER_LOCATION_BODY', knownValue: 'KNOWN_PARAM_CALL_ID' }
           ],
           http: {
-            baseUrlPattern: `${baseUrl}/api/v1/support/phone-support/tools/create-ticket?secret=${encodeURIComponent(toolSecret)}`,
-            httpMethod: 'POST'
+            baseUrlPattern: `${baseUrl}/api/v1/support/phone-support/tools/create-ticket`,
+            httpMethod: 'POST',
+            headers: [
+              { name: 'X-Tool-Secret', value: toolSecret }
+            ]
           }
         }
       },
@@ -358,8 +364,11 @@ AVAILABLE TOOLS
             { name: 'callId', location: 'PARAMETER_LOCATION_BODY', knownValue: 'KNOWN_PARAM_CALL_ID' }
           ],
           http: {
-            baseUrlPattern: `${baseUrl}/api/v1/support/phone-support/tools/lookup-info?secret=${encodeURIComponent(toolSecret)}`,
-            httpMethod: 'POST'
+            baseUrlPattern: `${baseUrl}/api/v1/support/phone-support/tools/lookup-info`,
+            httpMethod: 'POST',
+            headers: [
+              { name: 'X-Tool-Secret', value: toolSecret }
+            ]
           }
         }
       }
