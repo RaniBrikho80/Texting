@@ -107,33 +107,37 @@ const validateTwilioWebhook = async (req, res, next) => {
 };
 
 const validateToolRequest = async (req, res, next) => {
-  const { callSid, toolSecret } = req.body;
+  // callId comes from Ultravox automaticParameters (knownValue: KNOWN_PARAM_CALL_ID)
+  // secret comes from URL query parameter
+  const { callId } = req.body;
+  const toolSecret = req.query.secret;
   
-  if (!callSid) {
-    logWarn('PHONE_SUPPORT_ROUTES', 'Tool request missing callSid');
-    return res.status(400).json({ success: false, error: 'Missing callSid' });
+  if (!callId) {
+    logWarn('PHONE_SUPPORT_ROUTES', 'Tool request missing callId');
+    return res.status(400).json({ success: false, error: 'Missing callId' });
   }
   
   if (!toolSecret) {
-    logWarn('PHONE_SUPPORT_ROUTES', 'Tool request missing toolSecret');
-    return res.status(400).json({ success: false, error: 'Missing toolSecret' });
+    logWarn('PHONE_SUPPORT_ROUTES', 'Tool request missing secret in query params');
+    return res.status(400).json({ success: false, error: 'Missing secret' });
   }
   
   try {
-    const session = await phoneSupportService.getCallSession(callSid);
+    // Look up session by ultravox_call_id instead of Twilio callSid
+    const session = await phoneSupportService.getCallSessionByUltravoxId(callId);
     
     if (!session) {
-      logWarn('PHONE_SUPPORT_ROUTES', `No active session for callSid: ${callSid}`);
+      logWarn('PHONE_SUPPORT_ROUTES', `No active session for ultravox callId: ${callId}`);
       return res.status(403).json({ success: false, error: 'Invalid or expired call session' });
     }
     
     if (session.tool_secret !== toolSecret) {
-      logWarn('PHONE_SUPPORT_ROUTES', `Invalid tool secret for callSid: ${callSid}`);
+      logWarn('PHONE_SUPPORT_ROUTES', `Invalid tool secret for callId: ${callId}`);
       return res.status(403).json({ success: false, error: 'Invalid tool authentication' });
     }
     
     if (session.status === 'completed' || session.status === 'failed' || session.status === 'canceled') {
-      logWarn('PHONE_SUPPORT_ROUTES', `Call session already terminated: ${callSid}`);
+      logWarn('PHONE_SUPPORT_ROUTES', `Call session already terminated: ${callId}`);
       return res.status(403).json({ success: false, error: 'Call session has ended' });
     }
     

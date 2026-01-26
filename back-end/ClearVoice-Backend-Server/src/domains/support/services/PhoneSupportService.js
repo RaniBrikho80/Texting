@@ -55,6 +55,26 @@ class PhoneSupportService {
     }
   }
 
+  async getCallSessionByUltravoxId(ultravoxCallId) {
+    try {
+      const { data, error } = await supabaseAdmin
+        .from('support_phone_calls')
+        .select('*')
+        .eq('ultravox_call_id', ultravoxCallId)
+        .single();
+
+      if (error) {
+        logError('PHONE_SUPPORT', `Failed to get call session by ultravox_call_id: ${error.message}`, { ultravoxCallId });
+        return null;
+      }
+
+      return data;
+    } catch (error) {
+      logError('PHONE_SUPPORT', `Error getting call session by ultravox_call_id: ${error.message}`, { ultravoxCallId });
+      return null;
+    }
+  }
+
   async initializeTwilioFromLojiqInternal() {
     try {
       // Look up the lojiq-internal organization by ID
@@ -301,10 +321,10 @@ AVAILABLE TOOLS
             { name: 'urgency', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', enum: ['low', 'medium', 'high'] }, required: false }
           ],
           automaticParameters: [
-            { name: 'toolSecret', location: 'PARAMETER_LOCATION_BODY', value: toolSecret }
+            { name: 'callId', location: 'PARAMETER_LOCATION_BODY', knownValue: 'KNOWN_PARAM_CALL_ID' }
           ],
           http: {
-            baseUrlPattern: `${baseUrl}/api/v1/support/phone-support/tools/notify-engineer`,
+            baseUrlPattern: `${baseUrl}/api/v1/support/phone-support/tools/notify-engineer?secret=${encodeURIComponent(toolSecret)}`,
             httpMethod: 'POST'
           }
         }
@@ -319,10 +339,10 @@ AVAILABLE TOOLS
             { name: 'priority', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', enum: ['low', 'medium', 'high', 'urgent'] }, required: false }
           ],
           automaticParameters: [
-            { name: 'toolSecret', location: 'PARAMETER_LOCATION_BODY', value: toolSecret }
+            { name: 'callId', location: 'PARAMETER_LOCATION_BODY', knownValue: 'KNOWN_PARAM_CALL_ID' }
           ],
           http: {
-            baseUrlPattern: `${baseUrl}/api/v1/support/phone-support/tools/create-ticket`,
+            baseUrlPattern: `${baseUrl}/api/v1/support/phone-support/tools/create-ticket?secret=${encodeURIComponent(toolSecret)}`,
             httpMethod: 'POST'
           }
         }
@@ -335,10 +355,10 @@ AVAILABLE TOOLS
             { name: 'query', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'The question or topic to look up' }, required: true }
           ],
           automaticParameters: [
-            { name: 'toolSecret', location: 'PARAMETER_LOCATION_BODY', value: toolSecret }
+            { name: 'callId', location: 'PARAMETER_LOCATION_BODY', knownValue: 'KNOWN_PARAM_CALL_ID' }
           ],
           http: {
-            baseUrlPattern: `${baseUrl}/api/v1/support/phone-support/tools/lookup-info`,
+            baseUrlPattern: `${baseUrl}/api/v1/support/phone-support/tools/lookup-info?secret=${encodeURIComponent(toolSecret)}`,
             httpMethod: 'POST'
           }
         }
