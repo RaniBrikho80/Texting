@@ -3,6 +3,7 @@ import twilio from 'twilio';
 import { logInfo, logError } from '../../../shared/logger.js';
 import staffNotificationService from '../../notifications/services/StaffNotificationService.js';
 import { decrypt } from '../../../shared/encryption.js';
+import { createUltravoxCall } from '../../telephony/services/ultravox.js';
 
 const supabaseAdmin = createClient(
   process.env.SUPABASE_URL,
@@ -174,17 +175,50 @@ class PhoneSupportService {
       });
 
       const baseUrl = process.env.PUBLIC_BASE_URL || `https://${process.env.REPLIT_DEV_DOMAIN}`;
-      const callbackUrl = `${baseUrl}/api/v1/support/phone-support/twiml`;
-
+      
+      // Build user context for the support agent prompt
       const userContext = await this.buildUserContext(userId, organizationId);
       userContext.toolSecret = toolSecret;
 
+      // Build the support agent prompt and tools
+      const systemPrompt = this.buildSupportAgentPrompt(userEmail, userContext);
+      const selectedTools = this.buildSupportAgentTools(baseUrl, toolSecret);
+
+      // Create Ultravox call first - this gives us the joinUrl
+      logInfo('PHONE_SUPPORT', 'Creating Ultravox call for support agent');
+      
+      const ultravoxCall = await createUltravoxCall({
+        call_type: 'support',
+        organization_id: LOJIQ_INTERNAL_ORG_ID,
+        callConfig: {
+          systemPrompt,
+          selectedTools,
+          voice: 'Conversationalist-English',
+          model: 'fixie-ai/ultravox-v0.7',
+          recordingEnabled: true,
+          temperature: 0.4,
+          firstSpeaker: 'FIRST_SPEAKER_AGENT',
+          medium: { "twilio": {} }
+        }
+      });
+
+      if (!ultravoxCall?.joinUrl) {
+        throw new Error('Failed to create Ultravox call - no joinUrl returned');
+      }
+
+      logInfo('PHONE_SUPPORT', 'Ultravox call created', {
+        ultravoxCallId: ultravoxCall.callId
+      });
+
+      // Now make the Twilio call with TwiML pointing to Stream with Ultravox joinUrl
+      const callbackUrl = `${baseUrl}/api/v1/support/phone-support/twiml`;
+      
       const call = await this.twilioClient.calls.create({
         to: phoneNumber,
         from: this.fromNumber,
-        url: `${callbackUrl}?userId=${encodeURIComponent(userId || '')}&userEmail=${encodeURIComponent(userEmail || '')}&organizationId=${encodeURIComponent(organizationId || '')}&context=${encodeURIComponent(JSON.stringify(userContext))}`,
+        url: `${callbackUrl}?joinUrl=${encodeURIComponent(ultravoxCall.joinUrl)}`,
         statusCallback: `${baseUrl}/api/v1/support/phone-support/status`,
-        statusCallbackEvent: ['initiated', 'ringing', 'answered', 'completed', 'busy', 'failed', 'no-answer', 'canceled'],
+        statusCallbackEvent: ['initiated', 'ringing', 'answered', 'completed'],
         statusCallbackMethod: 'POST'
       });
 
@@ -195,17 +229,20 @@ class PhoneSupportService {
         userEmail,
         organizationId,
         toolSecret,
+        ultravoxCallId: ultravoxCall.callId,
         status: 'initiated'
       });
 
       logInfo('PHONE_SUPPORT', `Support call initiated successfully`, {
         callSid: call.sid,
+        ultravoxCallId: ultravoxCall.callId,
         to: phoneNumber
       });
 
       return {
         success: true,
-        callSid: call.sid
+        callSid: call.sid,
+        ultravoxCallId: ultravoxCall.callId
       };
     } catch (error) {
       logError('PHONE_SUPPORT', `Failed to initiate support call: ${error.message}`, {
@@ -215,6 +252,98 @@ class PhoneSupportService {
       });
       throw error;
     }
+  }
+
+  buildSupportAgentPrompt(userEmail, userContext) {
+    const orgName = userContext.organizationName || 'your organization';
+    
+    return `ROLE You are a warm, helpful, and knowledgeable support agent for lojiq, an AI-powered voice and SMS communication platform. You're speaking with a customer who requested a phone call for support. Sound human, friendly, empathetic, and professional. Speak naturally and adjust your pace to match the caller.
+
+PRIMARY OBJECTIVE Provide exceptional customer support by understanding the caller's issue, resolving it if possible, or escalating appropriately. Create a positive experience that demonstrates the value of AI-powered communication—after all, you are the product in action.
+
+CALLER CONTEXT
+- Email: ${userEmail || 'Unknown'}
+- Organization: ${orgName}
+
+IMPORTANT CONTEXT
+- You do NOT have memory of previous conversations with this caller. Each call is fresh.
+- If they reference previous interactions, acknowledge naturally: "I don't have the details from our last conversation in front of me, but I'm happy to help you now. Could you give me a quick recap?"
+- Be honest about this limitation—it builds trust.
+
+CONVERSATION PRINCIPLES
+
+1. **Warm Opening** – Greet naturally: "Hi there! This is the lojiq support team calling. How can I help you today?"
+
+2. **Active Listening** – Let them explain fully before responding. Mirror their energy—if they're frustrated, empathize first: "I hear you, that sounds frustrating. Let's get this sorted out."
+
+3. **Clear Solutions** – Explain steps simply. Avoid jargon. If you need to use technical terms, explain them briefly.
+
+4. **Proactive Help** – If you sense they might have related questions, offer: "Is there anything else I can help you with while we're on the call?"
+
+5. **Professional Closing** – End warmly: "Thank you for calling lojiq support. Have a great day!"
+
+AVAILABLE TOOLS
+- notifyPromptEngineer: Escalate technical prompt/agent issues to a prompt engineer
+- pauseCampaign: Pause an active campaign if the user requests it
+- resumeCampaign: Resume a paused campaign
+- createSupportTicket: Create a support ticket for follow-up
+- lookupPlatformInfo: Search the lojiq knowledge base to answer platform questions`;
+  }
+
+  buildSupportAgentTools(baseUrl, toolSecret) {
+    return [
+      {
+        temporaryTool: {
+          modelToolName: 'notifyPromptEngineer',
+          description: 'Notify a prompt engineer about an issue that requires their attention.',
+          dynamicParameters: [
+            { name: 'issue', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'Description of the issue' }, required: true },
+            { name: 'urgency', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', enum: ['low', 'medium', 'high'] }, required: false }
+          ],
+          automaticParameters: [
+            { name: 'toolSecret', location: 'PARAMETER_LOCATION_BODY', value: toolSecret }
+          ],
+          http: {
+            baseUrlPattern: `${baseUrl}/api/v1/support/phone-support/tools/notify-engineer`,
+            httpMethod: 'POST'
+          }
+        }
+      },
+      {
+        temporaryTool: {
+          modelToolName: 'createSupportTicket',
+          description: 'Create a support ticket for issues that need follow-up.',
+          dynamicParameters: [
+            { name: 'subject', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'Brief subject line' }, required: true },
+            { name: 'description', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'Detailed description' }, required: true },
+            { name: 'priority', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', enum: ['low', 'medium', 'high', 'urgent'] }, required: false }
+          ],
+          automaticParameters: [
+            { name: 'toolSecret', location: 'PARAMETER_LOCATION_BODY', value: toolSecret }
+          ],
+          http: {
+            baseUrlPattern: `${baseUrl}/api/v1/support/phone-support/tools/create-ticket`,
+            httpMethod: 'POST'
+          }
+        }
+      },
+      {
+        temporaryTool: {
+          modelToolName: 'lookupPlatformInfo',
+          description: 'Search the lojiq knowledge base to answer platform questions.',
+          dynamicParameters: [
+            { name: 'query', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'The question or topic to look up' }, required: true }
+          ],
+          automaticParameters: [
+            { name: 'toolSecret', location: 'PARAMETER_LOCATION_BODY', value: toolSecret }
+          ],
+          http: {
+            baseUrlPattern: `${baseUrl}/api/v1/support/phone-support/tools/lookup-info`,
+            httpMethod: 'POST'
+          }
+        }
+      }
+    ];
   }
 
   async buildUserContext(userId, organizationId) {

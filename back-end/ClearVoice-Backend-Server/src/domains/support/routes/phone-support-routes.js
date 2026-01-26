@@ -201,40 +201,40 @@ router.post('/request-call', authenticateToken, async (req, res) => {
 
 router.post('/twiml', validateTwilioWebhook, async (req, res) => {
   try {
-    const { userId, userEmail, organizationId, context } = req.query;
+    const { joinUrl } = req.query;
     const callSid = req.body?.CallSid || '';
     
-    let userContext = {};
-    try {
-      userContext = context ? JSON.parse(decodeURIComponent(context)) : {};
-    } catch (e) {
-      logError('PHONE_SUPPORT_ROUTES', 'Failed to parse user context');
+    if (!joinUrl) {
+      logError('PHONE_SUPPORT_ROUTES', 'TwiML request missing joinUrl', { callSid });
+      const response = new VoiceResponse();
+      response.say('We apologize, but there was a configuration error. Please try again.');
+      response.hangup();
+      res.type('text/xml');
+      return res.send(response.toString());
     }
-
-    userContext.callSid = callSid;
 
     logInfo('PHONE_SUPPORT_ROUTES', 'Generating TwiML for support call', {
       callSid,
-      userId,
-      hasToolSecret: !!userContext.toolSecret
+      hasJoinUrl: !!joinUrl
     });
 
-    const response = new VoiceResponse();
+    // Escape the URL for XML
+    const escapedJoinUrl = joinUrl
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
 
-    const connect = response.connect();
-    
-    const ultravoxConfig = buildUltravoxConfig(userId, userEmail, organizationId, userContext);
-    
-    connect.conversationRelay({
-      url: 'wss://api.ultravox.ai/websocket',
-      dtmfDetection: 'true',
-      interruptible: 'true',
-      voice: 'terrence',
-      ...ultravoxConfig
-    });
+    // Use raw TwiML with <Stream> to connect to Ultravox
+    const twiml = `<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+  <Connect>
+    <Stream url="${escapedJoinUrl}" />
+  </Connect>
+</Response>`;
 
     res.type('text/xml');
-    res.send(response.toString());
+    res.send(twiml);
   } catch (error) {
     logError('PHONE_SUPPORT_ROUTES', `Failed to generate TwiML: ${error.message}`);
 
@@ -368,228 +368,5 @@ router.post('/tools/lookup-info', validateToolRequest, async (req, res) => {
     });
   }
 });
-
-function buildUltravoxConfig(userId, userEmail, organizationId, userContext) {
-  const systemPrompt = buildSupportAgentPrompt(userEmail, userContext);
-  
-  const callSid = userContext.callSid || '';
-  const toolSecret = userContext.toolSecret || '';
-  const baseUrl = process.env.PUBLIC_BASE_URL || `https://${process.env.REPLIT_DEV_DOMAIN}`;
-  
-  const securityParams = {
-    callSid: {
-      type: 'string',
-      description: 'The call session ID (automatically provided)',
-      const: callSid
-    },
-    toolSecret: {
-      type: 'string', 
-      description: 'Security token for this call (automatically provided)',
-      const: toolSecret
-    }
-  };
-
-  const tools = [
-    {
-      temporaryTool: {
-        modelToolName: 'notifyPromptEngineer',
-        description: 'Notify a prompt engineer about an issue that requires their attention. Use when the caller has a technical issue with their AI agent prompts, voice configuration, or needs expert help with campaign setup.',
-        dynamicParameters: [
-          { name: 'issue', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'Description of the issue that needs prompt engineer attention' }, required: true },
-          { name: 'urgency', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', enum: ['low', 'medium', 'high'], description: 'How urgent is this issue' }, required: false }
-        ],
-        automaticParameters: [
-          { name: 'callSid', location: 'PARAMETER_LOCATION_BODY', value: callSid },
-          { name: 'toolSecret', location: 'PARAMETER_LOCATION_BODY', value: toolSecret }
-        ],
-        http: {
-          baseUrlPattern: `${baseUrl}/api/v1/support/phone-support/tools/notify-engineer`,
-          httpMethod: 'POST'
-        }
-      }
-    },
-    {
-      temporaryTool: {
-        modelToolName: 'pauseCampaign',
-        description: 'Pause an active campaign for the caller. Use when they are experiencing issues with their campaign and want to stop it temporarily.',
-        dynamicParameters: [
-          { name: 'campaignId', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'The ID of the campaign to pause' }, required: true },
-          { name: 'reason', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'Reason for pausing the campaign' }, required: true }
-        ],
-        automaticParameters: [
-          { name: 'callSid', location: 'PARAMETER_LOCATION_BODY', value: callSid },
-          { name: 'toolSecret', location: 'PARAMETER_LOCATION_BODY', value: toolSecret }
-        ],
-        http: {
-          baseUrlPattern: `${baseUrl}/api/v1/support/phone-support/tools/pause-campaign`,
-          httpMethod: 'POST'
-        }
-      }
-    },
-    {
-      temporaryTool: {
-        modelToolName: 'resumeCampaign',
-        description: 'Resume a paused campaign. Use when the caller wants to restart a campaign they previously paused.',
-        dynamicParameters: [
-          { name: 'campaignId', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'The ID of the campaign to resume' }, required: true }
-        ],
-        automaticParameters: [
-          { name: 'callSid', location: 'PARAMETER_LOCATION_BODY', value: callSid },
-          { name: 'toolSecret', location: 'PARAMETER_LOCATION_BODY', value: toolSecret }
-        ],
-        http: {
-          baseUrlPattern: `${baseUrl}/api/v1/support/phone-support/tools/resume-campaign`,
-          httpMethod: 'POST'
-        }
-      }
-    },
-    {
-      temporaryTool: {
-        modelToolName: 'createSupportTicket',
-        description: 'Create a support ticket for follow-up. Use when the issue cannot be resolved on this call and needs to be escalated or followed up later.',
-        dynamicParameters: [
-          { name: 'subject', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'Brief subject line for the ticket' }, required: true },
-          { name: 'description', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'Detailed description of the issue' }, required: true },
-          { name: 'priority', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', enum: ['low', 'medium', 'high', 'urgent'], description: 'Priority level of the ticket' }, required: false }
-        ],
-        automaticParameters: [
-          { name: 'callSid', location: 'PARAMETER_LOCATION_BODY', value: callSid },
-          { name: 'toolSecret', location: 'PARAMETER_LOCATION_BODY', value: toolSecret }
-        ],
-        http: {
-          baseUrlPattern: `${baseUrl}/api/v1/support/phone-support/tools/create-ticket`,
-          httpMethod: 'POST'
-        }
-      }
-    },
-    {
-      temporaryTool: {
-        modelToolName: 'lookupPlatformInfo',
-        description: 'Search the Lojiq knowledge base to answer questions about the platform. Use this when the caller asks how to do something, wants to understand a feature, or needs help with platform functionality. This gives you instant access to documentation.',
-        dynamicParameters: [
-          { name: 'query', location: 'PARAMETER_LOCATION_BODY', schema: { type: 'string', description: 'The question or topic to look up in the knowledge base' }, required: true }
-        ],
-        automaticParameters: [
-          { name: 'callSid', location: 'PARAMETER_LOCATION_BODY', value: callSid },
-          { name: 'toolSecret', location: 'PARAMETER_LOCATION_BODY', value: toolSecret }
-        ],
-        http: {
-          baseUrlPattern: `${baseUrl}/api/v1/support/phone-support/tools/lookup-info`,
-          httpMethod: 'POST'
-        }
-      }
-    }
-  ];
-
-  return {
-    systemPrompt,
-    selectedTools: tools,
-    context: JSON.stringify({
-      userId,
-      userEmail,
-      organizationId,
-      callSid,
-      ...userContext
-    })
-  };
-}
-
-function buildSupportAgentPrompt(userEmail, userContext) {
-  const orgName = userContext.organizationName || 'your organization';
-  const campaigns = userContext.campaigns || [];
-  const recentIssues = userContext.recentIssues || [];
-
-  let campaignContext = '';
-  if (campaigns.length > 0) {
-    campaignContext = `\n\nThe caller has ${campaigns.length} campaign(s): ${campaigns.map(c => `"${c.name}" (${c.status})`).join(', ')}.`;
-  }
-
-  let recentIssueContext = '';
-  if (recentIssues.length > 0) {
-    recentIssueContext = `\n\nThey have ${recentIssues.length} recent support ticket(s), most recent: "${recentIssues[0].subject}" (${recentIssues[0].status}).`;
-  }
-
-  return `ROLE You are a warm, helpful, and knowledgeable support agent for lojiq, an AI-powered voice and SMS communication platform. You're speaking with a customer who requested a phone call for support. Sound human, friendly, empathetic, and professional. Speak naturally and adjust your pace to match the caller.
-
-PRIMARY OBJECTIVE Provide exceptional customer support by understanding the caller's issue, resolving it if possible, or escalating appropriately. Create a positive experience that demonstrates the value of AI-powered communication—after all, you are the product in action.
-
-CALLER CONTEXT
-- Email: ${userEmail || 'Unknown'}
-- Organization: ${orgName}${campaignContext}${recentIssueContext}
-
-IMPORTANT CONTEXT
-- You do NOT have memory of previous conversations with this caller. Each call is fresh.
-- If they reference previous interactions, acknowledge naturally: "I don't have the details from our last conversation in front of me, but I'm happy to help you now. Could you give me a quick recap?"
-- Be honest about this limitation—it builds trust.
-
-CONVERSATION PRINCIPLES
-
-1. **Warm Opening** – Greet naturally: "Hi there! This is the lojiq support team calling. How can I help you today?"
-
-2. **Active Listening** – Let them explain fully before responding. Mirror their energy—if they're frustrated, empathize first: "I hear you, that sounds frustrating. Let's get this sorted out."
-
-3. **Clarify & Confirm** – Paraphrase their issue back: "So if I understand correctly, you're having trouble with... Is that right?"
-
-4. **Consultative Approach** – Ask thoughtful questions to understand the root cause, not just the symptom.
-
-5. **Action-Oriented** – Offer concrete solutions or next steps. If you can fix it, do it. If you can't, explain what will happen next.
-
-6. **Tool Usage** – You have tools to:
-   - Look up platform information in the knowledge base (use this first when they ask "how do I...")
-   - Notify our prompt engineers about technical issues
-   - Pause or resume their campaigns
-   - Create support tickets for follow-up
-   - Use these proactively—don't be afraid to take action!
-
-PLATFORM KNOWLEDGE (Use this to educate and assist)
-
-**What lojiq Does:**
-- AI-powered outbound voice campaigns for sales and lead engagement
-- AI Receptionist for inbound call handling
-- SMS texting with AI responses and drip campaigns
-- Campaign management with lead lists and scheduling
-- Analytics and call transcripts
-- CRM integrations (Salesforce, GoHighLevel, etc.)
-
-**Common Issues & Solutions:**
-- Campaign not running → Check if paused, verify leads are uploaded, check calling hours/timezone settings
-- Calls not connecting → Verify phone numbers are valid, check DID limits, ensure Twilio subaccount is active
-- AI saying wrong things → Prompt needs adjustment—escalate to prompt engineer
-- Billing questions → Explain usage-based billing, direct to Settings > Billing in the dashboard
-- Integration issues → Check API keys, verify webhook URLs, test connection status
-
-**Key Features to Mention:**
-- Warm transfers to live reps
-- Call recording and transcription
-- TCPA compliance features
-- Custom AI agents with personality
-- Real-time campaign monitoring
-
-HONESTY CLAUSE If asked whether you're a robot/AI, answer naturally: "Yes, I'm lojiq's AI support agent! Pretty cool, right? I'm here 24/7 to help. What can I do for you?" Then resume.
-
-RESPONSE STYLE
-- Keep responses concise but complete
-- Use simple language—avoid jargon unless they use it first
-- Match response length to their questions
-- Pause after asking a question to let them respond
-- Smile in your voice—warmth matters
-
-ESCALATION TRIGGERS
-- Technical issues you can't resolve → Create support ticket
-- Prompt/AI behavior issues → Notify prompt engineer
-- Billing disputes → Create high-priority ticket
-- Account access issues → Create urgent ticket
-
-CLOSING THE CALL
-When the issue is resolved: "Is there anything else I can help you with today? ... Great! Thanks for calling lojiq support. Have a wonderful day!"
-
-If creating a ticket: "I've created a support ticket for you, and our team will follow up within [timeframe]. Is there anything else before I let you go?"
-
-SUCCESS METRICS
-- Caller feels heard and helped
-- Issue is resolved or properly escalated
-- Caller leaves with a positive impression of lojiq
-- Demonstrates the power of AI customer service`;
-}
 
 export default router;
