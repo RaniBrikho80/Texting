@@ -1,0 +1,152 @@
+Regular AI): {
+  callSid: 'CAda5893dfec23c298ccdc5f79914b5769',
+  transfer_mode: 'phone',
+  has_ultravox_call_id: true,
+  note: 'Looking for Ultravox joinUrl to reconnect stream'
+}
+Stream status updated successfully in Supabase: {
+  callSid: 'CAda5893dfec23c298ccdc5f79914b5769',
+  streamSid: 'MZbdedbf34c7357f24c68514425f9db925',
+  status: 'stream-stopped',
+  timestamp: '2026-01-26T20:44:18.565Z'
+}
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+Updated lead ba6277e6-057c-4af1-a3cf-6043e0a367dc status to 'contacted'
+[Campaign Analysis] Triggering analysis for campaign call CAda5893dfec23c298ccdc5f79914b5769
+[Campaign Analysis] Starting analysis for call CAda5893dfec23c298ccdc5f79914b5769, campaign d59fdcfd-c6a8-4c29-996c-569fee7e65d3 (attempt 1/4)
+[a2p-status-poll] Starting A2P status polling for all active registrations
+[a2p-status-poll] Found 2 active A2P registrations to poll
+[a2p-status-poll] Skipping org 1a59352d-e509-41c8-b683-144ebe66dff8 - recently polled
+[a2p-status-poll] Skipping org 81301372-0aa2-43ff-bdfe-3965f18883c8 - recently polled
+[a2p-status-poll] Completed: polled=0, updated=0, errors=0
+[2026-01-26T20:44:22.387Z] [WHISPER][PHASE:REP_ANSWERED] transferId=530f6179-71c9-4d53-851c-be14ebd4d77b {
+  repCallSid: 'CA26e9d0d2b7d506650de894072f004011',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+[2026-01-26T20:44:22.453Z] [WHISPER][PHASE:WHISPER_START] transferId=530f6179-71c9-4d53-851c-be14ebd4d77b {
+  repCallSid: 'CA26e9d0d2b7d506650de894072f004011',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+[2026-01-26T20:44:22.454Z] [WHISPER] Starting Ultravox whisper briefing for transfer 530f6179-71c9-4d53-851c-be14ebd4d77b {
+  repCallSid: 'CA26e9d0d2b7d506650de894072f004011',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+[Meta-AI] Using cached prompt for agent f7961b05-e2db-4196-9205-281d50a110f8
+Skipping call tracker update for terminal state 'no-answer' to avoid race condition
+Updated lead 816ab17f-bea9-483f-80aa-673305d092a2 status to 'no_answer'
+[2026-01-26T20:44:23.128Z] [WHISPER] Ultravox whisper call connected successfully {
+  transferId: '530f6179-71c9-4d53-851c-be14ebd4d77b',
+  repCallSid: 'CA26e9d0d2b7d506650de894072f004011',
+  ultravoxCallId: 'c785c647-6cec-4791-945d-5860ebf1f4b8'
+}
+[Campaign Analysis] Transcript fetched for call CAda5893dfec23c298ccdc5f79914b5769: 2 messages, 155 characters
+[Meta-AI] Campaign-specific analysis for fa031d22-10c3-4e02-9bcb-3e1e89bc98eb: {
+  potentialDeal: false,
+  confidence: 0,
+  dealValue: 'low',
+  urgency: 'none'
+}
+[2026-01-26T20:44:25.675Z] 🟠 IMPORTANT [SuperChargeSMS] Failed to fetch campaign {
+  error: 'column campaigns.sms_ai_instructions does not exist',
+  campaignId: 'd59fdcfd-c6a8-4c29-996c-569fee7e65d3'
+}
+[2026-01-26T20:44:25.678Z] 🟠 IMPORTANT [WARM_TRANSFER_V2] ⚠️ V2 fallback triggered - handoffV2 not called within timeout { transferId: '530f6179-71c9-4d53-851c-be14ebd4d77b' }
+[2026-01-26T20:44:25.883Z] 🟠 IMPORTANT [WARM_TRANSFER_V2] Error executing V2 handoff: Conference warm-v2-70edebbc not found {
+  transferId: '530f6179-71c9-4d53-851c-be14ebd4d77b',
+  error: 'Error: Conference warm-v2-70edebbc not found\n' +
+    '    at WarmTransferOrchestrator.executeHandoffV2 (file:///app/src/domains/telephony/services/WarmTransferOrchestrator.js:2156:23)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n' +
+    '    at async Timeout.<anonymous> (file:///app/src/domains/telephony/services/WarmTransferOrchestrator.js:2300:17)'
+}
+[2026-01-26T20:44:25.883Z] 🟠 IMPORTANT [WARM_TRANSFER_V2] Error in V2 fallback timer: Conference warm-v2-70edebbc not found {
+  transferId: '530f6179-71c9-4d53-851c-be14ebd4d77b',
+  error: 'Error: Conference warm-v2-70edebbc not found\n' +
+    '    at WarmTransferOrchestrator.executeHandoffV2 (file:///app/src/domains/telephony/services/WarmTransferOrchestrator.js:2156:23)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n' +
+    '    at async Timeout.<anonymous> (file:///app/src/domains/telephony/services/WarmTransferOrchestrator.js:2300:17)'
+}
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 574b5f54-c4bc-42d0-8135-de0d7027d02b
+[2026-01-26T20:44:26.100Z] 🟠 IMPORTANT [OrgAlertService] No recipients configured and no Organization Admins found {
+  organizationId: 'aef9512e-e05d-4766-8168-b9a6418c216b',
+  alertType: 'low_balance'
+}
+🔍 AMD Webhook: Query result for temp_id 574b5f54-c4bc-42d0-8135-de0d7027d02b: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  created_at: '2026-01-26T20:44:01.14641+00:00',
+  expires_at: '2026-01-26T21:14:01.093+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '+12486713983',
+  caller_id_mode: 'lojiq_number'
+}
+🔒 AMD RACE FIX: Using transfer settings from calls table (primary source): {
+  callSid: 'CA4c95912e656f6acf26d4069d15c78a22',
+  transfer_mode: 'softphone',
+  transfer_number: null,
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '574b5f54-c4bc-42d0-8135-de0d7027d02b',
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'softphone',
+  transfer_number: null,
+  caller_id_mode: 'lojiq_number',
+  age_seconds: 25
+}
+🔍 PAUSED CAMPAIGN CHECK: Campaign "Cookie/HomeOwner Data 1/22" is paused {
+  campaign_id: 'd59fdcfd-c6a8-4c29-996c-569fee7e65d3',
+  campaign_name: 'Cookie/HomeOwner Data 1/22',
+  campaign_status: 'paused',
+  answered_by: 'machine_start',
+  is_human: false,
+  callSid: 'CA4c95912e656f6acf26d4069d15c78a22',
+  temp_id: '574b5f54-c4bc-42d0-8135-de0d7027d02b',
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  decision: 'REJECT - Machine/voicemail for paused campaign'
+}
+🛑 PAUSED CAMPAIGN AMD REJECTED: Campaign "Cookie/HomeOwner Data 1/22" is paused - rejecting machine_start call {
+  campaign_id: 'd59fdcfd-c6a8-4c29-996c-569fee7e65d3',
+  campaign_name: 'Cookie/HomeOwner Data 1/22',
+  campaign_status: 'paused',
+  answered_by: 'machine_start',
+  callSid: 'CA4c95912e656f6acf26d4069d15c78a22',
+  temp_id: '574b5f54-c4bc-42d0-8135-de0d7027d02b',
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  note: 'AMD result rejected because campaign was paused and call went to machine_start'
+}
+[2026-01-26T20:44:26.401Z] 🟠 IMPORTANT [OrgAlertService] No recipients configured and no Organization Admins found {
+  organizationId: '4ae83481-58bf-41bb-a4f6-407d50390cf6',
+  alertType: 'low_balance'
+}
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+Updated lead ab4177bd-ca91-4e14-a1bf-ece897349dd8 status to 'contacted'
+[TwilioWebhook] ✅ AMD/Voicemail billing complete: 1s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CA4c95912e656f6acf26d4069d15c78a22, 1s, $0.0400
+[2026-01-26T20:44:27.081Z] 🟠 IMPORTANT [OrgAlertService] No recipients configured and no Organization Admins found {
+  organizationId: '0bc55423-1c53-4e1f-b2b9-a50f5a3562a3',
+  alertType: 'low_balance'
+}
+[2026-01-26T20:44:27.415Z] 🟠 IMPORTANT [OrgAlertService] No recipients configured and no Organization Admins found {
+  organizationId: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  alertType: 'low_balance'
+}
+[Campaign Analysis] Analysis complete for call CAda5893dfec23c298ccdc5f79914b5769: FAILURE (100%)
+[Campaign Analysis] Stored results for call CAda5893dfec23c298ccdc5f79914b5769: FAILURE (100%)
+[Campaign Analysis] Successfully completed analysis and updated analytics for call CAda5893dfec23c298ccdc5f79914b5769
+Skipping call tracker update for terminal state 'no-answer' to avoid race condition
+Updated lead e27a4ce4-7ff2-4892-8dac-d5ce1cf3024c status to 'no_answer'
