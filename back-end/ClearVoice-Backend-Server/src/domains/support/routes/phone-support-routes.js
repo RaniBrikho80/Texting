@@ -65,8 +65,9 @@ const validateTwilioWebhook = async (req, res, next) => {
     return res.status(500).send('Server configuration error');
   }
   
-  // Construct URL exactly as Twilio sees it (always HTTPS, with query string)
-  const host = req.headers['host'];
+  // Construct URL exactly as Twilio sees it (always HTTPS, external host with query string)
+  // Use x-forwarded-host for external URL (Replit proxy sets this), fall back to host header
+  const host = req.headers['x-forwarded-host'] || req.headers['host'];
   const fullUrl = `https://${host}${req.originalUrl}`;
   
   // Validate with account-specific token only (no master token fallback)
