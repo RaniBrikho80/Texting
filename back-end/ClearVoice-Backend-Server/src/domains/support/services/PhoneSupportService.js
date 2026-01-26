@@ -9,8 +9,9 @@ const supabaseAdmin = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY
 );
 
-// lojiq-internal organization name for looking up support phone credentials
-const LOJIQ_INTERNAL_ORG_NAME = 'lojiq - Internal';
+// lojiq-internal organization ID for support phone credentials
+// This organization holds the phone numbers and Twilio credentials used for internal platform communications
+const LOJIQ_INTERNAL_ORG_ID = '1a59352d-e509-41c8-b683-144ebe66dff8';
 
 class PhoneSupportService {
   constructor() {
@@ -55,15 +56,15 @@ class PhoneSupportService {
 
   async initializeTwilioFromLojiqInternal() {
     try {
-      // Look up the lojiq-internal organization
+      // Look up the lojiq-internal organization by ID
       const { data: org, error: orgError } = await supabaseAdmin
         .from('organizations')
         .select('id, name, twilio_account_sid, twilio_auth_token, twilio_api_key, twilio_api_secret')
-        .eq('name', LOJIQ_INTERNAL_ORG_NAME)
+        .eq('id', LOJIQ_INTERNAL_ORG_ID)
         .single();
 
       if (orgError || !org) {
-        logError('PHONE_SUPPORT', `Failed to find ${LOJIQ_INTERNAL_ORG_NAME} organization: ${orgError?.message || 'Not found'}`);
+        logError('PHONE_SUPPORT', `Failed to find lojiq-internal organization (${LOJIQ_INTERNAL_ORG_ID}): ${orgError?.message || 'Not found'}`);
         // Fall back to env vars if org not found
         this.initializeTwilioFromEnv();
         return;
@@ -79,7 +80,7 @@ class PhoneSupportService {
         .eq('status', 'in-use');
 
       if (phoneError) {
-        logError('PHONE_SUPPORT', `Failed to fetch phone numbers for ${LOJIQ_INTERNAL_ORG_NAME}: ${phoneError.message}`);
+        logError('PHONE_SUPPORT', `Failed to fetch phone numbers for ${org.name}: ${phoneError.message}`);
       }
 
       // Prefer 833 toll-free number, fall back to any available number
@@ -88,14 +89,14 @@ class PhoneSupportService {
 
       if (supportNumber) {
         this.fromNumber = supportNumber;
-        logInfo('PHONE_SUPPORT', `Using support phone number: ${supportNumber} from ${LOJIQ_INTERNAL_ORG_NAME}`);
+        logInfo('PHONE_SUPPORT', `Using support phone number: ${supportNumber} from ${org.name}`);
       } else {
-        logError('PHONE_SUPPORT', `No phone numbers found for ${LOJIQ_INTERNAL_ORG_NAME}`);
+        logError('PHONE_SUPPORT', `No phone numbers found for ${org.name}`);
       }
 
       // Create Twilio client using org's sub-account credentials
       if (!org.twilio_account_sid) {
-        logError('PHONE_SUPPORT', `No Twilio account SID for ${LOJIQ_INTERNAL_ORG_NAME}`);
+        logError('PHONE_SUPPORT', `No Twilio account SID for ${org.name}`);
         this.initializeTwilioFromEnv();
         return;
       }
@@ -108,20 +109,20 @@ class PhoneSupportService {
           decryptedApiSecret,
           { accountSid: org.twilio_account_sid }
         );
-        logInfo('PHONE_SUPPORT', `PhoneSupportService initialized with ${LOJIQ_INTERNAL_ORG_NAME} API key credentials`);
+        logInfo('PHONE_SUPPORT', `PhoneSupportService initialized with ${org.name} API key credentials`);
       } else if (org.twilio_auth_token) {
         const decryptedAuthToken = decrypt(org.twilio_auth_token);
         this.twilioClient = twilio(org.twilio_account_sid, decryptedAuthToken);
-        logInfo('PHONE_SUPPORT', `PhoneSupportService initialized with ${LOJIQ_INTERNAL_ORG_NAME} auth token credentials`);
+        logInfo('PHONE_SUPPORT', `PhoneSupportService initialized with ${org.name} auth token credentials`);
       } else {
-        logError('PHONE_SUPPORT', `No Twilio credentials found for ${LOJIQ_INTERNAL_ORG_NAME}`);
+        logError('PHONE_SUPPORT', `No Twilio credentials found for ${org.name}`);
         this.initializeTwilioFromEnv();
         return;
       }
 
       this.initialized = true;
     } catch (error) {
-      logError('PHONE_SUPPORT', `Failed to initialize from ${LOJIQ_INTERNAL_ORG_NAME}: ${error.message}`);
+      logError('PHONE_SUPPORT', `Failed to initialize from lojiq-internal org: ${error.message}`);
       this.initializeTwilioFromEnv();
     }
   }
