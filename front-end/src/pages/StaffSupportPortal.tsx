@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { io, Socket } from 'socket.io-client';
 import { motion, AnimatePresence } from 'framer-motion';
+import { ThemeToggle } from '../components/ThemeToggle';
 
 interface SupportTicket {
   id: string;
@@ -399,7 +400,8 @@ export default function StaffSupportPortal() {
               <p className="text-sm text-theme-secondary">Manage customer support tickets</p>
             </div>
           </div>
-          <div className="flex gap-3">
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
             <select value={selectedOrg} onChange={(e) => setSelectedOrg(e.target.value)} className="px-4 py-2 admin-card border admin-border rounded-lg text-sm text-theme-primary focus:ring-2 focus:ring-purple-500/50 outline-none">
               <option value="all">All Organizations</option>
               {organizations.map((org) => (<option key={org.id} value={org.id}>{org.name}</option>))}

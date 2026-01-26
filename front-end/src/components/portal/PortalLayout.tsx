@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../lib/auth';
 import { motion } from 'framer-motion';
 import { hasPortalAccess, getPortalAccessDeniedMessage } from '../../lib/portalAccessControl';
+import { ThemeToggle } from '../ThemeToggle';
 
 const sidebarItems = [
   {
@@ -365,6 +366,12 @@ export function PortalLayout() {
           transition={{ delay: 0.4, duration: 0.6 }}
           className="p-4 border-t border-slate-700/50 bg-slate-800/30 backdrop-blur-sm space-y-2 flex-shrink-0"
         >
+          {/* Theme Toggle */}
+          <div className="flex items-center justify-between px-3 py-2">
+            <span className="text-sm text-slate-400">Theme</span>
+            <ThemeToggle />
+          </div>
+          
           <motion.button
             onClick={() => navigate('/select-org')}
             whileHover={{ scale: 1.02, y: -2 }}

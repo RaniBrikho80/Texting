@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import { useNotifications } from '../components/NotificationSystem';
 import { ConfigureAgentModal } from '../components/ConfigureAgentModal';
+import { ThemeToggle } from '../components/ThemeToggle';
 
 interface Organization {
   id: string;
@@ -724,6 +725,8 @@ export function PromptEngineerWorkspace() {
               >
                 <RefreshCw className={`w-5 h-5 ${refreshing ? 'animate-spin' : ''}`} />
               </motion.button>
+              
+              <ThemeToggle />
               
               <div className="text-right">
                 <div className="text-sm font-medium text-theme-primary">{user?.user_metadata?.full_name || user?.email}</div>
