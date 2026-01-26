@@ -1,0 +1,249 @@
+Error - 15003
+Create alarm
+Learn more about this error
+Properties
+Debug event SID
+
+NO697f64bdc5bbdc792bfedb54edec65e5
+
+Service SID
+
+--
+
+Resource SID
+
+CA65b5e53b3776d7b6d0e393231dd8227f
+
+Timestamp
+
+3:45pm UTC 2026-Jan-26
+
+Message
+
+Got HTTP 403 response to https://app.lojiq.ai/api/v1/support/phone-support/status
+
+Error Description
+Possible Solutions
+Ensure your application responds to callbacks with:
+
+200 OK
+Content-Type: text/xml
+Valid TwiML
+Or respond with 204 No Content and an empty response body.
+
+Possible Causes
+Your application returned a 4xx or 5xx HTTP response to Twilio.
+Request Inspector
+URL
+
+https://app.lojiq.ai/api/v1/support/phone-support/status
+
+Product
+
+Programmable Voice
+
+Timestamp
+
+2026-01-26 15:45:16
+
+HTTP status
+
+403
+
+Post
+
+Expand All
+
+Replay request
+
+Clear
+Request
+URL
+https://app.lojiq.ai/api/v1/support/phone-support/status
+
+Parameters
+
+Show raw data
+Called
+
++15868734576
+
+ToState
+
+MI
+
+CallerCountry
+
+US
+
+Direction
+
+outbound-api
+
+Timestamp
+
+Mon, 26 Jan 2026 15:45:16 +0000
+
+CallbackSource
+
+call-progress-events
+
+CallerState
+
+ToZip
+
+48088
+
+SequenceNumber
+
+2
+
+StirStatus
+
+A
+
+CallSid
+
+CA65b5e53b3776d7b6d0e393231dd8227f
+
+To
+
++15868734576
+
+CallerZip
+
+ToCountry
+
+US
+
+CalledZip
+
+48088
+
+ApiVersion
+
+2010-04-01
+
+CalledCity
+
+WARREN
+
+CallStatus
+
+in-progress
+
+From
+
++18336864545
+
+AccountSid
+
+AC300a55173df5a93b3226fcd8d55e3604
+
+CalledCountry
+
+US
+
+CallerCity
+
+ToCity
+
+WARREN
+
+FromCountry
+
+US
+
+Caller
+
++18336864545
+
+FromCity
+
+CalledState
+
+MI
+
+FromZip
+
+FromState
+
+Message text
+
+Show raw data
+Msg
+
+Got HTTP 403 response to https://app.lojiq.ai/api/v1/support/phone-support/status
+
+statusCallback
+
+https://app.lojiq.ai/api/v1/support/phone-support/status
+
+ErrorCode
+
+15003
+
+LogLevel
+
+WARNING
+
+Response
+Headers
+x-envoy-upstream-service-time
+
+34
+
+Server
+
+envoy
+
+Date
+
+Mon, 26 Jan 2026 15:45:16 GMT
+
+x-twilio-webhookattempt
+
+1
+
+access-control-allow-credentials
+
+true
+
+x-twilio-webhookinsights
+
+req_sent_at=1769442316694,resp_rcv_at=1769442316715
+
+x-twilio-webhookretriable
+
+false
+
+ETag
+
+W/"9-PatfYBLj4Um1qTm5zrukoLhNyPU"
+
+x-powered-by
+
+Express
+
+Vary
+
+Origin
+
+Content-Length
+
+9
+
+alt-svc
+
+h3=":443"; ma=2592000
+
+Content-Type
+
+text/html; charset=utf-8
+
+Body
+
+Show raw data
+
+Copy response body
+Forbidden
