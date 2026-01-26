@@ -793,27 +793,13 @@ export async function handleUltravoxCallCompletion(req, res) {
                     }
                 }
                 
-                // === CAMPAIGN CALL MEMORY ===
-                // For campaign calls, always extract memory if we have lead phone
-                else if (isCampaignCall && callerPhone) {
-                    const campaignName = metadata?.campaign_name || 'Campaign Call';
-                    
-                    await ConversationMemoryService.extractAndStore({
-                        organizationId,
-                        agentType: 'campaign',
-                        agentId: campaignId,
-                        agentName: campaignName,
-                        contactPhone: callerPhone,
-                        contactName: contactName,
-                        callId: ultravoxCallId,
-                        twilioCallSid: twilioCallSid,
-                        callDuration: durationSeconds,
-                        callStatus: 'completed',
-                        transcript: fullTranscript
-                    });
-                    
-                    logInfo('UltravoxWebhook', `✅ Extracted and stored conversation memory for campaign call ${ultravoxCallId}`);
-                }
+                // === CAMPAIGN CALL MEMORY (DISABLED) ===
+                // Memory storage for outbound campaign calls is disabled.
+                // Outbound campaigns are typically high-volume, one-time interactions where 
+                // storing memories adds unnecessary data without meaningful benefit.
+                // Memory storage remains enabled for inbound calls (receptionists, custom agents)
+                // where building relationship context across repeat interactions is valuable.
+                // else if (isCampaignCall && callerPhone) { ... }
                 
                 // === DOCUMENT COLLECTION CALL MEMORY ===
                 const callType = metadata?.call_type;
