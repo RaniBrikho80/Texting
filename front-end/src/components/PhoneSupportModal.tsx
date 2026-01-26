@@ -18,7 +18,7 @@ const PhoneSupportModal: React.FC<PhoneSupportModalProps> = ({ isOpen, onClose }
   const { user } = useAuth();
   const { currentOrganizationId: organizationId } = useOrganization();
 
-  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:6000';
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 
   const formatPhoneNumber = (value: string) => {
     const cleaned = value.replace(/\D/g, '');
