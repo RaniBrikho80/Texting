@@ -53,6 +53,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   const [transferMode, setTransferMode] = useState<'softphone' | 'phone'>('phone');
   const [transferNumber, setTransferNumber] = useState('');
   const [warmTransferEnabled, setWarmTransferEnabled] = useState(false);
+  const [warmTransferV2Enabled, setWarmTransferV2Enabled] = useState(false);
   const [voiceConfig, setVoiceConfig] = useState<{ voice_id: string; voice_name: string } | null>(null);
   const [callerIdMode, setCallerIdMode] = useState<'lojiq_number' | 'customer_number'>('lojiq_number');
   
@@ -606,6 +607,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
         transfer_mode: transferMode,
         transfer_phone_number: transferMode === 'phone' ? transferNumber.replace(/\D/g, '') : null,
         warm_transfer_enabled: transferMode === 'phone' ? warmTransferEnabled : false,
+        warm_transfer_v2_enabled: transferMode === 'phone' && warmTransferEnabled ? warmTransferV2Enabled : false,
         auto_flag_non_responsive: true,
         voice_config: voiceConfig,
         caller_id_mode: callerIdMode,
@@ -1314,6 +1316,34 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                           />
                         </button>
                       </div>
+                      
+                      {/* V2 Fast Mode - Sub-option when warm transfer is enabled */}
+                      {warmTransferEnabled && (
+                        <div className="mt-4 pt-4 border-t border-[#3D5573]">
+                          <div className="flex items-center justify-between">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2">
+                                <h4 className="text-sm font-medium text-violet-300">Fast Mode (V2)</h4>
+                                <span className="px-2 py-0.5 text-xs bg-violet-500/20 text-violet-300 rounded-full">Beta</span>
+                              </div>
+                              <p className="text-xs text-gray-500 mt-1">~15 second transfers instead of 30-60+. Lead joins muted while AI briefs rep.</p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setWarmTransferV2Enabled(!warmTransferV2Enabled)}
+                              className={`relative w-14 h-8 rounded-full transition-colors duration-200 ${
+                                warmTransferV2Enabled ? 'bg-violet-500' : 'bg-slate-600'
+                              }`}
+                            >
+                              <div
+                                className={`absolute top-1 w-6 h-6 bg-white rounded-full shadow-md transition-transform duration-200 ${
+                                  warmTransferV2Enabled ? 'translate-x-7' : 'translate-x-1'
+                                }`}
+                              />
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -1704,6 +1734,34 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                           />
                         </button>
                       </div>
+                      
+                      {/* V2 Fast Mode - Sub-option when warm transfer is enabled */}
+                      {warmTransferEnabled && (
+                        <div className="mt-4 pt-4 border-t border-[#3D5573]">
+                          <div className="flex items-center justify-between">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2">
+                                <h4 className="text-sm font-medium text-violet-300">Fast Mode (V2)</h4>
+                                <span className="px-2 py-0.5 text-xs bg-violet-500/20 text-violet-300 rounded-full">Beta</span>
+                              </div>
+                              <p className="text-xs text-gray-500 mt-1">~15 second transfers instead of 30-60+. Lead joins muted while AI briefs rep.</p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setWarmTransferV2Enabled(!warmTransferV2Enabled)}
+                              className={`relative w-14 h-8 rounded-full transition-colors duration-200 ${
+                                warmTransferV2Enabled ? 'bg-violet-500' : 'bg-slate-600'
+                              }`}
+                            >
+                              <div
+                                className={`absolute top-1 w-6 h-6 bg-white rounded-full shadow-md transition-transform duration-200 ${
+                                  warmTransferV2Enabled ? 'translate-x-7' : 'translate-x-1'
+                                }`}
+                              />
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
 
