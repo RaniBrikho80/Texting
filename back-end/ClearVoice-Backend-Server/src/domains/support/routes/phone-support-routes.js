@@ -1,6 +1,5 @@
 import express from 'express';
 import twilio from 'twilio';
-import crypto from 'crypto';
 import { authenticateToken } from '../../../shared/middleware/auth.js';
 import phoneSupportService from '../services/PhoneSupportService.js';
 import { logInfo, logError, logWarn } from '../../../shared/logger.js';
@@ -108,32 +107,21 @@ const validateTwilioWebhook = async (req, res, next) => {
 
 const validateToolRequest = async (req, res, next) => {
   // callId comes from Ultravox automaticParameters (knownValue: KNOWN_PARAM_CALL_ID)
-  // secret comes from X-Tool-Secret header
+  // No secret needed - we validate by looking up the active session
   const { callId } = req.body;
-  const toolSecret = req.headers['x-tool-secret'];
   
   if (!callId) {
     logWarn('PHONE_SUPPORT_ROUTES', 'Tool request missing callId');
     return res.status(400).json({ success: false, error: 'Missing callId' });
   }
   
-  if (!toolSecret) {
-    logWarn('PHONE_SUPPORT_ROUTES', 'Tool request missing X-Tool-Secret header');
-    return res.status(400).json({ success: false, error: 'Missing secret' });
-  }
-  
   try {
-    // Look up session by ultravox_call_id instead of Twilio callSid
+    // Look up session by ultravox_call_id - if it exists and is active, the request is valid
     const session = await phoneSupportService.getCallSessionByUltravoxId(callId);
     
     if (!session) {
       logWarn('PHONE_SUPPORT_ROUTES', `No active session for ultravox callId: ${callId}`);
       return res.status(403).json({ success: false, error: 'Invalid or expired call session' });
-    }
-    
-    if (session.tool_secret !== toolSecret) {
-      logWarn('PHONE_SUPPORT_ROUTES', `Invalid tool secret for callId: ${callId}`);
-      return res.status(403).json({ success: false, error: 'Invalid tool authentication' });
     }
     
     if (session.status === 'completed' || session.status === 'failed' || session.status === 'canceled') {
@@ -171,14 +159,11 @@ router.post('/request-call', authenticateToken, async (req, res) => {
 
     const formattedNumber = phoneNumber.startsWith('+') ? phoneNumber : `+${cleanedNumber}`;
 
-    const toolSecret = crypto.randomBytes(16).toString('hex');
-
     const result = await phoneSupportService.initiateCallToUser({
       phoneNumber: formattedNumber,
       userId,
       userEmail,
-      organizationId,
-      toolSecret
+      organizationId
     });
 
     logInfo('PHONE_SUPPORT_ROUTES', `Support call requested`, {

@@ -166,7 +166,7 @@ class PhoneSupportService {
     }
   }
 
-  async initiateCallToUser({ phoneNumber, userId, userEmail, organizationId, toolSecret }) {
+  async initiateCallToUser({ phoneNumber, userId, userEmail, organizationId }) {
     // Ensure async initialization is complete
     await this.ensureInitialized();
 
@@ -182,10 +182,6 @@ class PhoneSupportService {
       throw new Error('Phone number is required');
     }
 
-    if (!toolSecret) {
-      throw new Error('Tool secret is required for security');
-    }
-
     try {
       logInfo('PHONE_SUPPORT', `Initiating support call to ${phoneNumber}`, {
         userId,
@@ -198,11 +194,10 @@ class PhoneSupportService {
       
       // Build user context for the support agent prompt
       const userContext = await this.buildUserContext(userId, organizationId);
-      userContext.toolSecret = toolSecret;
 
       // Build the support agent prompt and tools
       const systemPrompt = this.buildSupportAgentPrompt(userEmail, userContext);
-      const selectedTools = this.buildSupportAgentTools(baseUrl, toolSecret);
+      const selectedTools = this.buildSupportAgentTools(baseUrl);
 
       // Create Ultravox call first - this gives us the joinUrl
       logInfo('PHONE_SUPPORT', 'Creating Ultravox call for support agent');
@@ -244,12 +239,11 @@ class PhoneSupportService {
 
       await this.logSupportCall({
         callSid: call.sid,
+        ultravoxCallId: ultravoxCall.callId,
         phoneNumber,
         userId,
         userEmail,
         organizationId,
-        toolSecret,
-        ultravoxCallId: ultravoxCall.callId,
         status: 'initiated'
       });
 
@@ -310,7 +304,7 @@ AVAILABLE TOOLS
 - lookupPlatformInfo: Search the lojiq knowledge base to answer platform questions`;
   }
 
-  buildSupportAgentTools(baseUrl, toolSecret) {
+  buildSupportAgentTools(baseUrl) {
     return [
       {
         temporaryTool: {
@@ -325,10 +319,7 @@ AVAILABLE TOOLS
           ],
           http: {
             baseUrlPattern: `${baseUrl}/api/v1/support/phone-support/tools/notify-engineer`,
-            httpMethod: 'POST',
-            headers: [
-              { name: 'X-Tool-Secret', value: toolSecret }
-            ]
+            httpMethod: 'POST'
           }
         }
       },
@@ -346,10 +337,7 @@ AVAILABLE TOOLS
           ],
           http: {
             baseUrlPattern: `${baseUrl}/api/v1/support/phone-support/tools/create-ticket`,
-            httpMethod: 'POST',
-            headers: [
-              { name: 'X-Tool-Secret', value: toolSecret }
-            ]
+            httpMethod: 'POST'
           }
         }
       },
@@ -365,10 +353,7 @@ AVAILABLE TOOLS
           ],
           http: {
             baseUrlPattern: `${baseUrl}/api/v1/support/phone-support/tools/lookup-info`,
-            httpMethod: 'POST',
-            headers: [
-              { name: 'X-Tool-Secret', value: toolSecret }
-            ]
+            httpMethod: 'POST'
           }
         }
       }
@@ -438,17 +423,17 @@ AVAILABLE TOOLS
     return context;
   }
 
-  async logSupportCall({ callSid, phoneNumber, userId, userEmail, organizationId, toolSecret, status }) {
+  async logSupportCall({ callSid, ultravoxCallId, phoneNumber, userId, userEmail, organizationId, status }) {
     try {
       const { error } = await supabaseAdmin
         .from('support_phone_calls')
         .insert({
           call_sid: callSid,
+          ultravox_call_id: ultravoxCallId,
           phone_number: phoneNumber,
           user_id: userId,
           user_email: userEmail,
           organization_id: organizationId,
-          tool_secret: toolSecret,
           status,
           initiated_at: new Date().toISOString()
         });
