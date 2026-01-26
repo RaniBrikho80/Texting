@@ -1655,7 +1655,113 @@ class WarmTransferOrchestrator {
 
             await this.updateTransferPhase(transferRecord.id, TRANSFER_PHASES.INITIATED, organizationId);
 
-            // V2: Add lead to conference with NO hold music (just muted silence)
+            // V2 TWO-STEP TWIML HANDOFF:
+            // Step 1: End Ultravox call and send a neutral TwiML to stop the <Stream>
+            // Step 2: Update to Conference TwiML after a brief delay
+            //
+            // This ensures the media stream is fully disconnected before joining the conference.
+            
+            // STEP 1A: End the Ultravox call via API
+            if (ultravoxCallId) {
+                try {
+                    logInfo('WARM_TRANSFER_V2', `Step 1A: Ending Ultravox call`, { ultravoxCallId, callSid, transferId });
+                    const { endUltravoxCall } = await import('./ultravox.js');
+                    await endUltravoxCall(ultravoxCallId);
+                    logInfo('WARM_TRANSFER_V2', `Ultravox call ended successfully`, { ultravoxCallId, callSid });
+                } catch (endErr) {
+                    // Log but continue - Ultravox may have already ended
+                    logWarn('WARM_TRANSFER_V2', `Ultravox end call warning (continuing): ${endErr.message}`, { 
+                        ultravoxCallId, 
+                        callSid,
+                        errorCode: endErr.code 
+                    });
+                }
+            } else {
+                logWarn('WARM_TRANSFER_V2', `No ultravoxCallId provided, skipping Ultravox end call`, { callSid, transferId });
+            }
+
+            // STEP 1B: Send a transitional TwiML to stop the stream and play hold music
+            // This TwiML will replace the <Stream> TwiML and give the caller audio while we prepare the conference
+            // CRITICAL: This step MUST succeed for the conference join to work reliably
+            const MAX_TRANSITION_RETRIES = 3;
+            let transitionSuccess = false;
+            
+            for (let transitionAttempt = 1; transitionAttempt <= MAX_TRANSITION_RETRIES; transitionAttempt++) {
+                try {
+                    logInfo('WARM_TRANSFER_V2', `Step 1B: Sending transitional TwiML (attempt ${transitionAttempt}/${MAX_TRANSITION_RETRIES})`, { callSid });
+                    
+                    const transitionalTwiml = `
+                        <Response>
+                            <Play loop="10">http://com.twilio.music.classical.s3.amazonaws.com/ClockworkWaltz.mp3</Play>
+                        </Response>
+                    `;
+                    
+                    const updateResult = await twilioClient.calls(callSid).update({
+                        twiml: transitionalTwiml
+                    });
+                    
+                    logInfo('WARM_TRANSFER_V2', `Transitional TwiML applied successfully`, { 
+                        callSid, 
+                        callStatus: updateResult.status,
+                        attempt: transitionAttempt
+                    });
+                    
+                    transitionSuccess = true;
+                    break;
+                } catch (transitionError) {
+                    logError('WARM_TRANSFER_V2', `Transitional TwiML failed (attempt ${transitionAttempt}/${MAX_TRANSITION_RETRIES}): ${transitionError.message}`, { 
+                        callSid,
+                        errorCode: transitionError.code,
+                        errorStatus: transitionError.status
+                    });
+                    
+                    if (transitionAttempt < MAX_TRANSITION_RETRIES) {
+                        // Wait before retrying (300ms, 600ms)
+                        const retryDelay = 300 * transitionAttempt;
+                        await new Promise(resolve => setTimeout(resolve, retryDelay));
+                    }
+                }
+            }
+            
+            if (!transitionSuccess) {
+                // Transitional TwiML failed after all retries - this is a critical failure
+                // The <Stream> may still be active, conference join will likely fail
+                logError('WARM_TRANSFER_V2', `CRITICAL: Transitional TwiML failed after all retries, conference join may fail`, { callSid });
+                // Still proceed - the conference TwiML update might still work
+            }
+            
+            // Stabilization delay: Allow Twilio to fully process the TwiML change
+            // The <Stream> WebSocket connection needs time to close after TwiML update
+            const STABILIZATION_DELAY_MS = 800;
+            logInfo('WARM_TRANSFER_V2', `Waiting ${STABILIZATION_DELAY_MS}ms for stream disconnection`, { callSid });
+            await new Promise(resolve => setTimeout(resolve, STABILIZATION_DELAY_MS));
+
+            // STEP 2: Verify call status before conference join
+            let callActive = false;
+            try {
+                const callDetails = await twilioClient.calls(callSid).fetch();
+                logInfo('WARM_TRANSFER_V2', `Step 2: Call status before conference join`, { 
+                    callSid, 
+                    status: callDetails.status 
+                });
+                
+                if (callDetails.status === 'in-progress') {
+                    callActive = true;
+                } else if (['completed', 'failed', 'canceled', 'busy', 'no-answer'].includes(callDetails.status)) {
+                    throw new Error(`Call ${callSid} is no longer active (status: ${callDetails.status})`);
+                }
+            } catch (statusError) {
+                if (statusError.message.includes('no longer active')) {
+                    throw statusError;
+                }
+                logWarn('WARM_TRANSFER_V2', `Call status check failed: ${statusError.message}`, { callSid });
+            }
+            
+            if (!callActive) {
+                logWarn('WARM_TRANSFER_V2', `Could not confirm call is active, proceeding anyway`, { callSid });
+            }
+
+            // V2: Add lead to conference (muted so they can hear but not speak)
             await this.addLeadToConferenceV2(twilioClient, callSid, conferenceName, transferRecord.id, organizationId);
             
             await this.updateTransferRecord(transferRecord.id, {
@@ -1798,18 +1904,25 @@ class WarmTransferOrchestrator {
     }
 
     /**
-     * V2: Add lead to conference - muted with hold music (lead won't hear it since they're muted)
-     * CRITICAL: waitUrl is REQUIRED for Twilio to properly handle the conference join.
-     * Without waitUrl, the call update may fail and fall back to the phone's TwiML App.
+     * V2: Add lead to conference - muted so they can hear but not speak
+     * 
+     * IMPORTANT: The Ultravox call should be ended BEFORE calling this function
+     * to ensure the Twilio media stream is disconnected. This is handled in initiateWarmTransferV2.
+     * 
+     * The lead is muted=true, which means:
+     * - Their MICROPHONE is muted (they cannot speak)
+     * - Their SPEAKER is NOT muted (they CAN hear everything in the conference)
+     * 
+     * This allows the lead to hear the AI briefing the rep, then when unmuted they can speak.
      */
     async addLeadToConferenceV2(twilioClient, callSid, conferenceName, transferId, organizationId) {
-        logInfo('WARM_TRANSFER_V2', `Adding lead to V2 conference (muted, with waitUrl for reliability)`, { callSid, conferenceName, transferId });
+        logInfo('WARM_TRANSFER_V2', `Adding lead to V2 conference (muted, can hear conference audio)`, { callSid, conferenceName, transferId });
 
         try {
             const conferenceStatusCallback = `${APP_BASE_URL}/api/v1/webhooks/warm-transfer/conference-status?transferId=${transferId}&version=2`;
             
-            // V2: Include waitUrl for reliable conference join (matches V1 behavior)
-            // Lead is muted so they won't hear the hold music - but waitUrl ensures proper Twilio handling
+            // V2: Lead joins muted so they can hear the briefing but not interrupt
+            // waitUrl provides audio while waiting for conference to start (if needed)
             const twiml = `
                 <Response>
                     <Dial>
@@ -1827,17 +1940,65 @@ class WarmTransferOrchestrator {
                 </Response>
             `;
 
-            await twilioClient.calls(callSid).update({
-                twiml: twiml
-            });
+            // Attempt to update the call with retry logic for transient Twilio errors
+            const MAX_RETRIES = 2;
+            let lastError = null;
+            
+            for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+                try {
+                    logInfo('WARM_TRANSFER_V2', `Updating call TwiML (attempt ${attempt}/${MAX_RETRIES})`, { callSid, conferenceName });
+                    
+                    const updateResult = await twilioClient.calls(callSid).update({
+                        twiml: twiml
+                    });
+                    
+                    logInfo('WARM_TRANSFER_V2', `Call TwiML update successful`, { 
+                        callSid, 
+                        conferenceName,
+                        callStatus: updateResult.status,
+                        attempt 
+                    });
+                    
+                    // Success - break out of retry loop
+                    lastError = null;
+                    break;
+                } catch (updateError) {
+                    lastError = updateError;
+                    logError('WARM_TRANSFER_V2', `Call TwiML update failed (attempt ${attempt}/${MAX_RETRIES}): ${updateError.message}`, { 
+                        callSid, 
+                        conferenceName,
+                        errorCode: updateError.code,
+                        errorStatus: updateError.status,
+                        errorDetails: updateError.moreInfo || updateError.details,
+                        attempt
+                    });
+                    
+                    if (attempt < MAX_RETRIES) {
+                        // Wait before retrying
+                        const retryDelay = 300;
+                        logInfo('WARM_TRANSFER_V2', `Waiting ${retryDelay}ms before retry`, { callSid, attempt });
+                        await new Promise(resolve => setTimeout(resolve, retryDelay));
+                    }
+                }
+            }
+            
+            if (lastError) {
+                throw lastError;
+            }
 
             await this.updateTransferRecord(transferId, {
                 lead_call_sid: callSid
             }, organizationId);
 
-            logInfo('WARM_TRANSFER_V2', `Lead added to V2 conference successfully (muted)`, { callSid, conferenceName });
+            logInfo('WARM_TRANSFER_V2', `Lead added to V2 conference successfully (muted, can hear audio)`, { callSid, conferenceName });
         } catch (error) {
-            logError('WARM_TRANSFER_V2', `Error adding lead to V2 conference: ${error.message}`, { callSid, conferenceName });
+            logError('WARM_TRANSFER_V2', `Error adding lead to V2 conference: ${error.message}`, { 
+                callSid, 
+                conferenceName,
+                errorCode: error.code,
+                errorStatus: error.status,
+                errorStack: error.stack?.substring(0, 500)
+            });
             throw error;
         }
     }
