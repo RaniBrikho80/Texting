@@ -1798,20 +1798,23 @@ class WarmTransferOrchestrator {
     }
 
     /**
-     * V2: Add lead to conference WITHOUT hold music - just muted silence
+     * V2: Add lead to conference - muted with hold music (lead won't hear it since they're muted)
+     * CRITICAL: waitUrl is REQUIRED for Twilio to properly handle the conference join.
+     * Without waitUrl, the call update may fail and fall back to the phone's TwiML App.
      */
     async addLeadToConferenceV2(twilioClient, callSid, conferenceName, transferId, organizationId) {
-        logInfo('WARM_TRANSFER_V2', `Adding lead to V2 conference (muted, no hold music)`, { callSid, conferenceName, transferId });
+        logInfo('WARM_TRANSFER_V2', `Adding lead to V2 conference (muted, with waitUrl for reliability)`, { callSid, conferenceName, transferId });
 
         try {
             const conferenceStatusCallback = `${APP_BASE_URL}/api/v1/webhooks/warm-transfer/conference-status?transferId=${transferId}&version=2`;
             
-            // V2: No waitUrl = silence instead of hold music
-            // Lead will hear the rep+agent conversation once they join (but stay muted)
+            // V2: Include waitUrl for reliable conference join (matches V1 behavior)
+            // Lead is muted so they won't hear the hold music - but waitUrl ensures proper Twilio handling
             const twiml = `
                 <Response>
                     <Dial>
                         <Conference 
+                            waitUrl="http://twimlets.com/holdmusic?Bucket=com.twilio.music.classical"
                             statusCallback="${conferenceStatusCallback}"
                             statusCallbackEvent="start end join leave"
                             beep="false"
@@ -1832,7 +1835,7 @@ class WarmTransferOrchestrator {
                 lead_call_sid: callSid
             }, organizationId);
 
-            logInfo('WARM_TRANSFER_V2', `Lead added to V2 conference (muted, no hold music)`, { callSid, conferenceName });
+            logInfo('WARM_TRANSFER_V2', `Lead added to V2 conference successfully (muted)`, { callSid, conferenceName });
         } catch (error) {
             logError('WARM_TRANSFER_V2', `Error adding lead to V2 conference: ${error.message}`, { callSid, conferenceName });
             throw error;
