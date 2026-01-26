@@ -11,87 +11,89 @@ const VoiceResponse = twilio.twiml.VoiceResponse;
 
 const supabaseAdmin = phoneSupportService.getSupabaseAdmin();
 
-// Use the lojiq-internal organization ID for phone support webhooks
-const LOJIQ_INTERNAL_ORG_ID = '1a59352d-e509-41c8-b683-144ebe66dff8';
+// Cache for auth tokens by AccountSid
+const authTokenCache = new Map();
+const AUTH_TOKEN_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
-// Cache for the lojiq-internal auth token to avoid repeated DB lookups
-let cachedAuthToken = null;
-let cacheExpiry = 0;
-
-async function getLojiqInternalAuthToken() {
-  const now = Date.now();
+async function getAuthTokenForAccount(accountSid) {
+  if (!accountSid) {
+    return process.env.TWILIO_AUTH_TOKEN;
+  }
   
-  // Return cached token if still valid (cache for 5 minutes)
-  if (cachedAuthToken && now < cacheExpiry) {
-    return cachedAuthToken;
+  // Check cache
+  const cached = authTokenCache.get(accountSid);
+  if (cached && Date.now() < cached.expiry) {
+    return cached.token;
   }
   
   try {
+    // Look up organization by twilio_account_sid
     const { data: org, error } = await supabaseAdmin
       .from('organizations')
       .select('twilio_auth_token')
-      .eq('id', LOJIQ_INTERNAL_ORG_ID)
+      .eq('twilio_account_sid', accountSid)
       .single();
     
     if (error || !org?.twilio_auth_token) {
-      logWarn('PHONE_SUPPORT_ROUTES', 'Could not fetch lojiq-internal auth token, falling back to master');
+      logInfo('PHONE_SUPPORT_ROUTES', `No org found for AccountSid ${accountSid}, using master token`);
       return process.env.TWILIO_AUTH_TOKEN;
     }
     
-    cachedAuthToken = decrypt(org.twilio_auth_token);
-    cacheExpiry = now + (5 * 60 * 1000); // 5 minute cache
-    return cachedAuthToken;
+    const token = decrypt(org.twilio_auth_token);
+    authTokenCache.set(accountSid, { token, expiry: Date.now() + AUTH_TOKEN_CACHE_TTL });
+    return token;
   } catch (err) {
-    logError('PHONE_SUPPORT_ROUTES', `Error fetching org auth token: ${err.message}`);
+    logError('PHONE_SUPPORT_ROUTES', `Error fetching auth token for ${accountSid}: ${err.message}`);
     return process.env.TWILIO_AUTH_TOKEN;
   }
 }
 
 const validateTwilioWebhook = async (req, res, next) => {
-  // Get the lojiq-internal sub-account auth token (webhooks are signed with sub-account token)
-  const authToken = await getLojiqInternalAuthToken();
-  
-  if (!authToken) {
-    logError('PHONE_SUPPORT_ROUTES', 'No auth token available - rejecting webhook');
-    return res.status(500).send('Server configuration error');
-  }
-  
   const twilioSignature = req.headers['x-twilio-signature'];
+  
   if (!twilioSignature) {
-    logWarn('PHONE_SUPPORT_ROUTES', 'Missing Twilio signature - rejecting request');
+    logWarn('PHONE_SUPPORT_ROUTES', 'Missing Twilio signature');
     return res.status(403).send('Forbidden');
   }
   
-  const protocol = req.headers['x-forwarded-proto'] || req.protocol;
-  const host = req.headers['host'];
-  const fullUrl = `${protocol}://${host}${req.originalUrl}`;
+  // Get auth token based on AccountSid from the webhook
+  const accountSid = req.body?.AccountSid;
+  const authToken = await getAuthTokenForAccount(accountSid);
   
-  let isValid = twilio.validateRequest(
-    authToken,
-    twilioSignature,
-    fullUrl,
-    req.body || {}
-  );
-  
-  // Try HTTPS URL if initial validation fails
-  if (!isValid) {
-    const httpsUrl = `https://${host}${req.originalUrl}`;
-    isValid = twilio.validateRequest(authToken, twilioSignature, httpsUrl, req.body || {});
+  if (!authToken) {
+    logError('PHONE_SUPPORT_ROUTES', 'No auth token available');
+    return res.status(500).send('Server configuration error');
   }
   
-  // If sub-account token failed, try master account token as fallback
+  // Construct URL exactly as Twilio sees it (always HTTPS, with query string)
+  const host = req.headers['host'];
+  const fullUrl = `https://${host}${req.originalUrl}`;
+  
+  // Validate with account-specific token
+  let isValid = twilio.validateRequest(authToken, twilioSignature, fullUrl, req.body || {});
+  
+  // If validation failed and we used a sub-account token, try master token
   if (!isValid) {
     const masterToken = process.env.TWILIO_AUTH_TOKEN;
     if (masterToken && masterToken !== authToken) {
-      const httpsUrl = `https://${host}${req.originalUrl}`;
-      isValid = twilio.validateRequest(masterToken, twilioSignature, httpsUrl, req.body || {});
+      isValid = twilio.validateRequest(masterToken, twilioSignature, fullUrl, req.body || {});
+      if (isValid) {
+        logInfo('PHONE_SUPPORT_ROUTES', 'Validated with master token (sub-account token failed)');
+      }
     }
   }
   
   if (!isValid) {
-    logWarn('PHONE_SUPPORT_ROUTES', 'Invalid Twilio webhook signature (tried sub-account and master tokens)');
+    logWarn('PHONE_SUPPORT_ROUTES', 'Invalid Twilio signature', {
+      accountSid: accountSid || 'N/A',
+      url: fullUrl.substring(0, 100) + '...'
+    });
     return res.status(403).send('Forbidden');
   }
+  
+  logInfo('PHONE_SUPPORT_ROUTES', `Webhook validated: ${req.path}`, {
+    callSid: req.body?.CallSid || 'N/A'
+  });
   
   next();
 };
