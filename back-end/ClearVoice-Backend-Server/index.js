@@ -4445,7 +4445,9 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                 
                 // WARM TRANSFER CHECK: If transfer mode is phone and campaign has warm_transfer_enabled
                 // Use warm transfer flow instead of blind transfer
+                // V2 is faster with lead in conference (muted) during briefing
                 let useWarmTransfer = false;
+                let useWarmTransferV2 = false;
                 let warmTransferCampaignId = null;
                 let warmTransferLeadData = null;
                 
@@ -4552,10 +4554,10 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                         }
                         
                         if (callRecordForWarm?.campaign_id) {
-                            // Check if campaign has warm_transfer_enabled
+                            // Check if campaign has warm_transfer_enabled or warm_transfer_v2_enabled
                             const { data: warmCampaign, error: warmCampaignError } = await supabaseServiceRole
                                 .from('campaigns')
-                                .select('warm_transfer_enabled, name')
+                                .select('warm_transfer_enabled, warm_transfer_v2_enabled, name')
                                 .eq('id', callRecordForWarm.campaign_id)
                                 .eq('organization_id', organization_id)
                                 .single();
@@ -4565,11 +4567,36 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                                 campaignId: callRecordForWarm.campaign_id,
                                 campaignName: warmCampaign?.name,
                                 warm_transfer_enabled: warmCampaign?.warm_transfer_enabled,
-                                columnExists: warmCampaign && 'warm_transfer_enabled' in warmCampaign,
+                                warm_transfer_v2_enabled: warmCampaign?.warm_transfer_v2_enabled,
                                 queryError: warmCampaignError?.message || null
                             });
                             
-                            if (warmCampaign?.warm_transfer_enabled === true) {
+                            // V2 takes priority if enabled
+                            if (warmCampaign?.warm_transfer_v2_enabled === true) {
+                                useWarmTransfer = true;
+                                useWarmTransferV2 = true;
+                                warmTransferCampaignId = callRecordForWarm.campaign_id;
+                                
+                                // Get lead data for V2 as well
+                                if (callRecordForWarm.lead_id) {
+                                    const { data: leadRecordV2 } = await supabaseServiceRole
+                                        .from('leads')
+                                        .select('id, full_name, phone_number, email_address')
+                                        .eq('id', callRecordForWarm.lead_id)
+                                        .single();
+                                    if (leadRecordV2) {
+                                        warmTransferLeadData = leadRecordV2;
+                                    }
+                                }
+                                
+                                console.log('🔥 WARM TRANSFER V2: Campaign has V2 warm transfer enabled', {
+                                    campaignId: warmTransferCampaignId,
+                                    callId,
+                                    transferNumber,
+                                    hasLeadData: !!warmTransferLeadData,
+                                    leadName: warmTransferLeadData?.full_name || 'NO LEAD DATA'
+                                });
+                            } else if (warmCampaign?.warm_transfer_enabled === true) {
                                 useWarmTransfer = true;
                                 warmTransferCampaignId = callRecordForWarm.campaign_id;
                                 
@@ -4625,8 +4652,9 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                 let transferResult;
                 
                 if (useWarmTransfer && warmTransferCampaignId) {
-                    // Use warm transfer orchestrator
-                    console.log('🔥 WARM TRANSFER: Initiating warm transfer flow');
+                    // Use warm transfer orchestrator (V1 or V2)
+                    const transferVersion = useWarmTransferV2 ? 'V2' : 'V1';
+                    console.log(`🔥 WARM TRANSFER: Initiating ${transferVersion} warm transfer flow`);
                     
                     try {
                         // Get Twilio call SID (may need to map from Ultravox ID)
@@ -4648,18 +4676,32 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                             }
                         }
                         
-                        const warmResult = await warmTransferOrchestrator.initiateWarmTransfer({
-                            callSid: twilioCallSid,
-                            ultravoxCallId: validUuidPattern.test(callId) ? callId : null,
-                            organizationId: organization_id,
-                            campaignId: warmTransferCampaignId,
-                            leadData: warmTransferLeadData,
-                            transferNumber: transferNumber,
-                            transferReason: reason,
-                            transferNotes: transferNotes,
-                            conversationSummary: conversationSummary,
-                            aiProvidedLeadName: leadName
-                        });
+                        // Choose V2 or V1 based on campaign setting
+                        const warmResult = useWarmTransferV2 
+                            ? await warmTransferOrchestrator.initiateWarmTransferV2({
+                                callSid: twilioCallSid,
+                                ultravoxCallId: validUuidPattern.test(callId) ? callId : null,
+                                organizationId: organization_id,
+                                campaignId: warmTransferCampaignId,
+                                leadData: warmTransferLeadData,
+                                transferNumber: transferNumber,
+                                transferReason: reason,
+                                transferNotes: transferNotes,
+                                conversationSummary: conversationSummary,
+                                aiProvidedLeadName: leadName
+                            })
+                            : await warmTransferOrchestrator.initiateWarmTransfer({
+                                callSid: twilioCallSid,
+                                ultravoxCallId: validUuidPattern.test(callId) ? callId : null,
+                                organizationId: organization_id,
+                                campaignId: warmTransferCampaignId,
+                                leadData: warmTransferLeadData,
+                                transferNumber: transferNumber,
+                                transferReason: reason,
+                                transferNotes: transferNotes,
+                                conversationSummary: conversationSummary,
+                                aiProvidedLeadName: leadName
+                            });
                         
                         if (warmResult.useBlindTransfer) {
                             // Warm transfer not enabled or failed, fall back to blind transfer

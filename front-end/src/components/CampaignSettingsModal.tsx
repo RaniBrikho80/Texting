@@ -23,6 +23,7 @@ interface Campaign {
   voicemail_followup_delay_minutes?: number;
   dial_rate?: number;
   warm_transfer_enabled?: boolean;
+  warm_transfer_v2_enabled?: boolean;
 }
 
 interface CampaignSettingsModalProps {
@@ -48,6 +49,7 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
   const [voicemailFollowupEnabled, setVoicemailFollowupEnabled] = useState(campaign.voicemail_followup_enabled || false);
   const [voicemailFollowupDelayMinutes, setVoicemailFollowupDelayMinutes] = useState(campaign.voicemail_followup_delay_minutes || 5);
   const [warmTransferEnabled, setWarmTransferEnabled] = useState(campaign.warm_transfer_enabled || false);
+  const [warmTransferV2Enabled, setWarmTransferV2Enabled] = useState(campaign.warm_transfer_v2_enabled || false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'general' | 'timing' | 'transfer' | 'texting'>('general');
@@ -83,6 +85,7 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
       setVoicemailFollowupEnabled(campaign.voicemail_followup_enabled || false);
       setVoicemailFollowupDelayMinutes(campaign.voicemail_followup_delay_minutes || 5);
       setWarmTransferEnabled(campaign.warm_transfer_enabled || false);
+      setWarmTransferV2Enabled(campaign.warm_transfer_v2_enabled || false);
     }
     setTransferMode(campaign.transfer_mode || 'softphone');
     setTransferNumber(campaign.transfer_number || '');
@@ -134,7 +137,8 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
           supercharge_with_texting: superchargeWithTexting,
           voicemail_followup_enabled: voicemailFollowupEnabled,
           voicemail_followup_delay_minutes: voicemailFollowupDelayMinutes,
-          warm_transfer_enabled: warmTransferEnabled
+          warm_transfer_enabled: warmTransferEnabled,
+          warm_transfer_v2_enabled: warmTransferV2Enabled
         })
       });
 
@@ -932,7 +936,7 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
                                           />
                                         </motion.button>
                                       </div>
-                                      {warmTransferEnabled && (
+                                      {warmTransferEnabled && !warmTransferV2Enabled && (
                                         <motion.div
                                           initial={{ opacity: 0, height: 0 }}
                                           animate={{ opacity: 1, height: 'auto' }}
@@ -941,6 +945,52 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
                                           <p className="text-sm text-cyan-200">
                                             <strong>How it works:</strong> When the AI initiates a transfer, your lead is placed on hold while the system calls your representative. A whisper AI (same voice as your campaign agent) will brief your rep with the lead's name, conversation summary, and key points. Once your rep confirms they're ready, the lead is connected seamlessly.
                                           </p>
+                                        </motion.div>
+                                      )}
+
+                                      {warmTransferEnabled && (
+                                        <motion.div
+                                          initial={{ opacity: 0, y: 10 }}
+                                          animate={{ opacity: 1, y: 0 }}
+                                          transition={{ delay: 0.1 }}
+                                          className="mt-4 pt-4 border-t border-slate-600/30"
+                                        >
+                                          <div className="flex items-center justify-between">
+                                            <div className="flex-1">
+                                              <label className="block text-sm font-semibold text-white mb-1">
+                                                Warm Transfer V2 (Faster)
+                                              </label>
+                                              <p className="text-xs text-slate-400">
+                                                Lead connects to conference immediately (muted) while AI briefs rep. ~15 second transfers instead of 30-60+.
+                                              </p>
+                                            </div>
+                                            <motion.button
+                                              type="button"
+                                              onClick={() => setWarmTransferV2Enabled(!warmTransferV2Enabled)}
+                                              whileTap={{ scale: 0.95 }}
+                                              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 ml-4 ${
+                                                warmTransferV2Enabled ? 'bg-violet-500' : 'bg-slate-600'
+                                              }`}
+                                            >
+                                              <motion.span
+                                                layout
+                                                className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-lg transition-transform duration-200 ${
+                                                  warmTransferV2Enabled ? 'translate-x-6' : 'translate-x-1'
+                                                }`}
+                                              />
+                                            </motion.button>
+                                          </div>
+                                          {warmTransferV2Enabled && (
+                                            <motion.div
+                                              initial={{ opacity: 0, height: 0 }}
+                                              animate={{ opacity: 1, height: 'auto' }}
+                                              className="mt-3 p-3 bg-violet-500/10 border border-violet-400/30 rounded-lg"
+                                            >
+                                              <p className="text-xs text-violet-200">
+                                                <strong>V2 Flow:</strong> Lead joins conference muted while AI delivers a quick brief to your rep. After ~10 seconds, the AI unmutes the lead and disconnects - no waiting for rep confirmation. Much faster handoff with built-in fallback if anything goes wrong.
+                                              </p>
+                                            </motion.div>
+                                          )}
                                         </motion.div>
                                       )}
                                     </motion.div>
