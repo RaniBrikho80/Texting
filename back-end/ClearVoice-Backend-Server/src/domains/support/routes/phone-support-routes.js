@@ -69,19 +69,8 @@ const validateTwilioWebhook = async (req, res, next) => {
   const host = req.headers['host'];
   const fullUrl = `https://${host}${req.originalUrl}`;
   
-  // Validate with account-specific token
-  let isValid = twilio.validateRequest(authToken, twilioSignature, fullUrl, req.body || {});
-  
-  // If validation failed and we used a sub-account token, try master token
-  if (!isValid) {
-    const masterToken = process.env.TWILIO_AUTH_TOKEN;
-    if (masterToken && masterToken !== authToken) {
-      isValid = twilio.validateRequest(masterToken, twilioSignature, fullUrl, req.body || {});
-      if (isValid) {
-        logInfo('PHONE_SUPPORT_ROUTES', 'Validated with master token (sub-account token failed)');
-      }
-    }
-  }
+  // Validate with account-specific token only (no master token fallback)
+  const isValid = twilio.validateRequest(authToken, twilioSignature, fullUrl, req.body || {});
   
   if (!isValid) {
     logWarn('PHONE_SUPPORT_ROUTES', 'Invalid Twilio signature', {
