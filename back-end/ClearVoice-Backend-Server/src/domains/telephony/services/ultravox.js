@@ -367,14 +367,14 @@ function fetchMessagesPage(url) {
 export async function createUltravoxCall(callDetails) {
     const { call_type, lead, caller_id, ai_agent_id, transfer_mode, transfer_number, callConfig } = callDetails; // Extract transfer settings and callConfig
     
-    // For whisper_briefing calls, use the pre-built systemPrompt from callConfig
+    // For calls with explicit systemPrompt in callConfig (whisper_briefing, support, etc.), use it directly
     // Otherwise, use any explicit prompt_content provided in callDetails
     let explicit_prompt_content = callDetails.prompt_content;
     
-    // WHISPER BRIEFING: Override prompt with pre-built whisper prompt from WarmTransferOrchestrator
-    if (call_type === 'whisper_briefing' && callConfig?.systemPrompt) {
+    // Use callConfig.systemPrompt for ANY call type that provides it (whisper_briefing, support, etc.)
+    if (callConfig?.systemPrompt) {
         explicit_prompt_content = callConfig.systemPrompt;
-        campaignLog('🎤 WHISPER BRIEFING: Using pre-built whisper prompt from WarmTransferOrchestrator', {
+        campaignLog(`📝 EXPLICIT PROMPT: Using pre-built systemPrompt from callConfig for call_type: ${call_type}`, {
             promptLength: callConfig.systemPrompt.length,
             voice: callConfig.voice,
             toolsCount: callConfig.selectedTools?.length
@@ -869,16 +869,16 @@ export async function createUltravoxCall(callDetails) {
         config.firstSpeaker = 'FIRST_SPEAKER_AGENT';
     }
     
-    // WHISPER BRIEFING: Override config with callConfig values from WarmTransferOrchestrator
-    // This ensures the whisper call uses the correct voice, tools, and settings
-    if (call_type === 'whisper_briefing' && callConfig) {
+    // Override config with callConfig values when explicitly provided (whisper_briefing, support, etc.)
+    // This ensures special call types use the correct voice, tools, and settings from callConfig
+    if (callConfig) {
         if (callConfig.voice) {
             config.voice = callConfig.voice;
-            campaignLog('🎤 WHISPER: Overriding voice with callConfig', { voice: callConfig.voice });
+            campaignLog(`📝 CONFIG OVERRIDE: Setting voice from callConfig for call_type: ${call_type}`, { voice: callConfig.voice });
         }
         if (callConfig.selectedTools && Array.isArray(callConfig.selectedTools)) {
             config.selectedTools = callConfig.selectedTools;
-            campaignLog('🎤 WHISPER: Overriding selectedTools with callConfig', { toolsCount: callConfig.selectedTools.length });
+            campaignLog(`📝 CONFIG OVERRIDE: Setting selectedTools from callConfig for call_type: ${call_type}`, { toolsCount: callConfig.selectedTools.length });
         }
         if (callConfig.temperature !== undefined) {
             config.temperature = callConfig.temperature;
@@ -888,6 +888,9 @@ export async function createUltravoxCall(callDetails) {
         }
         if (callConfig.model) {
             config.model = callConfig.model;
+        }
+        if (callConfig.recordingEnabled !== undefined) {
+            config.recordingEnabled = callConfig.recordingEnabled;
         }
     }
     
