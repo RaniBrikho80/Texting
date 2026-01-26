@@ -390,7 +390,8 @@ const organizationIdMiddleware = async (req, res, next) => {
         '/api/v1/promotional-codes',        // Promotional code validation - public endpoint for checkout, no org context needed
         '/api/v1/staff-notifications/test-email', // Master admin test email functionality - org ID derived from request body
         '/api/v1/support/phone-support/twiml', // Twilio phone support TwiML webhook - org ID passed in query params
-        '/api/v1/support/phone-support/status' // Twilio phone support status callback - org ID derived from call session
+        '/api/v1/support/phone-support/status', // Twilio phone support status callback - org ID derived from call session
+        '/api/v1/support/phone-support/tools' // Phone support AI tool endpoints - validated via Ultravox call ID lookup in middleware
     ];
 
     // Check if the current request path starts with any of the noHeaderRequiredRoutes
