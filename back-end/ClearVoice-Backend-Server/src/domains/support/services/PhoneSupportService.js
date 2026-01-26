@@ -2,22 +2,35 @@ import { createClient } from '@supabase/supabase-js';
 import twilio from 'twilio';
 import { logInfo, logError } from '../../../shared/logger.js';
 import staffNotificationService from '../../notifications/services/StaffNotificationService.js';
+import { decrypt } from '../../../shared/encryption.js';
 
 const supabaseAdmin = createClient(
   process.env.SUPABASE_URL,
   process.env.SUPABASE_SERVICE_ROLE_KEY
 );
 
+// lojiq-internal organization name for looking up support phone credentials
+const LOJIQ_INTERNAL_ORG_NAME = 'lojiq - Internal';
+
 class PhoneSupportService {
   constructor() {
     this.twilioClient = null;
     this.fromNumber = null;
+    this.lojiqInternalOrgId = null;
     this.supabaseAdmin = supabaseAdmin;
-    this.initializeTwilio();
+    this.initialized = false;
+    // Start async initialization
+    this.initPromise = this.initializeTwilioFromLojiqInternal();
   }
 
   getSupabaseAdmin() {
     return this.supabaseAdmin;
+  }
+
+  async ensureInitialized() {
+    if (!this.initialized) {
+      await this.initPromise;
+    }
   }
 
   async getCallSession(callSid) {
@@ -40,7 +53,80 @@ class PhoneSupportService {
     }
   }
 
-  initializeTwilio() {
+  async initializeTwilioFromLojiqInternal() {
+    try {
+      // Look up the lojiq-internal organization
+      const { data: org, error: orgError } = await supabaseAdmin
+        .from('organizations')
+        .select('id, name, twilio_account_sid, twilio_auth_token, twilio_api_key, twilio_api_secret')
+        .eq('name', LOJIQ_INTERNAL_ORG_NAME)
+        .single();
+
+      if (orgError || !org) {
+        logError('PHONE_SUPPORT', `Failed to find ${LOJIQ_INTERNAL_ORG_NAME} organization: ${orgError?.message || 'Not found'}`);
+        // Fall back to env vars if org not found
+        this.initializeTwilioFromEnv();
+        return;
+      }
+
+      this.lojiqInternalOrgId = org.id;
+
+      // Get the 833 number from this organization's phone numbers
+      const { data: phoneNumbers, error: phoneError } = await supabaseAdmin
+        .from('phone_numbers')
+        .select('phone_number, area_code')
+        .eq('organization_id', org.id)
+        .eq('status', 'in-use');
+
+      if (phoneError) {
+        logError('PHONE_SUPPORT', `Failed to fetch phone numbers for ${LOJIQ_INTERNAL_ORG_NAME}: ${phoneError.message}`);
+      }
+
+      // Prefer 833 toll-free number, fall back to any available number
+      const tollFreeNumber = phoneNumbers?.find(p => p.area_code === '833');
+      const supportNumber = tollFreeNumber?.phone_number || phoneNumbers?.[0]?.phone_number;
+
+      if (supportNumber) {
+        this.fromNumber = supportNumber;
+        logInfo('PHONE_SUPPORT', `Using support phone number: ${supportNumber} from ${LOJIQ_INTERNAL_ORG_NAME}`);
+      } else {
+        logError('PHONE_SUPPORT', `No phone numbers found for ${LOJIQ_INTERNAL_ORG_NAME}`);
+      }
+
+      // Create Twilio client using org's sub-account credentials
+      if (!org.twilio_account_sid) {
+        logError('PHONE_SUPPORT', `No Twilio account SID for ${LOJIQ_INTERNAL_ORG_NAME}`);
+        this.initializeTwilioFromEnv();
+        return;
+      }
+
+      // Prefer API Key/Secret if available, otherwise use auth token
+      if (org.twilio_api_key && org.twilio_api_secret) {
+        const decryptedApiSecret = decrypt(org.twilio_api_secret);
+        this.twilioClient = twilio(
+          org.twilio_api_key,
+          decryptedApiSecret,
+          { accountSid: org.twilio_account_sid }
+        );
+        logInfo('PHONE_SUPPORT', `PhoneSupportService initialized with ${LOJIQ_INTERNAL_ORG_NAME} API key credentials`);
+      } else if (org.twilio_auth_token) {
+        const decryptedAuthToken = decrypt(org.twilio_auth_token);
+        this.twilioClient = twilio(org.twilio_account_sid, decryptedAuthToken);
+        logInfo('PHONE_SUPPORT', `PhoneSupportService initialized with ${LOJIQ_INTERNAL_ORG_NAME} auth token credentials`);
+      } else {
+        logError('PHONE_SUPPORT', `No Twilio credentials found for ${LOJIQ_INTERNAL_ORG_NAME}`);
+        this.initializeTwilioFromEnv();
+        return;
+      }
+
+      this.initialized = true;
+    } catch (error) {
+      logError('PHONE_SUPPORT', `Failed to initialize from ${LOJIQ_INTERNAL_ORG_NAME}: ${error.message}`);
+      this.initializeTwilioFromEnv();
+    }
+  }
+
+  initializeTwilioFromEnv() {
     try {
       const accountSid = process.env.TWILIO_ACCOUNT_SID;
       const authToken = process.env.TWILIO_AUTH_TOKEN;
@@ -48,18 +134,26 @@ class PhoneSupportService {
 
       if (accountSid && authToken) {
         this.twilioClient = twilio(accountSid, authToken);
-        logInfo('PHONE_SUPPORT', 'PhoneSupportService initialized successfully');
+        logInfo('PHONE_SUPPORT', 'PhoneSupportService initialized with env credentials (fallback)');
+        this.initialized = true;
       } else {
         logError('PHONE_SUPPORT', 'Missing Twilio credentials for PhoneSupportService');
       }
     } catch (error) {
-      logError('PHONE_SUPPORT', `Failed to initialize PhoneSupportService: ${error.message}`);
+      logError('PHONE_SUPPORT', `Failed to initialize PhoneSupportService from env: ${error.message}`);
     }
   }
 
   async initiateCallToUser({ phoneNumber, userId, userEmail, organizationId, toolSecret }) {
+    // Ensure async initialization is complete
+    await this.ensureInitialized();
+
     if (!this.twilioClient) {
       throw new Error('Phone support service not configured');
+    }
+
+    if (!this.fromNumber) {
+      throw new Error('No support phone number configured');
     }
 
     if (!phoneNumber) {
@@ -74,7 +168,8 @@ class PhoneSupportService {
       logInfo('PHONE_SUPPORT', `Initiating support call to ${phoneNumber}`, {
         userId,
         userEmail,
-        organizationId
+        organizationId,
+        fromNumber: this.fromNumber
       });
 
       const baseUrl = process.env.PUBLIC_BASE_URL || `https://${process.env.REPLIT_DEV_DOMAIN}`;
