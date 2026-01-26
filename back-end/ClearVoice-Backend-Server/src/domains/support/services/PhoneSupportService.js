@@ -190,7 +190,20 @@ class PhoneSupportService {
         fromNumber: this.fromNumber
       });
 
-      const baseUrl = process.env.PUBLIC_BASE_URL || `https://${process.env.REPLIT_DEV_DOMAIN}`;
+      // Use PROD_APP_URL for production, REPLIT_DEV_DOMAIN for development
+      const isProduction = process.env.NODE_ENV === 'production';
+      let baseUrl;
+      if (isProduction) {
+        baseUrl = process.env.PROD_APP_URL || process.env.PUBLIC_BASE_URL;
+      } else {
+        baseUrl = process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : process.env.PUBLIC_BASE_URL;
+      }
+      
+      logInfo('PHONE_SUPPORT', `Using baseUrl for callbacks: ${baseUrl}`, {
+        isProduction,
+        hasReplitDevDomain: !!process.env.REPLIT_DEV_DOMAIN,
+        hasProdAppUrl: !!process.env.PROD_APP_URL
+      });
       
       // Build user context for the support agent prompt
       const userContext = await this.buildUserContext(userId, organizationId);
