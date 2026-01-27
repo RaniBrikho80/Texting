@@ -65,10 +65,12 @@ BEGIN
     ),
     -- FIXED: Aggregate DID rental from balance_transactions instead of did_usage_records
     -- DID charges have descriptions like "Monthly fee for +1234567890" or "DID setup fee for +1234567890"
-    -- Amount is stored in cents in balance_transactions
+    -- Amount is stored in DOLLARS (e.g., -1.50 for $1.50), so multiply by 100 to convert to cents
+    -- NOTE: reference_type='fee' is too broad - it includes call usage charges, so we must match by description pattern
     did_aggregates AS (
         SELECT 
-            SUM(ABS(COALESCE(bt.amount, 0)))::bigint as total_cents,
+            -- Amount is stored in dollars (e.g., -1.50), multiply by 100 for cents
+            (SUM(ABS(COALESCE(bt.amount, 0))) * 100)::bigint as total_cents,
             COUNT(*) as phone_count
         FROM balance_transactions bt
         WHERE bt.organization_id = p_organization_id
@@ -78,16 +80,16 @@ BEGIN
           AND (
               bt.description ILIKE 'Monthly fee for +%'
               OR bt.description ILIKE 'DID setup fee for +%'
-              OR bt.description ILIKE '%phone number%'
+              OR bt.description ILIKE 'Phone number rental%'
               OR bt.reference_type = 'did_purchase'
-              OR bt.reference_type = 'fee'
               OR (bt.metadata->>'billing_category')::text = 'did_rental'
           )
     ),
     -- Aggregate CPS charges from balance_transactions
     cps_aggregates AS (
         SELECT 
-            SUM(ABS(COALESCE(bt.amount, 0)))::bigint as total_cents,
+            -- Amount is stored in dollars, multiply by 100 for cents
+            (SUM(ABS(COALESCE(bt.amount, 0))) * 100)::bigint as total_cents,
             COUNT(*) as transaction_count
         FROM balance_transactions bt
         WHERE bt.organization_id = p_organization_id
