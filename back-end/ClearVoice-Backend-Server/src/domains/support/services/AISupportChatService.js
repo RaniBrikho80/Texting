@@ -72,7 +72,7 @@ class AISupportChatService {
       const response = await axios.post(
         `${OPENROUTER_BASE_URL}/chat/completions`,
         {
-          model: 'google/gemini-2.0-flash-001',
+          model: 'anthropic/claude-sonnet-4.5',
           messages: [
             { role: 'system', content: SYSTEM_PROMPT.replace('lojiq AI', organizationName || 'lojiq AI') },
             ...conversationHistory
