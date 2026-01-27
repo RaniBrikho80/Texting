@@ -664,7 +664,8 @@ router.post('/rep-answer-twiml-v2', async (req, res) => {
             rep_call_sid: repCallSid
         }, organizationId);
 
-        const conferenceStatusCallback = `${APP_BASE_URL}/api/v1/webhooks/warm-transfer/conference-status?transferId=${transferId}&version=2`;
+        // Note: &amp; is required for XML encoding in TwiML
+        const conferenceStatusCallback = `${APP_BASE_URL}/api/v1/webhooks/warm-transfer/conference-status?transferId=${transferId}&amp;version=2`;
 
         // V2 FIXED: Rep joins conference IMMEDIATELY - no Stream here
         // A separate agent leg call will be created to join the conference and brief the rep

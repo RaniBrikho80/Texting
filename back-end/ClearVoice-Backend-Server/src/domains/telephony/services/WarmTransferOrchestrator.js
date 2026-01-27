@@ -1919,7 +1919,8 @@ class WarmTransferOrchestrator {
         logInfo('WARM_TRANSFER_V2', `Adding lead to V2 conference (muted, can hear conference audio)`, { callSid, conferenceName, transferId });
 
         try {
-            const conferenceStatusCallback = `${APP_BASE_URL}/api/v1/webhooks/warm-transfer/conference-status?transferId=${transferId}&version=2`;
+            // Note: &amp; is required for XML encoding in TwiML
+            const conferenceStatusCallback = `${APP_BASE_URL}/api/v1/webhooks/warm-transfer/conference-status?transferId=${transferId}&amp;version=2`;
             
             // V2: Lead joins muted so they can hear the briefing but not interrupt
             // waitUrl provides audio while waiting for conference to start (if needed)
@@ -2012,7 +2013,8 @@ class WarmTransferOrchestrator {
         try {
             // V2 webhook: When rep answers, they join conference AND agent starts briefing
             const repTwimlUrl = `${APP_BASE_URL}/api/v1/webhooks/warm-transfer/rep-answer-twiml-v2?transferId=${transferId}&conferenceName=${encodeURIComponent(conferenceName)}`;
-            const callbackUrl = `${APP_BASE_URL}/api/v1/webhooks/warm-transfer/rep-status?transferId=${transferId}&conferenceName=${encodeURIComponent(conferenceName)}&version=2`;
+            // Note: &amp; is required for XML encoding in TwiML status callbacks
+            const callbackUrl = `${APP_BASE_URL}/api/v1/webhooks/warm-transfer/rep-status?transferId=${transferId}&amp;conferenceName=${encodeURIComponent(conferenceName)}&amp;version=2`;
 
             let callerId = null;
             
