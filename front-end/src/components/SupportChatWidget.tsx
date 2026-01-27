@@ -1,12 +1,127 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageCircle, X, Send, Minimize2, User, Bot, XCircle, Phone, Headphones } from 'lucide-react';
+import { MessageCircle, X, Send, Minimize2, User, XCircle, Phone, Headphones } from 'lucide-react';
 import { io, Socket } from 'socket.io-client';
 import { useAuth } from '../lib/auth';
 import { useOrganization } from '../lib/context';
 import { useTheme } from '../contexts/ThemeContext';
 import ReopenTicketModal from './ReopenTicketModal';
 import PhoneSupportModal from './PhoneSupportModal';
+
+// Pulsing orange AI avatar component (matches AI Consultant style)
+const PulsingAIAvatar: React.FC<{ isActive?: boolean; size?: 'sm' | 'md' }> = ({ isActive = false, size = 'sm' }) => {
+  const dimensions = size === 'md' ? 'w-10 h-10' : 'w-8 h-8';
+  const innerSize = size === 'md' ? 'w-4 h-4' : 'w-3 h-3';
+  
+  return (
+    <div className="relative flex items-center justify-center flex-shrink-0">
+      <motion.div
+        className={`absolute ${dimensions} rounded-full`}
+        style={{
+          background: isActive 
+            ? 'radial-gradient(circle, rgba(251, 146, 60, 0.4) 0%, transparent 70%)'
+            : 'radial-gradient(circle, rgba(251, 146, 60, 0.2) 0%, transparent 70%)'
+        }}
+        animate={isActive ? {
+          scale: [1, 2.2, 1],
+          opacity: [0.7, 0, 0.7]
+        } : {
+          scale: [1, 1.3, 1],
+          opacity: [0.4, 0.2, 0.4]
+        }}
+        transition={{ 
+          duration: isActive ? 1.2 : 3, 
+          repeat: Infinity, 
+          ease: isActive ? 'easeOut' : 'easeInOut' 
+        }}
+      />
+      
+      {isActive && (
+        <motion.div
+          className={`absolute ${dimensions} rounded-full`}
+          style={{
+            background: 'radial-gradient(circle, rgba(249, 115, 22, 0.25) 0%, transparent 60%)'
+          }}
+          animate={{
+            scale: [1.2, 2.8, 1.2],
+            opacity: [0.5, 0, 0.5]
+          }}
+          transition={{ duration: 1.5, repeat: Infinity, ease: 'easeOut', delay: 0.3 }}
+        />
+      )}
+      
+      <motion.div
+        className={`${dimensions} rounded-full bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center shadow-lg relative z-10`}
+        style={{
+          boxShadow: isActive 
+            ? '0 0 25px rgba(249, 115, 22, 0.5), 0 0 50px rgba(249, 115, 22, 0.25)'
+            : '0 0 12px rgba(249, 115, 22, 0.2), 0 4px 12px rgba(0, 0, 0, 0.3)'
+        }}
+        animate={isActive ? {
+          scale: [1, 1.15, 1],
+        } : {
+          scale: [1, 1.03, 1],
+        }}
+        transition={{ 
+          duration: isActive ? 1 : 3, 
+          repeat: Infinity, 
+          ease: 'easeInOut' 
+        }}
+      >
+        <motion.div
+          className={`${innerSize} rounded-full bg-orange-200`}
+          animate={isActive ? {
+            scale: [1, 0.7, 1],
+            opacity: [1, 0.6, 1]
+          } : {
+            scale: [1, 0.9, 1],
+            opacity: [1, 0.85, 1]
+          }}
+          transition={{ 
+            duration: isActive ? 1 : 3, 
+            repeat: Infinity, 
+            ease: 'easeInOut' 
+          }}
+        />
+      </motion.div>
+    </div>
+  );
+};
+
+// Thinking animation (shows when AI is generating response)
+const ThinkingAnimation: React.FC = () => (
+  <motion.div 
+    initial={{ opacity: 0, y: 10 }}
+    animate={{ opacity: 1, y: 0 }}
+    exit={{ opacity: 0, y: -10 }}
+    className="flex items-start gap-2 mb-2"
+  >
+    <PulsingAIAvatar isActive={true} />
+    <div>
+      <div className="text-xs text-gray-500 mb-1">AI Assistant</div>
+      <div className="bg-white rounded-lg px-4 py-3 shadow-sm">
+        <div className="flex items-center gap-1.5">
+          {[0, 1, 2].map((i) => (
+            <motion.div
+              key={i}
+              className="w-2 h-2 rounded-full bg-orange-400"
+              animate={{ 
+                y: [0, -6, 0],
+                opacity: [0.5, 1, 0.5]
+              }}
+              transition={{
+                duration: 0.6,
+                repeat: Infinity,
+                delay: i * 0.15,
+                ease: "easeInOut"
+              }}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  </motion.div>
+);
 
 interface Message {
   id: string;
@@ -33,6 +148,7 @@ const SupportChatWidget: React.FC = () => {
   const [inputMessage, setInputMessage] = useState('');
   const [currentTicket, setCurrentTicket] = useState<Ticket | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isAiThinking, setIsAiThinking] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showReopenModal, setShowReopenModal] = useState(false);
   const [closedTicket, setClosedTicket] = useState<Ticket | null>(null);
@@ -153,6 +269,10 @@ const SupportChatWidget: React.FC = () => {
     });
 
     socket.on('support:new_message', (message: Message) => {
+      // Hide thinking animation when AI responds
+      if (message.sender_type === 'ai') {
+        setIsAiThinking(false);
+      }
       setMessages(prev => [...prev, message]);
       if (!isOpen) {
         setUnreadCount(prev => prev + 1);
@@ -286,6 +406,14 @@ const SupportChatWidget: React.FC = () => {
     setMessages(prev => [...prev, tempMessage]);
     const messageToSend = inputMessage;
     setInputMessage('');
+    
+    // Show thinking animation immediately
+    setIsAiThinking(true);
+    
+    // Fallback: hide thinking after 30s if no response (prevents stuck animation)
+    const thinkingTimeout = setTimeout(() => {
+      setIsAiThinking(false);
+    }, 30000);
 
     try {
       const token = localStorage.getItem('jwt_token');
@@ -300,8 +428,11 @@ const SupportChatWidget: React.FC = () => {
           message: messageToSend
         })
       });
+      // AI response will come through socket and hide thinking animation
     } catch (error) {
       console.error('[SupportChat] Error sending message:', error);
+      clearTimeout(thinkingTimeout);
+      setIsAiThinking(false);
     }
   };
 
@@ -580,19 +711,17 @@ const SupportChatWidget: React.FC = () => {
                       <div className={`flex items-start gap-2 max-w-[80%] ${
                         message.sender_type === 'user' ? 'flex-row-reverse' : 'flex-row'
                       }`}>
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
-                          message.sender_type === 'ai' 
-                            ? 'bg-purple-100 text-purple-600' 
-                            : message.sender_type === 'staff'
-                            ? 'bg-blue-100 text-blue-600'
-                            : 'bg-gray-300 text-gray-600'
-                        }`}>
-                          {message.sender_type === 'ai' ? (
-                            <Bot className="w-4 h-4" />
-                          ) : (
+                        {message.sender_type === 'ai' ? (
+                          <PulsingAIAvatar isActive={false} size="sm" />
+                        ) : (
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
+                            message.sender_type === 'staff'
+                              ? 'bg-blue-100 text-blue-600'
+                              : 'bg-gray-300 text-gray-600'
+                          }`}>
                             <User className="w-4 h-4" />
-                          )}
-                        </div>
+                          </div>
+                        )}
                         <div>
                           <div className={`text-xs text-gray-500 mb-1 ${
                             message.sender_type === 'user' ? 'text-right' : 'text-left'
@@ -618,6 +747,12 @@ const SupportChatWidget: React.FC = () => {
                       </div>
                     </div>
                   ))}
+                  
+                  {/* AI Thinking Animation */}
+                  <AnimatePresence>
+                    {isAiThinking && <ThinkingAnimation />}
+                  </AnimatePresence>
+                  
                   <div ref={messagesEndRef} />
                 </div>
 
