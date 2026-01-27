@@ -1,6 +1,9 @@
 -- PRODUCTION RPC: Usage Category Aggregates
 -- Execute this in Supabase SQL Editor to enable high-volume billing aggregation
 -- This function performs all aggregation at the database level using SUM/COUNT/GROUP BY
+-- 
+-- UPDATED 2026-01-27: Fixed to query balance_transactions for DID and CPS charges
+-- instead of the redundant did_usage_records table
 
 DROP FUNCTION IF EXISTS get_usage_category_aggregates(UUID, TIMESTAMPTZ, TIMESTAMPTZ);
 
@@ -60,26 +63,28 @@ BEGIN
           AND created_at <= p_end_date
           AND usage_type ILIKE '%sms%'
     ),
-    -- Aggregate DID rental (stored in dollars, convert to cents)
+    -- FIXED: Aggregate DID rental from balance_transactions instead of did_usage_records
+    -- DID charges have descriptions like "Monthly fee for +1234567890" or "DID setup fee for +1234567890"
+    -- Amount is stored in cents in balance_transactions
     did_aggregates AS (
         SELECT 
-            SUM(COALESCE(total_cost::numeric * 100, 0))::bigint as total_cents,
+            SUM(ABS(COALESCE(bt.amount, 0)))::bigint as total_cents,
             COUNT(*) as phone_count
-        FROM did_usage_records
-        WHERE organization_id = p_organization_id
-          AND created_at >= p_start_date
-          AND created_at <= p_end_date
-          AND billed_at IS NOT NULL
+        FROM balance_transactions bt
+        WHERE bt.organization_id = p_organization_id
+          AND bt.transaction_type = 'debit'
+          AND bt.created_at >= p_start_date
+          AND bt.created_at <= p_end_date
+          AND (
+              bt.description ILIKE 'Monthly fee for +%'
+              OR bt.description ILIKE 'DID setup fee for +%'
+              OR bt.description ILIKE '%phone number%'
+              OR bt.reference_type = 'did_purchase'
+              OR bt.reference_type = 'fee'
+              OR (bt.metadata->>'billing_category')::text = 'did_rental'
+          )
     ),
-    -- Get usage record IDs for CPS deduplication
-    usage_record_ids AS (
-        SELECT id::text as record_id
-        FROM usage_records
-        WHERE organization_id = p_organization_id
-          AND created_at >= p_start_date
-          AND created_at <= p_end_date
-    ),
-    -- Aggregate CPS charges from balance_transactions (excluding already-counted usage records)
+    -- Aggregate CPS charges from balance_transactions
     cps_aggregates AS (
         SELECT 
             SUM(ABS(COALESCE(bt.amount, 0)))::bigint as total_cents,
@@ -91,11 +96,8 @@ BEGIN
           AND bt.created_at <= p_end_date
           AND (
               bt.description ILIKE '%cps%'
+              OR bt.description ILIKE '%calls per second%'
               OR (bt.metadata->>'billing_category')::text = 'cps_capacity'
-          )
-          AND NOT EXISTS (
-              SELECT 1 FROM usage_record_ids uri 
-              WHERE uri.record_id = (bt.metadata->>'usage_record_id')::text
           )
     )
     -- Build the final result JSON
@@ -136,9 +138,9 @@ $$;
 GRANT EXECUTE ON FUNCTION get_usage_category_aggregates(UUID, TIMESTAMPTZ, TIMESTAMPTZ) TO authenticated;
 GRANT EXECUTE ON FUNCTION get_usage_category_aggregates(UUID, TIMESTAMPTZ, TIMESTAMPTZ) TO service_role;
 
--- Test query (replace with actual org ID):
+-- Test query for Next Chapter Financial:
 -- SELECT get_usage_category_aggregates(
---     '39f2c6df-be0a-4bd3-af25-0ea3683bafde'::uuid,
---     '2025-12-20T00:00:00Z'::timestamptz,
---     '2026-01-19T23:59:59Z'::timestamptz
+--     'af8bde77-0d75-4507-978a-102d9082f768'::uuid,
+--     '2025-12-28T00:00:00Z'::timestamptz,
+--     '2026-01-27T23:59:59Z'::timestamptz
 -- );

@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { BillingService } from './BillingService.js';
 import PhoneNumberBillingService from '../../telephony/services/PhoneNumberBillingService.js';
+import CPSBillingService from './CPSBillingService.js';
 import { billingLog } from '../../../shared/logging-config.js';
 import { smsDeliveryService } from '../../notifications/services/SMSDeliveryService.js';
 import { organizationAlertService } from '../../notifications/services/OrganizationAlertService.js';
@@ -28,12 +29,15 @@ class BillingMonitor {
         
         this.billingService = new BillingService();
         this.phoneNumberBillingService = new PhoneNumberBillingService();
+        this.cpsBillingService = new CPSBillingService();
         this.isRunning = false;
         this.monitorInterval = null;
         this.phoneNumberBillingInterval = null;
+        this.cpsBillingInterval = null;
         this.CHECK_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
         this.PHONE_BILLING_CHECK_MS = 24 * 60 * 60 * 1000; // 24 hours
         this.lastPhoneBillingCheck = null;
+        this.lastCpsBillingCheck = null;
         
         // Per-org cooldown tracking to prevent spam logging
         this.orgCheckCooldowns = new Map(); // organizationId -> lastLoggedAt timestamp
@@ -55,6 +59,7 @@ class BillingMonitor {
         // Run initial checks immediately
         await this.checkAllOrganizations();
         await this.checkPhoneNumberBilling();
+        await this.checkCpsBilling();
 
         // Schedule recurring balance checks (every 5 minutes)
         this.monitorInterval = setInterval(async () => {
@@ -63,6 +68,9 @@ class BillingMonitor {
 
         // Schedule phone number billing checks (daily at 2 AM)
         this.schedulePhoneNumberBilling();
+        
+        // Schedule CPS billing checks (monthly on the 1st at 3 AM)
+        this.scheduleCpsBilling();
 
         console.log('[BillingMonitor] ✅ Billing monitor started successfully');
     }
@@ -114,6 +122,73 @@ class BillingMonitor {
     }
 
     /**
+     * Schedule monthly CPS billing checks
+     * Runs on the 1st of each month at 3 AM server time
+     */
+    scheduleCpsBilling() {
+        const scheduleNextCheck = () => {
+            const now = new Date();
+            const next1stAt3AM = new Date(now);
+            
+            // Set to 3 AM on the 1st of month
+            next1stAt3AM.setDate(1);
+            next1stAt3AM.setHours(3, 0, 0, 0);
+            
+            // If we're past the 1st at 3 AM this month, schedule for next month
+            if (next1stAt3AM <= now) {
+                next1stAt3AM.setMonth(next1stAt3AM.getMonth() + 1);
+            }
+            
+            const msUntilNext = next1stAt3AM.getTime() - now.getTime();
+            
+            console.log(`[BillingMonitor] 📅 Next CPS billing check scheduled for ${next1stAt3AM.toISOString()}`);
+            
+            this.cpsBillingInterval = setTimeout(async () => {
+                await this.processCpsBilling();
+                scheduleNextCheck(); // Schedule the next check after this one completes
+            }, msUntilNext);
+        };
+        
+        scheduleNextCheck();
+    }
+
+    /**
+     * Check if CPS billing should run (only on the 1st of each month)
+     * Called on startup to process any missed billing
+     */
+    async checkCpsBilling() {
+        try {
+            const today = new Date();
+            
+            // Only run if it's the 1st of the month
+            if (today.getDate() !== 1) {
+                console.log('[BillingMonitor] ⏸️ CPS billing skipped - not the 1st of month');
+                return;
+            }
+            
+            await this.processCpsBilling();
+        } catch (error) {
+            console.error('[BillingMonitor] ❌ Error in CPS billing check:', error);
+        }
+    }
+
+    /**
+     * Process monthly CPS billing for all organizations
+     */
+    async processCpsBilling() {
+        try {
+            console.log('[BillingMonitor] ⚡ Starting monthly CPS billing');
+            this.lastCpsBillingCheck = new Date();
+            
+            await this.cpsBillingService.processMonthlyBilling();
+            
+            console.log('[BillingMonitor] ✅ Monthly CPS billing complete');
+        } catch (error) {
+            console.error('[BillingMonitor] ❌ Error in CPS billing:', error);
+        }
+    }
+
+    /**
      * Stop the billing monitor
      */
     stop() {
@@ -132,6 +207,11 @@ class BillingMonitor {
         if (this.phoneNumberBillingInterval) {
             clearTimeout(this.phoneNumberBillingInterval);
             this.phoneNumberBillingInterval = null;
+        }
+
+        if (this.cpsBillingInterval) {
+            clearTimeout(this.cpsBillingInterval);
+            this.cpsBillingInterval = null;
         }
 
         this.isRunning = false;
