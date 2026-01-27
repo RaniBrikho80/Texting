@@ -2229,34 +2229,67 @@ class WarmTransferOrchestrator {
             
             const callerId = orgData?.twilio_phone_number || process.env.TWILIO_CALLER_ID;
 
-            // Build the TwiML URL for the agent leg
-            // This URL will be called immediately when the participant is added
-            const agentLegTwimlUrl = `${APP_BASE_URL}/api/v1/webhooks/warm-transfer/v2-agent-leg-twiml?transferId=${transferId}&conferenceName=${encodeURIComponent(conferenceName)}&joinUrl=${encodeURIComponent(ultravoxResult.joinUrl)}`;
+            // XML-escape function for safe embedding in TwiML
+            const xmlEscape = (str) => str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&apos;');
 
-            // Add agent to conference using Participants API with URL parameter
-            // The URL is called IMMEDIATELY when the participant leg is created
-            // This ensures our TwiML (Start+Stream + Dial+Conference) is executed reliably
-            const agentParticipant = await twilioClient.conferences(conferenceSid)
-                .participants
-                .create({
-                    from: callerId,
-                    to: callerId, // Self-call to org's number
-                    beep: false,
-                    startConferenceOnEnter: false,
-                    endConferenceOnExit: false,
-                    earlyMedia: true,
-                    // CRITICAL: Provide URL directly so TwiML is fetched immediately
-                    url: agentLegTwimlUrl,
-                    method: 'POST',
-                    statusCallback: `${APP_BASE_URL}/api/v1/webhooks/warm-transfer/v2-agent-leg-status?transferId=${transferId}`,
-                    statusCallbackEvent: ['ringing', 'answered', 'completed']
-                });
+            const xmlEscapedJoinUrl = xmlEscape(ultravoxResult.joinUrl);
+            const xmlEscapedConferenceName = xmlEscape(conferenceName);
 
-            const agentCallSid = agentParticipant.callSid;
+            // Build inline TwiML that:
+            // 1. Starts the Ultravox stream (for AI agent audio)
+            // 2. Joins the EXISTING conference by friendlyName (conference already verified to exist above)
+            // CRITICAL: Using calls.create() with inline twiml bypasses the TwiML app
+            // which would otherwise intercept self-calls to org numbers
+            // The conference name format is deterministic: "warm-v2-{transferId first 8 chars}"
+            const agentLegTwiml = `<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+    <Start>
+        <Stream url="${xmlEscapedJoinUrl}" />
+    </Start>
+    <Dial>
+        <Conference 
+            beep="false"
+            muted="false"
+            startConferenceOnEnter="false"
+            endConferenceOnExit="false">
+            ${xmlEscapedConferenceName}
+        </Conference>
+    </Dial>
+</Response>`;
 
-            logInfo('WARM_TRANSFER_V2', `V2 agent leg call created`, {
+            logInfo('WARM_TRANSFER_V2', `Creating V2 agent leg call with inline TwiML (bypasses TwiML app)`, {
                 transferId,
-                agentCallSid: agentCallSid,
+                conferenceName,
+                conferenceSid,
+                callerId,
+                joinUrlLength: ultravoxResult.joinUrl.length,
+                note: 'Conference existence verified above before agent leg creation'
+            });
+
+            // Use calls.create() with inline twiml parameter
+            // This BYPASSES the TwiML app completely - the twiml param takes precedence
+            // over any applicationSid or url configured on the From number
+            // Ref: https://www.twilio.com/docs/voice/api/call-resource#create-a-call-resource
+            const agentCall = await twilioClient.calls.create({
+                from: callerId,
+                to: callerId,
+                twiml: agentLegTwiml,
+                statusCallback: `${APP_BASE_URL}/api/v1/webhooks/warm-transfer/v2-agent-leg-status?transferId=${transferId}`,
+                statusCallbackEvent: ['initiated', 'ringing', 'answered', 'completed']
+            });
+
+            const agentCallSid = agentCall.sid;
+
+            logInfo('WARM_TRANSFER_V2', `V2 agent leg call created and joining conference`, {
+                transferId,
+                agentCallSid,
+                conferenceSid,
+                conferenceName,
                 ultravoxCallId: ultravoxResult.callId
             });
 
