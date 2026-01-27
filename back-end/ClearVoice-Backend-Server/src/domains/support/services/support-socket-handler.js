@@ -7,6 +7,9 @@ const supabaseServiceRole = createClient(process.env.SUPABASE_URL, process.env.S
 export function initializeSupportSocket(io) {
   // Support chat namespace
   const supportNamespace = io.of('/support');
+  
+  // Store the namespace globally so routes can emit on it
+  global.supportIO = supportNamespace;
 
   supportNamespace.use(async (socket, next) => {
     try {

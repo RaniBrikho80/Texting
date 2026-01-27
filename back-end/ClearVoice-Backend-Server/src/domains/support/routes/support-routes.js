@@ -1027,13 +1027,14 @@ router.post('/tickets/:ticketId/messages', authenticateToken, async (req, res) =
           const aiMessageData = await AISupportChatService.saveAIMessage(ticketId, aiResponse.message);
           console.log('[SupportRoutes] AI message saved:', aiMessageData?.id);
 
-          // Emit AI message via socket
-          if (aiMessageData && global.io) {
-            console.log('[SupportRoutes] Emitting support:new_message to ticket room:', `ticket:${ticketId}`);
-            global.io.to(`ticket:${ticketId}`).emit('support:new_message', aiMessageData);
+          // Emit AI message via socket (use supportIO namespace for /support connected clients)
+          const socketIO = global.supportIO || global.io;
+          if (aiMessageData && socketIO) {
+            console.log('[SupportRoutes] Emitting support:new_message to ticket room:', `ticket:${ticketId}`, 'using supportIO:', !!global.supportIO);
+            socketIO.to(`ticket:${ticketId}`).emit('support:new_message', aiMessageData);
             console.log('[SupportRoutes] Socket emit completed');
           } else {
-            console.log('[SupportRoutes] Socket emit skipped - aiMessageData:', !!aiMessageData, 'global.io:', !!global.io);
+            console.log('[SupportRoutes] Socket emit skipped - aiMessageData:', !!aiMessageData, 'socketIO:', !!socketIO);
           }
 
           // If AI determined a ticket should be created/updated with summary
