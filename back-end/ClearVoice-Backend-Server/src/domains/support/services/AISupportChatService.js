@@ -70,6 +70,7 @@ class AISupportChatService {
           content: msg.message_text
         }));
 
+      console.log('[AISupportChatService] Calling OpenRouter API with model: anthropic/claude-sonnet-4.5');
       const response = await axios.post(
         `${OPENROUTER_BASE_URL}/chat/completions`,
         {
@@ -87,12 +88,15 @@ class AISupportChatService {
             'HTTP-Referer': process.env.APP_URL || 'https://lojiq.ai',
             'X-Title': 'lojiq AI Support Chat',
             'Content-Type': 'application/json'
-          }
+          },
+          timeout: 25000 // 25 second timeout
         }
       );
 
+      console.log('[AISupportChatService] OpenRouter response received');
       const aiMessage = response.data.choices[0]?.message?.content || 
         "I apologize, but I'm having trouble processing your request. Please try again or contact support directly.";
+      console.log('[AISupportChatService] AI message:', aiMessage.substring(0, 100) + '...');
 
       const ticketData = this.extractTicketData(aiMessage);
       const cleanMessage = this.cleanMessageOfTicketData(aiMessage);

@@ -1015,18 +1015,25 @@ router.post('/tickets/:ticketId/messages', authenticateToken, async (req, res) =
             .eq('id', organizationId)
             .single();
 
+          console.log('[SupportRoutes] Calling AISupportChatService.generateResponse for ticket:', ticketId);
           const aiResponse = await AISupportChatService.generateResponse(
             ticketId,
             allMessages || [],
             orgData?.name || 'lojiq AI'
           );
+          console.log('[SupportRoutes] AI response received:', aiResponse?.message?.substring(0, 50) + '...');
 
           // Save AI message
           const aiMessageData = await AISupportChatService.saveAIMessage(ticketId, aiResponse.message);
+          console.log('[SupportRoutes] AI message saved:', aiMessageData?.id);
 
           // Emit AI message via socket
           if (aiMessageData && global.io) {
+            console.log('[SupportRoutes] Emitting support:new_message to ticket room:', `ticket:${ticketId}`);
             global.io.to(`ticket:${ticketId}`).emit('support:new_message', aiMessageData);
+            console.log('[SupportRoutes] Socket emit completed');
+          } else {
+            console.log('[SupportRoutes] Socket emit skipped - aiMessageData:', !!aiMessageData, 'global.io:', !!global.io);
           }
 
           // If AI determined a ticket should be created/updated with summary
