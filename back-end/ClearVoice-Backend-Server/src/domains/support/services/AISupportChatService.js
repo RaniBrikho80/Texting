@@ -52,6 +52,7 @@ IMPORTANT: When you create a ticket, your message MUST include this exact guidan
 
 class AISupportChatService {
   async generateResponse(ticketId, messages, organizationName) {
+    console.log('[AISupportChatService] generateResponse called for ticket:', ticketId, 'messages:', messages.length);
     try {
       if (!isOpenRouterConfigured()) {
         console.warn('[AISupportChatService] OPENROUTER_API_KEY not configured - returning fallback message');

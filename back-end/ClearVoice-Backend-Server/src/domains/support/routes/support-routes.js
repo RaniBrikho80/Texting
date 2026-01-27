@@ -997,8 +997,10 @@ router.post('/tickets/:ticketId/messages', authenticateToken, async (req, res) =
 
     // Generate AI response for user messages (truly non-blocking via setImmediate)
     if (senderType === 'user') {
+      console.log('[SupportRoutes] Starting AI response generation for ticket:', ticketId);
       setImmediate(async () => {
         try {
+          console.log('[SupportRoutes] AI setImmediate executing for ticket:', ticketId);
           // Get all messages for context
           const { data: allMessages } = await supabaseServiceRole
             .from('support_messages')
