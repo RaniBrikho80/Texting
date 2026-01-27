@@ -45,7 +45,8 @@ const SupportChatWidget: React.FC = () => {
   const { currentOrganizationId: organizationId } = useOrganization();
   const { theme } = useTheme();
 
-  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:6000';
+  // Use relative URLs for API calls - they go through Vite proxy in dev
+  // In production, these are served from the same origin
 
   // Listen for receptionist modal open/close events
   useEffect(() => {
@@ -75,7 +76,7 @@ const SupportChatWidget: React.FC = () => {
     const checkExistingTicket = async () => {
       try {
         const token = localStorage.getItem('jwt_token');
-        const response = await fetch(`${API_BASE_URL}/api/v1/support/tickets/active`, {
+        const response = await fetch(`/api/v1/support/tickets/active`, {
           headers: {
             'Authorization': `Bearer ${token}`,
             'X-Organization-ID': organizationId
@@ -111,7 +112,7 @@ const SupportChatWidget: React.FC = () => {
     
     try {
       const token = localStorage.getItem('jwt_token');
-      const response = await fetch(`${API_BASE_URL}/api/v1/support/tickets/${ticketId}/messages`, {
+      const response = await fetch(`/api/v1/support/tickets/${ticketId}/messages`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organizationId
@@ -132,7 +133,8 @@ const SupportChatWidget: React.FC = () => {
     if (!user || !organizationId) return;
 
     const token = localStorage.getItem('jwt_token');
-    const socket = io(`${API_BASE_URL}/support`, {
+    // Use current origin for socket connection - Vite proxy handles the routing
+    const socket = io('/support', {
       path: '/api/v1/socket.io/',
       auth: {
         token
@@ -224,7 +226,7 @@ const SupportChatWidget: React.FC = () => {
     setIsLoading(true);
     try {
       const token = localStorage.getItem('jwt_token');
-      const response = await fetch(`${API_BASE_URL}/api/v1/support/tickets`, {
+      const response = await fetch(`/api/v1/support/tickets`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -287,7 +289,7 @@ const SupportChatWidget: React.FC = () => {
 
     try {
       const token = localStorage.getItem('jwt_token');
-      await fetch(`${API_BASE_URL}/api/v1/support/tickets/${currentTicket.id}/messages`, {
+      await fetch(`/api/v1/support/tickets/${currentTicket.id}/messages`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -309,7 +311,7 @@ const SupportChatWidget: React.FC = () => {
 
     try {
       const token = localStorage.getItem('jwt_token');
-      await fetch(`${API_BASE_URL}/api/v1/support/tickets/${currentTicket.id}/close`, {
+      await fetch(`/api/v1/support/tickets/${currentTicket.id}/close`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -336,7 +338,7 @@ const SupportChatWidget: React.FC = () => {
 
     try {
       const token = localStorage.getItem('jwt_token');
-      const response = await fetch(`${API_BASE_URL}/api/v1/support/tickets/${closedTicket.id}/reopen`, {
+      const response = await fetch(`/api/v1/support/tickets/${closedTicket.id}/reopen`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -365,7 +367,7 @@ const SupportChatWidget: React.FC = () => {
     if (closedTicket && organizationId) {
       try {
         const token = localStorage.getItem('jwt_token');
-        await fetch(`${API_BASE_URL}/api/v1/support/tickets/${closedTicket.id}/mark-prompt-shown`, {
+        await fetch(`/api/v1/support/tickets/${closedTicket.id}/mark-prompt-shown`, {
           method: 'PUT',
           headers: {
             'Authorization': `Bearer ${token}`,
