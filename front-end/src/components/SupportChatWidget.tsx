@@ -244,7 +244,15 @@ const SupportChatWidget: React.FC = () => {
     }
   };
 
-  // Initialize Socket.io connection
+  // Track current ticket ID for socket room joining
+  const currentTicketIdRef = useRef<string | null>(null);
+  
+  // Update the ref when currentTicket changes
+  useEffect(() => {
+    currentTicketIdRef.current = currentTicket?.id || null;
+  }, [currentTicket?.id]);
+
+  // Initialize Socket.io connection - stable connection that doesn't recreate on ticket change
   useEffect(() => {
     if (!user || !organizationId) return;
 
@@ -263,20 +271,22 @@ const SupportChatWidget: React.FC = () => {
     socket.on('connect', () => {
       console.log('[SupportChat] Socket connected');
       // Join current ticket room if we have one
-      if (currentTicket) {
-        socket.emit('join_ticket', currentTicket.id);
+      if (currentTicketIdRef.current) {
+        console.log('[SupportChat] Joining ticket room on connect:', currentTicketIdRef.current);
+        socket.emit('join_ticket', currentTicketIdRef.current);
       }
     });
 
     socket.on('support:new_message', (message: Message) => {
+      console.log('[SupportChat] Received support:new_message:', message?.id, message?.sender_type);
       // Hide thinking animation when AI responds
       if (message.sender_type === 'ai') {
+        console.log('[SupportChat] AI message received, hiding thinking animation');
         setIsAiThinking(false);
       }
       setMessages(prev => [...prev, message]);
-      if (!isOpen) {
-        setUnreadCount(prev => prev + 1);
-      }
+      // Use functional update to avoid stale closure on isOpen
+      setUnreadCount(prev => prev + 1);
     });
 
     socket.on('support:ai_joined', () => {
@@ -337,7 +347,15 @@ const SupportChatWidget: React.FC = () => {
     return () => {
       socket.disconnect();
     };
-  }, [user, organizationId, isOpen, currentTicket?.id]);
+  }, [user, organizationId]); // Stable connection - only recreate when auth changes
+  
+  // Join ticket room when ticket changes (separate from socket lifecycle)
+  useEffect(() => {
+    if (currentTicket?.id && socketRef.current?.connected) {
+      console.log('[SupportChat] Joining ticket room:', currentTicket.id);
+      socketRef.current.emit('join_ticket', currentTicket.id);
+    }
+  }, [currentTicket?.id]);
 
   // Create new ticket
   const createTicket = async () => {
