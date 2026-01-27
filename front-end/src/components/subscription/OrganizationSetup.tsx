@@ -143,6 +143,9 @@ export function OrganizationSetup({
   // Preferences Tab
   const [marketingConsent, setMarketingConsent] = useState<boolean>(false);
   const [salesFollowUpConsent, setSalesFollowUpConsent] = useState<boolean>(false);
+  
+  // SMS Consent (10DLC compliant - optional, unchecked by default)
+  const [smsConsent, setSmsConsent] = useState<boolean>(false);
 
   // Typewriter effect for search placeholder
   const searchPlaceholders = [
@@ -281,9 +284,10 @@ export function OrganizationSetup({
             has_existing_phone_system: hasExistingPhoneSystem,
           },
           
-          // Marketing
+          // Marketing & SMS Consent
           marketing_consent: marketingConsent,
           sales_follow_up_consent: salesFollowUpConsent,
+          sms_consent: smsConsent,
           referral_source: referralSource || undefined,
           
           // UTM tracking
@@ -621,6 +625,47 @@ export function OrganizationSetup({
                           required
                         />
                       </div>
+                    </div>
+
+                    {/* SMS Consent Section - 10DLC Compliant */}
+                    <div className="mt-6 p-4 bg-slate-800/50 border border-slate-600/30 rounded-xl">
+                      <label className="flex items-start gap-3 cursor-pointer group">
+                        <input
+                          type="checkbox"
+                          checked={smsConsent}
+                          onChange={(e) => setSmsConsent(e.target.checked)}
+                          className="mt-1 w-5 h-5 rounded border-slate-500 bg-slate-700 text-cyan-500 
+                                   focus:ring-cyan-400 focus:ring-offset-0 cursor-pointer
+                                   transition-all duration-200"
+                        />
+                        <div className="flex-1">
+                          <span className="text-sm font-medium text-slate-200 group-hover:text-white transition-colors">
+                            Text me updates and notifications
+                          </span>
+                          <p className="mt-2 text-xs text-slate-400 leading-relaxed">
+                            By checking this box, you agree to receive SMS notifications and updates from lojiq AI 
+                            at the phone number provided. Message frequency may vary. Standard Message and Data Rates 
+                            may apply. Reply STOP to opt out. Reply HELP for help. We will not share mobile information 
+                            with third parties for promotional or marketing purposes. 
+                            View our{' '}
+                            <a 
+                              href="/privacy-policy" 
+                              target="_blank" 
+                              className="text-cyan-400 hover:text-cyan-300 underline"
+                            >
+                              Privacy Policy
+                            </a>{' '}
+                            and{' '}
+                            <a 
+                              href="/terms-of-service" 
+                              target="_blank" 
+                              className="text-cyan-400 hover:text-cyan-300 underline"
+                            >
+                              Terms of Service
+                            </a>.
+                          </p>
+                        </div>
+                      </label>
                     </div>
                   </div>
                 )}

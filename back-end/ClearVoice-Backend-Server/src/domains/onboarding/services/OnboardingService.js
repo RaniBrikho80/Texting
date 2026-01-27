@@ -451,6 +451,7 @@ class OnboardingService {
                     referral_source,
                     marketing_consent = false,
                     sales_follow_up_consent = false,
+                    sms_consent = false,
                     acquisition_campaign,
                     utm_source,
                     utm_medium,
@@ -468,6 +469,7 @@ class OnboardingService {
                         referral_source,
                         marketing_consent,
                         sales_follow_up_consent,
+                        sms_consent,
                         acquisition_campaign,
                         utm_source,
                         utm_medium,
@@ -1561,7 +1563,24 @@ class OnboardingService {
             }
 
             // Validate required organization data
-            const { name, type, industry, description } = organizationData;
+            const { 
+                name, 
+                type, 
+                industry, 
+                description,
+                // Marketing/consent data
+                marketing_consent = false,
+                sales_follow_up_consent = false,
+                sms_consent = false,
+                referral_source,
+                utm_source,
+                utm_medium,
+                utm_campaign,
+                utm_term,
+                utm_content,
+                // Customer profile data
+                customer_profile = {}
+            } = organizationData;
             if (!name || !type) {
                 throw new Error('Organization name and type are required');
             }
@@ -1826,6 +1845,105 @@ class OnboardingService {
                     onboarding_completed_at: new Date().toISOString()
                 })
                 .eq('id', userId);
+
+            // Save marketing profile with consent data (including SMS consent for 10DLC compliance)
+            const hasMarketingData = marketing_consent || sales_follow_up_consent || sms_consent || 
+                                     referral_source || utm_source || utm_medium || utm_campaign;
+            
+            if (hasMarketingData) {
+                try {
+                    // Check if marketing profile already exists
+                    const { data: existingProfile } = await this.supabase
+                        .from('organization_marketing_profiles')
+                        .select('id')
+                        .eq('organization_id', organization.id)
+                        .single();
+
+                    if (existingProfile) {
+                        // Update existing profile
+                        await this.supabase
+                            .from('organization_marketing_profiles')
+                            .update({
+                                marketing_consent,
+                                sales_follow_up_consent,
+                                sms_consent,
+                                referral_source,
+                                utm_source,
+                                utm_medium,
+                                utm_campaign,
+                                utm_term,
+                                utm_content,
+                                updated_at: new Date().toISOString()
+                            })
+                            .eq('id', existingProfile.id);
+                    } else {
+                        // Insert new profile
+                        await this.supabase
+                            .from('organization_marketing_profiles')
+                            .insert({
+                                organization_id: organization.id,
+                                marketing_consent,
+                                sales_follow_up_consent,
+                                sms_consent,
+                                referral_source,
+                                utm_source,
+                                utm_medium,
+                                utm_campaign,
+                                utm_term,
+                                utm_content
+                            });
+                    }
+                    
+                    logInfo('OnboardingService', 'Saved marketing/consent profile', {
+                        organizationId: organization.id,
+                        smsConsent: sms_consent,
+                        marketingConsent: marketing_consent
+                    });
+                } catch (marketingError) {
+                    logWarn('OnboardingService', 'Failed to save marketing profile', {
+                        organizationId: organization.id,
+                        error: marketingError.message
+                    });
+                    // Don't fail the entire process if marketing profile fails
+                }
+            }
+
+            // Save customer profile data if provided
+            if (Object.keys(customer_profile).length > 0) {
+                try {
+                    const { data: existingCustomerProfile } = await this.supabase
+                        .from('organization_customer_profiles')
+                        .select('id')
+                        .eq('organization_id', organization.id)
+                        .single();
+
+                    if (existingCustomerProfile) {
+                        await this.supabase
+                            .from('organization_customer_profiles')
+                            .update({
+                                ...customer_profile,
+                                updated_at: new Date().toISOString()
+                            })
+                            .eq('id', existingCustomerProfile.id);
+                    } else {
+                        await this.supabase
+                            .from('organization_customer_profiles')
+                            .insert({
+                                organization_id: organization.id,
+                                ...customer_profile
+                            });
+                    }
+                    
+                    logInfo('OnboardingService', 'Saved customer profile', {
+                        organizationId: organization.id
+                    });
+                } catch (customerError) {
+                    logWarn('OnboardingService', 'Failed to save customer profile', {
+                        organizationId: organization.id,
+                        error: customerError.message
+                    });
+                }
+            }
 
             // Log the onboarding completion event
             await this.rbacService.logSystemUserAction(
