@@ -57,8 +57,6 @@ interface PhoneNumberStepProps {
 }
 
 export function PhoneNumberStep({ formData, onChange, voices, organizationId, billingModel }: PhoneNumberStepProps) {
-  console.log('[PhoneNumberStep] Component mounting with props:', { organizationId, billingModel, hasFormData: !!formData, voicesCount: voices?.length });
-  
   const [phoneNumbers, setPhoneNumbers] = useState<PhoneNumber[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -66,7 +64,6 @@ export function PhoneNumberStep({ formData, onChange, voices, organizationId, bi
   const [showSearchModal, setShowSearchModal] = useState(false);
 
   useEffect(() => {
-    console.log('[PhoneNumberStep] useEffect triggered, fetching phone numbers for org:', organizationId);
     fetchPhoneNumbers();
   }, [organizationId]);
 

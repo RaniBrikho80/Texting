@@ -943,7 +943,16 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
 
         {/* Step Content */}
         <div ref={contentRef} className="flex-1 overflow-y-auto bg-slate-800/20 px-4 py-3 sm:px-8 sm:py-4">
-          {console.log('[Wizard] Step Content area rendering, currentStep:', currentStep)}
+          {/* Step 5 rendered without AnimatePresence to avoid animation blocking */}
+          {currentStep === 5 ? (
+            <PhoneNumberStep
+              formData={formData}
+              voices={voices}
+              organizationId={organization?.id || ''}
+              onChange={updateFormData}
+              billingModel={organization?.billing_model}
+            />
+          ) : (
           <AnimatePresence mode="wait">
             <motion.div
               key={currentStep}
@@ -1101,23 +1110,8 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                     onChange={updateFormData}
                   />
                 )}
-
-                {currentStep === 5 && null}
             </motion.div>
           </AnimatePresence>
-          
-          {/* Step 5 rendered outside AnimatePresence to avoid animation issues */}
-          {currentStep === 5 && (
-            <div style={{ minHeight: '200px' }}>
-              {console.log('[Wizard] Rendering PhoneNumberStep at step 5 (outside AnimatePresence), organizationId:', organization?.id)}
-              <PhoneNumberStep
-                formData={formData}
-                voices={voices}
-                organizationId={organization?.id || ''}
-                onChange={updateFormData}
-                billingModel={organization?.billing_model}
-              />
-            </div>
           )}
         </div>
 
