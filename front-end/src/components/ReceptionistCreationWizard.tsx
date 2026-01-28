@@ -1102,21 +1102,23 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                   />
                 )}
 
-                {currentStep === 5 && (
-                  <div style={{ minHeight: '200px', border: '2px solid red' }}>
-                    {console.log('[Wizard] Rendering PhoneNumberStep at step 5, organizationId:', organization?.id)}
-                    <div style={{ padding: '20px', color: 'white' }}>DEBUG: Step 5 container rendered</div>
-                    <PhoneNumberStep
-                      formData={formData}
-                      voices={voices}
-                      organizationId={organization?.id || ''}
-                      onChange={updateFormData}
-                      billingModel={organization?.billing_model}
-                    />
-                  </div>
-                )}
+                {currentStep === 5 && null}
             </motion.div>
           </AnimatePresence>
+          
+          {/* Step 5 rendered outside AnimatePresence to avoid animation issues */}
+          {currentStep === 5 && (
+            <div style={{ minHeight: '200px' }}>
+              {console.log('[Wizard] Rendering PhoneNumberStep at step 5 (outside AnimatePresence), organizationId:', organization?.id)}
+              <PhoneNumberStep
+                formData={formData}
+                voices={voices}
+                organizationId={organization?.id || ''}
+                onChange={updateFormData}
+                billingModel={organization?.billing_model}
+              />
+            </div>
+          )}
         </div>
 
         {/* Footer Actions */}
