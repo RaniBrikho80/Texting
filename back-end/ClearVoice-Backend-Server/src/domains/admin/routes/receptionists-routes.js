@@ -550,14 +550,35 @@ router.post('/:agentId/publish', authenticateToken, requirePromptEngineer, async
   try {
     const { agentId } = req.params;
 
+    // CRITICAL: Fetch voice_id from receptionist_configs to sync to ai_agents.voice_persona
+    // ai_agents.voice_persona is the source of truth for Ultravox calls
+    const { data: config, error: configError } = await supabase
+      .from('receptionist_configs')
+      .select('voice_id')
+      .eq('agent_id', agentId)
+      .single();
+
+    if (configError && configError.code !== 'PGRST116') {
+      logError('ReceptionistsRoutes', `Error fetching receptionist config for voice sync: ${configError.message}`);
+    }
+
+    // Build update object with voice_persona sync
+    const updateData = {
+      agent_configured: true,
+      configuration_status: 'published',
+      updated_at: new Date().toISOString()
+    };
+
+    // Sync voice_id to voice_persona (source of truth for Ultravox)
+    if (config?.voice_id) {
+      updateData.voice_persona = config.voice_id;
+      logInfo('ReceptionistsRoutes', `Syncing voice_id to voice_persona: ${config.voice_id} for agent ${agentId}`);
+    }
+
     // Mark receptionist as configured (step 2 complete) and ready for customer testing
     // agent_configured=true: Shows step 2 complete, enables step 3 testing
     const { data: agent, error } = await supabase
-      .from('ai_agents').update({
-        agent_configured: true,
-        configuration_status: 'published',
-        updated_at: new Date().toISOString()
-      })
+      .from('ai_agents').update(updateData)
       .eq('agent_id', agentId)
       .select('agent_name, organization_id, organizations(name)')
       .single();
