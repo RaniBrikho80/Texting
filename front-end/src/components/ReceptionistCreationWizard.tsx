@@ -1103,8 +1103,9 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                 )}
 
                 {currentStep === 5 && (
-                  <>
+                  <div style={{ minHeight: '200px', border: '2px solid red' }}>
                     {console.log('[Wizard] Rendering PhoneNumberStep at step 5, organizationId:', organization?.id)}
+                    <div style={{ padding: '20px', color: 'white' }}>DEBUG: Step 5 container rendered</div>
                     <PhoneNumberStep
                       formData={formData}
                       voices={voices}
@@ -1112,7 +1113,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                       onChange={updateFormData}
                       billingModel={organization?.billing_model}
                     />
-                  </>
+                  </div>
                 )}
             </motion.div>
           </AnimatePresence>
