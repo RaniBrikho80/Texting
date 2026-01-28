@@ -47,35 +47,35 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, receptionistAg
   const [localEntries, setLocalEntries] = useState<PhoneBookEntry[]>([]);
   const [localCategories] = useState<PhoneBookCategory[]>([
     {
-      id: 'management',
+      id: 'c1a1a1a1-1111-1111-1111-111111111111',
       name: 'Management',
       description: 'Executive and management team',
       color: '#3B82F6',
       priority: 1
     },
     {
-      id: 'sales',
+      id: 'c2b2b2b2-2222-2222-2222-222222222222',
       name: 'Sales',
       description: 'Sales team and account managers',
       color: '#10B981',
       priority: 2
     },
     {
-      id: 'support',
+      id: 'c3c3c3c3-3333-3333-3333-333333333333',
       name: 'Support',
       description: 'Customer support and technical assistance',
       color: '#F59E0B',
       priority: 3
     },
     {
-      id: 'operations',
+      id: 'c4d4d4d4-4444-4444-4444-444444444444',
       name: 'Operations',
       description: 'Operations and administrative staff',
       color: '#8B5CF6',
       priority: 4
     },
     {
-      id: 'emergency',
+      id: 'c5e5e5e5-5555-5555-5555-555555555555',
       name: 'Emergency',
       description: 'Emergency contacts and escalations',
       color: '#EF4444',
@@ -226,7 +226,7 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, receptionistAg
           email: entryData.email,
           department: entryData.department,
           extension: entryData.extension,
-          category_id: entryData.category_id || 'support',
+          category_id: entryData.category_id || localCategories[2]?.id || 'c3c3c3c3-3333-3333-3333-333333333333',
           notes: entryData.notes,
           is_active: true,
           created_at: editingEntry?.created_at || new Date().toISOString()
