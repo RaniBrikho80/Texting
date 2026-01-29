@@ -60,6 +60,8 @@
    - [4.23 Miscellaneous Services](#423-miscellaneous-services)
    - [4.24 Additional Services](#424-additional-services)
    - [4.25 Shared Infrastructure](#425-shared-infrastructure)
+   - [4.26 Webhook Handlers](#426-webhook-handlers)
+   - [4.27 API Routes Reference](#427-api-routes-reference)
 5. [Database Structure](#5-database-structure)
 6. [Third-Party Integrations](#6-third-party-integrations)
 7. [Authentication & Security](#7-authentication--security)
@@ -11016,6 +11018,1827 @@ req.user = {
 // OR
 req.user = null  // Anonymous user
 ```
+
+---
+
+### 4.26 Webhook Handlers
+
+The platform receives webhooks from multiple external services (Twilio, Telnyx, Ultravox, Stripe) to handle real-time events like call completions, SMS delivery status, and payment updates. All webhook endpoints implement signature validation to ensure authenticity.
+
+---
+
+#### 4.26.1 Ultravox Webhook Routes
+
+**File:** `telephony/routes/ultravox-webhook-routes.js`
+
+| Endpoint | Method | Purpose | Trigger Source |
+|----------|--------|---------|----------------|
+| `/api/v1/ultravox/webhooks/call-completion` | POST | Handles AI call completion events | Ultravox |
+| `/api/v1/ultravox/webhooks/call-status` | POST | Handles real-time call status updates | Ultravox |
+| `/api/v1/ultravox/webhooks/health` | GET | Health check for webhook service | Internal |
+
+**Security:** Uses `verifyUltravoxWebhookSignature` middleware for HMAC signature validation.
+
+**Call Completion Handler (`ultravox-call-completion.js`):**
+
+| Feature | Description |
+|---------|-------------|
+| **Duration Parsing** | Parses Ultravox `billedDuration` format (e.g., "1m36s") to seconds |
+| **Billing Integration** | Records enterprise per-minute billing or updates subscription quotas |
+| **Transcript Fetching** | Retrieves full conversation transcript from Ultravox API |
+| **Intent Analysis** | Analyzes campaign call transcripts for sales intent detection |
+| **Deal Detection** | Automatically detects potential deals from campaign conversations |
+| **Recording Integration** | Triggers Salesforce recording attachment for CRM integration |
+| **Dev Webhook Routing** | Routes development organization webhooks to dev backend |
+
+**Request Flow:**
+1. Validate webhook signature
+2. Look up call record by `ultravox_call_id`
+3. Check for dev organization routing
+4. Parse billed duration and update call status
+5. Log call event to `receptionist_call_events` (non-campaign calls only)
+6. Handle enterprise billing or subscription quota updates
+7. Fetch and store transcript from Ultravox API
+8. Analyze intent and detect potential deals for campaign calls
+9. Emit real-time socket update via `ActiveCallsSocketEmitter`
+
+---
+
+#### 4.26.2 Receptionist Webhook Routes
+
+**File:** `telephony/routes/receptionist-webhooks.js`
+
+| Endpoint | Method | Purpose | Trigger Source |
+|----------|--------|---------|----------------|
+| `/smart-transfer-response` | POST | Handles screening call responses | Internal (SmartTransferService) |
+| `/call-event` | POST | Logs real-time call events | Ultravox |
+| `/health` | GET | Health check endpoint | Internal |
+| `/test` | POST | Development testing endpoint | Internal (dev only) |
+
+**Security Middleware:**
+
+| Middleware | Purpose |
+|------------|---------|
+| `verifyWebhookSignature` | HMAC-SHA256 signature validation with timestamp replay protection (5-minute window) |
+| `extractOrganizationContext` | Validates organization and extracts context from payload |
+
+**Smart Transfer Response Types:**
+
+| Response Type | Action | Description |
+|---------------|--------|-------------|
+| `accepted` | `connect` | Transfer accepted, connect caller to recipient |
+| `rejected` | `fallback` | Transfer rejected, trigger fallback handling |
+| `no_answer` | `fallback` | Recipient didn't answer screening call |
+| `busy` | `fallback` | Recipient was busy |
+
+**Call Event Types:**
+
+| Event Type | Action Taken |
+|------------|--------------|
+| `call_started` | `call_tracking_initiated` |
+| `call_ended` | `call_tracking_completed` |
+| `transfer_initiated` | `transfer_tracking_started` |
+| `intent_detected` | `intent_logged` |
+| `error_occurred` | `error_logged` |
+
+---
+
+#### 4.26.3 Warm Transfer Webhook Routes
+
+**File:** `telephony/routes/warm-transfer-webhooks.js`
+
+| Endpoint | Method | Purpose | Trigger Source |
+|----------|--------|---------|----------------|
+| `/conference-status` | POST | Handles Twilio conference status callbacks | Twilio |
+| `/rep-status` | POST | Handles representative call status | Twilio |
+| `/whisper-complete` | POST | Notifies when AI whisper briefing completes | Ultravox |
+| `/rep-answer-twiml` | POST | Returns TwiML when rep answers | Twilio |
+| `/whisper-twiml` | POST | Returns TwiML for whisper conference join | Twilio |
+| `/whisper-ultravox-twiml` | POST | Returns TwiML connecting to Ultravox stream | Twilio |
+| `/confirmHandoff/:transferId?` | POST | Ultravox tool endpoint to confirm handoff | Ultravox |
+| `/declineTransfer` | POST | Ultravox tool endpoint to decline transfer | Ultravox |
+| `/whisper-call-status` | POST | Handles whisper call status updates | Twilio |
+| `/status/:transferId` | GET | Retrieves current transfer status | Internal |
+| `/rep-answer-twiml-v2` | POST | V2: Rep joins conference directly | Twilio |
+| `/agent-leg-twiml` | POST | V2: Agent leg TwiML for in-conference briefing | Twilio |
+| `/agent-leg-status` | POST | V2: Agent leg call status | Twilio |
+
+**Security:** Uses `validateTwilioWebhookSignature` middleware that:
+- Validates `x-twilio-signature` header
+- Looks up transfer record by `ConferenceSid`, `CallSid`, or `transferId`
+- Retrieves organization's encrypted Twilio auth token
+- Validates signature against both `APP_BASE_URL` and request-derived URL
+
+**Transfer Phases (from `WarmTransferOrchestrator`):**
+
+| Phase | Description |
+|-------|-------------|
+| `DIALING_REP` | Calling the representative |
+| `REP_ANSWERED` | Representative picked up |
+| `WHISPER_BRIEFING` | AI is briefing the representative |
+| `BRIEFING_COMPLETE` | Briefing finished, awaiting confirmation |
+| `AWAITING_HANDOFF` | Ready to connect caller |
+| `HANDOFF_COMPLETE` | Transfer successfully completed |
+
+**Rep Call Status Handling:**
+
+| Status | Action |
+|--------|--------|
+| `initiated` | Log call initiation |
+| `ringing` | Log ringing status |
+| `answered`/`in-progress` | Trigger `handleRepAnswered` |
+| `completed` | Check if handoff was complete, trigger cleanup if not |
+| `busy`/`no-answer`/`failed`/`canceled` | Trigger `handleTransferFailure` with fallback |
+
+**Confirm Handoff Flow:**
+1. Receive confirmation from Ultravox tool call
+2. Update transfer record: `phase=briefing_complete`, `whisper_status=completed`
+3. Execute handoff via `WarmTransferOrchestrator.executeHandoff()`
+4. Return success response to Ultravox
+
+---
+
+#### 4.26.4 Telnyx Webhook Routes
+
+**File:** `texting/routes/telnyx-webhook-routes.js`
+
+| Endpoint | Method | Purpose | Trigger Source |
+|----------|--------|---------|----------------|
+| `/inbound` | POST | Handles inbound SMS messages | Telnyx |
+| `/status` | POST | Handles message delivery status updates | Telnyx |
+
+**Security:** Uses `validateTelnyxSignature` middleware that:
+- Validates `telnyx-signature-ed25519` and `telnyx-timestamp` headers
+- Uses Telnyx SDK's `webhooks.constructEvent()` for verification
+- Skips validation in development if `TELNYX_PUBLIC_KEY` not configured
+
+**Inbound Message Processing:**
+1. Validate signature
+2. Check for `message.received` event type
+3. Extract message payload (from, to, body, media URLs)
+4. Look up existing `sms_conversations` by contact phone
+5. Insert new message into `sms_messages` table
+6. Update conversation `last_message_at` timestamp
+
+**Status Event Handling:**
+
+| Event Type | Description |
+|------------|-------------|
+| `message.sent` | Message sent to carrier |
+| `message.finalized` | Message processing complete |
+| `message.delivery_confirmation` | Delivery confirmed |
+
+**Status Mapping:**
+
+| Telnyx Status | Normalized Status |
+|---------------|-------------------|
+| `queued` | `queued` |
+| `sending` | `sending` |
+| `sent` | `sent` |
+| `delivered` | `delivered` |
+| `delivery_failed` | `failed` |
+| `delivery_unconfirmed` | `sent` |
+
+---
+
+#### 4.26.5 Twilio SMS Webhooks
+
+**Files:** `texting/webhooks/twilio-inbound-sms.js`, `texting/webhooks/twilio-sms-status.js`
+
+##### Inbound SMS Handler
+
+| Endpoint | Method | Purpose | Trigger Source |
+|----------|--------|---------|----------------|
+| `/inbound` | POST | Handles inbound SMS from Twilio | Twilio |
+
+**Security:** Uses `TwilioMessagingService.validateTwilioSignature()` for request authentication.
+
+**Processing Flow:**
+1. Validate Twilio signature
+2. Extract `From`, `To`, `Body`, `MessageSid` from request
+3. Find conversation by phone and DID
+4. Add message to conversation via `ConversationService`
+5. Classify reply using `TextingBrainService.classifyInboundReply()`
+6. Update conversation classification
+7. Handle response based on classification
+
+**Reply Classifications:**
+
+| Classification | Action |
+|----------------|--------|
+| `INTERESTED` | Schedule callback via `InterestedReplyScheduler` |
+| `STOP` | Handle opt-out via `DNCService.handleStopReply()` |
+| `HELP` | Send help response via `DNCService.handleHelpReply()` |
+| `NOT_INTERESTED` | Update conversation status |
+| `UNKNOWN` | Enqueue suggested follow-up if available |
+
+##### SMS Status Handler
+
+| Endpoint | Method | Purpose | Trigger Source |
+|----------|--------|---------|----------------|
+| `/status` | POST | Handles SMS delivery status callbacks | Twilio |
+
+**Status Updates:**
+- Updates `texting_messages` table with delivery status
+- Logs delivery status with `MessageSid`, `MessageStatus`, `ErrorCode`
+
+---
+
+#### 4.26.6 Orchestration SMS Webhooks
+
+**File:** `orchestration/webhooks/sms-inbound.js`
+
+| Endpoint | Method | Purpose | Trigger Source |
+|----------|--------|---------|----------------|
+| `/inbound` | POST | Handles inbound SMS for AI orchestration | Twilio |
+
+**Security:** Uses `validateTwilioSignature()` with `TWILIO_AUTH_TOKEN` for verification.
+
+**Processing Flow:**
+1. Validate Twilio signature
+2. Look up DID to determine organization
+3. Search for existing `agent_conversations` by phone and organization
+4. If no conversation exists:
+   - Find orchestrated SMS agent for organization
+   - Create or resolve lead via `MasterAgentOrchestrator`
+   - Spawn sub-agent for new conversation
+   - Route to `SMSSubAgentHandler`
+5. If conversation exists:
+   - Handle multiple active conversations (close duplicates)
+   - Reactivate completed conversations if needed
+   - Route to `SMSSubAgentHandler.handleIncomingMessage()`
+
+**Conversation Handling:**
+
+| Scenario | Action |
+|----------|--------|
+| No existing conversation | Create lead, spawn sub-agent, handle as first-touch |
+| Multiple active conversations | Use most recent, close duplicates |
+| No active conversation | Reactivate most recent conversation |
+| Active conversation exists | Route directly to sub-agent handler |
+
+---
+
+#### 4.26.7 Security Summary
+
+| Provider | Signature Header | Validation Method |
+|----------|------------------|-------------------|
+| **Ultravox** | Custom HMAC | `verifyUltravoxWebhookSignature` middleware |
+| **Twilio** | `x-twilio-signature` | `twilio.validateRequest()` with auth token |
+| **Telnyx** | `telnyx-signature-ed25519` | `telnyx.webhooks.constructEvent()` |
+| **Internal** | `x-webhook-signature` + `x-webhook-timestamp` | HMAC-SHA256 with 5-minute replay window |
+
+**Common Security Patterns:**
+- All webhooks validate signatures before processing
+- Timestamp validation prevents replay attacks (5-minute window for internal webhooks)
+- Organization context extracted and validated from payload
+- Graceful error handling returns appropriate HTTP status and TwiML responses
+- Sensitive data (auth tokens) decrypted at runtime
+
+---
+
+### 4.27 API Routes Reference
+
+This section provides a comprehensive reference of all API endpoints organized by domain. The platform contains **113 route files** across **22 domains**.
+
+**Base API Path:** `/api/v1`
+
+**Authentication Legend:**
+- **Auth**: Requires JWT token via `authenticateToken` middleware
+- **Master Admin**: Requires `requireMasterAdmin` middleware (system administrators only)
+- **Prompt Engineer**: Requires `requirePromptEngineer` middleware
+- **Permission**: Requires specific permission(s) via `requirePermission` or `requireAnyPermission`
+- **Public**: No authentication required
+
+---
+
+#### 4.27.1 Admin Domain
+
+**Route Files:** 17 files
+
+##### Analytics Routes (`admin/routes/analytics-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/admin/analytics/server` | GET | Get server performance metrics | Master Admin |
+| `/admin/analytics/dashboard` | GET | Get admin dashboard statistics | Master Admin |
+| `/admin/analytics/calls` | GET | Get platform-wide call analytics | Master Admin |
+| `/admin/analytics/users` | GET | Get user activity analytics | Master Admin |
+| `/admin/analytics/growth` | GET | Get platform growth metrics | Master Admin |
+| `/admin/analytics/industries` | GET | Get industry breakdown analytics | Master Admin |
+| `/admin/analytics/top-organizations` | GET | Get top performing organizations | Master Admin |
+| `/admin/analytics/usage-patterns` | GET | Get usage pattern analysis | Master Admin |
+| `/admin/analytics/export` | POST | Export analytics data | Master Admin |
+
+##### Audit Routes (`admin/routes/audit-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/admin/audit` | GET | List audit log entries | Master Admin |
+| `/admin/audit/:id` | GET | Get specific audit entry details | Master Admin |
+| `/admin/audit/security` | GET | Get security-related audit events | Master Admin |
+| `/admin/audit/activity-summary` | GET | Get activity summary report | Master Admin |
+| `/admin/audit/export` | POST | Export audit logs | Master Admin |
+
+##### Billing Routes (`admin/routes/billing-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/admin/billing/overview` | GET | Get platform billing overview | Master Admin |
+| `/admin/billing/plans` | GET | List all subscription plans | Master Admin |
+| `/admin/billing/plans` | POST | Create new subscription plan | Master Admin |
+| `/admin/billing/plans/:id` | PUT | Update subscription plan | Master Admin |
+| `/admin/billing/plans/:id` | DELETE | Delete subscription plan | Master Admin |
+| `/admin/billing/transactions` | GET | List all transactions | Master Admin |
+| `/admin/billing/revenue` | GET | Get revenue analytics | Master Admin |
+| `/admin/billing/refunds` | POST | Process refund | Master Admin |
+| `/admin/billing/actions/organizations` | GET | List organizations for billing actions | Master Admin |
+| `/admin/billing/actions/organizations/:org_id/balance` | GET | Get organization balance | Master Admin |
+| `/admin/billing/actions/credit` | POST | Add credit to organization | Master Admin |
+| `/admin/billing/actions/charge` | POST | Charge organization | Master Admin |
+| `/admin/billing/actions/fee` | POST | Apply fee to organization | Master Admin |
+| `/admin/billing/actions/history` | GET | Get billing action history | Master Admin |
+
+##### Call Transfer Metrics Routes (`admin/routes/call-transfer-metrics-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/admin/call-transfer-metrics` | GET | List all transfer metrics | Master Admin |
+| `/admin/call-transfer-metrics/summary` | GET | Get transfer summary statistics | Master Admin |
+| `/admin/call-transfer-metrics/organizations` | GET | Get transfers by organization | Master Admin |
+| `/admin/call-transfer-metrics/:transferId` | GET | Get specific transfer details | Master Admin |
+
+##### Campaign Agents Routes (`admin/routes/campaign-agents-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/admin/campaign-agents` | GET | List all campaign agents | Auth |
+| `/admin/campaign-agents/:agentId` | GET | Get campaign agent details | Auth |
+| `/admin/campaign-agents/:agentId/analyze` | POST | Analyze agent configuration | Auth |
+| `/admin/campaign-agents/:agentId` | PATCH | Update campaign agent | Auth |
+| `/admin/campaign-agents/:agentId/recalculate-performance` | POST | Recalculate agent performance metrics | Auth |
+| `/admin/campaign-agents/:agentId` | DELETE | Delete campaign agent | Auth |
+
+##### Campaigns Routes (`admin/routes/campaigns-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/admin/campaigns/all` | GET | List all campaigns (prompt engineer view) | Prompt Engineer |
+| `/admin/campaigns/unassigned` | GET | List unassigned campaigns | Master Admin |
+| `/admin/campaigns/:campaignId/assign` | POST | Assign campaign to engineer | Master Admin |
+| `/admin/campaigns/:campaignId/status` | PATCH | Update campaign status | Master Admin |
+| `/admin/campaigns/:campaignId/progress` | PATCH | Update campaign progress | Prompt Engineer |
+| `/admin/campaigns/:agentId/messages/:messageId/read` | PATCH | Mark message as read | Auth |
+| `/admin/campaigns/:agentId/delete-permission` | PATCH | Update delete permission | Prompt Engineer |
+| `/admin/campaigns/:agentId/delete-permission` | GET | Get delete permission status | Auth |
+
+##### DID Management Routes (`admin/routes/did-management-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/admin/did-management` | GET | List all DIDs platform-wide | Master Admin |
+| `/admin/did-management/statistics` | GET | Get DID usage statistics | Master Admin |
+| `/admin/did-management/export/:organizationId` | GET | Export organization DIDs | Master Admin |
+| `/admin/did-management/move` | POST | Move DID between organizations | Master Admin |
+| `/admin/did-management/release` | POST | Release DID | Master Admin |
+| `/admin/did-management/bulk-move` | POST | Bulk move DIDs | Master Admin |
+| `/admin/did-management/bulk-release` | POST | Bulk release DIDs | Master Admin |
+| `/admin/did-management/reset-limits` | POST | Reset organization DID limits | Master Admin |
+| `/admin/did-management/usage/:organizationId` | GET | Get organization DID usage | Master Admin |
+
+##### Organizations Routes (`admin/routes/organizations-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/admin/organizations/pending-approvals` | GET | List pending organization approvals | Master Admin |
+| `/admin/organizations/enterprise-inquiries` | GET | List enterprise inquiries | Master Admin |
+| `/admin/organizations/enterprise-inquiries/:id/status` | PATCH | Update enterprise inquiry status | Master Admin |
+| `/admin/organizations` | GET | List all organizations | Master Admin |
+| `/admin/organizations/:id` | GET | Get organization details | Master Admin |
+| `/admin/organizations` | POST | Create new organization | Master Admin |
+| `/admin/organizations/:id` | PUT | Update organization | Master Admin |
+| `/admin/organizations/:id` | DELETE | Delete organization | Master Admin |
+| `/admin/organizations/:id/approve` | POST | Approve organization | Master Admin |
+| `/admin/organizations/:id/reject` | POST | Reject organization | Master Admin |
+| `/admin/organizations/:id/suspend` | POST | Suspend organization | Master Admin |
+| `/admin/organizations/:id/reactivate` | POST | Reactivate organization | Master Admin |
+| `/admin/organizations/:id/billing` | PUT | Update organization billing | Master Admin |
+| `/admin/organizations/:id/convert-to-enterprise` | POST | Convert to enterprise plan | Master Admin |
+
+##### Prompt Engineer Shifts Routes (`admin/routes/prompt-engineer-shifts-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/admin/shifts/prompt-engineers` | GET | List all prompt engineers | Auth |
+| `/admin/shifts/on-shift` | GET | Get currently on-shift engineers | Auth |
+| `/admin/shifts/shift-status/:userId` | PUT | Update engineer shift status | Auth |
+| `/admin/shifts/history` | GET | Get shift history | Auth |
+| `/admin/shifts/next-available` | GET | Get next available engineer | Auth |
+| `/admin/shifts/working-hours` | GET | Get working hours configuration | Auth |
+| `/admin/shifts/working-hours` | PUT | Update working hours | Auth |
+| `/admin/shifts/snooze` | POST | Snooze alerts | Auth |
+| `/admin/shifts/snooze/:itemType/:itemId` | DELETE | Cancel snooze | Auth |
+| `/admin/shifts/snoozed-items` | GET | List snoozed items | Auth |
+
+##### Prompt Engineer Workspace Routes (`admin/routes/prompt-engineer-workspace-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/admin/workspace/organizations` | GET | List organizations in workspace | Prompt Engineer |
+| `/admin/workspace/organizations/:organizationId/work-queue` | GET | Get organization work queue | Prompt Engineer |
+| `/admin/workspace/organizations/:organizationId/agent-history` | GET | Get agent history | Prompt Engineer |
+| `/admin/workspace/organizations/:organizationId/work-queue-counts` | GET | Get work queue counts | Prompt Engineer |
+| `/admin/workspace/organizations/:organizationId/agent-library` | GET | Get agent library | Prompt Engineer |
+| `/admin/workspace/organizations/:organizationId/agents/:agentId/full-prompt` | GET | Get full agent prompt | Prompt Engineer |
+
+##### Receptionists Routes (`admin/routes/receptionists-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/admin/receptionists/all` | GET | List all receptionists | Prompt Engineer |
+| `/admin/receptionists/unassigned` | GET | List unassigned receptionists | Master Admin |
+| `/admin/receptionists/:receptionistId/assign` | POST | Assign receptionist to engineer | Master Admin |
+| `/admin/receptionists/:receptionistId/status` | PATCH | Update receptionist status | Master Admin |
+| `/admin/receptionists/:receptionistId/progress` | PATCH | Update receptionist progress | Prompt Engineer |
+| `/admin/receptionists/:agentId/prompt` | GET | Get receptionist prompt | Prompt Engineer |
+| `/admin/receptionists/:agentId/prompt` | POST | Update receptionist prompt | Prompt Engineer |
+| `/admin/receptionists/:agentId/voice-config` | GET | Get voice configuration | Prompt Engineer |
+| `/admin/receptionists/:agentId/publish` | POST | Publish receptionist | Prompt Engineer |
+| `/admin/receptionists/:agentId/test-call` | POST | Initiate test call | Prompt Engineer |
+| `/admin/receptionists/:agentId/approve` | POST | Approve receptionist | Prompt Engineer |
+| `/admin/receptionists/:agentId/request-changes` | POST | Request changes | Prompt Engineer |
+| `/admin/receptionists/:agentId/messages` | GET | Get agent messages | Auth |
+| `/admin/receptionists/:agentId/messages` | POST | Send agent message | Auth |
+| `/admin/receptionists/:agentId/messages/:messageId/read` | PATCH | Mark message as read | Auth |
+| `/admin/receptionists/:agentId/delete-permission` | PATCH | Update delete permission | Prompt Engineer |
+| `/admin/receptionists/:agentId/delete-permission` | GET | Get delete permission status | Auth |
+
+##### Receptionist Workflow Routes (`admin/routes/receptionist-workflow-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/admin/receptionist-workflow/pending-reviews` | GET | Get pending reviews | Prompt Engineer |
+| `/admin/receptionist-workflow/:agentId/submit-review` | POST | Submit for review | Auth |
+| `/admin/receptionist-workflow/:agentId/approve` | POST | Approve agent | Prompt Engineer |
+| `/admin/receptionist-workflow/:agentId/request-changes` | POST | Request changes | Prompt Engineer |
+| `/admin/receptionist-workflow/:agentId/save-to-library` | POST | Save to library | Prompt Engineer |
+| `/admin/receptionist-workflow/:agentId/status` | GET | Get workflow status | Auth |
+| `/admin/receptionist-workflow/:agentId/audit-trail` | GET | Get audit trail | Prompt Engineer |
+| `/admin/receptionist-workflow/library` | GET | List library agents | Prompt Engineer |
+| `/admin/receptionist-workflow/library/:libraryId` | GET | Get library agent | Prompt Engineer |
+| `/admin/receptionist-workflow/library` | POST | Create library agent | Prompt Engineer |
+| `/admin/receptionist-workflow/library/:libraryId` | PUT | Update library agent | Prompt Engineer |
+| `/admin/receptionist-workflow/library/:libraryId` | DELETE | Delete library agent | Prompt Engineer |
+| `/admin/receptionist-workflow/library/:libraryId/approve` | POST | Approve library agent | Prompt Engineer |
+| `/admin/receptionist-workflow/library/search` | GET | Search library | Prompt Engineer |
+
+##### System Routes (`admin/routes/system-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/admin/system/metrics` | GET | Get system metrics | Master Admin |
+| `/admin/system/health` | GET | Get system health status | Master Admin |
+| `/admin/system/performance` | GET | Get performance metrics | Master Admin |
+| `/admin/system/alerts` | GET | Get system alerts | Master Admin |
+| `/admin/system/config` | PUT | Update system configuration | Master Admin |
+
+##### Tools Routes (`admin/routes/tools-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/admin/tools/library` | GET | Get tool library | Master Admin / Prompt Engineer |
+| `/admin/tools/agents/:agentId` | GET | Get agent tools | Master Admin / Prompt Engineer |
+| `/admin/tools/agents/:agentId` | PUT | Update agent tools | Master Admin / Prompt Engineer |
+| `/admin/tools/campaigns/:campaignId` | GET | Get campaign tools | Master Admin / Prompt Engineer |
+| `/admin/tools/campaigns/:campaignId` | PUT | Update campaign tools | Master Admin / Prompt Engineer |
+
+##### Transfer Event Logs Routes (`admin/routes/transfer-event-logs-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/admin/transfer-event-logs` | GET | List transfer event logs | Auth |
+| `/admin/transfer-event-logs/stats` | GET | Get transfer statistics | Auth |
+| `/admin/transfer-event-logs/:eventId` | GET | Get specific event details | Auth |
+
+##### User Roles Routes (`admin/routes/user-roles-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/admin/user-roles` | GET | List all user roles | Auth |
+| `/admin/user-roles` | POST | Create user role | Auth |
+| `/admin/user-roles/:userId/system-roles` | GET | Get user's system roles | Auth |
+| `/admin/user-roles/:userId/system-roles` | POST | Assign system role to user | Auth |
+| `/admin/user-roles/:userId/system-roles/:roleName` | DELETE | Remove system role from user | Auth |
+| `/admin/user-roles/:userId/system-roles` | PUT | Update user's system roles | Auth |
+| `/admin/user-roles/system-roles` | GET | List available system roles | Auth |
+| `/admin/user-roles/system-roles/:roleName/users` | GET | Get users with specific role | Auth |
+| `/admin/user-roles/:userId/email` | PUT | Update user email | Auth |
+
+##### Users Routes (`admin/routes/users-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/admin/users/engineers` | GET | List prompt engineers | Master Admin |
+| `/admin/users/engineers` | POST | Create prompt engineer | Master Admin |
+| `/admin/users/by-role/:role` | GET | Get users by role | Master Admin |
+| `/admin/users/:userId/role` | PATCH | Update user role | Master Admin |
+
+---
+
+#### 4.27.2 Agents Domain
+
+**Route Files:** 3 files
+
+##### Agent Intake Routes (`agents/routes/agent-intake-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/agents/intake/start` | POST | Start agent intake session | Auth |
+| `/agents/intake/sessions/:sessionId` | GET | Get intake session details | Auth |
+| `/agents/intake/message` | POST | Send message in intake session | Auth |
+
+##### Intake Summary Routes (`agents/routes/intake-summary-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/agents/agents/:agentId/intake-summary` | GET | Get agent intake summary | Public |
+| `/agents/campaigns/:campaignId/intake-summary` | GET | Get campaign intake summary | Public |
+| `/agents/intake-sessions/:sessionId/summary` | GET | Get intake session summary | Public |
+
+##### Prompt Analysis Routes (`agents/routes/prompt-analysis-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/agents/:agentId/analyze-conflicts` | POST | Analyze prompt conflicts | Public |
+| `/agents/:agentId/conflict-check` | GET | Check for prompt conflicts | Public |
+
+---
+
+#### 4.27.3 Analytics Domain
+
+**Route Files:** 3 files
+
+##### Daily Activity Routes (`analytics/routes/daily-activity-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/analytics/daily-activity` | GET | Get daily activity data | Auth |
+| `/analytics/daily-activity/measures` | GET | Get activity measures | Auth |
+| `/analytics/daily-activity/trends` | GET | Get activity trends | Auth |
+| `/analytics/daily-activity/date/:date` | GET | Get activity for specific date | Auth |
+| `/analytics/daily-activity/insights` | GET | Get activity insights | Auth |
+| `/analytics/daily-activity/agents/:agentId/comparison` | GET | Compare agent activity | Auth |
+| `/analytics/daily-activity/export` | GET | Export daily activity | Auth |
+| `/analytics/daily-activity/agents/:agentId` | GET | Get agent-specific activity | Auth |
+
+##### Recent Activity Routes (`analytics/routes/recent-activity-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/analytics/recent-activity` | GET | Get recent activity list | Auth |
+| `/analytics/recent-activity/stats` | GET | Get recent activity stats | Auth |
+| `/analytics/recent-activity/summary` | GET | Get activity summary | Auth |
+| `/analytics/recent-activity/types` | GET | Get activity types | Auth |
+| `/analytics/recent-activity/agents/:agentId` | GET | Get agent recent activity | Auth |
+| `/analytics/recent-activity/agents/:agentId/stats` | GET | Get agent activity stats | Auth |
+| `/analytics/recent-activity/live` | GET | Get live activity feed | Auth |
+| `/analytics/recent-activity/health` | GET | Health check | Auth |
+
+##### Transcript Routes (`analytics/routes/transcript-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/analytics/transcripts/:callId` | GET | Get call transcript | Auth |
+| `/analytics/transcripts` | GET | List transcripts | Auth |
+| `/analytics/transcripts/search` | GET | Search transcripts | Auth |
+| `/analytics/transcripts/analytics` | GET | Get transcript analytics | Auth |
+| `/analytics/transcripts/agents/:agentId/analytics` | GET | Get agent transcript analytics | Auth |
+| `/analytics/transcripts/stats/summary` | GET | Get transcript stats summary | Auth |
+
+---
+
+#### 4.27.4 Auth Domain
+
+**Route Files:** 2 files
+
+##### Auth Routes (`auth/routes/auth-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/auth/signup` | POST | Register new user | Public |
+| `/auth/sign-up` | POST | Register new user (alias) | Public |
+| `/auth/signin` | POST | User login | Public |
+| `/auth/login` | POST | User login (alias) | Public |
+| `/auth/verify-email` | POST | Verify email address | Public |
+| `/auth/resend-verification` | POST | Resend verification email | Public |
+| `/auth/forgot-password` | POST | Request password reset | Public |
+| `/auth/reset-password` | POST | Reset password with token | Public |
+| `/auth/signout` | POST | User logout | Public |
+| `/auth/refresh` | POST | Refresh authentication token | Public |
+| `/auth/me` | GET | Get current user info | Auth |
+| `/auth/verification-status` | GET | Get email verification status | Auth |
+| `/auth/resend-verification-authenticated` | POST | Resend verification (authenticated) | Auth |
+| `/auth/clear-promo-flags` | POST | Clear promotional flags | Auth |
+| `/auth/health` | GET | Health check | Public |
+
+##### Subscription Status Routes (`auth/routes/subscription-status-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/auth/subscription-status` | GET | Get current subscription status | Auth |
+
+---
+
+#### 4.27.5 Billing Domain
+
+**Route Files:** 7 files
+
+##### Billing Routes (`billing/routes/billing-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/billing/organizations/:org_id/current-costs` | GET | Get current billing costs | Permission: billing:read |
+| `/billing/organizations/:org_id/usage-summary` | GET | Get usage summary | Permission: billing:read |
+| `/billing/organizations/:org_id/usage` | GET | Get detailed usage | Permission: billing:read |
+| `/billing/organizations/:org_id/pricing` | GET | Get pricing information | Permission: billing:read |
+| `/billing/organizations/:org_id/usage-records` | GET | Get usage records | Permission: billing:read |
+| `/billing/organizations/:org_id/billing-settings` | GET | Get billing settings | Permission: billing:read |
+| `/billing/organizations/:org_id/billing-settings` | PUT | Update billing settings | Permission: billing:manage |
+| `/billing/pricing-rules` | GET | Get pricing rules | Auth |
+| `/billing/organizations/:org_id/balance` | GET | Get organization balance | Permission: billing:read |
+| `/billing/organizations/:org_id/add-credit` | POST | Add credit to balance | Permission: billing:manage_credits |
+| `/billing/organizations/:org_id/transactions` | GET | Get transaction history | Permission: billing:read |
+| `/billing/organizations/:org_id/billing-summary` | GET | Get billing summary | Permission: billing:read |
+| `/billing/master-admin/record-usage` | POST | Record usage (admin) | Permission: billing:record_usage |
+| `/billing/master-admin/organizations/:org_id/full-summary` | GET | Get full billing summary | Permission: billing:read |
+| `/billing/organizations/:org_id/overview` | GET | Get billing overview | Permission: billing:read |
+| `/billing/organizations/:org_id/usage-by-category` | GET | Get usage by category | Permission: billing:read |
+| `/billing/organizations/:org_id/card-charges` | GET | Get card charge history | Permission: billing:read |
+
+##### Enterprise Billing Routes (`billing/routes/enterprise-billing-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/billing/enterprise/status` | GET | Get enterprise billing status | Auth |
+| `/billing/enterprise/usage/receptionists` | GET | Get receptionist usage | Auth |
+| `/billing/enterprise/usage/overview` | GET | Get usage overview | Auth |
+| `/billing/enterprise/usage` | GET | Get enterprise usage | Auth |
+| `/billing/enterprise/invoice` | GET | Get current invoice | Auth |
+| `/billing/enterprise/balance` | GET | Get enterprise balance | Auth |
+| `/billing/enterprise/top-up` | POST | Top up enterprise balance | Auth |
+| `/billing/enterprise/auto-recharge` | POST | Configure auto-recharge | Auth |
+| `/billing/enterprise/convert` | POST | Convert to enterprise | Auth |
+| `/billing/enterprise/usage/category-breakdown` | GET | Get usage category breakdown | Auth |
+
+##### Metering Routes (`billing/routes/metering-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/billing/metering/stats` | GET | Get metering statistics | Permission: billing:view_usage |
+| `/billing/metering/verify` | POST | Verify usage record | Permission: billing:manage |
+| `/billing/metering/verify/:callSid` | GET | Verify specific call billing | Permission: billing:view_usage |
+| `/billing/metering/health` | GET | Get metering health status | Permission: billing:view_usage |
+| `/billing/metering/campaign/:campaignId/summary` | GET | Get campaign billing summary | Permission: billing:view_usage |
+| `/billing/metering/time-period/summary` | GET | Get time period summary | Permission: billing:view_usage |
+| `/billing/metering/campaigns/summary` | GET | Get all campaigns billing summary | Permission: billing:view_usage |
+
+##### Payment Routes (`billing/routes/payment-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/billing/payments/balance` | GET | Get payment balance | Auth |
+| `/billing/payments/add-funds` | POST | Add funds to account | Auth |
+| `/billing/payments/setup-intent` | POST | Create payment setup intent | Auth |
+| `/billing/payments/payment-methods` | GET | List payment methods | Auth |
+| `/billing/payments/payment-methods` | POST | Add payment method | Auth |
+| `/billing/payments/payment-methods/:id` | DELETE | Remove payment method | Auth |
+| `/billing/payments/payment-methods/:id/set-default` | POST | Set default payment method | Auth |
+| `/billing/payments/payment-history` | GET | Get payment history | Auth |
+| `/billing/payments/test-auto-recharge` | POST | Test auto-recharge | Permission: billing_manage |
+| `/billing/payments/payment-method-status` | GET | Get payment method status | Auth |
+| `/billing/payments/balance-requirements` | GET | Get balance requirements | Auth |
+| `/billing/payments/auto-billing-config` | PUT | Update auto-billing config | Permission: billing_manage |
+| `/billing/payments/create-portal-session` | POST | Create Stripe portal session | Auth |
+| `/billing/payments/suspension-status` | GET | Get suspension status | Auth |
+
+##### Promotional Code Routes (`billing/routes/promotional-code-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/billing/promo-codes/validate` | POST | Validate promotional code | Public |
+| `/billing/promo-codes/validate-for-user` | POST | Validate code for user | Auth |
+| `/billing/promo-codes/my-redemptions` | GET | Get user's redemptions | Auth |
+| `/billing/promo-codes/admin/codes` | GET | List all promo codes | Master Admin |
+| `/billing/promo-codes/admin/codes` | POST | Create promo code | Master Admin |
+| `/billing/promo-codes/admin/codes/generate` | POST | Generate promo codes | Master Admin |
+| `/billing/promo-codes/admin/codes/:id` | GET | Get promo code details | Master Admin |
+| `/billing/promo-codes/admin/codes/:id` | PUT | Update promo code | Master Admin |
+| `/billing/promo-codes/admin/codes/:id/deactivate` | POST | Deactivate promo code | Master Admin |
+| `/billing/promo-codes/admin/codes/:id/activate` | POST | Activate promo code | Master Admin |
+| `/billing/promo-codes/admin/codes/:id/redemptions` | GET | Get code redemptions | Master Admin |
+| `/billing/promo-codes/admin/codes/:id/stats` | GET | Get code statistics | Master Admin |
+
+##### Receptionist Billing Routes (`billing/routes/receptionist-billing-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/billing/receptionist/usage/:organizationId` | GET | Get receptionist usage | Auth |
+| `/billing/receptionist/quota-status/:organizationId` | GET | Get quota status | Auth |
+| `/billing/receptionist/call-history/:organizationId` | GET | Get call history | Auth |
+| `/billing/receptionist/plan-info/:organizationId` | GET | Get plan information | Auth |
+| `/billing/receptionist/available-plans` | GET | Get available plans | Auth |
+| `/billing/receptionist/usage-analytics/:organizationId` | GET | Get usage analytics | Auth |
+| `/billing/receptionist/validation-stats/:organizationId` | GET | Get validation statistics | Auth |
+
+##### Subscription Routes (`billing/routes/subscription-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/billing/subscriptions/plans` | GET | List subscription plans | Auth |
+| `/billing/subscriptions` | POST | Create subscription | Auth |
+| `/billing/subscriptions/renew` | POST | Renew subscription | Auth |
+| `/billing/subscriptions/status` | GET | Get subscription status | Auth |
+| `/billing/subscriptions/my` | GET | Get current subscription | Auth |
+| `/billing/subscriptions/:id/usage` | GET | Get subscription usage | Auth |
+| `/billing/subscriptions/:stripe_subscription_id/status` | PUT | Update subscription status | System Admin |
+| `/billing/subscriptions/process-renewals` | POST | Process pending renewals | System Admin |
+| `/billing/subscriptions/:id/reload-balance` | POST | Reload subscription balance | System Admin |
+| `/billing/subscriptions/allowance/:service_type` | GET | Get service allowance | Auth |
+| `/billing/subscriptions/track-usage` | POST | Track usage | Auth |
+| `/billing/subscriptions/process-call-billing` | POST | Process call billing | Auth |
+| `/billing/subscriptions/validate-call-allowance` | POST | Validate call allowance | Auth |
+| `/billing/subscriptions/webhook` | POST | Stripe webhook handler | Public |
+| `/billing/subscriptions/:id/details` | GET | Get subscription details | Auth |
+| `/billing/subscriptions/:id/cancel` | PUT | Cancel subscription | Auth |
+| `/billing/subscriptions/enterprise-interest` | POST | Express enterprise interest | Auth |
+| `/billing/subscriptions/did-pricing/:organizationId` | GET | Get DID pricing | Auth |
+| `/billing/subscriptions/charge-did-upfront` | POST | Charge for DID upfront | Auth |
+
+---
+
+#### 4.27.6 Campaigns Domain
+
+**Route Files:** 4 files
+
+##### Autodialer Routes (`campaigns/routes/autodialer-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/campaigns/autodialer/start` | POST | Start autodialer | Permission: autodialer:manage |
+| `/campaigns/autodialer/stop` | POST | Stop autodialer | Permission: autodialer:manage |
+| `/campaigns/autodialer/rate` | POST | Set dialing rate | Permission: autodialer:manage |
+| `/campaigns/autodialer/concurrent` | POST | Set max concurrent calls | Permission: autodialer:manage |
+| `/campaigns/autodialer/status` | GET | Get autodialer status | Permission: autodialer:read |
+| `/campaigns/autodialer/active-calls` | GET | Get active calls list | Permission: autodialer:read |
+| `/campaigns/autodialer/metrics` | GET | Get autodialer metrics | Permission: autodialer:read |
+| `/campaigns/autodialer/tcpa/windows` | GET | Get TCPA calling windows | Permission: autodialer:read |
+| `/campaigns/autodialer/tcpa/check` | POST | Check TCPA compliance | Permission: autodialer:read |
+
+##### Campaign Intake Routes (`campaigns/routes/campaign-intake-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/campaigns/intake/sessions` | POST | Start intake session | Auth |
+| `/campaigns/intake/sessions/:sessionId` | GET | Get intake session | Auth |
+| `/campaigns/intake/sessions/:sessionId/message` | POST | Send message in session | Auth |
+| `/campaigns/intake/sessions/:sessionId/complete` | POST | Complete intake session | Auth |
+
+##### Campaign Routes (`campaigns/routes/campaign-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/campaigns/parse-lead-list` | POST | Parse uploaded lead list | Auth |
+| `/campaigns` | POST | Create new campaign | Permission: campaigns:create |
+| `/campaigns` | GET | List campaigns | Permission: campaigns:read |
+| `/campaigns/published` | GET | List published campaigns | Auth |
+| `/campaigns/dashboard-list` | GET | Get dashboard campaign list | Auth |
+| `/campaigns/draft/current` | GET | Get current draft campaign | Permission: campaigns:read |
+| `/campaigns/cps-budget` | GET | Get CPS budget | Auth |
+| `/campaigns/:campaignId` | GET | Get campaign details | Permission: campaigns:read |
+| `/campaigns/:campaignId` | PUT | Update campaign | Permission: campaigns:update |
+| `/campaigns/:campaignId/config` | PATCH | Update campaign config | Permission: campaigns:update |
+| `/campaigns/:campaignId/dial-rate` | PATCH | Update dial rate | Permission: campaigns:update |
+| `/campaigns/:campaignId/publish` | POST | Publish campaign | Permission: campaigns:update |
+| `/campaigns/:campaignId` | DELETE | Delete campaign | Permission: campaigns:delete |
+| `/campaigns/:campaignId/launch` | POST | Launch campaign | Permission: campaigns:manage |
+| `/campaigns/:campaignId/pause` | POST | Pause campaign | Permission: campaigns:manage |
+| `/campaigns/:campaignId/resume` | POST | Resume campaign | Permission: campaigns:manage |
+| `/campaigns/:campaignId/complete` | POST | Complete campaign | Permission: campaigns:manage |
+| `/campaigns/:campaignId/stats` | GET | Get campaign statistics | Permission: campaigns:read |
+| `/campaigns/:campaignId/analytics` | GET | Get campaign analytics | Permission: campaigns:read |
+| `/campaigns/:campaignId/analytics/comprehensive` | GET | Get comprehensive analytics | Permission: campaigns:read |
+| `/campaigns/:campaignId/progress` | GET | Get campaign progress | Permission: campaigns:read |
+| `/campaigns/:campaignId/analytics/update` | POST | Update analytics | Permission: campaigns:manage |
+| `/campaigns/:campaignId/concurrency` | GET | Get concurrency settings | Permission: campaigns:read |
+| `/campaigns/:campaignId/leads` | GET | Get campaign leads | Permission: campaigns:read_leads |
+| `/campaigns/:campaignId/next-leads` | GET | Get next leads to call | Permission: campaigns:read_leads |
+| `/campaigns/:campaignId/leads/:leadId/disposition` | POST | Set lead disposition | Permission: campaigns:manage_leads |
+| `/campaigns/:campaignId/clear-cache` | POST | Clear campaign cache | Permission: campaigns:manage |
+| `/campaigns/minimum-balance` | GET | Get minimum balance required | Auth |
+| `/campaigns/:campaignId/leads` | POST | Add leads to campaign | Permission: campaigns:manage |
+| `/campaigns/estimate-cost` | POST | Estimate campaign cost | Auth |
+| `/campaigns/:campaignId/supercharge` | GET | Get supercharge settings | Permission: campaigns:read |
+| `/campaigns/supercharge/preview` | POST | Preview supercharge | Auth |
+| `/campaigns/:campaignId/supercharge` | PUT | Update supercharge settings | Permission: campaigns:update |
+
+##### Campaign Transfers Routes (`campaigns/routes/campaign-transfers-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/campaigns/:campaignId/transfers` | GET | Get campaign transfers | Auth |
+| `/campaigns/:campaignId/transfers/stats` | GET | Get transfer statistics | Auth |
+| `/campaigns/:campaignId/transfers/:transferId` | GET | Get transfer details | Auth |
+| `/campaigns/:campaignId/transfers/:transferId/recording` | GET | Get transfer recording | Auth |
+
+---
+
+#### 4.27.7 Document Collection Domain
+
+**Route Files:** 5 files
+
+##### AI5 Document Collection Routes (`document-collection/routes/ai5-document-collection-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/documents` | POST | Create document | Permission: documents:create |
+| `/documents` | GET | List documents | Permission: documents:read |
+| `/documents/:id` | GET | Get document | Permission: documents:read |
+| `/documents/:id` | PUT | Update document | Permission: documents:update |
+
+##### Document Request Routes (`document-collection/routes/document-request-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/documents/templates` | GET | List document templates | Auth |
+| `/documents/requests` | POST | Create document request | Auth |
+| `/documents/requests/:id/start` | POST | Start document request | Auth |
+| `/documents/requests` | GET | List document requests | Auth |
+| `/documents/requests/:id` | GET | Get document request | Auth |
+| `/documents/requests/:id/initiate` | POST | Initiate document request | Auth |
+| `/documents/requests/:id/verify-rejection` | POST | Verify rejection | Auth |
+| `/documents/requests/:id/resume` | POST | Resume document request | Auth |
+| `/documents/requests/:id` | DELETE | Delete document request | Auth |
+| `/documents/requests/:id/conversation-history` | GET | Get conversation history | Auth |
+
+##### Document View Routes (`document-collection/routes/document-view-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/documents/submissions/:id/view` | GET | View document submission | Auth |
+| `/documents/submissions/:id/download` | GET | Download document submission | Auth |
+
+##### Tool Routes (`document-collection/routes/tool-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/documents/tools/send_document_link` | POST | Send document link via AI tool | Public |
+| `/documents/tools/log_call_outcome` | POST | Log call outcome via AI tool | Public |
+
+##### Upload Routes (`document-collection/routes/upload-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/documents/upload/:token` | POST | Upload document with token | Public |
+| `/documents/upload/:token/info` | GET | Get upload info | Public |
+
+---
+
+#### 4.27.8 Employees Domain
+
+**Route Files:** 1 file
+
+##### Employee Routes (`employees/routes/employee-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/employees/roles` | GET | List employee roles | Auth |
+| `/employees` | GET | List employees | Auth + Org |
+| `/employees/hierarchy` | GET | Get employee hierarchy | Auth + Org |
+| `/employees/:id` | GET | Get employee details | Auth + Org |
+| `/employees` | POST | Create employee | Permission: organizations:manage |
+| `/employees/:id` | PATCH | Update employee | Permission: organizations:manage |
+| `/employees/:id` | DELETE | Delete employee | Permission: organizations:manage |
+| `/employees/:id/tasks` | GET | Get employee tasks | Auth + Org |
+| `/employees/:id/tasks` | POST | Create employee task | Permission: organizations:manage |
+| `/employees/tasks/:taskId` | PATCH | Update task | Permission: organizations:manage |
+| `/employees/tasks/:taskId/actions` | GET | Get task actions | Auth + Org |
+| `/employees/tasks/:taskId/actions` | POST | Add task action | Auth + Org |
+| `/employees/stats/overview` | GET | Get employee stats overview | Auth + Org |
+
+---
+
+#### 4.27.9 Integrations Domain
+
+**Route Files:** 7 files
+
+##### Email Intake Routes (`integrations/routes/email-intake-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/integrations/email-intake/receptionist/:receptionistConfigId` | GET | Get email intake config | Auth |
+| `/integrations/email-intake/receptionist/:receptionistConfigId` | POST | Create email intake config | Auth |
+| `/integrations/email-intake/:configId/email-settings` | PATCH | Update email settings | Auth |
+| `/integrations/email-intake/:configId/versions` | GET | Get config versions | Auth |
+| `/integrations/email-intake/:configId/draft` | GET | Get draft version | Auth |
+| `/integrations/email-intake/version/:versionId/questions` | PATCH | Update version questions | Auth |
+| `/integrations/email-intake/version/:versionId/submit` | POST | Submit version for review | Auth |
+| `/integrations/email-intake/version/:versionId/default-snippet` | GET | Get default snippet | Auth |
+| `/integrations/email-intake/admin/pending-reviews` | GET | Get pending reviews (admin) | Lojiq Internal |
+| `/integrations/email-intake/admin/version/:versionId/approve` | POST | Approve version | Lojiq Internal |
+| `/integrations/email-intake/admin/version/:versionId/reject` | POST | Reject version | Lojiq Internal |
+| `/integrations/email-intake/admin/version/:versionId/snippet` | PATCH | Update snippet (admin) | Lojiq Internal |
+
+##### Email Intake Tool Routes (`integrations/routes/email-intake-tool-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/integrations/email-intake-tool/submit` | POST | Submit email intake via AI tool | Public |
+
+##### GoHighLevel Routes (`integrations/routes/gohighlevel-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/integrations/gohighlevel/status` | GET | Get GHL connection status | Auth |
+| `/integrations/gohighlevel/configure` | POST | Configure GHL integration | Auth |
+| `/integrations/gohighlevel/disable` | DELETE | Disable GHL integration | Auth |
+| `/integrations/gohighlevel/webhook-logs` | GET | Get webhook logs | Auth |
+| `/integrations/gohighlevel/test` | POST | Test GHL connection | Auth |
+| `/integrations/gohighlevel/test-with-lead` | POST | Test with lead data | Auth |
+
+##### Salesforce Admin Routes (`integrations/routes/salesforce-admin-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/integrations/salesforce/connect` | POST | Connect to Salesforce | Auth |
+| `/integrations/salesforce/callback` | GET | OAuth callback | Public |
+| `/integrations/salesforce/disconnect` | DELETE | Disconnect Salesforce | Auth |
+| `/integrations/salesforce/status` | GET | Get connection status | Auth |
+| `/integrations/salesforce/integrations` | POST | Create Salesforce integration | Auth |
+| `/integrations/salesforce/integrations` | GET | List integrations | Auth |
+| `/integrations/salesforce/integrations/:integrationId` | DELETE | Delete integration | Auth |
+| `/integrations/salesforce/submissions` | GET | Get submissions | Auth |
+| `/integrations/salesforce/stats` | GET | Get integration statistics | Auth |
+| `/integrations/salesforce/objects` | GET | Get Salesforce objects | Auth |
+| `/integrations/salesforce/objects/:objectType/fields` | GET | Get object fields | Auth |
+
+##### Salesforce Intake Routes (`integrations/routes/salesforce-intake-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/integrations/salesforce-intake/intake-webhook` | POST | Salesforce intake webhook | Public |
+| `/integrations/salesforce-intake/test-submission` | POST | Test submission | Auth |
+| `/integrations/salesforce-intake/submissions` | GET | Get intake submissions | Auth |
+
+##### Salesforce Tool Routes (`integrations/routes/salesforce-tool-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/integrations/salesforce-tool/submit_intake` | POST | Submit intake via AI tool | Public |
+| `/integrations/salesforce-tool/test` | GET | Test endpoint | Public |
+
+##### ViciDial Routes (`integrations/routes/vicidial-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/integrations/vicidial/status` | GET | Get ViciDial status | Auth |
+| `/integrations/vicidial/configure` | POST | Configure ViciDial | Auth |
+| `/integrations/vicidial/disable` | DELETE | Disable ViciDial | Auth |
+| `/integrations/vicidial/webhook-logs` | GET | Get webhook logs | Auth |
+| `/integrations/vicidial/test` | POST | Test ViciDial connection | Auth |
+| `/integrations/vicidial/test-with-lead` | POST | Test with lead data | Auth |
+
+---
+
+#### 4.27.10 Legal Domain
+
+**Route Files:** 1 file
+
+##### Legal Routes (`legal/routes/legal-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/legal/documents/latest/:type` | GET | Get latest legal document | Public |
+| `/legal/user/acceptance-status` | GET | Get user acceptance status | Auth |
+| `/legal/user/accept` | POST | Accept legal document | Auth |
+| `/legal/user/acceptances` | GET | Get user acceptances | Auth |
+| `/legal/campaign/:campaignId/acknowledgement-status` | GET | Get campaign acknowledgement | Auth |
+| `/legal/campaign/:campaignId/acknowledge` | POST | Acknowledge campaign terms | Auth |
+| `/legal/documents` | GET | List legal documents | Auth |
+| `/legal/documents` | POST | Create legal document | Master Admin |
+| `/legal/documents/:documentId` | PUT | Update legal document | Master Admin |
+| `/legal/documents/:documentId/activate` | POST | Activate legal document | Master Admin |
+
+---
+
+#### 4.27.11 Notifications Domain
+
+**Route Files:** 2 files
+
+##### Notification Routes (`notifications/routes/notification-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/notifications/org-config` | GET | Get organization notification config | Auth |
+| `/notifications/org-config` | POST | Create organization notification config | Auth |
+| `/notifications/org-config` | PUT | Update organization notification config | Auth |
+| `/notifications/user-preferences` | GET | Get user notification preferences | Auth |
+| `/notifications/user-preferences` | PUT | Update user notification preferences | Auth |
+| `/notifications/trigger` | POST | Trigger manual notification | Auth |
+| `/notifications/channels/test` | POST | Test notification channel | Auth |
+| `/notifications/org-config/slack` | POST | Configure Slack integration | Auth |
+| `/notifications/org-config/slack/test` | POST | Test Slack integration | Auth |
+
+##### Organization Alert Routes (`notifications/routes/organization-alert-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/notifications/alerts` | GET | Get organization alerts | Auth |
+| `/notifications/alerts/:id` | GET | Get specific alert | Auth |
+| `/notifications/alerts/:id/acknowledge` | POST | Acknowledge alert | Auth |
+| `/notifications/alerts/stats` | GET | Get alert statistics | Auth |
+
+---
+
+#### 4.27.12 Onboarding Domain
+
+**Route Files:** 1 file
+
+##### Onboarding Routes (`onboarding/routes/onboarding-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/onboarding/create-organization` | POST | Create new organization | Auth |
+| `/onboarding/organization` | POST | Create organization (alias) | Auth |
+| `/onboarding/join-by-invitation` | POST | Join by invitation | Auth |
+| `/onboarding/request-to-join` | POST | Request to join organization | Auth |
+| `/onboarding/subscription-plans` | GET | Get available subscription plans | Auth |
+| `/onboarding/select-plan` | POST | Select subscription plan | Auth |
+
+---
+
+#### 4.27.13 Orchestration Domain
+
+**Route Files:** 3 files
+
+##### Orchestration Routes (`orchestration/routes/orchestration-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/orchestration/agents` | GET | List orchestrated agents | Auth |
+| `/orchestration/agents/:id` | GET | Get agent details | Auth |
+| `/orchestration/agents/:id/status` | GET | Get agent status | Auth |
+| `/orchestration/conversations` | GET | List agent conversations | Auth |
+| `/orchestration/conversations/:id` | GET | Get conversation details | Auth |
+
+##### AI Agent Chat Routes (`orchestration/routes/ai-agent-chat-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/orchestration/chat/start` | POST | Start chat conversation | Auth |
+| `/orchestration/chat/message` | POST | Send chat message | Auth |
+| `/orchestration/chat/:conversationId` | GET | Get conversation | Auth |
+| `/orchestration/chat/:conversationId/close` | POST | Close conversation | Auth |
+
+---
+
+#### 4.27.14 Organizations Domain
+
+**Route Files:** 12 files
+
+##### Business Intelligence Routes (`organizations/routes/business-intelligence-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/organizations/business-intelligence/analyze` | POST | Analyze business intelligence | Permission: organizations:update |
+| `/organizations/business-intelligence` | GET | Get business intelligence | Permission: organizations:view |
+| `/organizations/business-intelligence/hours` | GET | Get business hours | Permission: organizations:view |
+| `/organizations/business-intelligence/refresh-agents` | POST | Refresh agent context | Permission: ai_agents:update |
+| `/organizations/business-intelligence/context/:agent_id` | GET | Get agent context | Permission: ai_agents:view |
+
+##### Developer Routes (`organizations/routes/developer-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/organizations/developer/features/:orgId/overrides` | GET | Get feature overrides | Developer Access |
+| `/organizations/developer/features/:orgId/available` | GET | Get available features | Developer Access |
+| `/organizations/developer/features/:orgId/:featureKey` | PATCH | Toggle feature | Developer Access |
+| `/organizations/developer/features/:orgId/:featureKey` | DELETE | Remove feature override | Developer Access |
+| `/organizations/developer/features/:orgId/overrides/all` | DELETE | Clear all overrides | Developer Access |
+| `/organizations/developer/features/:orgId/audit` | GET | Get feature audit log | Developer Access |
+
+##### Industry Template Routes (`organizations/routes/industry-template-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/organizations/industry-templates` | GET | List industry templates | Auth |
+| `/organizations/industry-templates/:id` | GET | Get template by ID | Auth |
+| `/organizations/industry-templates/slug/:slug` | GET | Get template by slug | Auth |
+| `/organizations/industry-templates` | POST | Create template | Master Admin |
+| `/organizations/industry-templates/:id` | PUT | Update template | Master Admin |
+| `/organizations/industry-templates/:id` | DELETE | Delete template | Master Admin |
+| `/organizations/industry-templates/:id/apply/:organizationId` | POST | Apply template | Auth |
+| `/organizations/industry-templates/meta/categories` | GET | Get template categories | Auth |
+
+##### Organization Admin Routes (`organizations/routes/organization-admin-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/organizations/:organizationId/admins` | GET | List organization admins | Auth |
+| `/organizations/:organizationId/admins` | POST | Add organization admin | Auth |
+| `/organizations/:organizationId/admins/:adminId` | PUT | Update admin | Auth |
+| `/organizations/:organizationId/admins/:adminId` | DELETE | Remove admin | Auth |
+| `/organizations/:organizationId/admins/:userId/check` | GET | Check admin status | Auth |
+| `/organizations/:organizationId/admins/permissions/:userId` | GET | Get admin permissions | Auth |
+| `/organizations/:organizationId/admins/bulk` | POST | Bulk add admins | Master Admin |
+
+##### Organization Approval Routes (`organizations/routes/organization-approval-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/organizations/approvals/pending` | GET | Get pending approvals | Auth |
+| `/organizations/approvals/:requestId` | GET | Get approval request | Auth |
+| `/organizations/approvals/:requestId/approve` | POST | Approve request | Auth |
+| `/organizations/approvals/:requestId/reject` | POST | Reject request | Auth |
+| `/organizations/approvals/:requestId/notes` | POST | Add notes | Auth |
+| `/organizations/approvals/:requestId/priority` | PATCH | Update priority | Auth |
+| `/organizations/approvals/:requestId/history` | GET | Get request history | Auth |
+| `/organizations/approvals/bulk-approve` | POST | Bulk approve | Auth |
+| `/organizations/approvals/metrics` | GET | Get approval metrics | Auth |
+| `/organizations/:organizationId/approval-status` | GET | Get org approval status | Auth |
+
+##### Organization Industry Admin Routes (`organizations/routes/organization-industry-admin-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/organizations/:orgId/industry` | PUT | Update industry | Auth |
+| `/organizations/:orgId/industry-options` | GET | Get industry options | Auth |
+| `/organizations/:orgId/industry/validate` | POST | Validate industry | Auth |
+| `/organizations/industry-statistics` | GET | Get industry statistics | Auth |
+| `/organizations/:orgId/industry/dependencies` | GET | Get industry dependencies | Auth |
+| `/organizations/:orgId/industry/compatibility/:targetIndustry` | GET | Check compatibility | Auth |
+| `/organizations/:orgId/industry/backup` | POST | Backup industry config | Auth |
+| `/organizations/industries/templates` | GET | Get industry templates | Auth |
+
+##### Organization Prompts Routes (`organizations/routes/organization-prompts.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/organizations/prompts` | GET | List organization prompts | Auth |
+| `/organizations/prompts` | POST | Create prompt | Auth |
+| `/organizations/prompts/receptionist/active` | GET | Get active receptionist prompt | Auth |
+| `/organizations/prompts/:promptId` | GET | Get prompt | Auth |
+| `/organizations/prompts/:promptId` | PUT | Update prompt | Auth |
+
+##### Organization Routes (`organizations/routes/organization-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/organizations` | POST | Create organization | Permission: organizations:create |
+| `/organizations` | GET | List organizations | Permission: organizations:read |
+| `/organizations/me` | GET | Get current organization | Auth |
+| `/organizations/:orgId` | GET | Get organization by ID | Permission: organizations:read |
+| `/organizations/:orgId` | PUT | Update organization | Permission: organizations:update |
+| `/organizations/:orgId/set-lojiq-internal` | PUT | Set as lojiq internal | Master Admin |
+| `/organizations/:orgId` | DELETE | Delete organization | Permission: organizations:delete |
+| `/organizations/:orgId/members` | POST | Add member | Permission: organizations:manage_members |
+| `/organizations/:orgId/members` | GET | List members | Permission: organizations:read_members |
+| `/organizations/:orgId/members/:userId` | PUT | Update member | Permission: organizations:manage_members |
+| `/organizations/:orgId/members/:userId` | DELETE | Remove member | Permission: organizations:manage_members |
+| `/organizations/:orgId/features` | GET | Get org features | Auth |
+| `/organizations/admin/all-with-roles` | GET | Get all orgs with roles | Master Admin |
+| `/organizations/:id/deal-notification-settings` | GET | Get deal notification settings | Auth |
+| `/organizations/:id/deal-notification-settings` | PATCH | Update deal notification settings | Auth |
+| `/organizations/:id/provision-twilio` | POST | Provision Twilio subaccount | Master Admin |
+
+##### Permission Routes (`organizations/routes/permission-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/organizations/permissions` | GET | List all permissions | Auth |
+| `/organizations/permissions/categories` | GET | Get permission categories | Auth |
+| `/organizations/permissions/category/:category` | GET | Get permissions by category | Auth |
+| `/organizations/permissions/check` | POST | Check multiple permissions | Permission: permissions:check |
+| `/organizations/permissions/check-single` | POST | Check single permission | Permission: permissions:check |
+| `/organizations/permissions/evaluate` | POST | Evaluate permissions | Permission: permissions:check |
+| `/organizations/permissions/users/:userId` | GET | Get user permissions | Permission: permissions:read |
+| `/organizations/permissions/users/:userId/role` | GET | Get user role | Permission: permissions:read |
+| `/organizations/permissions` | POST | Create permission | Permission: permissions:create |
+| `/organizations/permissions/clear-cache` | POST | Clear permission cache | Permission: permissions:manage_cache |
+| `/organizations/permissions/cache/stats` | GET | Get cache statistics | Permission: permissions:manage_cache |
+| `/organizations/permissions/validate-name` | POST | Validate permission name | Permission: permissions:create |
+
+##### Role Routes (`organizations/routes/role-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/organizations/roles` | GET | List roles | Permission: roles:read |
+| `/organizations/roles/available-for-organization` | GET | Get available roles | Auth |
+| `/organizations/roles/:id` | GET | Get role by ID | Permission: roles:read |
+| `/organizations/roles` | POST | Create role | Permission: roles:create |
+| `/organizations/roles/:id` | PUT | Update role | Permission: roles:update |
+| `/organizations/roles/:id` | DELETE | Delete role | Permission: roles:delete |
+| `/organizations/roles/:id/permissions` | POST | Add permissions | Permission: roles:manage_permissions |
+| `/organizations/roles/:id/permissions/:permissionId` | DELETE | Remove permission | Permission: roles:manage_permissions |
+| `/organizations/roles/:id/users` | POST | Assign user | Permission: roles:assign_users |
+| `/organizations/roles/:id/users/:userId` | DELETE | Unassign user | Permission: roles:assign_users |
+| `/organizations/roles/templates` | GET | Get role templates | Auth |
+| `/organizations/roles/from-template` | POST | Create from template | Permission: roles:create |
+
+##### Role Template Routes (`organizations/routes/role-template-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/organizations/role-templates` | GET | List role templates | Auth |
+| `/organizations/role-templates/:templateId` | GET | Get template by ID | Auth |
+| `/organizations/role-templates/:templateId/clone` | POST | Clone template | Auth |
+| `/organizations/role-templates/custom` | POST | Create custom template | Auth |
+| `/organizations/role-templates/roles/:roleId/permissions` | PUT | Update role permissions | Auth |
+| `/organizations/role-templates/organizations/:organizationId/roles` | GET | Get org roles | Auth |
+| `/organizations/role-templates/validate-slug` | POST | Validate slug | Auth |
+| `/organizations/role-templates/organizations/:organizationId/analytics` | GET | Get role analytics | Auth |
+
+##### User Profile Routes (`organizations/routes/user-profile-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/organizations/user/profile` | GET | Get user profile | Auth |
+| `/organizations/user/profile` | PUT | Update user profile | Auth |
+| `/organizations/user/change-password` | POST | Change password | Auth |
+| `/organizations/user/notification-preferences` | GET | Get notification preferences | Auth |
+| `/organizations/user/notification-preferences` | PUT | Update notification preferences | Auth |
+| `/organizations/user/communication-preferences` | GET | Get communication preferences | Auth |
+| `/organizations/user/communication-preferences` | PUT | Update communication preferences | Auth |
+
+##### User Routes (`organizations/routes/user-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/organizations/users/create-with-organization` | POST | Create user with org | Master Admin |
+| `/organizations/users` | POST | Create user | Permission: users:create |
+| `/organizations/users` | GET | List users | Permission: users:read |
+| `/organizations/users/me` | GET | Get current user | Auth |
+| `/organizations/users/me/admin-status` | GET | Get admin status | Auth |
+| `/organizations/users/:userId` | GET | Get user by ID | Permission: users:read |
+| `/organizations/users/:userId/basic` | GET | Get basic user info | Permission: users:read |
+| `/organizations/users/:userId/role` | PUT | Update user role | Auth |
+| `/organizations/users/:userId/organization/:organizationId` | DELETE | Remove from org | Auth |
+| `/organizations/users/:userId/permanent` | DELETE | Permanently delete user | Master Admin |
+| `/organizations/users/organization/:organizationId/roles` | GET | Get org user roles | Permission: roles:read |
+| `/organizations/users/:userId/organizations` | GET | Get user orgs | Permission: users:read |
+| `/organizations/users/:userId` | PUT | Update user | Permission: users:update |
+| `/organizations/users/:userId/admin-reset-password` | POST | Admin reset password | Master Admin |
+| `/organizations/users/:userId/phone` | PUT | Update user phone | Master Admin |
+| `/organizations/users/:userId` | DELETE | Delete user | Permission: users:delete |
+| `/organizations/users/cleanup-orphaned` | POST | Cleanup orphaned users | Master Admin |
+| `/organizations/users/admin/users` | GET | Admin list all users | Master Admin |
+
+---
+
+#### 4.27.15 Portal Domain
+
+**Route Files:** 6 files
+
+##### Portal Analytics Routes (`portal/routes/portal-analytics-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/portal/analytics/sales-funnel` | GET | Get sales funnel data | Auth |
+| `/portal/analytics/mrr-trend` | GET | Get MRR trend data | Auth |
+| `/portal/analytics/customer-acquisition` | GET | Get customer acquisition data | Auth |
+| `/portal/analytics/kpis` | GET | Get KPI metrics | Auth |
+| `/portal/analytics/health` | GET | Health check | Public |
+
+##### Portal CRM Routes (`portal/routes/portal-crm-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/portal/crm/clients` | GET | List clients | Auth |
+| `/portal/crm/clients/:id` | GET | Get client details | Auth |
+| `/portal/crm/clients` | POST | Create client | Auth |
+| `/portal/crm/clients/:id` | PUT | Update client | Auth |
+| `/portal/crm/clients/:id` | PATCH | Partial update client | Auth |
+| `/portal/crm/clients/:id` | DELETE | Delete client | Auth |
+| `/portal/crm/metrics` | GET | Get CRM metrics | Auth |
+| `/portal/crm/filter-options` | GET | Get filter options | Auth |
+| `/portal/crm/clients/:id/audit` | GET | Get client audit trail | Auth |
+| `/portal/crm/organizations` | GET | List organizations | Auth |
+| `/portal/crm/organizations/:organizationId` | GET | Get organization | Auth |
+| `/portal/crm/clients/:clientId/communications` | GET | Get communications | Auth |
+| `/portal/crm/clients/:clientId/sms` | POST | Send SMS to client | Auth |
+| `/portal/crm/clients/:clientId/call` | POST | Initiate call to client | Auth |
+
+##### Portal Lead Routes (`portal/routes/portal-lead-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/portal/leads` | POST | Create lead | Permission: portal_leads:create |
+| `/portal/leads` | GET | List leads | Permission: portal_leads:read |
+| `/portal/leads/:leadId/stage` | PUT | Update lead stage | Permission: portal_leads:update |
+| `/portal/leads/:leadId/notes` | PUT | Update lead notes | Permission: portal_leads:update |
+| `/portal/leads/:leadId` | GET | Get lead details | Permission: portal_leads:read |
+
+##### Portal SMS Routes (`portal/routes/portal-sms-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/portal/leads/:leadId/sms` | GET | Get lead SMS history | Permission: portal_leads:read |
+| `/portal/leads/:leadId/sms` | POST | Send SMS to lead | Permission: portal_leads:update |
+
+##### Portal Task Routes (`portal/routes/portal-task-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/portal/tasks` | GET | List tasks | Permission: portal_tasks:read |
+| `/portal/tasks` | POST | Create task | Permission: portal_tasks:create |
+| `/portal/tasks/:taskId` | PUT | Update task | Permission: portal_tasks:update |
+| `/portal/tasks/:taskId` | GET | Get task details | Permission: portal_tasks:read |
+
+##### Portal Template Routes (`portal/routes/portal-template-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/portal/sms-templates` | GET | List SMS templates | Permission: portal_leads:read |
+
+---
+
+#### 4.27.16 Prompts Domain
+
+**Route Files:** 1 file
+
+##### Prompt Preview Routes (`prompts/routes/prompt-preview-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/prompts/:agentId/preview` | POST | Preview compiled prompt | Auth |
+| `/prompts/:agentId/injections` | GET | Get prompt injections | Auth |
+
+---
+
+#### 4.27.17 Sales Agent Domain
+
+**Route Files:** 2 files
+
+##### Sales Agent Admin Routes (`sales-agent/routes/sales-agent-admin-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/sales-agent/admin/leads` | GET | List captured leads | Auth |
+| `/sales-agent/admin/leads/:leadId` | PATCH | Update lead | Auth |
+
+##### Sales Agent Tool Routes (`sales-agent/routes/sales-agent-tool-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/sales-agent/tools/capture-lead` | POST | Capture lead via AI | Public |
+| `/sales-agent/tools/create-support-ticket` | POST | Create support ticket via AI | Public |
+| `/sales-agent/tools/send-sms-followup` | POST | Send SMS followup via AI | Public |
+
+---
+
+#### 4.27.18 Support Domain
+
+**Route Files:** 2 files
+
+##### Phone Support Routes (`support/routes/phone-support-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/support/phone/request-call` | POST | Request support callback | Auth |
+| `/support/phone/twiml` | POST | Twilio TwiML webhook | Twilio Webhook |
+| `/support/phone/status` | POST | Call status webhook | Twilio Webhook |
+| `/support/phone/tools/notify-engineer` | POST | AI tool: notify engineer | Tool Request |
+| `/support/phone/tools/pause-campaign` | POST | AI tool: pause campaign | Tool Request |
+| `/support/phone/tools/resume-campaign` | POST | AI tool: resume campaign | Tool Request |
+| `/support/phone/tools/create-ticket` | POST | AI tool: create ticket | Tool Request |
+| `/support/phone/tools/lookup-info` | POST | AI tool: lookup info | Tool Request |
+
+##### Support Routes (`support/routes/support-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/support/tickets` | POST | Create support ticket | Auth |
+| `/support/tickets/stats` | GET | Get ticket statistics | Master Admin |
+| `/support/tickets/:ticketId/assign` | PATCH | Assign ticket | Master Admin |
+| `/support/tickets/bulk-update` | POST | Bulk update tickets | Master Admin |
+| `/support/tickets/:ticketId/notes` | GET | Get ticket notes | Master Admin |
+| `/support/tickets/:ticketId/notes` | POST | Add ticket note | Master Admin |
+| `/support/canned-responses` | GET | List canned responses | Master Admin |
+| `/support/canned-responses` | POST | Create canned response | Master Admin |
+| `/support/canned-responses/:id` | DELETE | Delete canned response | Master Admin |
+| `/support/staff` | GET | List support staff | Master Admin |
+| `/support/tickets` | GET | List all tickets | Master Admin |
+| `/support/tickets/active` | GET | Get user's active tickets | Auth |
+| `/support/tickets/history` | GET | Get user's ticket history | Auth |
+| `/support/tickets/:ticketId` | GET | Get ticket details | Master Admin |
+| `/support/tickets/:ticketId` | PATCH | Update ticket | Master Admin |
+| `/support/tickets/:ticketId/messages` | GET | Get ticket messages | Auth |
+| `/support/tickets/:ticketId/close` | PUT | Close ticket | Auth |
+| `/support/tickets/:ticketId/reopen` | PUT | Reopen ticket | Auth |
+| `/support/tickets/:ticketId/mark-prompt-shown` | PUT | Mark prompt shown | Auth |
+| `/support/tickets/:ticketId/messages` | POST | Add message to ticket | Auth |
+| `/support/settings` | GET | Get support settings | Master Admin |
+| `/support/settings` | PATCH | Update support settings | Master Admin |
+
+---
+
+#### 4.27.19 Telephony Domain
+
+**Route Files:** 19 files
+
+##### AI Scheduler Routes (`telephony/routes/ai-scheduler-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/telephony/ai-scheduler` | POST | Create AI schedule | Permission: ai_scheduler:create |
+| `/telephony/ai-scheduler` | GET | List AI schedules | Permission: ai_scheduler:view |
+| `/telephony/ai-scheduler/:id` | GET | Get schedule by ID | Permission: ai_scheduler:view |
+| `/telephony/ai-scheduler/:id` | PUT | Update schedule | Permission: ai_scheduler:update |
+| `/telephony/ai-scheduler/:id` | DELETE | Delete schedule | Permission: ai_scheduler:delete |
+
+##### Appointment Routes (`telephony/routes/appointment-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/telephony/appointments/availability` | GET | Get availability | Auth |
+| `/telephony/appointments` | GET | List appointments | Auth |
+| `/telephony/appointments/:id` | GET | Get appointment | Auth |
+| `/telephony/appointments` | POST | Create appointment | Auth |
+| `/telephony/appointments/:id` | PUT | Update appointment | Auth |
+| `/telephony/appointments/:id` | DELETE | Cancel appointment | Auth |
+| `/telephony/appointments/rules` | GET | Get booking rules | Auth |
+| `/telephony/appointments/rules` | POST | Create booking rule | Auth |
+| `/telephony/appointments/rules/:id` | DELETE | Delete booking rule | Auth |
+| `/telephony/appointments/ultravox/book` | POST | Book via AI tool | Optional Auth |
+| `/telephony/appointments/ultravox/availability` | GET | Get availability for AI | Optional Auth |
+
+##### Area Code Routes (`telephony/routes/area-code-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/telephony/area-codes/required-area-codes` | GET | Get required area codes | API Key |
+| `/telephony/area-codes/required-area-codes` | POST | Add required area code | API Key |
+| `/telephony/area-codes/required-area-codes/:areaCode` | PUT | Update area code | API Key |
+| `/telephony/area-codes/required-area-codes/:areaCode` | DELETE | Remove area code | API Key |
+| `/telephony/area-codes/coverage-report` | GET | Get coverage report | API Key |
+
+##### Calendar Integration Routes (`telephony/routes/calendar-integration-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/telephony/calendar/status` | GET | Get integration status | Permission: ai_scheduler:view |
+| `/telephony/calendar/check-conflicts` | POST | Check for conflicts | Permission: ai_scheduler:create |
+| `/telephony/calendar/sync-ai-call` | POST | Sync AI scheduled call | Permission: ai_scheduler:update |
+| `/telephony/calendar/platforms` | GET | List calendar platforms | Auth |
+| `/telephony/calendar/auth/google` | GET | Google OAuth start | Auth |
+| `/telephony/calendar/auth/microsoft` | GET | Microsoft OAuth start | Auth |
+| `/telephony/calendar/auth/outlook` | GET | Outlook OAuth start | Auth |
+| `/telephony/calendar/auth/calendly` | GET | Calendly OAuth start | Auth |
+| `/telephony/calendar/callback/:platform` | POST | OAuth callback | Public |
+| `/telephony/calendar/:platform` | DELETE | Disconnect calendar | Permission: ai_scheduler:update |
+| `/telephony/calendar/events` | GET | Get calendar events | Permission: ai_scheduler:view |
+
+##### Call History Routes (`telephony/routes/call-history-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/telephony/call-history` | GET | List call history | Auth |
+| `/telephony/call-history/stats` | GET | Get call statistics | Auth |
+| `/telephony/call-history/search` | GET | Search call history | Auth |
+| `/telephony/call-history/export` | GET | Export call history | Auth |
+| `/telephony/call-history/analytics/summary` | GET | Get analytics summary | Auth |
+| `/telephony/call-history/bulk-recordings` | GET | Get bulk recordings | Auth |
+| `/telephony/call-history/filters/options` | GET | Get filter options | Auth |
+| `/telephony/call-history/:callId` | GET | Get call details | Auth |
+| `/telephony/call-history/:callId/recording` | GET | Get call recording | Auth |
+| `/telephony/call-history/:callId/transcript` | GET | Get call transcript | Auth |
+| `/telephony/call-history/:callId/events` | GET | Get call events | Auth |
+
+##### Call Recording Routes (`telephony/routes/call-recording-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/telephony/recordings/process` | POST | Process recording | Auth |
+| `/telephony/recordings/:callId` | GET | Get recording by call ID | Auth |
+| `/telephony/recordings` | GET | List recordings | Auth |
+| `/telephony/recordings/receptionist/:receptionistId/settings` | PUT | Update recording settings | Auth |
+| `/telephony/recordings/receptionist/:receptionistId/settings` | GET | Get recording settings | Auth |
+| `/telephony/recordings/webhook/ultravox` | POST | Ultravox recording webhook | Public |
+
+##### DID Routes (`telephony/routes/did-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/telephony/dids/list/:organization_id` | GET | List organization DIDs | Permission: dids:read |
+| `/telephony/dids/coverage/:organization_id` | GET | Get DID coverage | Permission: dids:read |
+| `/telephony/dids/area-codes/:organization_id` | GET | Get area codes | Permission: dids:read |
+| `/telephony/dids/health` | GET | Health check | Public |
+
+##### Phone Book Routes (`telephony/routes/phone-book-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/telephony/receptionists/:receptionistId/phone-book/categories` | GET | List categories | Auth |
+| `/telephony/receptionists/:receptionistId/phone-book/categories` | POST | Create category | Auth |
+| `/telephony/receptionists/:receptionistId/phone-book/categories/:categoryId` | PUT | Update category | Auth |
+| `/telephony/receptionists/:receptionistId/phone-book/categories/:categoryId` | DELETE | Delete category | Auth |
+| `/telephony/receptionists/:receptionistId/phone-book/entries` | GET | List entries | Auth |
+| `/telephony/receptionists/:receptionistId/phone-book/entries` | POST | Create entry | Auth |
+| `/telephony/receptionists/:receptionistId/phone-book/entries/:entryId` | PUT | Update entry | Auth |
+| `/telephony/receptionists/:receptionistId/phone-book/entries/:entryId` | DELETE | Delete entry | Auth |
+| `/telephony/receptionists/:receptionistId/phone-book/search` | GET | Search phone book | Auth |
+| `/telephony/receptionists/:receptionistId/phone-book/emergency-contacts` | GET | Get emergency contacts | Auth |
+| `/telephony/receptionists/:receptionistId/phone-book/department-contacts/:department` | GET | Get department contacts | Auth |
+| `/telephony/receptionists/:receptionistId/phone-book/import` | POST | Import contacts | Auth |
+| `/telephony/receptionists/:receptionistId/phone-book/export` | GET | Export contacts | Auth |
+| `/telephony/receptionists/:receptionistId/phone-book/validate-import` | POST | Validate import | Auth |
+| `/telephony/receptionists/:receptionistId/phone-book/analytics` | GET | Get phone book analytics | Auth |
+| `/telephony/receptionists/:receptionistId/phone-book/popular-entries` | GET | Get popular entries | Auth |
+
+##### Receptionist Routes (`telephony/routes/receptionist-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/telephony/receptionists` | GET | List receptionists | Auth |
+| `/telephony/receptionists/voices` | GET | Get available voices | Auth |
+| `/telephony/receptionists/default-prompt` | GET | Get default prompt | Auth |
+| `/telephony/receptionists` | POST | Create receptionist | Auth |
+| `/telephony/receptionists/:id` | GET | Get receptionist | Auth |
+| `/telephony/receptionists/:id` | PUT | Update receptionist | Auth |
+| `/telephony/receptionists/:id` | DELETE | Delete receptionist | Auth |
+| `/telephony/receptionists/organization/:organizationId` | GET | Get org receptionists | Auth |
+| `/telephony/receptionists/:id/call-config` | GET | Get call configuration | Auth |
+| `/telephony/receptionists/:id/test-call` | POST | Initiate test call | Auth |
+| `/telephony/receptionists/phone-numbers/available` | GET | Get available phone numbers | Auth |
+| `/telephony/receptionists/:id/assign-phone` | POST | Assign phone number | Auth |
+| `/telephony/receptionists/:id/unassign-phone` | DELETE | Unassign phone number | Auth |
+| `/telephony/receptionists/:id/approve` | POST | Approve receptionist | Auth |
+| `/telephony/receptionists/:id/request-changes` | POST | Request changes | Auth |
+
+##### Receptionist Webhooks (`telephony/routes/receptionist-webhooks.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/telephony/receptionist-webhooks/smart-transfer-response` | POST | Handle transfer response | Webhook Signature |
+| `/telephony/receptionist-webhooks/call-event` | POST | Handle call events | Webhook Signature |
+| `/telephony/receptionist-webhooks/health` | GET | Health check | Public |
+| `/telephony/receptionist-webhooks/test` | POST | Test webhook | Auth |
+
+##### Time-Based Routing Routes (`telephony/routes/time-based-routing-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/telephony/time-routing/schedules` | GET | List schedules | Auth |
+| `/telephony/time-routing/schedules` | POST | Create schedule | Auth |
+| `/telephony/time-routing/schedules/:id` | GET | Get schedule | Auth |
+| `/telephony/time-routing/schedules/:id` | PUT | Update schedule | Auth |
+| `/telephony/time-routing/schedules/:id` | DELETE | Delete schedule | Auth |
+| `/telephony/time-routing/schedules/:id/validate` | POST | Validate schedule | Auth |
+| `/telephony/time-routing/schedules/:scheduleId/periods` | GET | Get schedule periods | Auth |
+| `/telephony/time-routing/schedules/:scheduleId/periods` | POST | Create period | Auth |
+| `/telephony/time-routing/periods/:id` | GET | Get period | Auth |
+| `/telephony/time-routing/periods/:id` | PUT | Update period | Auth |
+| `/telephony/time-routing/periods/:id` | DELETE | Delete period | Auth |
+| `/telephony/time-routing/schedule-templates` | GET | List templates | Auth |
+| `/telephony/time-routing/schedules/from-template` | POST | Create from template | Auth |
+| `/telephony/time-routing/schedule-templates` | POST | Create template | Auth |
+| `/telephony/time-routing/schedule-templates/:id` | PUT | Update template | Auth |
+| `/telephony/time-routing/schedule-templates/:id` | DELETE | Delete template | Auth |
+| `/telephony/time-routing/schedule-exceptions` | GET | List exceptions | Auth |
+| `/telephony/time-routing/schedule-exceptions` | POST | Create exception | Auth |
+| `/telephony/time-routing/schedule-exceptions/:id` | PUT | Update exception | Auth |
+| `/telephony/time-routing/schedule-exceptions/:id` | DELETE | Delete exception | Auth |
+| `/telephony/time-routing/schedules/analytics` | GET | Get analytics | Auth |
+| `/telephony/time-routing/schedules/preview` | POST | Preview schedule | Auth |
+| `/telephony/time-routing/schedules/:id/usage` | GET | Get schedule usage | Auth |
+| `/telephony/time-routing/schedules/bulk-operations` | POST | Bulk operations | Auth |
+| `/telephony/time-routing/schedules/health` | GET | Health check | Auth |
+| `/telephony/time-routing/schedules/cache-stats` | GET | Get cache stats | Auth |
+| `/telephony/time-routing/schedules/clear-cache` | POST | Clear cache | Auth |
+
+##### Transfer Recording Routes (`telephony/routes/transfer-recording-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/telephony/transfer-recording/transfer-recording-status` | POST | Recording status webhook | Public |
+| `/telephony/transfer-recording/transfer-recording/:callSid` | GET | Get transfer recording | Public |
+
+##### Ultravox Webhook Routes (`telephony/routes/ultravox-webhook-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/telephony/ultravox/webhooks/call-completion` | POST | Handle call completion | Ultravox Webhook |
+| `/telephony/ultravox/webhooks/call-status` | POST | Handle call status | Ultravox Webhook |
+| `/telephony/ultravox/webhooks/health` | GET | Health check | Public |
+
+##### VIP Numbers Routes (`telephony/routes/vip-numbers.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/telephony/vip-numbers/:organizationId/:receptionistConfigId` | GET | Get VIP numbers | Auth |
+| `/telephony/vip-numbers` | POST | Create VIP number | Auth |
+| `/telephony/vip-numbers/:id` | PUT | Update VIP number | Auth |
+| `/telephony/vip-numbers/:id` | DELETE | Delete VIP number | Auth |
+| `/telephony/vip-numbers/check/:organizationId/:receptionistConfigId/:phoneNumber` | GET | Check if VIP | Auth |
+
+##### Voicemail Routes (`telephony/routes/voicemail-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/telephony/voicemail/settings` | GET | Get voicemail settings | Auth |
+| `/telephony/voicemail/settings` | PATCH | Update voicemail settings | Auth |
+| `/telephony/voicemail/summary` | GET | Get voicemail summary | Auth |
+| `/telephony/voicemail/transfer` | POST | Transfer to voicemail | Auth |
+| `/telephony/voicemail/webhook/recording` | POST | Recording webhook | Public |
+| `/telephony/voicemail` | GET | List voicemails | Auth |
+| `/telephony/voicemail/:id` | GET | Get voicemail | Auth |
+| `/telephony/voicemail/:id/listened` | PATCH | Mark as listened | Auth |
+| `/telephony/voicemail/:id` | DELETE | Delete voicemail | Auth |
+| `/telephony/voicemail/:id/transcribe` | POST | Transcribe voicemail | Auth |
+| `/telephony/voicemail/:id/audio` | GET | Get voicemail audio | Auth |
+
+##### Voicemail TwiML Routes (`telephony/routes/voicemail-twiml-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/telephony/voicemail-twiml/greeting/:voicemailNumber` | POST | Play greeting TwiML | Twilio Webhook |
+| `/telephony/voicemail-twiml/recording-complete` | POST | Recording complete callback | Twilio Webhook |
+| `/telephony/voicemail-twiml/recording-status` | POST | Recording status callback | Twilio Webhook |
+| `/telephony/voicemail-twiml/health` | GET | Health check | Public |
+
+##### Warm Transfer Webhooks (`telephony/routes/warm-transfer-webhooks.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/telephony/warm-transfer/conference-status` | POST | Conference status callback | Twilio Webhook |
+| `/telephony/warm-transfer/rep-status` | POST | Rep call status callback | Twilio Webhook |
+| `/telephony/warm-transfer/whisper-complete` | POST | Whisper complete callback | Twilio Webhook |
+| `/telephony/warm-transfer/rep-answer-twiml` | POST | Rep answer TwiML | Twilio Webhook |
+| `/telephony/warm-transfer/whisper-twiml` | POST | Whisper TwiML | Twilio Webhook |
+| `/telephony/warm-transfer/status/:transferId` | GET | Get transfer status | Public |
+| `/telephony/warm-transfer/whisper-ultravox-twiml` | POST | Ultravox whisper TwiML | Public |
+| `/telephony/warm-transfer/confirmHandoff/:transferId?` | POST | Confirm handoff | Public |
+| `/telephony/warm-transfer/declineTransfer` | POST | Decline transfer | Public |
+| `/telephony/warm-transfer/whisper-call-status` | POST | Whisper call status | Public |
+| `/telephony/warm-transfer/rep-answer-twiml-v2` | POST | Rep answer TwiML v2 | Public |
+| `/telephony/warm-transfer/v2-agent-leg-twiml` | POST | V2 agent leg TwiML | Public |
+| `/telephony/warm-transfer/v2-agent-leg-status` | POST | V2 agent leg status | Public |
+| `/telephony/warm-transfer/confirmHandoffV2/:transferId?` | POST | Confirm handoff v2 | Public |
+
+##### Zoom Routes (`telephony/routes/zoom-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/telephony/zoom/connect` | POST | Connect Zoom account | Auth |
+| `/telephony/zoom/status` | GET | Get connection status | Auth |
+| `/telephony/zoom/disconnect` | DELETE | Disconnect Zoom | Auth |
+| `/telephony/zoom/callback` | POST | OAuth callback | Public |
+| `/telephony/zoom/meetings` | GET | List meetings | Auth |
+| `/telephony/zoom/meetings` | POST | Create meeting | Auth |
+| `/telephony/zoom/meetings/:meetingId` | PUT | Update meeting | Auth |
+| `/telephony/zoom/meetings/:meetingId` | DELETE | Delete meeting | Auth |
+| `/telephony/zoom/availability` | GET | Get availability | Auth |
+| `/telephony/zoom/analytics` | GET | Get analytics | Auth |
+
+---
+
+#### 4.27.20 Texting Domain
+
+**Route Files:** 7 files
+
+##### A2P Routes (`texting/routes/a2p-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/texting/a2p/register` | POST | Register A2P brand | Auth |
+| `/texting/a2p/campaign` | POST | Create A2P campaign | Auth |
+| `/texting/a2p/status` | GET | Get A2P registration status | Auth |
+| `/texting/a2p/poll` | POST | Poll for status updates | Auth |
+| `/texting/a2p/resubmit` | POST | Resubmit registration | Auth |
+| `/texting/a2p/timeline` | GET | Get registration timeline | Auth |
+| `/texting/a2p/reset` | DELETE | Reset A2P registration | Auth |
+| `/texting/a2p/detect-existing-profile` | GET | Detect existing profile | Auth |
+| `/texting/a2p/create-trust-product` | POST | Create trust product | Auth |
+
+##### Analytics Routes (`texting/routes/analytics-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/texting/analytics` | GET | Get texting analytics | Auth |
+| `/texting/analytics/summary` | GET | Get analytics summary | Auth |
+| `/texting/analytics/trends` | GET | Get texting trends | Auth |
+| `/texting/analytics/conversations` | GET | Get conversation analytics | Auth |
+
+##### Conversation Routes (`texting/routes/conversation-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/texting/conversations` | GET | List conversations | Auth |
+| `/texting/dnc` | GET | Get DNC list | Auth |
+| `/texting/dnc/:phoneNumber` | DELETE | Remove from DNC list | Auth |
+| `/texting/conversations/:id` | GET | Get conversation | Auth |
+| `/texting/conversations/:id/messages` | GET | Get conversation messages | Auth |
+| `/texting/conversations/:id/reply` | POST | Reply to conversation | Auth |
+| `/texting/conversations/:id/dnc` | POST | Add to DNC list | Auth |
+| `/texting/stats` | GET | Get texting statistics | Auth |
+| `/texting/messages/send` | POST | Send SMS message | Auth |
+
+##### Dispatch Routes (`texting/routes/dispatch-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/texting/dispatch/dashboard` | GET | Get dispatch dashboard | Auth + Org |
+| `/texting/dispatch/configs` | GET | List dispatch configs | Auth + Org |
+| `/texting/dispatch/configs/:id` | GET | Get dispatch config | Auth + Org |
+| `/texting/dispatch/configs` | POST | Create dispatch config | Auth + Org |
+| `/texting/dispatch/configs/:id` | PATCH | Update dispatch config | Auth + Org |
+| `/texting/dispatch/configs/:id/pause` | POST | Pause dispatch | Auth + Org |
+| `/texting/dispatch/configs/:id/resume` | POST | Resume dispatch | Auth + Org |
+| `/texting/dispatch/queue/stats` | GET | Get queue statistics | Auth + Org |
+| `/texting/dispatch/queue/messages` | GET | Get queued messages | Auth + Org |
+| `/texting/dispatch/dids/utilization` | GET | Get DID utilization | Auth + Org |
+| `/texting/dispatch/dids/calculate` | POST | Calculate DID requirements | Auth + Org |
+| `/texting/dispatch/activity/heatmap` | GET | Get activity heatmap | Auth + Org |
+
+##### Drip Campaign Routes (`texting/routes/drip-campaign-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/texting/drip-campaigns/enrollments/:enrollmentId/stop` | POST | Stop enrollment | Auth |
+| `/texting/drip-campaigns` | POST | Create drip campaign | Auth |
+| `/texting/drip-campaigns` | GET | List drip campaigns | Auth |
+| `/texting/drip-campaigns/:campaignId` | GET | Get drip campaign | Auth |
+| `/texting/drip-campaigns/:campaignId` | PATCH | Update drip campaign | Auth |
+| `/texting/drip-campaigns/:campaignId/approve` | POST | Approve campaign | Auth |
+| `/texting/drip-campaigns/:campaignId/reject` | POST | Reject campaign | Auth |
+| `/texting/drip-campaigns/:campaignId/enroll` | POST | Enroll lead | Auth |
+| `/texting/drip-campaigns/:campaignId/activate` | POST | Activate campaign | Auth |
+| `/texting/drip-campaigns/:campaignId/pause` | POST | Pause campaign | Auth |
+| `/texting/drip-campaigns/:campaignId/submit-for-approval` | POST | Submit for approval | Auth |
+| `/texting/drip-campaigns/:campaignId/enrollments` | GET | Get enrollments | Auth |
+| `/texting/drip-campaigns/:campaignId` | DELETE | Delete campaign | Auth |
+
+##### Scheduled Campaign Routes (`texting/routes/scheduled-campaign-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/texting/scheduled-campaigns` | GET | List scheduled campaigns | Auth |
+| `/texting/scheduled-campaigns/import/voice-campaigns` | GET | Get voice campaigns for import | Auth |
+| `/texting/scheduled-campaigns/import/voice-campaigns/:voiceCampaignId/leads` | GET | Get voice campaign leads | Auth |
+| `/texting/scheduled-campaigns/:id` | GET | Get scheduled campaign | Auth |
+| `/texting/scheduled-campaigns` | POST | Create scheduled campaign | Auth |
+| `/texting/scheduled-campaigns/:id` | PUT | Update scheduled campaign | Auth |
+| `/texting/scheduled-campaigns/:id` | DELETE | Delete scheduled campaign | Auth |
+| `/texting/scheduled-campaigns/:id/start` | POST | Start scheduled campaign | Auth |
+| `/texting/scheduled-campaigns/:id/pause` | POST | Pause scheduled campaign | Auth |
+| `/texting/scheduled-campaigns/:id/stats` | GET | Get campaign statistics | Auth |
+
+##### Telnyx Webhook Routes (`texting/routes/telnyx-webhook-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/texting/telnyx/inbound` | POST | Inbound SMS webhook | Telnyx Webhook |
+| `/texting/telnyx/status` | POST | SMS status webhook | Telnyx Webhook |
+
+---
+
+#### 4.27.21 Utilities Domain
+
+**Route Files:** 1 file
+
+##### Utility Tool Routes (`utilities/routes/utility-tool-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/utilities/tools/*` | * | Various AI utility tools | Varies |
+
+---
+
+#### 4.27.22 Summary Statistics
+
+| Domain | Route Files | Estimated Endpoints |
+|--------|-------------|---------------------|
+| Admin | 17 | ~180 |
+| Agents | 3 | ~8 |
+| Analytics | 3 | ~22 |
+| Auth | 2 | ~16 |
+| Billing | 7 | ~85 |
+| Campaigns | 4 | ~50 |
+| Document Collection | 5 | ~18 |
+| Employees | 1 | ~13 |
+| Integrations | 7 | ~40 |
+| Legal | 1 | ~10 |
+| Notifications | 2 | ~13 |
+| Onboarding | 1 | ~6 |
+| Orchestration | 3 | ~9 |
+| Organizations | 12 | ~100 |
+| Portal | 6 | ~25 |
+| Prompts | 1 | ~2 |
+| Sales Agent | 2 | ~5 |
+| Support | 2 | ~30 |
+| Telephony | 19 | ~170 |
+| Texting | 7 | ~55 |
+| Utilities | 1 | ~5 |
+| **Total** | **113** | **~862** |
 
 ---
 
