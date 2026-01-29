@@ -58,6 +58,7 @@
    - [4.21 Analytics & Business Intelligence Services](#421-analytics--business-intelligence-services)
    - [4.22 Appointment & Scheduling Services](#422-appointment--scheduling-services)
    - [4.23 Miscellaneous Services](#423-miscellaneous-services)
+   - [4.24 Additional Services](#424-additional-services)
 5. [Database Structure](#5-database-structure)
 6. [Third-Party Integrations](#6-third-party-integrations)
 7. [Authentication & Security](#7-authentication--security)
@@ -9988,6 +9989,1032 @@ This section documents utility and cross-cutting services that support various p
 - OrganizationAlertService (alert delivery)
 - User onboarding flow (welcome emails)
 - Billing events (payment-related alerts)
+
+---
+
+### 4.24 Additional Services
+
+This section documents additional specialized services that provide critical platform functionality across multiple domains including AI analysis, business intelligence, telephony operations, and system administration.
+
+---
+
+#### 4.24.1 AgentAnalysisService
+
+**Purpose:** Provides AI-powered analysis of agent prompts to generate user-friendly summaries, use case tags, and personality descriptions without exposing proprietary prompt content.
+
+**File:** `src/domains/campaigns/services/AgentAnalysisService.js`
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `generateAgentSummary(campaignAgentId, organizationId)` | Analyzes agent prompt via GPT-4 to generate summary, use case tags, tone, and key features |
+| `bulkAnalyzeAgents(organizationId, agentIds)` | Processes multiple agents with rate limiting (1 second delay between analyses) |
+| `autoAnalyzeOnApproval(campaignAgentId, organizationId)` | Triggered automatically when agent is approved to generate analysis |
+| `regenerateSummary(campaignAgentId, organizationId, userFeedback)` | Re-analyzes agent with optional user feedback override |
+
+**Technical Details:**
+- Model: GPT-4 with JSON response format
+- Temperature: 0.3 for consistent extraction
+- Analyzes: purpose, capabilities, use case tags, tone, key features
+- Protects proprietary content by describing outcomes rather than methods
+
+**Database Tables:**
+- `campaign_agent_library` - Stores ai_generated_summary, use_case_tags
+
+**Integration Points:**
+- OpenAI API (GPT-4)
+- Campaign agent approval workflow
+- Agent library display
+
+---
+
+#### 4.24.2 BusinessIntelligenceService
+
+**Purpose:** Automatically extracts business intelligence from organization websites using Perplexity Sonar Reasoning to enhance AI agent knowledge with business hours, services, and customer FAQs.
+
+**File:** `src/domains/organizations/services/BusinessIntelligenceService.js`
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `analyzeBusinessForAI(organizationId, websiteUrl, businessName, context)` | Main method that orchestrates multi-query business analysis |
+| `queryPerplexitySonarReasoning(query, websiteUrl)` | Executes individual queries against Perplexity API with domain filtering |
+| `processBusinessData(rawData, businessName, websiteUrl)` | Structures raw Perplexity responses into normalized JSON via GPT-4 |
+| `storeBusinessIntelligence(organizationId, websiteUrl, structuredData, citations)` | Persists intelligence data with citations |
+| `getOrganizationBusinessHours(organizationId)` | Quick access to cached business hours |
+| `getBusinessIntelligence(organizationId)` | Retrieves complete business intelligence data |
+| `refreshBusinessIntelligence(organizationId)` | Forces re-analysis of business website |
+| `formatBusinessHoursForAI(businessHours)` | Converts hours object to natural language for AI injection |
+
+**Intelligence Queries:**
+| Query Key | Priority | Data Extracted |
+|-----------|----------|----------------|
+| `business_hours` | Critical | Day-by-day hours, special notes |
+| `services_summary` | High | Main services and specialties |
+| `contact_info` | High | Phone, address, email |
+| `customer_faqs` | Medium | Common questions and policies |
+| `business_overview` | Medium | Mission, target audience, differentiators |
+
+**Technical Details:**
+- Model: Perplexity `llama-3.1-sonar-reasoning-128k-online`
+- Temperature: 0.05 for maximum factual accuracy
+- Domain filtering to focus on business's own website
+- 30-day cache freshness check
+- Confidence scoring based on data completeness
+
+**Database Tables:**
+- `organization_business_intelligence` - Detailed intelligence storage
+- `organizations` - Quick-access business hours field
+
+**Integration Points:**
+- Perplexity Sonar Reasoning API
+- OpenAI API (GPT-4 for data structuring)
+- AI receptionist prompt injection
+- Organization onboarding
+
+---
+
+#### 4.24.3 CampaignDispatchService
+
+**Purpose:** Manages SMS campaign dispatch configurations including rate limiting, scheduling windows, queue management, and DID utilization tracking.
+
+**File:** `src/domains/texting/services/CampaignDispatchService.js`
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `getDispatchConfigs(organizationId)` | Lists all dispatch configurations for organization |
+| `getDispatchConfig(organizationId, configId)` | Retrieves specific dispatch configuration |
+| `createDispatchConfig(organizationId, config)` | Creates new dispatch config with rate limits and schedule |
+| `updateDispatchConfig(organizationId, configId, updates)` | Updates dispatch settings (rates, schedule, pause state) |
+| `pauseDispatch(organizationId, configId, reason)` | Pauses message dispatch with reason |
+| `resumeDispatch(organizationId, configId)` | Resumes paused dispatch |
+| `getQueueStats(organizationId, configId)` | Returns message counts by status (pending, queued, sending, delivered, failed) |
+| `getRecentMessages(organizationId, configId, limit)` | Fetches recent messages with optional config filter |
+| `getDIDUtilization(organizationId)` | Returns active DID usage and capacity status |
+| `getActivityHeatmap(organizationId, days)` | Generates hourly activity data for visualization |
+| `calculateDIDRequirements(messagesPerHour, providerLimits)` | Calculates required DIDs for target throughput |
+| `getDashboardSummary(organizationId)` | Aggregates all dispatch metrics for dashboard |
+
+**Configuration Fields:**
+| Field | Description | Default |
+|-------|-------------|---------|
+| `messages_per_minute` | Rate limit per minute | 10 |
+| `messages_per_hour` | Hourly rate limit | 500 |
+| `max_daily_messages` | Daily message cap | 5000 |
+| `send_window_start` | Daily start time | 09:00 |
+| `send_window_end` | Daily end time | 17:00 |
+| `send_days` | Active weekdays | Mon-Fri |
+| `timezone` | Schedule timezone | America/New_York |
+
+**Database Tables:**
+- `campaign_dispatch_configs` - Dispatch configuration storage
+- `dispatch_message_queue` - Message queue with status tracking
+- `did_utilization` - DID capacity tracking
+- `dispatch_activity_log` - Hourly activity metrics
+
+**Integration Points:**
+- SMS campaign engine
+- DID management
+- Rate limiting middleware
+- Campaign dashboard
+
+---
+
+#### 4.24.4 CarrierService
+
+**Purpose:** Manages multi-carrier configurations for organizations, handling credential management, connection testing, and carrier adapter operations for voice and SMS.
+
+**File:** `src/domains/telephony/services/CarrierService.js`
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `getAvailableCarriers()` | Lists all active carriers in the system |
+| `getCarrierByName(carrierName)` | Retrieves carrier by name |
+| `setupCarrierForOrganization(organizationId, carrierName, credentials, config, isPrimary, userId)` | Configures carrier with credential validation and connection testing |
+| `updateCarrierConfiguration(organizationId, carrierName, updates, userId)` | Updates carrier config with re-validation if credentials change |
+| `removeCarrierConfiguration(organizationId, carrierName, userId)` | Soft-deletes carrier config (blocks if active DIDs exist) |
+| `getOrganizationCarriers(organizationId, activeOnly)` | Lists organization's configured carriers |
+| `getPrimaryCarrier(organizationId)` | Returns primary carrier or first active carrier |
+| `testCarrierConnection(organizationId, carrierName)` | Tests carrier API connectivity |
+| `getCarrierAdapter(organizationId, carrierName)` | Returns cached carrier adapter instance |
+| `syncCarrierAccount(organizationId, carrierName)` | Syncs account balance and owned numbers from carrier |
+
+**Security Features:**
+- Credentials encrypted at rest
+- Automatic decryption on retrieval
+- Connection validation before storing
+- Adapter caching with organization-scoped invalidation
+
+**Database Tables:**
+- `carriers` - Available carrier definitions
+- `organization_carrier_configs` - Per-organization carrier settings
+
+**Integration Points:**
+- CarrierFactory (adapter creation)
+- Encryption service
+- DID management
+- Voice/SMS sending services
+
+---
+
+#### 4.24.5 IntakeSummaryService
+
+**Purpose:** Normalizes and structures intake session data from AI chatbot conversations into consistent, displayable formats for agents and campaigns.
+
+**File:** `src/domains/agents/services/IntakeSummaryService.js`
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `normalizeAgentData(extractedData)` | Transforms agent intake data into structured sections with icons |
+| `normalizeCampaignData(extractedData)` | Transforms campaign intake data into structured sections |
+| `getAgentIntakeSummary(idOrAgentId)` | Fetches and normalizes agent intake summary (supports both config ID and agent_id) |
+| `getCampaignIntakeSummary(campaignId)` | Fetches and normalizes campaign intake summary |
+| `getIntakeSummaryBySessionId(sessionId, entityType)` | Direct lookup by intake session ID |
+
+**Normalized Section Structure (Agent):**
+| Section | Icon | Fields |
+|---------|------|--------|
+| `business_profile` | Building2 | Business type, industry, business name |
+| `call_handling` | Phone | Call types, primary goals |
+| `brand_voice` | Mic | Brand voice, personality traits |
+| `key_information` | FileText | Key details list |
+| `special_instructions` | AlertCircle | Special handling, use case, custom capabilities |
+
+**Normalized Section Structure (Campaign):**
+| Section | Icon | Fields |
+|---------|------|--------|
+| `campaign_purpose` | Target | Main goal, industry |
+| `target_audience` | Users | Audience description |
+| `agent_goals` | CheckCircle | AI accomplishment goals |
+| `talking_points` | MessageSquare | Key messages list |
+| `tone_personality` | Mic | Preferred tone |
+| `compliance` | Shield | Compliance requirements |
+
+**Database Tables:**
+- `agent_intake_sessions` - Agent intake chat data
+- `campaign_intake_sessions` - Campaign intake chat data
+- `receptionist_configs` - Links to intake sessions
+- `campaigns` - Links to intake sessions
+
+**Integration Points:**
+- ReceptionistManager component
+- Campaign setup UI
+- Intake chatbot output
+
+---
+
+#### 4.24.6 OrganizationNotificationSettingsService
+
+**Purpose:** Manages organization-level notification preferences including alert types, delivery methods, thresholds, and recipient assignments (users or roles).
+
+**File:** `src/domains/notifications/services/OrganizationNotificationSettingsService.js`
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `getAlertTypes()` | Returns all available alert type definitions |
+| `getSettings(organizationId)` | Fetches all notification settings with recipients (auto-initializes defaults if none exist) |
+| `updateSetting(organizationId, alertType, updates, userId)` | Updates specific alert configuration |
+| `addRecipient(settingId, recipientType, recipientId, createdBy)` | Adds user or role as notification recipient |
+| `removeRecipient(recipientId)` | Removes recipient assignment |
+| `getRecipients(settingId)` | Lists recipients for a setting |
+| `getRecipientsWithDetails(settingId, organizationId)` | Returns recipients with user/role details enriched |
+| `getOrganizationUsersAndRoles(organizationId)` | Lists available users and roles for recipient selection |
+| `initializeSettingsForOrganization(organizationId, createdBy)` | Creates default settings for new organization |
+| `backfillDefaultRecipients()` | Batch adds Organization Admin role to all orgs missing recipients |
+
+**Alert Types:**
+
+| Alert Type | Description | Threshold |
+|------------|-------------|-----------|
+| `low_balance` | Balance below threshold | $50.00 |
+| `potential_deal` | AI-detected deal | None |
+| `call_transfer` | Call transfer completed | None |
+| `campaign_milestones` | Progress milestones | 25%, 50%, 75%, 90%, 100% |
+| `campaign_started` | Campaign activation | None |
+| `card_charge_failed` | Payment failure | None |
+| `card_data_missing` | Missing card data | None |
+| `receptionist_live` | Receptionist activated | None |
+| `end_of_day_deals` | Daily deals summary | None (scheduled) |
+
+**Delivery Methods:**
+- `email` - Email only
+- `sms` - SMS only
+- `both` - Email and SMS
+
+**Database Tables:**
+- `organization_notification_settings` - Per-alert configurations
+- `notification_recipients` - User/role recipient assignments
+
+**Integration Points:**
+- NotificationService (alert triggering)
+- OrganizationAlertService (delivery)
+- Role management
+- User preferences
+
+---
+
+#### 4.24.7 OutlookCalendarService
+
+**Purpose:** Microsoft Outlook calendar integration via Graph API for AI scheduler enhancement, enabling bidirectional event sync with OAuth authentication.
+
+**File:** `src/domains/telephony/services/calendar-platforms/OutlookCalendarService.js`
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `getAuthUrl(organizationId, userId)` | Generates Microsoft OAuth authorization URL with state parameter |
+| `handleCallback(code, state, organizationId, userId)` | Exchanges auth code for tokens, stores integration, starts initial sync |
+| `performInitialSync(integration)` | Syncs events from past 7 days to next 30 days |
+| `fetchOutlookCalendarEvents(integration, timeMin, timeMax)` | Fetches events from Microsoft Graph API with date filtering |
+| `storeCalendarEvents(integration, outlookEvents)` | Upserts calendar events to database |
+| `refreshAccessToken(integration)` | Refreshes expired OAuth tokens |
+| `createCalendarEvent(integration, eventData)` | Creates new event in Outlook Calendar |
+
+**OAuth Configuration:**
+- Scopes: `calendars.read`, `calendars.readwrite`, `user.read`
+- Token refresh: Automatic on expiration
+- State validation: Base64 encoded org/user/timestamp
+
+**Event Data Mapping:**
+| Outlook Field | Database Field |
+|---------------|----------------|
+| `subject` | `title` |
+| `body.content` | `description` |
+| `start.dateTime` | `start_time` |
+| `end.dateTime` | `end_time` |
+| `location.displayName` | `location` |
+| `attendees[]` | `attendees` (JSON) |
+| `isAllDay` | `is_all_day` |
+| `isCancelled` | `status = 'cancelled'` |
+
+**Environment Variables:**
+- `MICROSOFT_CLIENT_ID` - Azure AD app client ID
+- `MICROSOFT_CLIENT_SECRET` - Azure AD app secret
+- `MICROSOFT_REDIRECT_URI` - OAuth callback URL
+
+**Database Tables:**
+- `calendar_integrations` - OAuth tokens and sync status
+- `calendar_events` - Synced calendar events
+
+**Integration Points:**
+- Microsoft Graph API
+- AI Scheduler booking system
+- Appointment management
+
+---
+
+#### 4.24.8 PhoneWhitelistService
+
+**Purpose:** Manages phone number whitelisting for development organizations to ensure test environments can only dial approved numbers.
+
+**File:** `src/domains/organizations/services/PhoneWhitelistService.js`
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `isWhitelisted(phoneNumber, organizationId)` | Checks if number is whitelisted (returns true for production orgs) |
+| `addToWhitelist(phoneNumber, organizationId, addedBy)` | Adds normalized number to organization whitelist |
+| `removeFromWhitelist(phoneNumber, organizationId, removedBy)` | Removes number from whitelist |
+| `getOrganizationWhitelist(organizationId)` | Returns all whitelisted numbers (cached 5 minutes) |
+| `validatePhoneNumber(phoneNumber)` | Validates format, blocks premium rate numbers |
+| `bulkUpdateWhitelist(phoneNumbers, organizationId, updatedBy)` | Adds multiple numbers with validation |
+| `normalizePhoneNumber(phoneNumber)` | Converts to E.164 format |
+
+**Validation Rules:**
+- Premium rate numbers (1-900-xxx, UK 09x) blocked
+- Test number patterns auto-allowed (+1555xxxxxxx)
+- Minimum 10 digits required
+- E.164 normalization with US default
+
+**Caching:**
+- Cache TTL: 5 minutes
+- Per-organization caching
+- Auto-invalidation on changes
+
+**Database Tables:**
+- `organizations.whitelisted_phones` - Array of whitelisted numbers
+- `rbac_audit_logs` - Whitelist change audit trail
+
+**Integration Points:**
+- EnvironmentService (dev org detection)
+- Call initiation pre-check
+- Organization management UI
+
+---
+
+#### 4.24.9 RoleTemplateService
+
+**Purpose:** Manages role templates and cloning functionality for rapid organization onboarding with pre-configured permission sets based on industry.
+
+**File:** `src/domains/organizations/services/RoleTemplateService.js`
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `getRoleTemplates(organizationId)` | Lists templates filtered by organization type/industry |
+| `getRoleTemplate(templateId)` | Retrieves template with full permission list |
+| `cloneRoleTemplate(templateId, organizationId, customName, customDescription, createdBy, customPermissions)` | Creates organization role from template |
+| `createCustomRole(roleData, createdBy, permissionIds)` | Creates role from scratch without template |
+| `bulkAssignPermissions(roleId, permissionIds, grantedBy)` | Replaces all role permissions atomically |
+| `isSlugTaken(organizationId, slug)` | Checks slug uniqueness within organization |
+| `getOrganizationRolesWithTemplates(organizationId)` | Lists org roles with permission counts and user counts |
+
+**Industry Templates:**
+| Industry | Available Roles |
+|----------|-----------------|
+| Law/Legal | organization_admin, law_admin, attorney, paralegal, receptionist, law_user |
+| Mortgage | organization_admin, admin, manager, agent, viewer, user |
+| General | organization_admin, admin, manager, agent, viewer, user |
+
+**Template Cloning Process:**
+1. Fetch template with permissions
+2. Generate unique slug (auto-increment suffix if needed)
+3. Create role record for organization
+4. Copy template permissions to new role
+5. Log action to audit trail
+
+**Database Tables:**
+- `roles` - Role definitions (templates have is_system_template=true)
+- `role_permissions` - Role-permission mappings
+- `permissions` - Available permissions
+
+**Integration Points:**
+- RBACService (audit logging)
+- Organization onboarding
+- Role management UI
+
+---
+
+#### 4.24.10 SMSDeliveryService
+
+**Purpose:** Centralized SMS delivery service for platform notifications, supporting user preferences, role-based broadcasting, and multi-provider message sending.
+
+**File:** `src/domains/notifications/services/SMSDeliveryService.js`
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `sendNotificationSMS({ userId, organizationId, notificationType, message, phoneNumber, notificationId, metadata })` | Sends SMS respecting user notification preferences |
+| `sendToRole({ roleType, organizationId, notificationType, message, metadata })` | Sends SMS to all users with specified role |
+| `sendBroadcast({ subject, message, targetType, targetOrganizationId, deliveryMethod, createdBy })` | Sends broadcast SMS to target audience |
+| `notifyPotentialDeal({ dealData, organizationId })` | Sends hot lead notification to org admins |
+| `notifyCallTransfer({ transferData, organizationId })` | Sends call transfer notification |
+| `notifyBalanceAlert({ alertType, organizationId, amount, balance })` | Sends billing-related alerts |
+| `getUserNotificationPreferences(userId, notificationType)` | Fetches user SMS preferences |
+| `getUserPhoneNumber(userId)` | Retrieves user's phone from profile |
+
+**Broadcast Target Types:**
+- `all_users` - All users with phone numbers
+- `org_admins` - Organization administrators
+- `prompt_engineers` - Prompt engineering team
+- `specific_org` - Users in specific organization
+
+**Provider Selection:**
+- Fetches notification DID from lojiq internal org
+- Falls back to environment variable DIDs
+- Supports Twilio and Telnyx providers
+- 5-minute DID cache
+
+**Database Tables:**
+- `sms_notification_log` - Delivery audit trail
+- `broadcast_messages` - Broadcast history
+- `notification_preferences` - User SMS preferences
+- `phone_numbers` - Notification DIDs
+
+**Integration Points:**
+- MessagingProviderResolver
+- NotificationService
+- Balance alert system
+- Deal detection alerts
+
+---
+
+#### 4.24.11 SystemMetricsService
+
+**Purpose:** Aggregates platform-wide metrics for master admin dashboard including organization counts, user activity, call volumes, revenue, and system health indicators.
+
+**File:** `src/domains/master-admin/services/SystemMetricsService.js`
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `getSystemMetrics()` | Aggregates all metrics with trends |
+| `getOrganizationMetrics()` | Returns total and active organization counts |
+| `getUserMetrics()` | Returns total users and daily active users |
+| `getCallMetrics()` | Returns total calls and calls today |
+| `getRevenueMetrics()` | Calculates MRR, top-up revenue, and totals |
+| `getHealthMetrics()` | Returns server status, database health, API response time, error rate |
+| `getRecentActivity(limit)` | Lists recent organizations, users, and campaigns |
+| `calculateTrend(metricType)` | Computes 30-day vs previous 30-day growth percentage |
+
+**Metric Categories:**
+
+| Category | Metrics |
+|----------|---------|
+| Organizations | Total, Active |
+| Users | Total, Active Today |
+| Calls | Total, Today |
+| Revenue | MRR, Monthly Top-Up, Monthly Total, All-Time |
+| Health | Server Status, DB Status, API Response Time, Error Rate |
+| Trends | 30-day growth for orgs, users, calls, revenue |
+
+**Revenue Calculation:**
+- Subscription revenue: Sum of active plan prices
+- Top-up revenue: Credit transactions excluding promotional
+- Excludes: Promotional credits, refunds
+
+**Health Monitoring:**
+- Database health: Verified via test query
+- API response time: Measured in milliseconds
+- Error rate: 24-hour error/request ratio
+
+**Database Tables:**
+- `organizations`, `users`, `calls` - Entity counts
+- `balance_transactions` - Revenue data
+- `organization_subscriptions`, `subscription_plans` - MRR calculation
+- `error_logs`, `api_logs` - Health metrics
+- `outbound_campaigns` - Activity tracking
+
+**Integration Points:**
+- Master admin dashboard
+- System health monitoring
+- Revenue reporting
+
+---
+
+#### 4.24.12 TwilioSyncService
+
+**Purpose:** Background service that continuously synchronizes phone numbers from Twilio to the database, ensuring DIDs stay current with carrier state.
+
+**File:** `src/domains/telephony/services/TwilioSyncService.js`
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `start()` | Starts background sync with 10-second interval |
+| `stop()` | Stops background sync and clears interval |
+| `getStatus()` | Returns running state, last sync time, counts |
+| `performSync()` | Executes single sync cycle across all organizations |
+| `syncOrganizationNumbers(org)` | Syncs phone numbers for specific organization |
+
+**Sync Behavior:**
+- Interval: 10 seconds
+- Batch size: 10 organizations processed concurrently
+- Job lock prevents overlapping syncs
+- Auth failure blacklist: 5 minutes after 3 consecutive failures
+
+**Number Sync Process:**
+1. Fetch all numbers from Twilio API
+2. Compare with existing database records
+3. Update existing records with current Twilio state
+4. Insert new numbers found in Twilio
+5. Delete numbers removed from Twilio
+
+**Synced Fields:**
+| Twilio Field | Database Field |
+|--------------|----------------|
+| `phoneNumber` | `phone_number` |
+| `friendlyName` | `friendly_name` |
+| `capabilities` | `capabilities` (JSON) |
+| `status` | `status` |
+| `sid` | `twilio_sid` |
+| `voiceUrl` | `voice_url` |
+| `smsUrl` | `sms_url` |
+
+**Resilience Features:**
+- Authentication failure tracking per organization
+- Automatic blacklisting after repeated failures
+- Blacklist expiration (5 minutes)
+- Graceful handling of API errors
+
+**Database Tables:**
+- `organizations` - Twilio credentials source
+- `phone_numbers` - DID inventory
+
+**Integration Points:**
+- Twilio API
+- DID management
+- Phone number provisioning
+
+---
+
+### 4.25 Shared Infrastructure
+
+The shared infrastructure layer provides cross-cutting concerns including background job processing, worker management, and middleware for authentication, authorization, and request handling.
+
+---
+
+#### 4.25.1 BackgroundJobScheduler
+
+**Purpose:** Central orchestrator for all background tasks including Twilio synchronization, health checks, deal archiving, A2P status polling, SLA monitoring, and end-of-day deal processing.
+
+**File:** `src/shared/workers/BackgroundJobScheduler.js`
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `start()` | Initializes all workers and schedules background jobs |
+| `stop()` | Gracefully shuts down all scheduled jobs and workers |
+| `runTwilioSync()` | Executes Twilio phone number synchronization |
+| `runHealthCheck()` | Performs system health checks |
+| `runDealArchive()` | Archives old deal records |
+| `runA2PStatusPoll()` | Polls A2P registration status |
+| `runSLAMonitor()` | Monitors SLA compliance and triggers alerts |
+| `runEndOfDayDealsCheck()` | Processes end-of-day deal summaries |
+
+**Scheduled Intervals:**
+| Job | Interval | Description |
+|-----|----------|-------------|
+| Twilio Sync | 60 seconds | Prevents overlap with 25-30s sync duration |
+| Health Check | 30 seconds | System health monitoring |
+| Deal Archive | 1 hour | Archive old deal records |
+| A2P Status Poll | 5 minutes | Check A2P registration status |
+| End of Day Deals | 15 minutes | Check for orgs at end of business |
+| SLA Monitor | 10 minutes | 2-hour SLA monitoring |
+
+**SLA Thresholds (Minutes):**
+| Level | Threshold | Description |
+|-------|-----------|-------------|
+| NORMAL | 0 | Under 30 minutes |
+| HIGH | 30 | Getting close |
+| URGENT | 60 | Halfway to breach |
+| BREACH | 120 | SLA breached |
+| CRITICAL_BREACH | 240 | Severely overdue |
+
+**Features:**
+- Development mode detection (disables Twilio sync in dev)
+- Job statistics tracking (scheduled, completed, failed, skipped)
+- Currently running job tracking
+- Event emitter for job status notifications
+
+---
+
+#### 4.25.2 TwilioSyncWorker
+
+**Purpose:** Synchronizes phone number state from Twilio to the database, ensuring DIDs remain current with carrier configuration.
+
+**File:** `src/shared/workers/TwilioSyncWorker.js`
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `performSync()` | Executes full sync cycle with circuit breaker protection |
+| `fetchOrganizations(abortController)` | Fetches orgs with Twilio credentials |
+| `filterBlacklistedOrganizations(orgs)` | Removes temporarily blacklisted orgs |
+| `syncOrganization(org, abortController)` | Syncs numbers for single org |
+
+**Configuration:**
+| Setting | Value | Description |
+|---------|-------|-------------|
+| TWILIO_API_TIMEOUT | 15,000ms | Twilio API call timeout |
+| SUPABASE_QUERY_TIMEOUT | 10,000ms | Database query timeout |
+| MAX_SYNC_DURATION | 60,000ms | Maximum sync cycle time |
+| ORG_BATCH_SIZE | 3 | Organizations processed per batch |
+| DB_BATCH_SIZE | 25 | Database records per batch |
+
+**Resilience Features:**
+- Circuit breaker pattern (3 failures, 120s reset)
+- Per-organization auth failure tracking (max 3)
+- Automatic blacklisting (5 minutes duration)
+- Abort controller for long-running syncs
+- Statistics tracking (sync count, error count, skipped, aborted)
+
+---
+
+#### 4.25.3 WorkerQueue
+
+**Purpose:** In-memory job queue system with concurrency control, retry logic, and priority scheduling.
+
+**File:** `src/shared/workers/WorkerQueue.js`
+
+**Classes:**
+
+**JobQueue:**
+| Method | Description |
+|--------|-------------|
+| `add(jobName, data, options)` | Adds job to queue with priority/delay |
+| `processQueue()` | Processes queued jobs respecting concurrency |
+| `executeJob(job)` | Executes single job with timeout handling |
+| `process(callback)` | Registers job processor function |
+
+**QueueManager:**
+| Method | Description |
+|--------|-------------|
+| `createQueue(name, options)` | Creates new named queue |
+| `getQueue(name)` | Retrieves existing queue |
+| `removeQueue(name)` | Removes and stops queue |
+| `getStats()` | Returns stats for all queues |
+
+**Job Options:**
+| Option | Default | Description |
+|--------|---------|-------------|
+| concurrency | 1 | Max concurrent jobs |
+| jobTimeout | 60,000ms | Job execution timeout |
+| retryAttempts | 3 | Max retry attempts |
+| retryDelay | 5,000ms | Delay between retries |
+| priority | 0 | Job priority (higher = first) |
+| delay | 0 | Delay before execution |
+
+**Job States:**
+- Waiting → Processing → Completed/Failed
+- Automatic retry with exponential backoff
+- Event emission for completed/failed jobs
+
+---
+
+#### 4.25.4 SupabaseClientWrapper
+
+**Purpose:** Enhanced Supabase client with timeout handling, circuit breaker pattern, and query error resilience.
+
+**File:** `src/shared/workers/SupabaseClientWrapper.js`
+
+**Exported Classes:**
+
+**CircuitBreaker:**
+| Method | Description |
+|--------|-------------|
+| `isOpen()` | Checks if circuit is open (preventing calls) |
+| `recordSuccess()` | Records successful operation |
+| `recordFailure(error)` | Records failure, may open circuit |
+| `getState()` | Returns current circuit state info |
+
+**Circuit States:**
+- CLOSED: Normal operation
+- OPEN: Blocking calls after threshold failures
+- HALF_OPEN: Testing if service recovered
+
+**SupabaseClientWrapper:**
+| Method | Description |
+|--------|-------------|
+| `from(table)` | Enhanced table access with timeout |
+| `query(fn, timeout, name)` | Execute query with timeout/circuit |
+| `getCircuitState()` | Returns circuit breaker status |
+
+**Helper Functions:**
+| Function | Description |
+|----------|-------------|
+| `withTimeout(promise, ms, name)` | Wraps promise with timeout |
+
+**Custom Error Types:**
+- `TimeoutError`: Operation exceeded timeout
+- `CircuitOpenError`: Circuit breaker is open
+
+**Configuration:**
+| Setting | Value |
+|---------|-------|
+| DEFAULT_QUERY_TIMEOUT | 10,000ms |
+| CIRCUIT_BREAKER_THRESHOLD | 3 failures |
+| CIRCUIT_BREAKER_RESET_TIME | 30,000ms |
+
+---
+
+#### 4.25.5 Authentication Middleware (auth.js)
+
+**Purpose:** JWT-based authentication using Supabase Auth, with RBAC integration for permission checking.
+
+**File:** `src/shared/middleware/auth.js`
+
+**Middleware Functions:**
+
+| Function | Description |
+|----------|-------------|
+| `authenticateToken` | Validates JWT from Authorization header |
+| `requirePermission(permission, options)` | Requires specific permission |
+| `requireAnyPermission(permissions)` | Requires at least one permission |
+| `requireAllPermissions(permissions)` | Requires all specified permissions |
+| `validateOrganizationContext` | Validates org context exists |
+
+**Authentication Flow:**
+1. Extract Bearer token from Authorization header
+2. Validate token with Supabase Auth
+3. Fetch user profile from `users` table
+4. Attach organization membership from `user_roles`
+5. Populate `req.user` with complete user context
+
+**Special Token Support:**
+- Temporary tokens for unverified users (`unverified_{userId}_{timestamp}`)
+- Allows sign-up flow before email verification
+
+**Request Object Enrichment:**
+```javascript
+req.user = {
+  id: string,           // Supabase user ID
+  email: string,        // User email
+  system_role: string,  // master_admin, admin, user
+  organization_id: string, // Primary organization
+  full_name: string     // Display name
+}
+```
+
+---
+
+#### 4.25.6 RBAC Middleware (rbac.js)
+
+**Purpose:** Role-Based Access Control convenience middleware for common permission patterns.
+
+**File:** `src/shared/middleware/rbac.js`
+
+**Pre-built Permission Middleware:**
+
+| Middleware | Permission(s) |
+|------------|---------------|
+| `requireSystemAdmin` | system.admin |
+| `requireOrganizationAdmin` | organization.update |
+| `requireUserManagement` | users.create/update/delete, organization.manage_users |
+| `requireCampaignManagement` | campaigns.create/update/delete |
+| `requireCampaignView` | campaigns.view |
+| `requireDIDManagement` | did.purchase/configure/delete |
+| `requireDIDView` | did.view |
+| `requireBillingManagement` | billing.manage |
+| `requireBillingView` | billing.view |
+| `requireReportView` | reports.view |
+| `requireReportExport` | reports.export |
+| `requireAIAgentConfig` | ai_agent.configure |
+| `requireTransferManagement` | transfer.manage |
+| `requireSchedulerView` | ai_scheduler:view |
+| `requireSchedulerCreate` | ai_scheduler:create |
+| `requireSchedulerUpdate` | ai_scheduler:update |
+| `requireSchedulerDelete` | ai_scheduler:delete |
+
+**Factory Function:**
+```javascript
+createPermissionMiddleware(permission, options)
+```
+
+---
+
+#### 4.25.7 Organization Middleware (organization.js)
+
+**Purpose:** Ensures organization context exists and validates organization approval status.
+
+**File:** `src/shared/middleware/organization.js`
+
+**Middleware Functions:**
+
+| Function | Description |
+|----------|-------------|
+| `requireOrganization` | Validates organization context and approval status |
+
+**Organization ID Resolution Order:**
+1. `req.user.organization_id`
+2. `req.params.organizationId`
+3. `req.params.orgId`
+4. `req.params.org_id`
+5. `req.headers['x-organization-id']`
+
+**Status Handling:**
+| Status | Response |
+|--------|----------|
+| active | Allowed |
+| pending_approval | Blocked (awaiting approval) |
+| rejected | Blocked (organization rejected) |
+| inactive | Blocked |
+
+**Master Admin Bypass:**
+- Users with `system_role === 'master_admin'` bypass all status checks
+- Master admins can access any organization
+
+**Request Object Enrichment:**
+```javascript
+req.organization = {
+  id: string,
+  name: string,
+  status: string,
+  approved_at: timestamp,
+  approved_by: string
+}
+```
+
+---
+
+#### 4.25.8 Validation Middleware (validation.js)
+
+**Purpose:** Handles express-validator validation results and returns structured error responses.
+
+**File:** `src/shared/middleware/validation.js`
+
+**Middleware Functions:**
+
+| Function | Description |
+|----------|-------------|
+| `validateRequest` | Processes validation results, returns 400 on failure |
+
+**Error Response Format:**
+```javascript
+{
+  success: false,
+  error: 'Validation failed',
+  details: [
+    { field: 'email', message: 'Invalid email format' }
+  ]
+}
+```
+
+**Usage Pattern:**
+```javascript
+import { body } from 'express-validator';
+import { validateRequest } from './validation.js';
+
+router.post('/users',
+  body('email').isEmail(),
+  body('name').notEmpty(),
+  validateRequest,
+  createUserHandler
+);
+```
+
+---
+
+#### 4.25.9 Session Tracker Middleware (session-tracker.js)
+
+**Purpose:** Tracks user activity for online user counting and session management.
+
+**File:** `src/shared/middleware/session-tracker.js`
+
+**Middleware Functions:**
+
+| Function | Description |
+|----------|-------------|
+| `trackUserSession` | Records user activity for session tracking |
+
+**Session Data Tracked:**
+| Field | Description |
+|-------|-------------|
+| user_id | Authenticated user ID |
+| user_email | User email address |
+| organization_id | Current organization context |
+| last_activity | Timestamp of last request |
+| ip_address | Client IP address |
+| user_agent | Browser user agent |
+| is_active | Session active status |
+
+**Automatic Cleanup:**
+- Inactive session cleanup every 5 minutes
+- Sessions inactive for 30+ minutes marked inactive
+
+**Skipped Paths:**
+- `/health`
+- `/metrics`
+- `/favicon.ico`
+
+**Database Table:** `user_sessions`
+
+---
+
+#### 4.25.10 Dev Webhook Router (dev-webhook-router.js)
+
+**Purpose:** Routes webhook requests from production to development backend for the development organization.
+
+**File:** `src/shared/middleware/dev-webhook-router.js`
+
+**Exported Functions:**
+
+| Function | Description |
+|----------|-------------|
+| `isDevOrganization(orgId)` | Checks if org is development org |
+| `forwardToDevBackend(req, endpoint)` | Forwards request to dev backend |
+| `validateDevWebhookRequest(req)` | Validates incoming forwarded request |
+| `logRoutingDecision(orgId, endpoint, isRouted)` | Logs routing decisions |
+
+**Environment Variables:**
+| Variable | Description |
+|----------|-------------|
+| DEV_BACKEND_URL | URL of development backend |
+| DEV_WEBHOOK_SECRET | Shared secret for authentication |
+
+**Request Forwarding:**
+- Supports both JSON and form-encoded (Twilio) requests
+- 30-second timeout
+- Adds authentication headers:
+  - `X-Dev-Webhook-Secret`
+  - `X-Original-Path`
+  - `X-Forwarded-From: production`
+
+---
+
+#### 4.25.11 Organization Approval Auth (organizationApprovalAuth.js)
+
+**Purpose:** Authorization middleware for organization approval workflow operations.
+
+**File:** `src/shared/middleware/organizationApprovalAuth.js`
+
+**Middleware Functions:**
+
+| Function | Description |
+|----------|-------------|
+| `requireApprovalAdminPermission` | Checks user can manage approvals |
+| `requireBulkApprovalPermission` | Stricter check for bulk operations |
+| `requireOrganizationApprovalPermission(options)` | Checks permission for specific org |
+| `rateLimitApprovalActions(options)` | Rate limits approval operations |
+| `auditApprovalAction(action)` | Logs approval actions for audit |
+
+**Rate Limiting Options:**
+| Option | Default | Description |
+|--------|---------|-------------|
+| windowMs | 60,000ms | Time window |
+| maxRequests | 10 | Max actions per window |
+| keyGenerator | user.id or ip | Rate limit key |
+
+**Audit Logging:**
+- Logs action type, user, organization, IP, duration
+- Captures approval notes and rejection reasons
+- Tracks success/failure status
+
+---
+
+#### 4.25.12 Chatbot Authentication (chatbot-auth.js)
+
+**Purpose:** Lightweight authentication for chatbot routes during sign-up flow, allowing anonymous access.
+
+**File:** `src/shared/middleware/chatbot-auth.js`
+
+**Middleware Functions:**
+
+| Function | Description |
+|----------|-------------|
+| `authenticateChatbotToken` | Validates token but allows anonymous |
+| `requireChatbotAuth` | Requires authenticated user |
+
+**Key Differences from Standard Auth:**
+- Anonymous access allowed (no 401 for missing token)
+- Invalid tokens treated as anonymous users
+- Organization membership optional
+- Errors don't block request (sets `req.user = null`)
+
+**Use Cases:**
+- Sign-up intake chatbot
+- Pre-registration flows
+- Public-facing chatbot interactions
+
+**Request Object:**
+```javascript
+req.user = {
+  id: string,
+  email: string,
+  system_role: string,
+  organization_id: string | null  // May be null for sign-up
+}
+// OR
+req.user = null  // Anonymous user
+```
 
 ---
 
