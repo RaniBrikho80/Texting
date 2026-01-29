@@ -104,6 +104,10 @@
 12. [Real-time Architecture (Socket.IO)](#12-real-time-architecture-socketio)
 13. [Background Jobs & Workers](#13-background-jobs--workers)
 14. [AI Tool System (Ultravox)](#14-ai-tool-system-ultravox)
+15. [SQL Scripts & Database Migrations](#15-sql-scripts--database-migrations)
+   - [15.1 Utility SQL Scripts](#151-utility-sql-scripts)
+   - [15.2 Database Migrations](#152-database-migrations)
+   - [15.3 Migration Best Practices](#153-migration-best-practices)
 
 ---
 
@@ -15625,6 +15629,96 @@ const DEFAULT_TOOL_IDS = [
   'bookAppointment'
 ];
 ```
+
+---
+
+## 15. SQL Scripts & Database Migrations
+
+This section documents all SQL scripts and database migrations used to evolve the database schema. **All migrations must be executed manually in Supabase SQL Editor** - never via application code.
+
+### 15.1 Utility SQL Scripts
+
+Utility scripts are located in `back-end/ClearVoice-Backend-Server/src/scripts/` and are used for environment setup, fixes, and one-time configurations.
+
+| File | Purpose | Description |
+|------|---------|-------------|
+| `add-development-organization-support.sql` | Development Environment Setup | Adds support for development/QA organizations with isolation from production. Creates `is_development_org` flag, `environment_type` column, `dev_restrictions` JSON, and `whitelisted_phones` array for safe testing environments. |
+| `add-law-firm-templates-simple.sql` | Simplified Law Firm Templates | Minimal law firm AI agent templates for quick setup. Contains basic intake prompts and legal industry configurations. |
+| `add-law-firm-templates.sql` | Full Law Firm Templates | Comprehensive law firm AI agent templates with detailed intake flows, case type detection, and legal-specific conversation patterns. |
+| `add-webhook-configuration.sql` | Webhook Setup | Adds `webhook_config` JSONB column to organizations for per-tenant webhook URL configuration. Enables environment-specific Twilio webhook routing. |
+| `fix-master-admin-security.sql` | Security Fixes | Security patches for master admin role permissions and access control. Ensures proper RBAC enforcement for super admin operations. |
+| `fix-mike-morse-law-firm.sql` | Specific Client Fix | One-time fix for Mike Morse Law Firm organization data. Corrects specific configuration or data issues for this client. |
+
+### 15.2 Database Migrations
+
+Database migrations are located in `back-end/ClearVoice-Backend-Server/database_migrations/` and track schema changes over time.
+
+| File | Purpose | Description |
+|------|---------|-------------|
+| `20260109_intake_session_linking.sql` | Intake Session Linking | Links intake sessions to leads and calls for tracking multi-step intake processes. Enables correlation of chatbot sessions with phone interactions. |
+| `add_agent_persona_name.sql` | Agent Persona Naming | Adds `persona_name` field to AI agents, allowing friendly names like "Sarah" or "Alex" for the AI voice assistant. |
+| `add_is_lojiq_internal_flag.sql` | Internal Flag | Adds `is_lojiq_internal` boolean flag to users/organizations to identify internal lojiq team members with elevated access. |
+| `add_name_of_lender_to_leads.sql` | Lead Field Addition | Adds `name_of_lender` field to leads table for mortgage/lending industry campaigns requiring lender tracking. |
+| `campaign_dial_rate.sql` | Dial Rate Configuration | Adds per-campaign dial rate configuration for controlling outbound call pacing. Includes `dial_rate`, `max_concurrent_calls`, and throttling settings. |
+| `cps_management_system.sql` | CPS Management | Complete Calls-Per-Second (CPS) management system with pricing tiers, audit logs, and billing records. Adds `twilio_cps_limit`, `cps_verified_with_twilio`, and related billing tables. |
+| `crm_audit_log_and_org_linking.sql` | CRM Audit | Creates CRM audit log system for tracking lead/deal changes with organization linking for multi-tenant isolation. |
+| `crm_audit_log_and_org_linking_FIXED.sql` | CRM Audit Fix | Corrected version of CRM audit system migration, fixing RLS policies and foreign key constraints. |
+| `deal_notification_email.sql` | Deal Notifications | Adds email notification settings for deal detection alerts. Enables per-organization configuration of deal alert recipients. |
+| `email_intake_configuration_system.sql` | Email Intake | Full email intake configuration system for processing inbound emails as leads. Includes email parsing rules, routing, and auto-response settings. |
+| `legal_documents_and_acceptances.sql` | Legal Documents | Creates system for managing legal documents (Terms of Service, Privacy Policy) and tracking user acceptances with timestamps and versions. |
+| `promotional_codes_system.sql` | Promo Codes | Complete promotional codes system with discount types, usage limits, expiration dates, and redemption tracking for billing integration. |
+| `user_profile_preferences.sql` | User Preferences | Adds user profile preferences including notification settings, UI preferences, timezone, and personalization options. |
+| `warm_transfer_support.sql` | Warm Transfer V1 | Original warm transfer implementation with hold music, agent briefing, and fallback routing. Creates transfer event logging and configuration tables. |
+| `warm_transfer_v2_support.sql` | Warm Transfer V2 | Enhanced warm transfer mode where lead joins conference muted while AI briefs the rep. Adds `warm_transfer_v2_enabled` column for faster ~15 second transfers. |
+
+### 15.3 Migration Best Practices
+
+**⚠️ CRITICAL: All database migrations must be executed manually in Supabase SQL Editor.**
+
+Never execute migrations via application code. This ensures:
+- Manual review before schema changes
+- Rollback capability through Supabase dashboard
+- Production database protection
+- Audit trail of who executed what and when
+
+**Execution Workflow:**
+
+1. **Review the Migration**
+   - Open the `.sql` file and review all changes
+   - Check for destructive operations (DROP, DELETE, TRUNCATE)
+   - Verify RLS policies are included for new tables
+
+2. **Execute in Supabase SQL Editor**
+   - Log into Supabase Dashboard
+   - Navigate to SQL Editor
+   - Copy/paste the migration script
+   - Execute and verify results
+
+3. **Verify the Migration**
+   - Check that new tables/columns exist
+   - Verify indexes were created
+   - Test RLS policies are working
+   - Run verification queries included in the script
+
+4. **Document the Execution**
+   - Note the date and executor in team records
+   - Confirm in deployment checklist if part of a release
+
+**Migration Naming Convention:**
+- Date-prefixed for ordered execution: `20260109_feature_name.sql`
+- Feature-based naming: `feature_name_system.sql`
+- Fix migrations: `feature_name_FIXED.sql` (supersedes original)
+
+**Schema Change Guidelines:**
+
+| Operation | Best Practice |
+|-----------|---------------|
+| Add Column | Use `ADD COLUMN IF NOT EXISTS` for idempotency |
+| Add Table | Include `CREATE TABLE IF NOT EXISTS` |
+| Add Index | Use `CREATE INDEX IF NOT EXISTS` |
+| Drop Column | ⚠️ Requires explicit approval - never auto-execute |
+| Modify Column | Create new column, migrate data, drop old column |
+| RLS Policies | Always include policies for new tables |
 
 ---
 
