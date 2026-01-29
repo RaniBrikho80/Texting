@@ -750,46 +750,89 @@ export async function handleUltravoxCallCompletion(req, res) {
                 
                 // === RECEPTIONIST CALL MEMORY ===
                 // For non-campaign calls (receptionist/inbound), check context_memory_enabled
-                if (!isCampaignCall && callerPhone && receivingNumber) {
-                    logDebug('UltravoxWebhook', `Looking up receptionist config for receiving number: ${receivingNumber}`);
+                if (!isCampaignCall && callerPhone) {
+                    logDebug('UltravoxWebhook', `Looking up receptionist config for memory extraction. receivingNumber: ${receivingNumber}, organizationId: ${organizationId}`);
                     
-                    // Look up the phone number to find the associated receptionist config
-                    const { data: phoneNumberRecord } = await supabase
-                        .from('phone_numbers')
-                        .select('id')
-                        .eq('phone_number', receivingNumber)
-                        .single();
+                    let receptionistConfig = null;
                     
-                    if (phoneNumberRecord) {
-                        // Find the receptionist config for this phone number
-                        const { data: receptionistConfig } = await supabase
-                            .from('receptionist_configs')
-                            .select('id, agent_id, receptionist_name, context_memory_enabled')
-                            .eq('phone_number_id', phoneNumberRecord.id)
+                    // Strategy 1: Look up via phone_numbers table (preferred method)
+                    if (receivingNumber) {
+                        const { data: phoneNumberRecord } = await supabase
+                            .from('phone_numbers')
+                            .select('id')
+                            .eq('phone_number', receivingNumber)
                             .single();
                         
-                        if (receptionistConfig?.context_memory_enabled) {
-                            logInfo('UltravoxWebhook', `🧠 Context memory ENABLED for receptionist ${receptionistConfig.receptionist_name}, extracting memory...`);
-                            
-                            // Use extractAndStore which handles AI extraction + storage properly
-                            await ConversationMemoryService.extractAndStore({
-                                organizationId,
-                                agentType: 'receptionist',
-                                agentId: receptionistConfig.agent_id || receptionistConfig.id,
-                                agentName: receptionistConfig.receptionist_name,
-                                contactPhone: callerPhone,
-                                contactName: contactName,
-                                callId: ultravoxCallId,
-                                twilioCallSid: twilioCallSid,
-                                callDuration: durationSeconds,
-                                callStatus: 'completed',
-                                transcript: fullTranscript
-                            });
-                            
-                            logInfo('UltravoxWebhook', `✅ Extracted and stored conversation memory for receptionist call ${ultravoxCallId}`);
-                        } else {
-                            logDebug('UltravoxWebhook', `Context memory disabled for receptionist ${receptionistConfig?.receptionist_name || 'unknown'}, skipping memory extraction`);
+                        if (phoneNumberRecord) {
+                            const { data: config } = await supabase
+                                .from('receptionist_configs')
+                                .select('id, agent_id, receptionist_name, context_memory_enabled')
+                                .eq('phone_number_id', phoneNumberRecord.id)
+                                .single();
+                            receptionistConfig = config;
+                            if (config) logDebug('UltravoxWebhook', `Found receptionist via phone_numbers table: ${config.receptionist_name}`);
                         }
+                    }
+                    
+                    // Strategy 2: Look up via ai_agents.phone_number directly
+                    if (!receptionistConfig && receivingNumber) {
+                        const { data: agent } = await supabase
+                            .from('ai_agents')
+                            .select('agent_id, agent_name')
+                            .eq('phone_number', receivingNumber)
+                            .eq('agent_type', 'receptionist')
+                            .single();
+                        
+                        if (agent) {
+                            const { data: config } = await supabase
+                                .from('receptionist_configs')
+                                .select('id, agent_id, receptionist_name, context_memory_enabled')
+                                .eq('agent_id', agent.agent_id)
+                                .single();
+                            receptionistConfig = config;
+                            if (config) logDebug('UltravoxWebhook', `Found receptionist via ai_agents.phone_number: ${config.receptionist_name}`);
+                        }
+                    }
+                    
+                    // Strategy 3: Look up via organization (if org has only one receptionist with context memory enabled)
+                    if (!receptionistConfig && organizationId) {
+                        const { data: configs } = await supabase
+                            .from('receptionist_configs')
+                            .select('id, agent_id, receptionist_name, context_memory_enabled')
+                            .eq('organization_id', organizationId)
+                            .eq('context_memory_enabled', true);
+                        
+                        if (configs && configs.length === 1) {
+                            receptionistConfig = configs[0];
+                            logDebug('UltravoxWebhook', `Found single receptionist with context memory in org: ${receptionistConfig.receptionist_name}`);
+                        } else if (configs && configs.length > 1) {
+                            logDebug('UltravoxWebhook', `Multiple receptionists with context memory in org (${configs.length}), cannot determine which one to use`);
+                        }
+                    }
+                    
+                    if (receptionistConfig?.context_memory_enabled) {
+                        logInfo('UltravoxWebhook', `🧠 Context memory ENABLED for receptionist ${receptionistConfig.receptionist_name}, extracting memory...`);
+                        
+                        // Use extractAndStore which handles AI extraction + storage properly
+                        await ConversationMemoryService.extractAndStore({
+                            organizationId,
+                            agentType: 'receptionist',
+                            agentId: receptionistConfig.agent_id || receptionistConfig.id,
+                            agentName: receptionistConfig.receptionist_name,
+                            contactPhone: callerPhone,
+                            contactName: contactName,
+                            callId: ultravoxCallId,
+                            twilioCallSid: twilioCallSid,
+                            callDuration: durationSeconds,
+                            callStatus: 'completed',
+                            transcript: fullTranscript
+                        });
+                        
+                        logInfo('UltravoxWebhook', `✅ Extracted and stored conversation memory for receptionist call ${ultravoxCallId}`);
+                    } else if (receptionistConfig) {
+                        logDebug('UltravoxWebhook', `Context memory disabled for receptionist ${receptionistConfig.receptionist_name}, skipping memory extraction`);
+                    } else {
+                        logDebug('UltravoxWebhook', `No receptionist config found for memory extraction`);
                     }
                 }
                 
