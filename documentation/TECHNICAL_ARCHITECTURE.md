@@ -48,6 +48,10 @@
    - [4.11 Organization Management Services](#411-organization-management-services)
    - [4.12 DID & Phone Number Management](#412-did--phone-number-management)
    - [4.13 Notification Services](#413-notification-services)
+   - [4.14 Carrier & Messaging Layer](#414-carrier--messaging-layer)
+   - [4.15 Campaign Services (Core)](#415-campaign-services-core)
+   - [4.16 Receptionist & Inbound Services](#416-receptionist--inbound-services)
+   - [4.17 Call & Recording Services](#417-call--recording-services)
 5. [Database Structure](#5-database-structure)
 6. [Third-Party Integrations](#6-third-party-integrations)
 7. [Authentication & Security](#7-authentication--security)
@@ -6637,6 +6641,1401 @@ The module includes a comprehensive 400+ area code fallback map organized by:
 - Database-level deduplication for low balance warnings
 - Achievement tracking via metadata queries in MilestoneNotificationService
 - One-time onboarding reminders via trigger metadata
+
+---
+
+### 4.14 Carrier & Messaging Layer
+
+**Purpose:** Multi-provider SMS messaging abstraction layer enabling seamless provider switching, automatic failover between carriers, and unified messaging operations across Twilio and Telnyx.
+
+**Location:** `src/domains/texting/services/`
+
+---
+
+#### 4.14.1 MessagingProvider (Abstract Base Class)
+
+**Purpose:** Abstract base class defining the contract for all messaging provider implementations. Establishes a unified interface for SMS operations across different carriers.
+
+**File:** `texting/services/MessagingProvider.js`
+
+**Abstract Methods:**
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `sendSMS(params)` | `{ organizationId, toPhone, body, fromPhone, messagingProfileId }` | Send SMS message |
+| `getDeliveryStatus(orgId, messageId)` | organizationId, messageId | Retrieve delivery status |
+| `createMessagingProfile(orgId, name, webhookUrl)` | organizationId, name, optional webhookUrl | Create carrier-specific messaging profile |
+| `assignPhoneNumbers(orgId, profileId, phoneNumbers)` | organizationId, profileId, phoneNumbers[] | Assign DIDs to messaging profile |
+| `getMessagingProfile(orgId, profileId)` | organizationId, profileId | Retrieve messaging profile details |
+| `validateWebhookSignature(signature, url, params)` | signature, url, params | Validate inbound webhook authenticity |
+
+**Helper Methods:**
+
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `normalizeMessageResponse(response)` | Standardizes carrier response to common format | Normalized response object |
+| `normalizeDeliveryStatus(status)` | Maps carrier-specific status to standard status | `queued`, `sending`, `sent`, `delivered`, `failed` |
+
+**Delivery Status Mapping:**
+
+| Carrier Status | Normalized Status |
+|----------------|-------------------|
+| `queued` | `queued` |
+| `sending` | `sending` |
+| `sent` | `sent` |
+| `delivered` | `delivered` |
+| `undelivered` | `failed` |
+| `failed` | `failed` |
+| `delivery_failed` | `failed` |
+| `delivery_unconfirmed` | `sent` |
+
+---
+
+#### 4.14.2 TelnyxMessagingService (Telnyx SMS Provider)
+
+**Purpose:** Telnyx-specific implementation of the MessagingProvider interface. Handles SMS sending, delivery tracking, messaging profile management, and webhook validation for Telnyx carrier.
+
+**File:** `texting/services/TelnyxMessagingService.js`
+
+**Key Methods:**
+
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `sendSMS(params)` | Send SMS via Telnyx API | `{ success, messageId, status, provider: 'telnyx' }` |
+| `getDeliveryStatus(orgId, messageId)` | Fetch message delivery status | Delivery status object or null |
+| `createMessagingProfile(orgId, name, webhookUrl)` | Create Telnyx Messaging Profile | `{ success, profileId, friendlyName }` |
+| `assignPhoneNumbers(orgId, profileId, phoneNumberIds)` | Assign DIDs to messaging profile | Array of assignment results |
+| `getMessagingProfile(orgId, profileId)` | Retrieve profile details | Profile object or null |
+| `listPhoneNumbers(orgId, messagingProfileId)` | List phone numbers optionally filtered by profile | Array of phone numbers |
+| `getClientForOrganization(orgId)` | Get org-specific or master Telnyx client | Telnyx client instance |
+| `lookupMessagingProfileForNumber(phoneNumber)` | Auto-resolve messaging profile from sender DID | Profile object or null |
+| `validateWebhookSignature(signature, payload, signingSecret)` | Validate Telnyx webhook HMAC | boolean |
+
+**Multi-Tenant Client Resolution:**
+
+```
+1. Check organization_sms_settings for org-specific Telnyx API key
+2. If org has own key → Create Telnyx client with org credentials
+3. If no org key → Use master Telnyx credentials
+4. Cache client for 5 minutes per organization
+```
+
+**Phone Number Normalization:**
+
+| Input Format | Output Format |
+|--------------|---------------|
+| `5551234567` (10 digits) | `+15551234567` |
+| `15551234567` (11 digits starting with 1) | `+15551234567` |
+| `+15551234567` (already E.164) | `+15551234567` |
+
+**Messaging Profile Auto-Resolution:**
+- When `fromPhone` is provided but no `messagingProfileId`
+- Queries `phone_numbers` table joined with `telnyx_messaging_profiles`
+- Only uses profiles with `status = 'approved'`
+- Enables A2P 10DLC compliance by auto-associating registered profiles
+
+**Environment Variables:**
+
+| Variable | Purpose |
+|----------|---------|
+| `TELNYX_API_KEY` | Master Telnyx API key |
+| `SUPABASE_URL` | Database connection |
+| `SUPABASE_SERVICE_ROLE_KEY` | Database service role key |
+
+---
+
+#### 4.14.3 TwilioMessagingService (Twilio SMS Provider)
+
+**Purpose:** Twilio-specific implementation for SMS operations. Integrates with Twilio Messaging Services for A2P 10DLC compliance, phone number pooling, and advanced opt-out handling.
+
+**File:** `texting/services/TwilioMessagingService.js`
+
+**Key Methods:**
+
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `sendSMS(params)` | Send SMS via Twilio API | `{ success, messageSid, status }` |
+| `getDeliveryStatus(orgId, messageSid)` | Fetch message delivery status | Delivery status object or null |
+| `createMessagingService(orgId, friendlyName, a2pCampaignSid)` | Create Twilio Messaging Service | `{ success, serviceSid, friendlyName }` |
+| `assignPhoneNumbers(orgId, serviceSid, phoneNumbers)` | Assign DIDs to Messaging Service | Array of assignment results |
+| `enableAdvancedOptOut(orgId, serviceSid)` | Configure messaging service settings | `{ success, serviceSid }` |
+| `getMessagingService(orgId, serviceSid)` | Retrieve service details | Service object or null |
+| `validateTwilioSignature(signature, url, params)` | Validate Twilio webhook signature | boolean |
+
+**Sender Resolution Priority:**
+
+| Priority | Configuration | Usage |
+|----------|---------------|-------|
+| 1 | `messagingServiceSid` | A2P compliant, number pooling enabled |
+| 2 | `fromPhone` | Direct phone number sending |
+| 3 | Error | One of above must be provided |
+
+**Advanced Messaging Service Features:**
+
+| Feature | Value | Description |
+|---------|-------|-------------|
+| `areaCodeGeomatch` | true | Match sender area code to recipient |
+| `mmsConverter` | true | Auto-convert MMS for incompatible carriers |
+| `smartEncoding` | true | Optimize character encoding |
+| `stickySender` | true | Consistent sender per recipient |
+| `fallbackToLongCode` | true | Fallback if primary number unavailable |
+| `validityPeriod` | 14400 | Message validity (4 hours) |
+
+**Multi-Tenant Client Resolution:**
+- Uses `getTwilioClientForOrganization()` from telephony domain
+- Supports org-specific Twilio subaccounts
+- Falls back to master account credentials
+
+**Environment Variables:**
+
+| Variable | Purpose |
+|----------|---------|
+| `TWILIO_MASTER_ACCOUNT_SID` | Master Twilio Account SID |
+| `TWILIO_MASTER_AUTH_TOKEN` | Master Twilio Auth Token |
+
+---
+
+#### 4.14.4 MessagingProviderResolver (Provider Selection & Failover)
+
+**Purpose:** Central orchestrator for SMS delivery that handles provider selection per organization, automatic failover between carriers, health monitoring, and capability-based routing.
+
+**File:** `texting/services/MessagingProviderResolver.js`
+
+**Provider Selection Methods:**
+
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `getProviderForOrganization(orgId)` | Resolve preferred provider for org | Provider instance |
+| `getProvider(providerName)` | Get provider by name | Provider instance |
+| `getSupportedProviders()` | List available providers | `['twilio', 'telnyx']` |
+| `isProviderAvailable(providerName)` | Check if provider is configured | boolean |
+
+**SMS Operations with Failover:**
+
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `sendSMS(organizationId, params)` | Send SMS with automatic failover | `{ success, provider, usedFallback }` |
+| `getDeliveryStatus(orgId, messageId, providerName)` | Get delivery status | Delivery status object |
+
+**Failover Flow:**
+
+```
+1. Resolve primary provider from organization_sms_settings
+2. Attempt send via primary provider
+3. On failure:
+   a. Record failure in history
+   b. Check if failover enabled for org
+   c. Check if fallback provider is available
+   d. Attempt send via fallback provider
+4. On fallback failure:
+   a. Record both failures
+   b. Throw combined error with both provider errors
+5. On any success:
+   a. Record success (clears old failures)
+   b. Return result with provider info
+```
+
+**Failure Tracking:**
+
+| Configuration | Value | Description |
+|---------------|-------|-------------|
+| `failureThreshold` | 3 | Failures before degraded status |
+| `failureWindowMs` | 5 minutes | Sliding window for failure tracking |
+| `cacheExpiry` | 5 minutes | Provider cache TTL |
+
+**Health Monitoring Methods:**
+
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `getProviderHealth(providerName)` | Get single provider health | `{ status, available, healthy, recentFailures }` |
+| `getAllProvidersHealth()` | Get all providers health | Object with all provider statuses |
+| `clearCache(organizationId)` | Clear provider cache | void |
+
+**Provider Health Statuses:**
+
+| Status | Condition | Description |
+|--------|-----------|-------------|
+| `healthy` | < 3 failures in 5 min | Normal operation |
+| `degraded` | ≥ 3 failures in 5 min | Performance issues, may trigger failover |
+| `unavailable` | API key not configured | Cannot be used |
+| `unknown` | Invalid provider name | Provider not recognized |
+
+**Provider Capabilities:**
+
+| Capability | Twilio | Telnyx |
+|------------|--------|--------|
+| SMS | ✓ | ✓ |
+| MMS | ✓ | ✓ |
+| Short Codes | ✓ | ✓ |
+| Toll-Free | ✓ | ✓ |
+| A2P 10DLC | ✓ | ✓ |
+| Webhooks | ✓ | ✓ |
+| Delivery Receipts | ✓ | ✓ |
+| International SMS | ✓ | ✓ |
+| Conversation Threading | ✓ | ✗ |
+| Message Scheduling | ✓ | ✗ |
+| Alphanumeric Sender ID | ✗ | ✓ |
+
+**Provider Limits:**
+
+| Limit | Twilio | Telnyx |
+|-------|--------|--------|
+| Max Message Length | 1600 chars | 1600 chars |
+| Max MMS Size | 5 MB | 1 MB |
+| Rate Limit | 100/sec | 60/sec |
+| A2P Throughput | 3 MPS | 10 MPS |
+| Uptime SLA | 99.95% | 99.99% |
+| Avg Latency | 200ms | 150ms |
+
+**Capability-Based Routing:**
+
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `getCapabilities(providerName)` | Get provider capabilities | Capabilities object |
+| `getAllCapabilities()` | Get all provider capabilities | All capabilities |
+| `hasFeature(providerName, featureName)` | Check if provider has feature | boolean |
+| `getProvidersWithFeature(featureName)` | List providers with feature | Array of provider names |
+| `getBestProviderForUseCase(useCase)` | Get optimal provider for use case | Provider name |
+
+**Use Case Routing:**
+
+| Use Case | Required Features | Best Provider |
+|----------|-------------------|---------------|
+| `bulk_sms` | sms, a2p10dlc | Telnyx (higher throughput) |
+| `conversational` | sms, conversationThreading, deliveryReceipts | Twilio |
+| `international` | sms, internationalSms | Either (feature parity) |
+| `marketing` | sms, a2p10dlc, deliveryReceipts | Either |
+| `mms_campaign` | mms, a2p10dlc | Twilio (larger file size) |
+| `high_throughput` | sms, a2p10dlc | Telnyx (10 MPS vs 3 MPS) |
+
+**Organization Configuration:**
+
+Stored in `organization_sms_settings` table:
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `sms_provider` | String | Primary provider (`twilio` or `telnyx`) |
+| `fallback_provider` | String | Failover provider |
+| `enable_failover` | Boolean | Enable automatic failover |
+| `telnyx_api_key` | String | Org-specific Telnyx key (optional) |
+| `telnyx_messaging_profile_id` | String | Default Telnyx profile |
+
+**Default Configuration:**
+- Primary Provider: Telnyx (higher throughput, lower latency)
+- Fallback Provider: Twilio (conversation features, larger MMS)
+- Failover: Enabled by default
+
+---
+
+#### Carrier & Messaging Layer Summary
+
+| Component | Primary Responsibility | Integration Points |
+|-----------|------------------------|-------------------|
+| **MessagingProvider** | Abstract interface contract | Extended by all providers |
+| **TelnyxMessagingService** | Telnyx API integration | Messaging profiles, DIDs, webhooks |
+| **TwilioMessagingService** | Twilio API integration | Messaging Services, subaccounts |
+| **MessagingProviderResolver** | Provider orchestration | Organization settings, failover |
+
+**Message Flow:**
+
+```
+Application Layer
+       ↓
+MessagingProviderResolver.sendSMS()
+       ↓
+┌─────────────────────────────────┐
+│  1. Resolve org provider        │
+│  2. Load from cache or DB       │
+│  3. Get primary provider        │
+└─────────────────────────────────┘
+       ↓
+Primary Provider (Telnyx/Twilio)
+       ↓
+┌─────────────────────────────────┐
+│  Success → Return result        │
+│  Failure → Record + Failover    │
+└─────────────────────────────────┘
+       ↓ (on failure)
+Fallback Provider
+       ↓
+┌─────────────────────────────────┐
+│  Success → Return with fallback │
+│  Failure → Throw combined error │
+└─────────────────────────────────┘
+```
+
+**Database Tables:**
+
+| Table | Purpose |
+|-------|---------|
+| `organization_sms_settings` | Per-org provider configuration |
+| `phone_numbers` | DID inventory with messaging profile associations |
+| `telnyx_messaging_profiles` | Telnyx A2P profile registrations |
+| `sms_messages` | Message history and delivery tracking |
+
+---
+
+### 4.15 Campaign Services (Core)
+
+**Purpose:** Core business logic layer for outbound voice campaign management, including campaign lifecycle (create, configure, activate, pause, complete), lead management, call dispatch coordination, messaging between stakeholders, and transfer tracking.
+
+**Location:** `src/domains/campaigns/services/`
+
+---
+
+#### 4.15.1 CampaignService (Main Campaign CRUD & Lifecycle)
+
+**Purpose:** Central service for campaign CRUD operations, lifecycle state management, analytics, and coordination with the autodialer system. Implements caching, billing validation, and organization-level campaign suspension.
+
+**File:** `campaigns/services/CampaignService.js`
+
+**Campaign Lifecycle States:**
+
+| Status | Description | Transitions To |
+|--------|-------------|----------------|
+| `draft` | Initial creation, not configured | `scheduled`, `active` |
+| `scheduled` | Scheduled for future launch | `active`, `paused` |
+| `active` | Currently running, autodialer processing | `paused`, `completed`, `suspended` |
+| `paused` | Temporarily stopped, can resume | `active`, `completed` |
+| `completed` | All leads processed | (terminal) |
+| `suspended` | Stopped due to payment failure | `active` (after payment resolved) |
+
+**Key Methods - Campaign CRUD:**
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `createCampaign(orgId, campaignData, userId)` | Organization ID, campaign config, creator ID | Create new campaign with validation |
+| `getCampaign(orgId, campaignId)` | Organization ID, campaign ID | Retrieve campaign with caching |
+| `listCampaigns(orgId, filters)` | Organization ID, optional filters | List campaigns sorted by status priority |
+| `updateCampaign(orgId, campaignId, updates)` | Organization ID, campaign ID, fields to update | Update campaign configuration |
+| `deleteCampaign(orgId, campaignId)` | Organization ID, campaign ID | Delete campaign and associated data |
+
+**Key Methods - Campaign Control:**
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `pauseCampaign(orgId, campaignId)` | Organization ID, campaign ID | Pause campaign + cancel in-flight Twilio calls |
+| `resumeCampaign(orgId, campaignId)` | Organization ID, campaign ID | Resume paused campaign |
+| `completeCampaign(orgId, campaignId)` | Organization ID, campaign ID | Mark campaign complete, remove from autodialer |
+| `suspendAllCampaigns(orgId)` | Organization ID | Suspend all active campaigns (payment failure) |
+| `resumeAllCampaigns(orgId)` | Organization ID | Resume suspended campaigns (payment resolved) |
+
+**Key Methods - Analytics:**
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `getCampaignProgress(orgId, campaignId)` | Organization ID, campaign ID | Progress metrics with 60s caching |
+| `getCampaignAnalytics(orgId, campaignId)` | Organization ID, campaign ID | Basic call statistics |
+| `getComprehensiveAnalytics(orgId, campaignId)` | Organization ID, campaign ID | Full analytics with success rates |
+| `getCampaignLeads(orgId, campaignId)` | Organization ID, campaign ID | All leads with pagination |
+
+**Campaign Creation Validation:**
+
+```
+1. Validate required fields (name required)
+2. Validate dial_rate against organization CPS limit
+3. Check available CPS budget (limit - active campaigns usage)
+4. If library_agent_id provided:
+   a. Fetch library agent configuration
+   b. Auto-configure agent with prompt, voice, settings
+   c. Create organization_prompts entry
+5. Validate transfer phone number (E.164 format)
+6. Insert campaign with defaults
+7. Clear cache and return
+```
+
+**Dial Rate (CPS) Validation:**
+
+| Check | Action |
+|-------|--------|
+| Rate must be 1-100 integer | Throw error if invalid |
+| Fetch org `twilio_cps_limit` | Default to 1 if not set |
+| Sum active campaigns' dial_rate | Calculate used CPS |
+| If requested > available | Throw error with budget info |
+
+**Pause Campaign Flow:**
+
+```
+1. Update status to 'paused' in database
+2. Remove campaign from autodialer queue
+3. Get org-specific Twilio client
+4. Query active calls (queued, ringing, in-progress)
+5. Cancel queued/ringing calls via Twilio API
+6. Skip in-progress calls (complete naturally)
+7. Log cancellation results
+```
+
+**Progress Cache:**
+
+| Setting | Value | Purpose |
+|---------|-------|---------|
+| Cache Key | `{orgId}-{campaignId}` | Unique per campaign |
+| Expiry | 60 seconds | Reduce DB load during analytics polling |
+| Invalidation | `invalidateProgressCache()` | Call when campaign data changes |
+
+**Progress Metrics Returned:**
+
+| Metric | Description |
+|--------|-------------|
+| `totalLeads` | Total leads in campaign |
+| `leadsCompleted` | Leads with terminal status or max attempts |
+| `leadsInProgress` | Leads attempted but not completed |
+| `leadsAttempted` | Leads with at least one call attempt |
+| `leadsRemaining` | Total - completed |
+| `completionPercentage` | (completed / total) × 100 |
+| `totalCalls` | Total calls made |
+| `averageCallDuration` | Mean call duration in seconds |
+| `intentIdentified` | Calls with detected intent |
+| `transfersCompleted` | Successful transfers |
+
+**Billing Integration:**
+
+| Check | Timing | Action on Failure |
+|-------|--------|-------------------|
+| Minimum balance ($10) | Before campaign start | Block activation |
+| Payment failure | Webhook trigger | `suspendAllCampaigns()` |
+| Payment resolved | Webhook trigger | `resumeAllCampaigns()` |
+
+**Autodialer Integration:**
+
+| Event | Autodialer Method | Effect |
+|-------|-------------------|--------|
+| Campaign activated | `addCampaignToQueue()` | Start processing leads |
+| Campaign paused | `removeCampaignFromQueue()` | Stop processing |
+| Campaign completed | `removeCampaignFromQueue()` | Remove from queue |
+| Payment failure | `clearQueueForOrganization()` | Stop all org campaigns |
+
+---
+
+#### 4.15.2 CampaignMessagingService (Stakeholder Communication)
+
+**Purpose:** Real-time messaging system for communication between organization users and prompt engineers during campaign configuration. Enables collaboration, feedback, and change requests within campaign context.
+
+**File:** `campaigns/services/CampaignMessagingService.js`
+
+**Key Methods:**
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `getMessages(campaignId, userId, since)` | Campaign ID, user ID, optional timestamp | Fetch messages with authorization |
+| `sendMessage(campaignId, senderId, recipientId, senderRole, body, senderInterface)` | Full message params | Send message with validation |
+| `markAsRead(campaignId, userId)` | Campaign ID, user ID | Mark all unread as read |
+| `getUnreadCounts(userId)` | User ID | Get unread counts per campaign |
+| `getConversationParticipants(campaignId)` | Campaign ID | Get customer and engineer info |
+
+**Authorization Model (Three-Tier):**
+
+| Check | Priority | Who Passes |
+|-------|----------|------------|
+| Assigned prompt engineer | 1 | `campaign.assigned_prompt_engineer_id === userId` |
+| System role | 2 | `user.system_role === 'master_admin'` or `'prompt_engineer'` |
+| Organization membership | 3 | User has role in `user_roles` for campaign org |
+
+**Message Schema:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `campaign_id` | UUID | Associated campaign |
+| `entity_id` | UUID | Polymorphic entity reference |
+| `entity_type` | String | Always `'campaign'` for campaign messages |
+| `organization_id` | UUID | Campaign's organization |
+| `sender_id` | UUID | User sending message |
+| `sender_role` | String | `customer`, `prompt_engineer`, `master_admin` |
+| `sender_interface` | String | `organization` or `prompt_engineer` |
+| `recipient_id` | UUID | Target user (optional) |
+| `body` | Text | Message content (max 5000 chars) |
+| `read_at` | Timestamp | When recipient read (null if unread) |
+
+**Validation Rules:**
+
+| Rule | Enforcement |
+|------|-------------|
+| Message body required | Throw if empty/whitespace |
+| Max 5000 characters | Throw if exceeded |
+| Valid sender_interface | Must be `organization` or `prompt_engineer` |
+| User authorization | Must pass three-tier check |
+
+---
+
+#### 4.15.3 CampaignTransfersService (Transfer History & Tracking)
+
+**Purpose:** Comprehensive tracking and retrieval of call transfers within campaigns. Provides paginated transfer history, detailed transfer information, enriched call data, and transfer statistics for campaign analytics.
+
+**File:** `campaigns/services/CampaignTransfersService.js`
+
+**Key Methods:**
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `getCampaignTransfers(orgId, campaignId, options)` | Organization ID, campaign ID, query options | Paginated transfer list |
+| `getTransferDetails(orgId, transferId)` | Organization ID, transfer ID | Single transfer with call details |
+| `getCampaignTransferStats(orgId, campaignId)` | Organization ID, campaign ID | Aggregate transfer statistics |
+| `enrichTransfersWithCallData(transfers)` | Array of transfer records | Add call, campaign, lead details |
+
+**Query Options for getCampaignTransfers:**
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `page` | Integer | 1 | Current page number |
+| `pageSize` | Integer | 50 | Records per page |
+| `startDate` | ISO String | null | Filter by transfer date (from) |
+| `endDate` | ISO String | null | Filter by transfer date (to) |
+| `transferStatus` | String | null | Filter by status |
+| `transferMode` | String | null | Filter by transfer type |
+| `sortBy` | String | `transfer_timestamp` | Sort field |
+| `sortOrder` | String | `desc` | `asc` or `desc` |
+
+**Transfer Statistics Returned:**
+
+| Metric | Description |
+|--------|-------------|
+| `total` | Total transfers for campaign |
+| `completed` | Successfully completed transfers |
+| `failed` | Failed transfer attempts |
+| `initiated` | Transfers started but not concluded |
+
+**Enriched Transfer Data:**
+
+| Field | Source | Description |
+|-------|--------|-------------|
+| `call_id` | calls table | Database call record ID |
+| `call_duration` | calls table | Call duration in seconds |
+| `call_status` | calls table | Final call status |
+| `call_summary` | calls table | AI-generated call summary |
+| `call_transcript` | calls table | Full conversation transcript |
+| `call_recording_url` | calls table | Recording URL |
+| `ultravox_call_id` | calls table | Ultravox voice platform ID |
+| `campaign_name` | campaigns table | Campaign name |
+| `lead_name` | leads table | Lead's full name |
+| `lead_phone` | leads table | Lead's phone number |
+
+**Field Mapping (DB → Frontend):**
+
+| Database Field | Frontend Field | Purpose |
+|----------------|----------------|---------|
+| `from_number` | `from_phone` | Caller DID |
+| `to_number` | `to_phone` | Transfer target |
+| `transfer_type` | `transfer_mode` | Cold/warm/announce |
+| `to_number` | `transfer_number` | Same as to_phone |
+
+**Optimization Strategy:**
+
+| Approach | When Used | Benefit |
+|----------|-----------|---------|
+| RPC function `count_campaign_transfers` | If available | Single query count |
+| RPC function `get_campaign_transfers_paginated` | If available | Database-side pagination |
+| Fallback batching | If RPC unavailable | Batch call_sids in 500s |
+| Controlled concurrency | Fallback mode | Max 5 parallel Supabase requests |
+
+---
+
+#### 4.15.4 Campaign Domain Service Summary
+
+| Service | Primary Responsibility | Dependencies |
+|---------|------------------------|--------------|
+| **CampaignService** | Campaign CRUD, lifecycle, analytics | BillingService, autodialer, Twilio |
+| **CampaignMessagingService** | Stakeholder communication | Supabase RLS |
+| **CampaignTransfersService** | Transfer tracking and history | CallRecordingService |
+
+**Additional Campaign Services (Reference):**
+
+| Service | File | Purpose |
+|---------|------|---------|
+| `autodialer.js` | `campaigns/services/autodialer.js` | Campaign call dispatch engine |
+| `CampaignEngine.js` | `campaigns/services/CampaignEngine.js` | Campaign execution orchestration |
+| `CampaignAutoLaunchService.js` | `campaigns/services/CampaignAutoLaunchService.js` | Scheduled campaign auto-start |
+| `CampaignIntakeService.js` | `campaigns/services/CampaignIntakeService.js` | AI chatbot campaign intake sessions |
+| `CampaignSocketEmitter.js` | `campaigns/services/CampaignSocketEmitter.js` | Real-time campaign event broadcasting |
+| `PromptBuilder.js` | `campaigns/services/PromptBuilder.js` | Dynamic prompt construction for calls |
+| `KpiTrackingService.js` | `campaigns/services/KpiTrackingService.js` | Campaign KPI calculation and tracking |
+
+**Campaign Data Flow:**
+
+```
+Campaign Creation
+       ↓
+CampaignService.createCampaign()
+       ↓
+┌─────────────────────────────────────┐
+│  1. Validate dial_rate vs CPS limit │
+│  2. Library agent? → Auto-configure │
+│  3. Insert campaign (status: draft) │
+│  4. Create prompt if library agent  │
+└─────────────────────────────────────┘
+       ↓
+Prompt Engineering Configuration
+       ↓
+CampaignMessagingService ← Messages ← Prompt Engineer
+       ↓
+Campaign Activation
+       ↓
+CampaignService.updateCampaign(status: 'active')
+       ↓
+Autodialer.addCampaignToQueue()
+       ↓
+┌─────────────────────────────────────┐
+│  For each lead:                     │
+│  1. Place call via Twilio           │
+│  2. Connect to Ultravox AI agent    │
+│  3. Handle conversation             │
+│  4. Process outcome/transfer        │
+└─────────────────────────────────────┘
+       ↓
+CampaignTransfersService ← Track transfers
+       ↓
+CampaignService.getCampaignProgress() ← Real-time metrics
+       ↓
+Campaign Completion
+       ↓
+CampaignService.completeCampaign()
+```
+
+**Database Tables:**
+
+| Table | Purpose |
+|-------|---------|
+| `campaigns` | Campaign configuration and status |
+| `leads` | Lead records with campaign association |
+| `calls` | Call history with transcripts |
+| `call_transfers` | Transfer event records |
+| `prompt_engineering_messages` | Stakeholder communication |
+| `campaign_analytics` | Daily aggregated metrics |
+| `organization_prompts` | AI agent prompts linked to campaigns |
+
+---
+
+### 4.16 Receptionist & Inbound Services
+
+**Purpose:** Core business logic layer for AI receptionist management, including library-based configuration, approval workflows, and time-based call routing for inbound call handling.
+
+**Location:** `src/domains/receptionists/services/` and `src/domains/telephony/services/`
+
+---
+
+#### 4.16.1 ReceptionistLibraryService (Reusable Agent Configurations)
+
+**Purpose:** Manages reusable receptionist agent configurations that can be deployed across multiple phone numbers. Provides CRUD operations for library agents with voice, prompt, and business hours settings.
+
+**File:** `receptionists/services/ReceptionistLibraryService.js`
+
+**Key Methods:**
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `getLibraryAgents(orgId, approvedOnly)` | Organization ID, filter approved | Get all library agents for an organization |
+| `getLibraryAgent(libraryId, orgId)` | Library ID, organization ID | Get single library agent with voice details |
+| `createLibraryAgent(orgId, userId, agentData)` | Organization ID, creator ID, config | Create new library agent configuration |
+| `updateLibraryAgent(libraryId, orgId, agentData)` | Library ID, organization ID, updates | Update existing library agent |
+| `deleteLibraryAgent(libraryId, orgId)` | Library ID, organization ID | Delete library agent (with usage check) |
+| `incrementUsageCount(libraryId)` | Library ID | Track library agent usage |
+| `approveLibraryAgent(libraryId, orgId, userId, notes)` | Library ID, org ID, approver ID, notes | Approve agent for production use |
+
+**Library Agent Schema:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `name` | String | Agent display name (required) |
+| `description` | String | Agent description |
+| `prompt` | Text | AI system prompt (required) |
+| `voice_id` | UUID | Reference to voices table |
+| `greeting_variations` | Array | Alternative greeting messages |
+| `transfer_settings` | JSON | Warm transfer configuration |
+| `business_hours` | JSON | Business hours schedule |
+| `is_approved` | Boolean | Approved for production use |
+| `usage_count` | Integer | Number of active deployments |
+
+**Delete Validation:**
+
+```
+1. Check for active receptionist deployments using this library agent
+2. If any active deployments exist:
+   a. Return error with count of active receptionists
+   b. Prevent deletion to avoid orphaned configurations
+3. If no active deployments:
+   a. Proceed with deletion
+```
+
+**Database Table:** `receptionist_agent_library`
+
+---
+
+#### 4.16.2 ReceptionistWorkflowService (Approval & Lifecycle Management)
+
+**Purpose:** Handles receptionist workflow state transitions, prompt engineer assignment, and the approval flow for moving receptionists from draft to production. Integrates with notification services for stakeholder communication.
+
+**File:** `receptionists/services/ReceptionistWorkflowService.js`
+
+**Workflow States:**
+
+| Status | Description | Transitions To |
+|--------|-------------|----------------|
+| `draft` | Initial creation, being configured | `pending_review` |
+| `pending_review` | Submitted for prompt engineer review | `published`, `draft` (changes requested) |
+| `published` | Approved and live | `draft` (if changes needed) |
+
+**Key Methods:**
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `submitForReview(agentId, orgId, userId)` | Agent ID, organization ID, submitter | Submit receptionist for prompt engineer review |
+| `approvePrompt(agentId, orgId, userId, notes, autoSaveToLibrary)` | Agent ID, org ID, approver, notes, save flag | Approve receptionist prompt for production |
+| `requestChanges(agentId, orgId, userId, notes)` | Agent ID, org ID, reviewer, feedback | Request changes from organization |
+| `saveToLibrary(agentId, orgId, userId, options)` | Agent ID, org ID, saver, library options | Save approved agent to library for reuse |
+| `createAuditLog(logData)` | Audit log data object | Create workflow audit trail entry |
+
+**Submit for Review Flow:**
+
+```
+1. Find available on-shift prompt engineer
+   └── Uses PromptEngineerShiftService.getNextAvailableEngineer()
+2. Update agent status to 'pending_review'
+3. Assign prompt engineer to agent
+4. Create audit log entry
+5. Send email notification to assigned engineer
+   └── Uses OrgAdminEmailService.sendReceptionistReviewNotification()
+6. Return updated agent data
+```
+
+**Approval Flow:**
+
+```
+1. Update agent status to 'published'
+2. Set agent_configured = true
+3. Store approval notes
+4. Create audit log entry
+5. If autoSaveToLibrary = true:
+   └── Save configuration to library for reuse
+6. Return approved agent data
+```
+
+**Request Changes Flow:**
+
+```
+1. Validate notes are provided (required)
+2. Reset agent status to 'draft'
+3. Store feedback notes in approval_notes
+4. Create audit log entry
+5. Return agent for customer revision
+```
+
+**Audit Log Schema:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `agent_id` | UUID | Receptionist agent ID |
+| `action` | String | Action taken (submit_for_review, approve_prompt, request_changes) |
+| `previous_status` | String | Status before action |
+| `new_status` | String | Status after action |
+| `performed_by` | UUID | User who performed action |
+| `notes` | Text | Additional context/feedback |
+
+**Integration Points:**
+
+| Service | Purpose |
+|---------|---------|
+| `PromptEngineerShiftService` | Find available on-shift engineers |
+| `OrgAdminEmailService` | Send review notifications |
+
+---
+
+#### 4.16.3 TimeBasedRoutingService (Schedule & Routing Engine)
+
+**Purpose:** Core service for time-of-day routing decisions and schedule management. Determines how inbound calls should be handled based on business hours, holidays, and custom routing rules. Integrates with PostgreSQL functions for organization-scoped routing.
+
+**File:** `telephony/services/TimeBasedRoutingService.js`
+
+**Routing Action Types:**
+
+| Action Type | Description |
+|-------------|-------------|
+| `ai_receptionist` | Route to AI receptionist for handling |
+| `direct_transfer` | Immediately transfer to human operator |
+| `voicemail` | Send caller to voicemail |
+| `message_hangup` | Play message and hang up |
+| `message_transfer` | Play message then transfer |
+| `ring_forward` | Forward to external number |
+| `queue_hold` | Place caller in hold queue |
+| `conditional` | Apply conditional routing logic |
+
+**Key Methods - Routing Decisions:**
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `getRoutingAction(receptionistConfigId, callerInfo, testTime)` | Receptionist config, caller info, optional test time | Main routing decision engine |
+
+**Key Methods - Schedule Management:**
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `createSchedule(orgId, scheduleData, createdBy)` | Organization ID, schedule config, creator | Create new routing schedule |
+| `updateSchedule(scheduleId, scheduleData, orgId, updatedBy)` | Schedule ID, updates, org ID, updater | Update existing schedule |
+| `deleteSchedule(scheduleId, orgId)` | Schedule ID, organization ID | Delete routing schedule |
+| `getSchedules(orgId, filters)` | Organization ID, optional filters | List schedules with filtering |
+| `getScheduleById(scheduleId, orgId)` | Schedule ID, organization ID | Get schedule with time periods |
+
+**Key Methods - Time Period Management:**
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `createTimePeriod(scheduleId, periodData, orgId)` | Schedule ID, period config, org ID | Create time period for schedule |
+| `updateTimePeriod(periodId, periodData, orgId)` | Period ID, updates, org ID | Update time period |
+| `deleteTimePeriod(periodId, orgId)` | Period ID, organization ID | Delete time period |
+
+**Key Methods - Exception Management:**
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `createScheduleException(orgId, exceptionData, createdBy)` | Org ID, exception config, creator | Create holiday/special date exception |
+| `createScheduleFromTemplate(orgId, receptionistConfigId, templateSlug, createdBy)` | Org ID, receptionist ID, template, creator | Create schedule from predefined template |
+| `getScheduleTemplates(orgId)` | Organization ID | Get available schedule templates |
+
+**Routing Decision Flow:**
+
+```
+1. Receive inbound call with receptionist config ID
+2. Look up organization from receptionist config
+3. Call PostgreSQL function get_routing_action()
+   ├── Parameters: org_id, receptionist_config_id, timestamp, caller_number
+   └── Returns: action_type, action_config, source, matched_at
+4. If no action found:
+   └── Return fallback: ai_receptionist (default)
+5. Log routing decision for analytics
+6. Return routing action to call handler
+```
+
+**Schedule Schema:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `schedule_name` | String | Schedule display name |
+| `receptionist_config_id` | UUID | Associated receptionist |
+| `schedule_type` | Enum | custom, template, exception, holiday |
+| `priority` | Integer | Priority 1-10 (higher = precedence) |
+| `is_active` | Boolean | Whether schedule is active |
+| `description` | Text | Schedule description |
+
+**Time Period Schema:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `days_of_week` | Array | Days active (1=Monday, 7=Sunday) |
+| `start_time` | Time | Period start (HH:MM:SS) |
+| `end_time` | Time | Period end (HH:MM:SS) |
+| `timezone` | String | Timezone for this period |
+| `action_type` | Enum | Routing action to take |
+| `action_config` | JSON | Action-specific configuration |
+| `fallback_action_type` | Enum | Fallback if primary fails |
+| `effective_start_date` | Date | When period becomes active |
+| `effective_end_date` | Date | When period expires |
+| `excluded_dates` | Array | Specific dates to skip |
+
+**Exception Types:**
+
+| Type | Use Case |
+|------|----------|
+| `holiday` | National/regional holidays |
+| `special` | One-time special events |
+| `maintenance` | Scheduled maintenance windows |
+| `emergency` | Emergency closures |
+
+**Caching Strategy:**
+
+| Cache Type | TTL | Invalidation |
+|------------|-----|--------------|
+| Schedules by org | 5 minutes | On schedule create/update/delete |
+| Schedule by ID | 5 minutes | On schedule update |
+| Templates | 5 minutes | On template changes |
+
+**Conflict Detection:**
+
+```
+When creating/updating time periods:
+1. Query existing periods for the schedule
+2. Check for day overlap (any matching days)
+3. Check for time overlap within matching days
+4. If conflict found:
+   └── Throw error with conflicting period IDs
+5. Proceed with creation/update
+```
+
+**Database Tables:**
+
+| Table | Purpose |
+|-------|---------|
+| `receptionist_configs` | Receptionist configuration |
+| `receptionist_schedules` | Routing schedules |
+| `schedule_time_periods` | Time-based routing periods |
+| `schedule_exceptions` | Holiday/special date overrides |
+| `schedule_templates` | Predefined schedule templates |
+| `routing_decision_log` | Routing analytics and audit trail |
+
+---
+
+#### 4.16.4 Receptionist Domain Service Summary
+
+| Service | Primary Responsibility | Dependencies |
+|---------|------------------------|--------------|
+| **ReceptionistLibraryService** | Reusable agent configuration management | Supabase, voices table |
+| **ReceptionistWorkflowService** | Approval workflow and lifecycle | PromptEngineerShiftService, OrgAdminEmailService |
+| **TimeBasedRoutingService** | Time-based routing decisions | PostgreSQL RPC functions |
+
+**Inbound Call Routing Flow:**
+
+```
+Inbound Call Received
+       ↓
+Identify Receptionist Config from DID
+       ↓
+TimeBasedRoutingService.getRoutingAction()
+       ↓
+┌─────────────────────────────────────┐
+│  1. Check schedule exceptions first │
+│  2. Match active time periods       │
+│  3. Apply priority-based selection  │
+│  4. Fallback to default if no match │
+└─────────────────────────────────────┘
+       ↓
+Route Based on Action Type
+       ↓
+┌────────────────┬─────────────────┬──────────────┐
+│ ai_receptionist│ direct_transfer │   voicemail  │
+│       ↓        │        ↓        │       ↓      │
+│  Connect AI    │  Transfer Call  │  Take Message│
+└────────────────┴─────────────────┴──────────────┘
+       ↓
+Log Routing Decision (Analytics)
+```
+
+**Receptionist Setup Flow:**
+
+```
+Organization Creates Receptionist
+       ↓
+ReceptionistLibraryService.createLibraryAgent()
+       ↓
+Configure: Prompt, Voice, Greetings, Transfer Settings
+       ↓
+ReceptionistWorkflowService.submitForReview()
+       ↓
+┌─────────────────────────────────────┐
+│  1. Find available prompt engineer  │
+│  2. Assign and notify via email     │
+│  3. Status → pending_review         │
+└─────────────────────────────────────┘
+       ↓
+Prompt Engineer Reviews
+       ↓
+┌──────────────┬──────────────────────┐
+│   Approve    │   Request Changes    │
+│      ↓       │          ↓           │
+│  published   │    draft (feedback)  │
+│      ↓       │          ↓           │
+│ Live + Save  │  Customer revises    │
+│ to Library   │  and resubmits       │
+└──────────────┴──────────────────────┘
+       ↓
+TimeBasedRoutingService.createSchedule()
+       ↓
+Configure Business Hours & Exceptions
+       ↓
+Receptionist Active for Inbound Calls
+```
+
+---
+
+### 4.17 Call & Recording Services
+
+**Purpose:** Comprehensive services for managing call history, recordings, transcripts, AI-powered analysis, and voice previews. These services form the data layer for call analytics and compliance.
+
+**Location:** `telephony/services/` and `analytics/services/`
+
+---
+
+#### 4.17.1 CallHistoryService (Call History Management)
+
+**File:** `telephony/services/CallHistoryService.js`
+
+**Purpose:** Central service for querying, filtering, and analyzing call history data with optimized database queries and caching.
+
+**Core Components:**
+| Component | Responsibility |
+|-----------|----------------|
+| CallHistoryService | Main orchestrator for call history queries |
+| CallRecordingService | Integrated for recording retrieval |
+| CallTranscriptService | Integrated for transcript retrieval |
+| globalCache | Performance caching layer |
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `getCallHistory(organizationId, options)` | Paginated call history with comprehensive filtering |
+| `getCallDetails(callId, organizationId)` | Single call details with all related data |
+| `getCallHistoryStats(organizationId, dateRange)` | Aggregated statistics with database-level optimization |
+| `searchCallHistory(organizationId, searchQuery, options)` | Full-text search across call data |
+| `invalidateStatsCache(organizationId)` | Cache invalidation after data changes |
+
+**Query Optimization Features:**
+
+1. **JOIN-Based Queries:**
+   - Single query fetches calls with campaigns, leads, and phone book entries
+   - Eliminates N+1 query problem
+   - Uses Supabase's native join syntax
+
+2. **Batched Fetching:**
+   - `fetchAllRecordsBatched()` overcomes 1000-row pagination limit
+   - Processes large datasets in configurable batch sizes
+   - Used for statistics aggregation
+
+3. **Database-Level Aggregation:**
+   - COUNT, AVG, SUM operations pushed to PostgreSQL
+   - Parallel execution of independent aggregation queries
+   - Cached results with 2-minute TTL
+
+**Filter Options:**
+
+| Filter | Type | Description |
+|--------|------|-------------|
+| `startDate` / `endDate` | Date | Time range filtering |
+| `status` | String | Call status (completed, failed, busy, no-answer) |
+| `disposition` | String | Call outcome classification |
+| `hasRecording` | Boolean | Filter calls with/without recordings |
+| `hasTranscript` | Boolean | Filter calls with/without transcripts |
+| `minDuration` / `maxDuration` | Integer | Call duration range (seconds) |
+| `campaignId` | UUID | Filter by campaign |
+| `agentId` | String | Filter by AI agent (via metadata JSONB) |
+| `searchQuery` | String | Full-text search across multiple fields |
+
+**Statistics Output Structure:**
+
+```javascript
+{
+  summary: {
+    total_calls, completed_calls, failed_calls, transferred_calls,
+    completion_rate, transfer_rate
+  },
+  duration_stats: {
+    total_duration_seconds, avg_duration_seconds, median_duration_seconds,
+    total_duration_formatted, avg_duration_formatted
+  },
+  data_availability: {
+    calls_with_recordings, calls_with_transcripts,
+    recording_availability_rate, transcript_availability_rate
+  },
+  campaign_stats: {
+    campaign_calls, successful_campaign_calls, campaign_success_rate
+  },
+  time_distribution: { calls_by_day, calls_by_hour },
+  dispositions: { /* disposition breakdown */ }
+}
+```
+
+---
+
+#### 4.17.2 CallRecordingService (Recording Management)
+
+**File:** `telephony/services/CallRecordingService.js`
+
+**Purpose:** Handles downloading recordings from Ultravox, storing in Supabase Storage, and serving secure signed URLs.
+
+**Storage Architecture:**
+
+| Component | Technology | Purpose |
+|-----------|------------|---------|
+| Source | Ultravox API | Original recording download |
+| Storage | Supabase Storage | Persistent audio file storage |
+| Bucket | `call-recordings` | Private bucket with organization-scoped paths |
+| Access | Signed URLs | Time-limited secure access (1 hour default) |
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `processCallRecording(ultravoxCallId, organizationId)` | Main entry point - download, convert, store |
+| `downloadRecordingFromUltravox(callId)` | Fetch recording from Ultravox API |
+| `uploadToSupabaseStorage(audioBuffer, organizationId, callId)` | Store in Supabase with organization path |
+| `getCallRecording(callId, organizationId)` | Get signed URL for playback |
+| `getCallRecordingByDatabaseId(databaseCallId, organizationId)` | Lookup by database ID |
+| `getSignedUrlForRecordingPath(recordingPath, expiresIn)` | Generate fresh signed URLs |
+| `getOrganizationRecordings(organizationId, options)` | Paginated list of all recordings |
+| `isCallRecordingEnabled(receptionistConfigId)` | Check recording settings |
+| `setCallRecordingEnabled(receptionistConfigId, enabled)` | Toggle recording per receptionist |
+
+**Recording Processing Pipeline:**
+
+```
+Call Ends (Ultravox Webhook)
+       ↓
+processCallRecording() Triggered
+       ↓
+downloadRecordingFromUltravox()
+       ↓
+┌─────────────────────────────────┐
+│ Handle Response Codes:          │
+│ • 200: Return audio buffer      │
+│ • 302: Follow redirect          │
+│ • 404: No recording available   │
+└─────────────────────────────────┘
+       ↓
+convertToMp3() (Future: FFmpeg)
+       ↓
+uploadToSupabaseStorage()
+       ↓
+Path: {organizationId}/{callId}.mp3
+       ↓
+storeRecordingReference()
+       ↓
+Update calls.recording_url in database
+```
+
+**Bucket Configuration:**
+
+```javascript
+{
+  public: false,
+  allowedMimeTypes: ['audio/mpeg', 'audio/mp3', 'audio/wav'],
+  fileSizeLimit: 50 * 1024 * 1024 // 50MB limit
+}
+```
+
+**Signed URL Security:**
+- Default expiry: 3600 seconds (1 hour)
+- Organization-scoped access control
+- Fresh URLs generated on each request
+
+---
+
+#### 4.17.3 CallTranscriptService (Transcript Management)
+
+**File:** `analytics/services/CallTranscriptService.js`
+
+**Purpose:** Manages transcript retrieval with fallback from database to Ultravox API, plus analytics and search capabilities.
+
+**Transcript Sources (Priority Order):**
+
+| Priority | Source | Description |
+|----------|--------|-------------|
+| 1 | Database (`calls.transcript`) | Pre-stored transcripts (preferred) |
+| 2 | Ultravox API | Fallback for calls without stored transcripts |
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `getCallTranscript(callId, organizationId)` | Single transcript with fallback logic |
+| `getCallTranscripts(organizationId, options)` | Paginated transcript list |
+| `getTranscriptAnalytics(organizationId, dateRange)` | Aggregated transcript metrics |
+| `searchTranscripts(organizationId, searchQuery, options)` | Full-text transcript search |
+
+**Transcript Response Structure:**
+
+```javascript
+{
+  call_id: 12345,
+  ultravox_call_id: "uuid-string",
+  call_metadata: {
+    created_at, duration, to_number, status, call_sid
+  },
+  transcript: "Full conversation text...",
+  summary: "AI-generated summary",
+  has_transcript: true,
+  transcript_length: 2500,
+  source: "database" | "ultravox_api_fallback"
+}
+```
+
+**Analytics Metrics:**
+
+```javascript
+{
+  summary: {
+    total_calls_with_transcripts,
+    transcript_availability_rate,
+    avg_call_duration,
+    campaign_calls_with_transcripts,
+    successful_campaign_transcripts
+  },
+  distribution: { by_day, by_hour },
+  campaign_metrics: {
+    total_campaign_transcripts,
+    successful_campaign_transcripts,
+    campaign_success_rate
+  },
+  quality_indicators: {
+    calls_with_analysis,
+    avg_confidence_score,
+    disposition_breakdown
+  }
+}
+```
+
+**Search Capabilities:**
+- PostgreSQL full-text search (`fts`)
+- ILIKE pattern matching fallback
+- Minimum duration filter (default: 30 seconds)
+- Date range filtering
+- Match highlighting in results
+
+---
+
+#### 4.17.4 TranscriptAnalysisService (AI Intent Analysis)
+
+**File:** `analytics/services/TranscriptAnalysisService.js`
+
+**Purpose:** Uses OpenRouter (Gemini Flash) to analyze call transcripts for customer intent detection, with pattern-matching fallback.
+
+**AI Provider:**
+- **Model:** `google/gemini-3-flash-preview` via OpenRouter
+- **Fallback:** Regex pattern matching when API unavailable
+- **Temperature:** 0.3 (focused, consistent analysis)
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `analyzeIntent(transcript, campaignType)` | Single transcript intent analysis |
+| `batchAnalyzeIntents(transcripts)` | Batch processing with rate limiting |
+| `fallbackPatternAnalysis(transcript)` | Pattern-based analysis fallback |
+
+**Intent Detection Categories:**
+
+| Category | Example Phrases |
+|----------|-----------------|
+| **Visit Intent** | "I'll come visit", "what's your address", "when are you open" |
+| **Business Intent** | "I'm interested", "sign me up", "book an appointment" |
+| **Positive Signals** | "that sounds great", "perfect", "absolutely" |
+
+**Outbound Campaign Analysis Logic:**
+
+```
+POSITIVE ENGAGEMENT (Intent Detected = TRUE):
+├── Human answered and engaged in conversation
+├── Asked for information (address, hours, pricing)
+├── Expressed interest (maybe, I'll think about it)
+├── Strong commitment (sign me up, let's schedule)
+└── Polite conversation without rejection
+
+CLEAR REJECTION (Intent Detected = FALSE):
+├── Explicit rejection (no thanks, not interested)
+├── Voicemail/answering machine
+├── Immediate hangup (<10 seconds)
+└── Automated system responses only
+```
+
+**Analysis Response Structure:**
+
+```javascript
+{
+  intent_identified: true,
+  intent_confidence: 85,
+  reasoning: "Caller asked about pricing and requested callback",
+  key_phrases: ["how much does it cost", "call me back tomorrow"],
+  fallback: false  // true if pattern matching used
+}
+```
+
+**Batch Processing:**
+- Processes in batches of 5 to avoid rate limits
+- 100ms delay between batches
+- Returns array of results with call IDs
+
+---
+
+#### 4.17.5 VoicePreviewService (Voice Sample Generation)
+
+**File:** `telephony/services/VoicePreviewService.js`
+
+**Purpose:** Generates audio previews of Ultravox voices for agent configuration UI.
+
+**Key Features:**
+- **Caching:** 24-hour in-memory cache per voice+text combination
+- **Default Text:** "Hello! I'm here to help you today. How can I assist you?"
+- **Output Format:** WAV audio
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `generateVoicePreview(voiceId, text)` | Generate audio sample for voice |
+| `clearCache(voiceId)` | Clear cached previews |
+
+**API Integration:**
+
+```javascript
+// Request to Ultravox
+POST https://api.ultravox.ai/api/voice_preview
+{
+  name: "preview-{voiceId}",
+  definition: { voiceId: "voice-uuid" },
+  text: "Sample text to speak"
+}
+
+// Response: Binary audio data (WAV)
+```
+
+**Cache Strategy:**
+
+```javascript
+{
+  cacheKey: `${voiceId}-${text}`,
+  cacheExpiry: 24 * 60 * 60 * 1000, // 24 hours
+  storage: Map (in-memory)
+}
+```
+
+**Response Handling:**
+- 200 with audio content-type: Return buffer directly
+- 200 with JSON: Extract base64-encoded audio
+- Binary fallback: Assume WAV format
+
+---
+
+#### 4.17.6 Call & Recording Service Summary
+
+| Service | Primary Responsibility | Key Dependencies |
+|---------|------------------------|------------------|
+| **CallHistoryService** | Call data querying with optimization | Supabase, globalCache, CallRecordingService, CallTranscriptService |
+| **CallRecordingService** | Recording storage and retrieval | Ultravox API, Supabase Storage |
+| **CallTranscriptService** | Transcript access with fallback | Supabase, Ultravox API |
+| **TranscriptAnalysisService** | AI-powered intent detection | OpenRouter (Gemini Flash) |
+| **VoicePreviewService** | Voice sample generation | Ultravox API |
+
+**Data Flow - Post-Call Processing:**
+
+```
+Call Ends (Ultravox Webhook)
+       ↓
+┌─────────────────────────────────────────────┐
+│  Parallel Processing:                        │
+│  ├── CallRecordingService.processCallRecording()
+│  │   └── Download → Store → Update DB        │
+│  └── Transcript stored in calls.transcript   │
+└─────────────────────────────────────────────┘
+       ↓
+TranscriptAnalysisService.analyzeIntent()
+       ↓
+Update call record with analysis results
+       ↓
+CallHistoryService.invalidateStatsCache()
+       ↓
+Data available in Call History UI
+```
+
+**Database Tables Used:**
+
+| Table | Purpose |
+|-------|---------|
+| `calls` | Primary call records with transcript and recording_url |
+| `campaigns` | Campaign association for call filtering |
+| `leads` | Lead data joined to calls |
+| `phone_book_entries` | Contact lookup data |
+| `receptionist_configs` | Recording enable/disable settings |
+
+**Supabase Storage:**
+
+| Bucket | Purpose | Access |
+|--------|---------|--------|
+| `call-recordings` | Audio file storage | Private (signed URLs) |
 
 ---
 
