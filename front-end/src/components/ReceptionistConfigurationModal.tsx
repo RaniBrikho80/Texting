@@ -747,7 +747,7 @@ export function ReceptionistConfigurationModal({
                               
                               try {
                                 const response = await fetch(
-                                  `${import.meta.env.VITE_API_BASE_URL}/api/v1/telephony/receptionists/${receptionist.receptionist_config_summary?.id || receptionist.id}`,
+                                  `${import.meta.env.VITE_API_BASE_URL}/api/v1/telephony/receptionists/${receptionist.receptionist_config_summary?.id || receptionist.id}/config`,
                                   {
                                     method: 'PATCH',
                                     headers: {
