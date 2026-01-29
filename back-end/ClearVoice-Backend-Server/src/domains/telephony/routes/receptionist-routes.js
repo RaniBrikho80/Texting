@@ -482,9 +482,15 @@ router.put('/:id', authenticateToken, async (req, res) => {
 /**
  * @route PATCH /api/telephony/receptionists/:id/config
  * @desc Update individual receptionist config settings (e.g., context_memory_enabled)
- * @access Protected - Requires authentication
+ * @access Protected - Requires authentication (already applied at router level)
  */
-router.patch('/:id/config', authenticateToken, async (req, res) => {
+router.patch('/:id/config', async (req, res) => {
+    console.log('[PATCH /:id/config] Request received for receptionist config update', {
+        id: req.params.id,
+        body: req.body,
+        userId: req.user?.id
+    });
+    
     try {
         const { id } = req.params;
         const updates = req.body;
@@ -497,12 +503,15 @@ router.patch('/:id/config', authenticateToken, async (req, res) => {
         
         // First get the receptionist to check it exists
         const getResult = await ReceptionistService.getReceptionist(id);
+        console.log('[PATCH /:id/config] Get receptionist result:', getResult.success, getResult.error);
+        
         if (!getResult.success) {
             return res.status(404).json({ error: 'Receptionist not found' });
         }
         
         // Update the receptionist config
         const result = await ReceptionistService.updateReceptionist(id, updates);
+        console.log('[PATCH /:id/config] Update result:', result.success, result.error);
         
         if (!result.success) {
             return res.status(400).json({ error: result.error });
@@ -518,6 +527,7 @@ router.patch('/:id/config', authenticateToken, async (req, res) => {
             config: result.config
         });
     } catch (error) {
+        console.error('[PATCH /:id/config] Error:', error);
         logError('Error updating receptionist config:', error);
         res.status(500).json({ error: 'Failed to update receptionist config' });
     }
