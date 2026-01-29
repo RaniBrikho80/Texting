@@ -21,6 +21,10 @@
      - [1.4.6 SLA Alert System](#146-sla-alert-system)
      - [1.4.7 AI Campaign Intake Chatbot](#147-ai-campaign-intake-chatbot)
      - [1.4.8 Live Chat Support System](#148-live-chat-support-system)
+     - [1.4.9 Autodialer & Campaign Calling Engine](#149-autodialer--campaign-calling-engine)
+    - [1.4.10 Concurrency & Throttling System](#1410-concurrency--throttling-system)
+    - [1.4.11 Compliance Systems (TCPA/DNC/A2P)](#1411-compliance-systems-tcpadnca2p)
+    - [1.4.12 Voicemail System](#1412-voicemail-system)
 2. [Architecture Diagram](#2-architecture-diagram)
 3. [Frontend Architecture](#3-frontend-architecture)
    - [3.1 Technology Stack](#31-technology-stack)
@@ -505,6 +509,1456 @@ Context Gathering → Detail Collection →
 | `technical` | Engineering support |
 | `general` | Customer success |
 | `feature_request` | Product team |
+
+---
+
+#### 1.4.9 Autodialer & Campaign Calling Engine
+
+**Purpose:** Enterprise-grade multi-tenant autodialer system that orchestrates outbound AI voice campaigns with intelligent call pacing, lead queue management, and compliance controls.
+
+**Core Components:**
+| Component | File | Responsibility |
+|-----------|------|----------------|
+| Autodialer | `campaigns/services/autodialer.js` | Core dialing engine with rate limiting and concurrency |
+| CampaignEngine | `campaigns/services/CampaignEngine.js` | Lead selection, attempt scheduling, and campaign stats |
+| CampaignAutodialerIntegration | `campaigns/services/campaign-autodialer-integration.js` | Bridges campaigns with autodialer infrastructure |
+| CampaignAutoLaunchService | `campaigns/services/CampaignAutoLaunchService.js` | Scheduled campaign auto-start |
+| ContextAwarenessEngine | `campaigns/services/ContextAwarenessEngine.js` | Time, business, and contextual awareness |
+| KpiTrackingService | `campaigns/services/KpiTrackingService.js` | Success KPI evaluation and agent performance |
+
+**Autodialer Architecture:**
+
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│                        AUTODIALER SINGLETON                              │
+├─────────────────────────────────────────────────────────────────────────┤
+│  ┌─────────────────────┐    ┌─────────────────────────────────────────┐ │
+│  │  Master Dial Loop   │    │         Per-Organization Config          │ │
+│  │  (1s interval)      │───▶│  • isActive, dialingRate, maxConcurrent │ │
+│  │                     │    │  • callQueue[], DIDs[], metrics{}       │ │
+│  └──────────┬──────────┘    │  • queueMutex (thread safety)           │ │
+│             │               └─────────────────────────────────────────┘ │
+│             ▼                                                            │
+│  ┌─────────────────────────────────────────────────────────────────┐    │
+│  │                    Campaign Engine                               │    │
+│  │  • getNextLeadsToCall() - Dialing window aware                  │    │
+│  │  • canMakeCallForCampaign() - Concurrency check                 │    │
+│  │  • recordCallAttempt() - Lead attempt tracking                  │    │
+│  └─────────────────────────────────────────────────────────────────┘    │
+│             │                                                            │
+│             ▼                                                            │
+│  ┌─────────────────────────────────────────────────────────────────┐    │
+│  │              Twilio Voice + Ultravox AI                         │    │
+│  │  • TwiML generation with AMD redirect                           │    │
+│  │  • WebSocket stream to Ultravox joinUrl                         │    │
+│  └─────────────────────────────────────────────────────────────────┘    │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+
+**Call Pacing Algorithms:**
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `DEFAULT_DIALING_RATE` | 1 CPS | Calls per second (matches Twilio sub-account default) |
+| `DEFAULT_MAX_CONCURRENT_CALLS` | 50 | Maximum simultaneous calls per organization |
+| `twilio_cps_limit` | 1 | Organization's Twilio CPS limit (set by admin) |
+
+**Dynamic Dial Rate Calculation:**
+```
+Effective Dial Rate = min(
+  SUM(active_campaign.dial_rate for all active campaigns),
+  organization.twilio_cps_limit
+)
+```
+
+The system automatically recalculates dial rates when campaigns are started, paused, or their dial_rate is changed via `refreshDialRate()`.
+
+**Lead Queue Processing Pipeline:**
+
+1. **Campaign Discovery:**
+   - Fetch active campaigns for organization
+   - Check dialing window (timezone-aware)
+   - Verify concurrency limits
+
+2. **Lead Selection:**
+   - Query leads with `campaign_attempts < max_attempts`
+   - Filter by `last_campaign_attempt_at` spacing (configurable per campaign)
+   - Exclude `is_suppressed = true` and `status = 'contacted'`
+   - Order by `last_campaign_attempt_at ASC NULLS FIRST`
+
+3. **Pre-Validation:**
+   - **DNC Check:** Verify lead not on Do-Not-Call list
+   - **DID Availability:** Confirm suitable caller ID exists for area code
+   - **TCPA Compliance:** Validate 8am-9pm recipient local time
+
+4. **Queue Enrichment:**
+   - Attach campaign metadata (_campaign_id, _transfer_mode, _enable_amd)
+   - Deduplicate by phone number and lead ID
+   - Priority queue: Call requests > Campaign leads
+
+**Call State Management:**
+
+| State | Description | Tracked By |
+|-------|-------------|------------|
+| `pending` | Lead in queue awaiting dial | callQueue[] |
+| `processing` | Being processed, call initiating | processingLeadIds Set |
+| `initiated` | Twilio call created, awaiting answer | calls table |
+| `ringing` | Phone ringing at recipient | Twilio webhooks |
+| `answered` | Recipient picked up | Twilio webhooks |
+| `in-progress` | Connected to Ultravox AI | CallTracker |
+| `completed` | Call ended successfully | calls table |
+| `failed`/`busy`/`no-answer` | Terminal failure states | calls table |
+
+**Orphaned Call Cleanup:**
+- Calls stuck in `initiated` for >5 minutes are auto-marked as `failed`
+- Cleanup runs every 5 minutes to prevent metric inflation
+
+**AMD (Answering Machine Detection) Handling:**
+
+AMD is handled synchronously via Twilio's MachineDetection feature:
+
+```javascript
+// Campaign-level AMD toggle (defaults to enabled)
+const enableAMD = lead._campaign_enable_amd !== false;
+
+// TwiML with AMD redirect
+if (enableAMD) {
+    twiml.redirect(`/api/v1/amd-result?ultravoxCallId=${callSid}`);
+} else {
+    // Skip AMD, connect directly to Ultravox
+    twiml.connect().stream({ url: ultravoxJoinUrl });
+}
+```
+
+| AMD Result | Action |
+|------------|--------|
+| `human` | Connect to Ultravox AI agent |
+| `machine_start` | Play voicemail message or hang up |
+| `fax` | Immediate hangup |
+| `unknown` | Treat as human, connect to AI |
+
+**Campaign Lifecycle States:**
+
+| Status | Description | Dialing Behavior |
+|--------|-------------|------------------|
+| `draft` | Being configured | No dialing |
+| `active` | Running campaign | Leads processed and called |
+| `paused` | Temporarily stopped | Queue preserved, no new calls |
+| `completed` | All leads processed | No dialing |
+| `cancelled` | Manually terminated | No dialing |
+
+**Campaign Start/Stop/Pause Flow:**
+
+```
+START Campaign:
+1. Update campaigns.status = 'active'
+2. autodialer.start(org_id) → config.isActive = true
+3. refreshDialRate() → recalculate CPS
+4. _fetchAndQueueLeads() → populate queue
+
+PAUSE Campaign:
+1. Update campaigns.status = 'paused'
+2. Queue preserved (leads remain in callQueue)
+3. Master dial loop skips paused campaign leads
+4. On verify: discard queued leads for paused campaigns
+
+STOP (Complete/Cancel):
+1. Update campaigns.status = completed/cancelled
+2. Clear leads from queue for this campaign
+3. Log final statistics
+```
+
+**Auto-Launch Service:**
+
+Campaigns can be scheduled for automatic launch:
+
+```javascript
+// CampaignAutoLaunchService checks every 60 seconds
+const readyCampaigns = await supabase
+    .from('campaigns')
+    .select('*')
+    .eq('status', 'draft')
+    .eq('auto_start_enabled', true)
+    .eq('agent_tested', true)  // Test call must pass
+    .lte('scheduled_launch_date', now);
+```
+
+Requirements for auto-launch:
+- Campaign in `draft` status
+- `auto_start_enabled = true`
+- `agent_tested = true` (test call approved)
+- `scheduled_launch_date <= current time`
+
+**Ultravox AI Voice Integration:**
+
+1. **Call Initiation:**
+   - Create Ultravox call with `createUltravoxCall()`
+   - Receive `joinUrl` WebSocket endpoint
+
+2. **TwiML Stream Connection:**
+   ```xml
+   <Connect action="/api/v1/connect-action">
+     <Stream url="wss://ultravox.ai/join/...">
+       <Track inbound_track/>
+     </Stream>
+   </Connect>
+   ```
+
+3. **Real-time Voice:**
+   - Bidirectional audio stream via WebSocket
+   - Ultravox handles STT → LLM → TTS pipeline
+   - Call context injected via ContextAwarenessEngine
+
+**Context Awareness Providers:**
+
+| Provider | Context Data |
+|----------|--------------|
+| `time` | Local time, day of week, period (morning/afternoon/evening) |
+| `business` | isOpen, business hours, next business day, holidays |
+| `call` | Duration, previous interactions, first-time caller detection |
+| `organization` | Business name, industry, receptionist persona |
+| `seasonal` | Current season, upcoming holidays |
+| `location` | Timezone region, state |
+
+**KPI Tracking & Performance:**
+
+KPIs are evaluated post-call based on campaign agent configuration:
+
+| KPI Type | Criteria |
+|----------|----------|
+| `transfers_completed` | Transfer status = completed with timestamp |
+| `interest_expressed` | interest_expressed = true |
+| `appointments_set` | appointment_set = true |
+| `information_captured` | Any meaningful data captured |
+| `positive_sentiment` | sentiment.overall = positive OR score > 0.6 |
+
+Performance metrics calculated per agent:
+- Total calls, connected calls, KPI achieved calls
+- Success rate = (KPI achieved / connected) × 100
+- Connection rate = (connected / total) × 100
+
+**Key Database Tables:**
+
+| Table | Purpose |
+|-------|---------|
+| `campaigns` | Campaign configuration, status, dialing settings |
+| `leads` | Lead data with campaign_attempts, last_attempt tracking |
+| `calls` | Call records with status, AMD result, KPI achievement |
+| `organizations` | Org-level autodialer settings (CPS, max concurrent) |
+| `phone_numbers` | Available DIDs for caller ID selection |
+| `autodialer_call_requests` | High-priority call requests (interested replies) |
+| `campaign_agent_library` | AI agent templates with KPI definitions |
+| `campaign_dispositions` | Lead outcome classifications |
+
+**Database Schema (Key Fields):**
+```sql
+-- Campaign configuration
+campaigns: id, organization_id, status, dial_rate, max_concurrent_calls,
+           dialing_window_start, dialing_window_end, dialing_window_timezone,
+           max_attempts, attempt_spacing_minutes, enable_amd, transfer_mode,
+           scheduled_launch_date, auto_start_enabled, agent_tested
+
+-- Lead tracking
+leads: id, campaign_id, phone_number, campaign_attempts, 
+       last_campaign_attempt_at, is_suppressed, status
+
+-- Call records
+calls: id, campaign_id, lead_id, call_sid, status, call_connected,
+       call_outcome, kpi_achieved, transfer_status, amd_result
+```
+
+**Compliance Features:**
+
+| Feature | Implementation |
+|---------|----------------|
+| **TCPA Calling Hours** | 8am-9pm recipient local time validation |
+| **DNC List** | Pre-call suppression check via DNCService |
+| **Attempt Limits** | Configurable max_attempts per campaign |
+| **Attempt Spacing** | Minimum time between retry attempts |
+| **Recording Disclosure** | Configurable announcement at call start |
+| **A2P 10DLC** | Registered campaign numbers only |
+
+---
+
+#### 1.4.10 Concurrency & Throttling System
+
+**Purpose:** Enterprise-grade rate limiting and concurrency management system that ensures compliance with Twilio CPS limits, prevents Ultravox API overload, and enables fair resource allocation across multi-tenant organizations.
+
+**Core Components:**
+| Component | File | Responsibility |
+|-----------|------|----------------|
+| UnifiedConcurrencyManager | `telephony/services/UnifiedConcurrencyManager.js` | Central orchestration of all concurrency and rate limiting |
+| ConcurrencyGuard | `telephony/services/ConcurrencyGuard.js` | Guard mechanisms for call slot reservation and release |
+| AdaptiveRateLimiter | `telephony/services/AdaptiveRateLimiter.js` | Dynamic rate adjustment with circuit breaker pattern |
+| TwilioCPSService | `master-admin/services/TwilioCPSService.js` | Twilio sub-account CPS configuration and synchronization |
+
+**System Architecture:**
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                    CONCURRENCY & THROTTLING LAYER                            │
+├─────────────────────────────────────────────────────────────────────────────┤
+│  ┌───────────────────────────────────────────────────────────────────────┐  │
+│  │              UnifiedConcurrencyManager (Singleton)                     │  │
+│  │  ┌─────────────────────────────────────────────────────────────────┐  │  │
+│  │  │  Twilio Rate Limiter     │  Ultravox Limits      │  Statistics  │  │  │
+│  │  │  • 1 CPS default         │  • 500 max concurrent │  • By org    │  │  │
+│  │  │  • Per-org configurable  │  • 429 backoff logic  │  • By camp   │  │  │
+│  │  │  • Queue processing      │  • Adaptive slowdown  │  • Metrics   │  │  │
+│  │  └─────────────────────────────────────────────────────────────────┘  │  │
+│  └───────────────────────────────────────────────────────────────────────┘  │
+│                                    │                                         │
+│         ┌──────────────────────────┼──────────────────────────┐             │
+│         ▼                          ▼                          ▼             │
+│  ┌─────────────────┐   ┌─────────────────────┐   ┌─────────────────────┐   │
+│  │ ConcurrencyGuard│   │ AdaptiveRateLimiter │   │  TwilioCPSService   │   │
+│  │ • Slot reserve  │   │ • Token bucket      │   │ • Sub-account sync  │   │
+│  │ • Slot release  │   │ • Circuit breaker   │   │ • CPS push/pull     │   │
+│  │ • Real-time     │   │ • Auto-recovery     │   │ • Audit logging     │   │
+│  │   call counts   │   │ • Rate adjustment   │   │ • Verification      │   │
+│  └─────────────────┘   └─────────────────────┘   └─────────────────────┘   │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+**CPS (Calls Per Second) Throttling:**
+
+| Level | Default | Configurable | Description |
+|-------|---------|--------------|-------------|
+| **Global Platform** | 1000 concurrent | `GLOBAL_MAX_CONCURRENT_CALLS` env | Maximum across all organizations |
+| **Twilio Rate** | 1 CPS | Per-org in Twilio console | Twilio sub-account default limit |
+| **Organization** | 50 concurrent | `autodialer_max_concurrent_calls` | Max simultaneous calls per org |
+| **Campaign** | Inherits org | `max_concurrent_calls` on campaign | Optional campaign-level override |
+| **Ultravox** | 500 concurrent | `ULTRAVOX_MAX_CONCURRENT_CALLS` env | Ultravox AI platform limit |
+
+**Critical Twilio CPS Behavior:**
+```
+⚠️ IMPORTANT: Twilio sub-accounts default to 1 CPS (Calls Per Second).
+The master account's CPS limit does NOT inherit to sub-accounts.
+Each organization must request a CPS increase from Twilio for their sub-account.
+Setting dial rate higher than actual sub-account CPS causes "initiated" call backlog.
+```
+
+**Rate Limiting Algorithms:**
+
+1. **Token Bucket (AdaptiveRateLimiter):**
+   - Tokens refill at `currentRate` per second
+   - Each API call consumes 1 token
+   - Requests blocked when tokens exhausted
+   - Maximum tokens = current rate (prevents burst accumulation)
+
+2. **Adaptive Rate Adjustment:**
+   | Condition | Action | Factor |
+   |-----------|--------|--------|
+   | 10 consecutive successes | Increase rate | ×1.2 |
+   | 2 consecutive failures | Decrease rate | ×0.5 |
+   | 429 error received | Aggressive decrease | ×0.3 |
+   | Circuit breaker opens | Block all requests | 30s timeout |
+
+3. **Circuit Breaker States:**
+   ```
+   CLOSED (Normal) ─────► 5 consecutive failures ─────► OPEN (Blocking)
+        ▲                                                     │
+        │                                                     │ 30 second timeout
+        │                                                     ▼
+        └─────── Success in half-open ◄─────────────── HALF_OPEN (Testing)
+                                           │
+                                           │ Failure in half-open
+                                           ▼
+                                     OPEN (Blocking)
+   ```
+
+**Burst Handling & Queuing:**
+
+The `UnifiedConcurrencyManager` implements a sophisticated call queue:
+
+```javascript
+// Queue processing runs every 1 second
+_startTwilioRateLimiter() {
+    setInterval(() => {
+        // Apply slowdown factor if Ultravox is rate limiting
+        const effectiveCallsPerSecond = Math.floor(
+            TWILIO_CALLS_PER_SECOND * ultravoxLimits.slowdownFactor
+        );
+        
+        // Process up to effectiveCallsPerSecond calls
+        while (callsProcessed < effectiveCallsPerSecond && queue.length > 0) {
+            const call = queue.shift();
+            // Skip paused, expired, or stale calls
+            if (call.pausedUntil > now) continue;
+            if (now - call.timestamp > 300000) reject(); // 5 min expiry
+            executeCall(call);
+        }
+    }, 1000);
+}
+```
+
+**Queue Management Rules:**
+| Rule | Threshold | Action |
+|------|-----------|--------|
+| Queue backup | >50 pending calls | Block new calls |
+| Stale request | >5 minutes in queue | Auto-reject with expiry error |
+| Initiated backlog | >50 "initiated" calls | Pause call creation |
+| Initiated warning | >30 "initiated" calls | Log warning |
+
+**Intelligent Initiated Call Throttling:**
+
+When Twilio processes calls slower than the system creates them, calls stack up in "initiated" status:
+
+```
+Initiated Call Count:
+├── 0-30: Normal operation
+├── 30-50: Warning logged, continue cautiously
+└── 50+: HALT call creation until queue drains
+```
+
+This prevents metric inflation and ensures Twilio can process the backlog before adding more calls.
+
+**Ultravox 429 Handling:**
+
+When Ultravox returns HTTP 429 (Too Many Requests):
+
+1. **Immediate Response:**
+   - Mark `is429Active = true`
+   - Set `backoffUntil` from Retry-After header (default 60s)
+   - Clear cache to ensure fresh counts
+
+2. **Slowdown Escalation:**
+   | Consecutive 429s | Slowdown Factor | Meaning |
+   |------------------|-----------------|---------|
+   | 1 | 0.8 | Light slowdown (80% speed) |
+   | 2 | 0.5 | Moderate slowdown (50% speed) |
+   | 3+ | 0.2 | Severe slowdown (20% speed) |
+
+3. **Max Concurrent Reduction:**
+   - Reduce `max` by 20% on each 429
+   - Never go below 10 concurrent calls
+   - Gradually recover after consecutive successes
+
+4. **Recovery Logic:**
+   - After 5 consecutive successes: Begin increasing limits
+   - Slowdown factor increased by ×1.2 per success
+   - After 10 consecutive successes: Clear `is429Active`
+
+**ConcurrencyGuard - Slot Reservation:**
+
+The ConcurrencyGuard provides atomic slot reservation:
+
+```javascript
+// Check availability (real-time query to calls table)
+const canMake = await guard.canMakeCall(organizationId, campaignId);
+
+// Reserve slot (atomic increment via RPC)
+const reservation = await guard.reserveCallSlot(organizationId, campaignId);
+
+// Execute call...
+
+// Release slot (atomic decrement via RPC)
+await guard.releaseCallSlot(organizationId);
+```
+
+**Real-Time vs Counter-Based Limits:**
+
+| Approach | Used For | Implementation |
+|----------|----------|----------------|
+| **Real-time queries** | Current active calls | `SELECT COUNT(*) FROM calls WHERE status IN ('ringing', 'in-progress')` |
+| **Atomic counters** | High-frequency operations | `increment_call_counter` / `decrement_call_counter` RPC functions |
+| **Cached limits** | Organization/campaign settings | 5-second TTL cache for performance |
+
+**TwilioCPSService - Sub-Account Management:**
+
+| Operation | Description |
+|-----------|-------------|
+| `getCPSLimitFromTwilio(orgId)` | Fetch actual CPS limit from Twilio sub-account |
+| `setCPSLimitInTwilio(orgId, limit)` | Update CPS limit on Twilio sub-account (1-100 range) |
+| `syncAllOrganizationsCPS()` | Batch sync all orgs with their Twilio sub-accounts |
+| `pushCPSToTwilio(orgId, limit, userId, reason)` | Admin action to update CPS with audit logging |
+
+**Twilio Integration Flow:**
+
+```
+Master Account ──────► getCPSLimitFromTwilio() ──────► Sub-Account
+     │                         │                           │
+     │                         ▼                           │
+     │              ┌──────────────────┐                   │
+     │              │ account.fetch()  │                   │
+     │              │ callsPerSecond   │                   │
+     │              └──────────────────┘                   │
+     │                         │                           │
+     │                         ▼                           │
+     │              ┌──────────────────┐                   │
+     │              │ Sync to Database │                   │
+     │              │ twilio_cps_limit │                   │
+     │              └──────────────────┘                   │
+     │                                                     │
+     ▼                                                     ▼
+setCPSLimitInTwilio() ──────────────────────────► account.update()
+     │                                              CallsPerSecond
+     ▼
+┌──────────────────┐
+│ cps_audit_log    │
+│ • previous_cps   │
+│ • new_cps        │
+│ • changed_by     │
+│ • change_reason  │
+└──────────────────┘
+```
+
+**Database Tables:**
+
+| Table | Purpose |
+|-------|---------|
+| `organizations` | Stores `twilio_cps_limit`, `autodialer_max_concurrent_calls`, `cps_verified_with_twilio` |
+| `campaigns` | Stores `max_concurrent_calls` for campaign-level overrides |
+| `global_call_counters` | Atomic counters for global and per-org call tracking |
+| `cps_audit_log` | Audit trail for all CPS changes |
+| `calls` | Real-time call status tracking (`initiated`, `ringing`, `in-progress`, etc.) |
+
+**Database Schema:**
+```sql
+-- Organization CPS settings
+organizations: twilio_cps_limit, autodialer_max_concurrent_calls, 
+               cps_verified_with_twilio, cps_last_updated_at, cps_last_updated_by
+
+-- Global counters (for atomic operations)
+global_call_counters: id, organization_id, counter_type, current_calls, 
+                      max_calls, last_updated
+
+-- CPS audit trail
+cps_audit_log: id, organization_id, previous_cps, new_cps, changed_by,
+               change_reason, verified_with_twilio, created_at
+
+-- Real-time call tracking
+calls: id, organization_id, campaign_id, status, call_connected,
+       created_at, updated_at
+```
+
+**RPC Functions for Atomic Operations:**
+```sql
+-- Atomic increment
+CREATE FUNCTION increment_call_counter(org_id UUID, counter_type_param TEXT)
+RETURNS TABLE(current_calls INT, max_calls INT) AS $$
+    UPDATE global_call_counters 
+    SET current_calls = current_calls + 1, last_updated = NOW()
+    WHERE organization_id = org_id AND counter_type = counter_type_param
+    RETURNING current_calls, max_calls;
+$$ LANGUAGE SQL;
+
+-- Atomic decrement (floor at 0)
+CREATE FUNCTION decrement_call_counter(org_id UUID, counter_type_param TEXT)
+RETURNS TABLE(current_calls INT, max_calls INT) AS $$
+    UPDATE global_call_counters 
+    SET current_calls = GREATEST(0, current_calls - 1), last_updated = NOW()
+    WHERE organization_id = org_id AND counter_type = counter_type_param
+    RETURNING current_calls, max_calls;
+$$ LANGUAGE SQL;
+```
+
+**Monitoring & Statistics:**
+
+The UnifiedConcurrencyManager provides comprehensive statistics:
+
+```javascript
+await manager.getStatistics();
+// Returns:
+{
+    global: { active: 150, max: 1000, utilization: "15%" },
+    ultravox: { active: 120, max: 500, is429Active: false, slowdownFactor: 1 },
+    queue: { 
+        length: 5, 
+        totalQueued: 10000, 
+        totalProcessed: 9800, 
+        totalFailed: 50,
+        total429s: 3 
+    },
+    byOrganization: { "org-123": 45, "org-456": 30 },
+    byCampaign: { "camp-abc": 25, "camp-def": 20 }
+}
+```
+
+**Environment Variables:**
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `GLOBAL_MAX_CONCURRENT_CALLS` | 1000 | Maximum concurrent calls across all organizations |
+| `ULTRAVOX_MAX_CONCURRENT_CALLS` | 500 | Maximum concurrent Ultravox AI calls |
+| `TWILIO_MASTER_ACCOUNT_SID` | - | Master Twilio account for sub-account management |
+| `TWILIO_MASTER_AUTH_TOKEN` | - | Master Twilio auth token |
+
+**Best Practices:**
+
+1. **CPS Configuration:**
+   - Always verify sub-account CPS with Twilio before increasing dial rates
+   - Use `syncAllOrganizationsCPS()` on startup to ensure database matches Twilio
+   - Monitor "initiated" call counts for CPS mismatch indicators
+
+2. **Rate Limit Recovery:**
+   - Allow automatic recovery - don't manually reset during 429 handling
+   - Monitor consecutive 429s as indicator of capacity issues
+   - Consider increasing Ultravox plan if persistent 429s
+
+3. **Multi-Tenant Fairness:**
+   - Set appropriate per-organization limits to prevent resource monopolization
+   - Campaign-level limits for high-volume customers
+   - Monitor utilization across tenants for capacity planning
+
+---
+
+#### 1.4.11 Compliance Systems (TCPA/DNC/A2P)
+
+**Purpose:** Comprehensive regulatory compliance infrastructure ensuring all outbound communications (voice and SMS) adhere to TCPA calling hour restrictions, Do Not Call (DNC) list management, and A2P 10DLC registration requirements for SMS messaging.
+
+**Core Components:**
+| Component | File | Responsibility |
+|-----------|------|----------------|
+| TCPAComplianceService | `telephony/services/TCPAComplianceService.js` | Timezone-based calling hour enforcement |
+| DNCService | `texting/services/DNCService.js` | Do Not Call list management and STOP/HELP handling |
+| A2PRegistrationService | `texting/services/A2PRegistrationService.js` | A2P 10DLC business and campaign registration |
+
+**System Architecture:**
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                        COMPLIANCE LAYER                                       │
+├─────────────────────────────────────────────────────────────────────────────┤
+│  ┌───────────────────────────────────────────────────────────────────────┐  │
+│  │                    Pre-Communication Checks                            │  │
+│  │  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────────┐   │  │
+│  │  │ TCPA Compliance │  │  DNC Check      │  │  A2P Registration   │   │  │
+│  │  │ • Time zone     │  │  • Phone lookup │  │  • Brand status     │   │  │
+│  │  │ • Calling hours │  │  • Block if DNC │  │  • Campaign status  │   │  │
+│  │  │ • 8AM-9PM local │  │  • Audit log    │  │  • Messaging svc    │   │  │
+│  │  └─────────────────┘  └─────────────────┘  └─────────────────────┘   │  │
+│  └───────────────────────────────────────────────────────────────────────┘  │
+│                                    │                                         │
+│         ┌──────────────────────────┼──────────────────────────────┐         │
+│         ▼                          ▼                              ▼         │
+│  ┌─────────────────┐   ┌─────────────────────┐   ┌─────────────────────┐   │
+│  │   Voice Calls   │   │    SMS Messages     │   │   Audit Logging     │   │
+│  │ • Autodialer    │   │ • AI SMS Journeys   │   │ • texting_events    │   │
+│  │ • AI Receptionist│  │ • Campaign SMS      │   │ • DNC history       │   │
+│  │ • Warm Transfer │   │ • STOP/HELP replies │   │ • A2P status logs   │   │
+│  └─────────────────┘   └─────────────────────┘   └─────────────────────┘   │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+**TCPA Compliance (TCPAComplianceService)**
+
+The Telephone Consumer Protection Act (TCPA) requires telemarketing calls be made only between 8:00 AM and 9:00 PM in the **recipient's local time zone**.
+
+**Timezone Detection:**
+
+| Method | Implementation |
+|--------|----------------|
+| **Area Code Mapping** | 400+ US area codes mapped to IANA timezones |
+| **Default Fallback** | `America/New_York` (Eastern Time) for unknown codes |
+| **Time Calculation** | moment-timezone for DST-aware local time |
+
+**Calling Hour Rules:**
+```
+TCPA Legal Hours: 8:00 AM - 8:59 PM (recipient's local time)
+├── Hour >= 8 AND Hour < 21 → ALLOWED
+├── Hour < 8 → BLOCKED (too early)
+└── Hour >= 21 → BLOCKED (too late, next callable: 8 AM next day)
+```
+
+**Core Methods:**
+
+| Method | Purpose |
+|--------|---------|
+| `canCallNumber(phoneNumber)` | Check if call is allowed, returns next callable time if blocked |
+| `batchCheckNumbers(phoneNumbers[])` | Bulk check for campaign pre-filtering |
+| `getCurrentCallingWindows()` | Status of all US timezones (open/closed, time until change) |
+| `getRecipientLocalTime(phoneNumber)` | Get recipient's current local time and timezone |
+| `getTimezoneForPhoneNumber(phoneNumber)` | Extract timezone from area code |
+
+**Calling Window Status Example:**
+```javascript
+tcpaComplianceService.getCurrentCallingWindows();
+// Returns:
+{
+    "America/New_York": { localTime: "2:30 PM", canCall: true, status: "open", closesIn: "6h 30m" },
+    "America/Chicago": { localTime: "1:30 PM", canCall: true, status: "open", closesIn: "7h 30m" },
+    "America/Los_Angeles": { localTime: "11:30 AM", canCall: true, status: "open", closesIn: "9h 30m" },
+    "Pacific/Honolulu": { localTime: "8:30 AM", canCall: true, status: "open", closesIn: "12h 30m" }
+}
+```
+
+**Statistics Tracking:**
+```javascript
+tcpaComplianceService.getStats();
+// Returns:
+{
+    checksPerformed: 15420,
+    callsBlocked: 2103,
+    callsAllowed: 13317,
+    blockRate: "13.64%",
+    uptimeMinutes: 1440
+}
+```
+
+---
+
+**Do Not Call (DNC) Management (DNCService)**
+
+Organization-scoped DNC lists prevent outreach to recipients who have opted out or been flagged.
+
+**DNC Entry Sources:**
+| Source | Description |
+|--------|-------------|
+| `stop_reply` | Recipient texted STOP, UNSUBSCRIBE, CANCEL, etc. |
+| `manual` | Manually added by organization staff |
+| `carrier_block` | Carrier rejected message (invalid number) |
+| `import` | Bulk imported from external DNC list |
+| `admin` | Added by system administrator |
+
+**Core Methods:**
+
+| Method | Purpose |
+|--------|---------|
+| `addToDNC(orgId, phone, source, conversationId, reason, addedBy)` | Add phone to organization's DNC list |
+| `isOnDNC(orgId, phone)` | Check if phone is on DNC list (returns boolean) |
+| `getDNCEntry(orgId, phone)` | Get full DNC entry with metadata |
+| `getDNCList(orgId, options)` | Paginated list of DNC entries with search |
+| `removeFromDNC(orgId, phone, removedBy)` | Remove phone from DNC (opt back in) |
+| `bulkImport(orgId, phoneNumbers[], source, addedBy)` | Import DNC list with deduplication |
+| `getDNCStats(orgId)` | Statistics by source type |
+
+**STOP/HELP Keyword Handling:**
+
+When recipients reply with STOP or HELP keywords, the system automatically responds:
+
+```
+STOP Reply Flow:
+1. Recipient sends "STOP" or similar keyword
+2. DNCService.handleStopReply() triggered
+3. Phone added to DNC list with source='stop_reply'
+4. AI-generated confirmation sent: "You have been unsubscribed from [Brand]. Reply START to opt back in."
+5. Conversation marked as DNC status
+6. Event logged for compliance audit
+
+HELP Reply Flow:
+1. Recipient sends "HELP"
+2. DNCService.handleHelpReply() triggered
+3. AI-generated help response with support contact info
+4. No DNC action taken
+```
+
+**STOP Keywords Detected:**
+- STOP, UNSUBSCRIBE, CANCEL, END, QUIT
+- Case-insensitive matching
+
+**Phone Number Normalization:**
+```javascript
+// All formats normalized to E.164
+"(555) 123-4567" → "+15551234567"
+"555-123-4567"   → "+15551234567"
+"15551234567"    → "+15551234567"
+```
+
+---
+
+**A2P 10DLC Registration (A2PRegistrationService)**
+
+A2P (Application-to-Person) 10DLC is the industry standard for business SMS in the US. All organizations sending SMS must complete A2P registration through Twilio Trust Hub.
+
+**Registration Workflow:**
+
+```
+┌──────────────────────────────────────────────────────────────────────────┐
+│                    A2P 10DLC REGISTRATION PIPELINE                         │
+├──────────────────────────────────────────────────────────────────────────┤
+│                                                                            │
+│  Step 1: Business Registration                                             │
+│  ┌────────────────────────────────────────────────────────────────────┐   │
+│  │ registerBusiness()                                                   │   │
+│  │ • Create Customer Profile (Secondary Business)                       │   │
+│  │ • Create End User (Authorized Representative)                        │   │
+│  │ • Create Business Address                                            │   │
+│  │ • Submit to Twilio Trust Hub                                         │   │
+│  │ → Status: customer_profile_pending (2-3 business days)               │   │
+│  └────────────────────────────────────────────────────────────────────┘   │
+│                              ↓                                             │
+│  Step 2: A2P Trust Product                                                 │
+│  ┌────────────────────────────────────────────────────────────────────┐   │
+│  │ createA2pTrustProductFromExistingProfile()                          │   │
+│  │ • Create A2P Messaging Trust Product                                 │   │
+│  │ • Attach Customer Profile                                            │   │
+│  │ • Create A2P Messaging Profile EndUser                               │   │
+│  │ • Run compliance evaluation                                          │   │
+│  │ → Status: brand_submitted (2-3 business days)                        │   │
+│  └────────────────────────────────────────────────────────────────────┘   │
+│                              ↓                                             │
+│  Step 3: Brand & Campaign Registration                                     │
+│  ┌────────────────────────────────────────────────────────────────────┐   │
+│  │ submitCampaign()                                                     │   │
+│  │ • Create Brand Registration (via Messaging API)                      │   │
+│  │ • Create Messaging Service                                           │   │
+│  │ • Register A2P Campaign with use case                                │   │
+│  │ • Configure opt-in/opt-out messages                                  │   │
+│  │ → Status: campaign_submitted (3-7 business days for carrier review)  │   │
+│  └────────────────────────────────────────────────────────────────────┘   │
+│                              ↓                                             │
+│  Step 4: Phone Number Assignment                                           │
+│  ┌────────────────────────────────────────────────────────────────────┐   │
+│  │ TwilioMessagingService.assignPhoneToMessagingService()              │   │
+│  │ • Add phone numbers to Messaging Service                             │   │
+│  │ • Numbers now send via registered campaign                           │   │
+│  │ → Status: active                                                     │   │
+│  └────────────────────────────────────────────────────────────────────┘   │
+│                                                                            │
+└──────────────────────────────────────────────────────────────────────────┘
+```
+
+**Required Business Information:**
+
+| Field | Description |
+|-------|-------------|
+| `businessName` | Legal business name |
+| `ein` | Federal EIN (Tax ID) |
+| `address`, `city`, `state`, `postalCode` | Business address |
+| `website` | Company website URL |
+| `vertical` | Business industry category |
+| `representativeFirstName/LastName` | Authorized representative name |
+| `representativeEmail/Phone` | Representative contact info |
+| `representativeJobTitle` | Representative's role |
+
+**Campaign Use Cases:**
+| Use Case | Twilio Code | Description |
+|----------|-------------|-------------|
+| `marketing` | MARKETING | Promotional messages |
+| `account_notifications` | ACCOUNT_NOTIFICATION | Account alerts |
+| `customer_care` | CUSTOMER_CARE | Support messages |
+| `delivery_notifications` | DELIVERY_NOTIFICATION | Shipping updates |
+| `2fa` | 2FA | Two-factor authentication |
+| `mixed` | MIXED | Multiple message types |
+| `low_volume` | LOW_VOLUME_MIXED | <1000 messages/day |
+
+**Required Campaign Information:**
+```javascript
+{
+    useCase: 'marketing',
+    description: 'Promotional messages for product launches and sales',
+    sampleMessages: [
+        '🎉 Flash Sale! 30% off all products today only. Shop now: example.com/sale',
+        'New arrivals just dropped! Check out our latest collection: example.com/new'
+    ],
+    optInMethod: 'Customers opt in via website signup form and text confirmation',
+    optInMessage: 'You are now subscribed to [Brand] alerts. Reply STOP to unsubscribe.',
+    optOutMessage: 'You have been unsubscribed. Reply START to opt back in.',
+    helpMessage: 'Reply HELP for support or call 555-123-4567.'
+}
+```
+
+**Registration Status Tracking:**
+
+| Status | Meaning |
+|--------|---------|
+| `not_started` | No registration initiated |
+| `business_info_submitted` | Business info collected, awaiting Trust Hub creation |
+| `customer_profile_pending` | Customer Profile submitted, awaiting Twilio review |
+| `brand_submitted` | A2P Trust Product submitted, awaiting approval |
+| `campaign_submitted` | Campaign submitted, awaiting carrier review |
+| `active` | Fully approved and ready for messaging |
+| `rejected` | Registration rejected (requires remediation) |
+
+**Profile Detection:**
+
+The system can detect existing Twilio Trust Hub profiles to skip redundant registration:
+
+```javascript
+const detection = await a2pRegistrationService.detectExistingProfile(organizationId);
+// Returns:
+{
+    success: true,
+    hasExistingCustomerProfile: true,
+    hasExistingA2pTrustProduct: false,
+    customerProfile: { sid: 'BUxxxxxxx', status: 'twilio-approved' },
+    canSkipBusinessInfo: true
+}
+```
+
+---
+
+**Compliance Checks in Call/SMS Flows**
+
+**Pre-Call Compliance Check (Autodialer):**
+```
+1. Lead fetched from queue
+2. TCPAComplianceService.canCallNumber(leadPhone)
+   ├── If blocked → Schedule for next callable time
+   └── If allowed → Proceed
+3. Check organization quiet hours (if configured)
+4. Initiate call
+```
+
+**Pre-SMS Compliance Check:**
+```
+1. Message queued for sending
+2. DNCService.isOnDNC(orgId, recipientPhone)
+   ├── If on DNC → Skip message, log blocked
+   └── If not on DNC → Proceed
+3. A2PRegistrationService.getRegistrationStatus(orgId)
+   ├── If not active → Block all SMS for org
+   └── If active → Send via registered Messaging Service
+4. Send message through TwilioMessagingService
+```
+
+---
+
+**Quiet Hours (Organization-Level)**
+
+Organizations can configure additional quiet hours beyond TCPA requirements:
+
+```javascript
+// Organization settings
+{
+    quiet_hours_enabled: true,
+    quiet_hours_start: "20:00",  // 8 PM
+    quiet_hours_end: "09:00",    // 9 AM
+    quiet_hours_timezone: "America/New_York"
+}
+```
+
+This allows businesses to further restrict outreach hours based on their preferences.
+
+---
+
+**Consent Management**
+
+**Opt-In Tracking:**
+| Field | Purpose |
+|-------|---------|
+| `opt_in_method` | How consent was obtained (web form, SMS keyword, verbal) |
+| `opt_in_timestamp` | When consent was recorded |
+| `opt_in_ip_address` | IP address if web-based opt-in |
+| `double_opt_in` | Whether confirmation was required |
+
+**Opt-Out Handling:**
+- Immediate processing of STOP keywords
+- Automatic DNC list addition
+- Confirmation message sent
+- All scheduled messages cancelled
+- Compliance event logged
+
+---
+
+**Audit Logging**
+
+All compliance events are logged to `texting_events` table for regulatory audit:
+
+| Event Type | Description |
+|------------|-------------|
+| `DNC_ADDED` | Phone added to DNC list |
+| `DNC_REMOVED` | Phone removed from DNC list |
+| `STOP_RECEIVED` | STOP keyword processed |
+| `HELP_RECEIVED` | HELP keyword processed |
+| `TCPA_BLOCKED` | Call blocked due to TCPA hours |
+| `A2P_STATUS_CHANGE` | A2P registration status updated |
+
+**Event Log Structure:**
+```sql
+texting_events: id, organization_id, conversation_id, event_type,
+                metadata (JSONB), created_at
+```
+
+**Metadata Examples:**
+```javascript
+// DNC_ADDED event
+{
+    phone: "+15551234567",
+    source: "stop_reply",
+    reason: "User replied: STOP"
+}
+
+// TCPA_BLOCKED event
+{
+    phone: "+15551234567",
+    recipientTimezone: "America/Los_Angeles",
+    localTime: "9:15 PM",
+    nextCallableTime: "8:00 AM PST"
+}
+```
+
+---
+
+**Database Schema:**
+
+```sql
+-- DNC List
+texting_dnc: id, organization_id, phone_number, source, conversation_id,
+             reason, added_by, created_at
+             UNIQUE(organization_id, phone_number)
+
+-- A2P Registration
+texting_a2p_registrations: id, organization_id,
+             customer_profile_sid, a2p_trust_product_sid, brand_registration_sid,
+             campaign_sid, messaging_service_sid,
+             overall_status, campaign_status, campaign_use_case,
+             trust_hub_business_name, trust_hub_ein, trust_hub_website,
+             trust_hub_rep_first_name, trust_hub_rep_last_name,
+             trust_hub_rep_email, trust_hub_rep_phone,
+             created_at, updated_at
+
+-- Compliance Audit Trail
+texting_events: id, organization_id, conversation_id, event_type,
+                metadata, created_at
+```
+
+**Best Practices:**
+
+1. **TCPA Compliance:**
+   - Always check calling hours before initiating outbound calls
+   - Use batch checking for campaign pre-filtering
+   - Monitor block rate statistics for timezone distribution insights
+
+2. **DNC Management:**
+   - Process STOP requests immediately (no delay)
+   - Send confirmation within same message thread
+   - Maintain audit trail for regulatory inquiries
+   - Regularly import external DNC lists (Federal, State)
+
+3. **A2P Registration:**
+   - Complete registration before sending any campaign SMS
+   - Use accurate business information (verification required)
+   - Provide realistic sample messages matching actual usage
+   - Monitor registration status and address rejections promptly
+
+4. **Audit Readiness:**
+   - Retain compliance logs for minimum 4 years
+   - Document consent collection methods
+   - Track opt-in/opt-out with timestamps
+   - Enable log export for regulatory requests
+
+---
+
+#### 1.4.12 Voicemail System
+
+**Purpose:** Enterprise voicemail infrastructure enabling missed call capture, AI-powered transcription, multi-channel notification delivery, and customizable greeting management for AI receptionists.
+
+**Core Components:**
+| Component | File | Responsibility |
+|-----------|------|----------------|
+| VoicemailService | `telephony/services/VoicemailService.js` | Core voicemail CRUD, recording handling, transcription management |
+| VoicemailNotificationService | `notifications/services/VoicemailNotificationService.js` | Multi-channel notification delivery with cooldown management |
+| voicemail-routes | `telephony/routes/voicemail-routes.js` | REST API endpoints for voicemail management |
+| voicemail-twiml-routes | `telephony/routes/voicemail-twiml-routes.js` | TwiML generation for Twilio voicemail flow |
+
+**System Architecture:**
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                         VOICEMAIL SYSTEM                                      │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                               │
+│  ┌─────────────────────────────────────────────────────────────────────────┐ │
+│  │                      INBOUND CALL FLOW                                   │ │
+│  │  Caller → AI Receptionist → Transfer Fail/After-Hours → Voicemail       │ │
+│  └─────────────────────────────────────────────────────────────────────────┘ │
+│                                    │                                          │
+│         ┌──────────────────────────┼──────────────────────────┐              │
+│         ▼                          ▼                          ▼              │
+│  ┌─────────────────┐   ┌─────────────────────┐   ┌─────────────────────┐    │
+│  │ TwiML Generator │   │   VoicemailService  │   │ Notification Service│    │
+│  │ • Greeting play │   │ • Record creation   │   │ • Email alerts      │    │
+│  │ • Recording init│   │ • Status tracking   │   │ • In-app notify     │    │
+│  │ • Beep tone     │   │ • Audio storage     │   │ • High priority     │    │
+│  │ • Confirmation  │   │ • Metadata capture  │   │ • Daily summary     │    │
+│  └─────────────────┘   └─────────────────────┘   └─────────────────────┘    │
+│                                    │                                          │
+│                                    ▼                                          │
+│                    ┌─────────────────────────────────┐                       │
+│                    │     Deepgram Transcription      │                       │
+│                    │ • Speech-to-text conversion     │                       │
+│                    │ • Confidence scoring            │                       │
+│                    │ • Async processing              │                       │
+│                    └─────────────────────────────────┘                       │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+**Voicemail Recording Flow**
+
+The voicemail recording process is orchestrated through Twilio TwiML webhooks:
+
+```
+1. Call Arrives → AI Receptionist handles
+2. Transfer Attempt (if configured)
+   ├── Success → Call continues with human
+   └── Failure/Timeout → Redirect to Voicemail
+3. TwiML Greeting Endpoint Called
+   ├── Create voicemail record (status: 'recording')
+   ├── Play custom or default greeting
+   └── Start recording with beep
+4. Caller Leaves Message
+   ├── Max duration: configurable (default 180s)
+   ├── Finish on key: # (pound)
+   └── Silence trim enabled
+5. Recording Complete Webhook
+   ├── Update voicemail with recording URL
+   ├── Set status to 'new'
+   └── Trigger transcription + notifications
+6. Recording Status Webhook
+   ├── Handle recording failures
+   └── Update metadata
+```
+
+**TwiML Endpoints:**
+
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| `/api/v1/twiml/voicemail/greeting/:voicemailNumber` | POST | Play greeting, initialize recording |
+| `/api/v1/twiml/voicemail/recording-complete` | POST | Handle recording completion |
+| `/api/v1/twiml/voicemail/recording-status` | POST | Recording status updates |
+| `/api/v1/twiml/voicemail/health` | GET | Health check endpoint |
+
+**Recording Configuration:**
+
+```javascript
+twiml.record({
+    action: `${baseUrl}/api/v1/twiml/voicemail/recording-complete`,
+    maxLength: voicemailSettings.voicemail_max_duration || 180,  // 3 min default
+    transcribe: false,  // Use Deepgram instead
+    playBeep: true,
+    finishOnKey: '#',
+    timeout: 5,         // 5 second silence timeout
+    trim: 'trim-silence'
+});
+```
+
+---
+
+**Voicemail Storage and Retrieval**
+
+**Status Lifecycle:**
+
+| Status | Description | Transitions To |
+|--------|-------------|----------------|
+| `recording` | Initial state during caller recording | `new` |
+| `new` | Recording complete, unlistened | `listened` |
+| `listened` | User has played voicemail | `archived` |
+| `archived` | Soft deleted, hidden from main view | (permanent) |
+| `deleted` | Permanently removed | - |
+
+**Priority Levels:**
+
+| Priority | Use Case |
+|----------|----------|
+| `low` | Standard voicemails, informational |
+| `normal` | Default for all new voicemails |
+| `high` | Important callers, urgent context detected |
+| `urgent` | VIP callers, emergency keywords detected |
+
+**REST API Endpoints:**
+
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| `/api/v1/voicemails` | GET | List with filtering, pagination, search |
+| `/api/v1/voicemails/:id` | GET | Get specific voicemail details |
+| `/api/v1/voicemails/:id/listened` | PATCH | Mark as listened |
+| `/api/v1/voicemails/:id` | DELETE | Archive voicemail |
+| `/api/v1/voicemails/:id/transcribe` | POST | Trigger manual transcription |
+| `/api/v1/voicemails/:id/audio` | GET | Stream audio playback |
+| `/api/v1/voicemails/settings` | GET | Get organization settings |
+| `/api/v1/voicemails/settings` | PATCH | Update organization settings |
+| `/api/v1/voicemails/summary` | GET | Dashboard summary stats |
+| `/api/v1/voicemails/transfer` | POST | AI tool transfer to voicemail |
+
+**Filtering Options:**
+
+```javascript
+// GET /api/v1/voicemails
+{
+    status: 'new' | 'listened' | 'archived',
+    priority: 'low' | 'normal' | 'high' | 'urgent',
+    startDate: ISO8601,
+    endDate: ISO8601,
+    callerNumber: string,
+    searchTerm: string,  // Searches transcription, name, phone
+    agentId: UUID,       // Filter by receptionist agent
+    page: number,
+    limit: 1-100,
+    sortBy: 'created_at' | 'updated_at' | 'priority' | 'caller_name',
+    sortOrder: 'asc' | 'desc'
+}
+```
+
+---
+
+**Transcription Integration**
+
+Voicemail transcription uses Deepgram for high-accuracy speech-to-text conversion.
+
+**Transcription Status Flow:**
+
+```
+pending → processing → completed | failed
+```
+
+| Status | Description |
+|--------|-------------|
+| `pending` | Recording complete, awaiting transcription |
+| `processing` | Transcription in progress |
+| `completed` | Transcription successful, text available |
+| `failed` | Transcription error, retry available |
+
+**Transcription Data Fields:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `transcription` | text | Full transcription text |
+| `transcription_confidence` | decimal | 0.0-1.0 confidence score |
+| `transcription_status` | enum | Current transcription state |
+| `transcription_error` | text | Error details if failed |
+| `deepgram_request_id` | string | External request tracking |
+
+**Manual Transcription Retry:**
+
+```
+POST /api/v1/voicemails/:id/transcribe
+→ Sets transcription_status = 'processing'
+→ Triggers Deepgram API call
+→ Updates record on completion
+```
+
+---
+
+**Notification Delivery**
+
+**VoicemailNotificationService** handles multi-channel notification delivery with intelligent cooldown management to prevent notification spam.
+
+**Notification Types:**
+
+| Type | Cooldown | Description |
+|------|----------|-------------|
+| `new_voicemail_received` | None | Each voicemail triggers notification |
+| `high_priority_voicemail` | None | Urgent voicemails always notify |
+| `voicemail_transcription_completed` | None | Transcription ready notification |
+| `voicemail_transcription_failed` | 15 min | Per-voicemail cooldown |
+| `voicemail_recording_failed` | 5 min | Per-call cooldown |
+| `daily_voicemail_summary` | 22 hours | Once per day summary |
+| `voicemail_system_error` | 30 min | System-wide error alerts |
+
+**Notification Payload (new_voicemail_received):**
+
+```javascript
+{
+    organization_name: 'Acme Corp',
+    caller_name: 'John Smith',
+    caller_phone_number: '+15551234567',
+    duration_minutes: '1.5',
+    transcription_preview: 'Transcription: "Hi, I wanted to follow up on..."',
+    voicemail_id: 'uuid',
+    priority: 'normal',
+    actionUrl: '/voicemails/uuid',
+    actionLabel: 'Listen to Voicemail'
+}
+```
+
+**Notification Triggers:**
+
+1. **Recording Completion:**
+   - Voicemail saved with recording URL
+   - Status set to 'new'
+   - `sendNewVoicemailNotification()` called
+
+2. **Transcription Completion:**
+   - Transcription successful
+   - `sendTranscriptionCompletedNotification()` called
+
+3. **High Priority Detection:**
+   - Priority set to 'high' or 'urgent'
+   - `sendHighPriorityVoicemailAlert()` called
+
+4. **Daily Summary (Scheduled):**
+   - Aggregates day's voicemails per organization
+   - `sendDailyVoicemailSummary()` with counts
+
+---
+
+**Voicemail Greeting Customization**
+
+Organizations can configure custom voicemail greetings via the `receptionist_configs` table.
+
+**Settings Fields:**
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `voicemail_enabled` | boolean | true | Enable/disable voicemail |
+| `voicemail_number` | string | null | Dedicated voicemail DID |
+| `voicemail_greeting` | text | (default message) | Custom greeting text |
+| `voicemail_max_duration` | integer | 180 | Max recording seconds (30-600) |
+
+**Default Greeting:**
+```
+"Please leave your message after the tone, and we will get back to you as soon as possible."
+```
+
+**Custom Greeting Example:**
+```
+"Thank you for calling Acme Corp. We're sorry we missed your call. Please leave your name, number, and a brief message, and our team will return your call within 24 hours."
+```
+
+**Greeting Validation:**
+- Minimum length: 10 characters
+- Maximum length: 500 characters
+- Voice: Twilio 'alice' (natural-sounding female)
+
+---
+
+**After-Hours Voicemail Routing**
+
+When AI receptionists are configured with business hours, after-hours calls can automatically route to voicemail.
+
+**Routing Flow:**
+
+```
+Inbound Call
+    │
+    ├── Within Business Hours?
+    │   ├── YES → AI Receptionist handles
+    │   │           ├── Transfer attempted → Success/Voicemail
+    │   │           └── Conversation continues
+    │   │
+    │   └── NO → After-Hours Routing
+    │               ├── After-hours message played
+    │               └── Redirect to Voicemail
+```
+
+**Transfer to Voicemail (from AI Tool):**
+
+The Ultravox AI agent can initiate voicemail transfer via tool call:
+
+```javascript
+// POST /api/v1/voicemails/transfer
+{
+    callId: 'ultravox-call-id-or-twilio-sid',
+    reason: 'caller requested voicemail',
+    caller_context: {
+        name: 'John Smith',
+        intent: 'schedule appointment'
+    }
+}
+```
+
+**Transfer Processing:**
+
+1. Validate call ID and extract organization
+2. Map Ultravox call ID to Twilio Call SID if needed
+3. Get organization voicemail settings
+4. Generate TwiML redirect to voicemail greeting
+5. Update Twilio call with new TwiML
+6. Log transfer in call metadata
+
+---
+
+**Database Schema**
+
+**voicemails Table:**
+
+```sql
+CREATE TABLE voicemails (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    organization_id UUID NOT NULL REFERENCES organizations(id),
+    
+    -- Caller Information
+    caller_phone_number VARCHAR(20) NOT NULL,
+    caller_name VARCHAR(255),
+    caller_id VARCHAR(50),
+    
+    -- Voicemail Routing
+    voicemail_number VARCHAR(20),
+    receptionist_agent_id UUID REFERENCES ai_agents(id),
+    
+    -- Twilio Integration
+    twilio_call_sid VARCHAR(50),
+    twilio_recording_sid VARCHAR(50),
+    
+    -- Recording Data
+    recording_url TEXT,
+    recording_duration INTEGER,  -- seconds
+    audio_file_path TEXT,
+    audio_file_size INTEGER,
+    audio_format VARCHAR(20),
+    
+    -- Transcription
+    transcription TEXT,
+    transcription_confidence DECIMAL(3,2),
+    transcription_status VARCHAR(20) DEFAULT 'pending',
+    transcription_error TEXT,
+    deepgram_request_id VARCHAR(100),
+    
+    -- Status
+    status VARCHAR(20) DEFAULT 'new',
+    priority VARCHAR(20) DEFAULT 'normal',
+    
+    -- Metadata
+    metadata JSONB DEFAULT '{}',
+    tags TEXT[],
+    
+    -- Timestamps
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    listened_at TIMESTAMPTZ,
+    listened_by UUID REFERENCES users(id),
+    archived_at TIMESTAMPTZ,
+    archived_by UUID REFERENCES users(id)
+);
+
+-- Indexes for common queries
+CREATE INDEX idx_voicemails_org_status ON voicemails(organization_id, status);
+CREATE INDEX idx_voicemails_org_created ON voicemails(organization_id, created_at DESC);
+CREATE INDEX idx_voicemails_call_sid ON voicemails(twilio_call_sid);
+CREATE INDEX idx_voicemails_caller_phone ON voicemails(organization_id, caller_phone_number);
+```
+
+**receptionist_configs (Voicemail Settings):**
+
+```sql
+-- Voicemail-related columns in receptionist_configs
+voicemail_enabled BOOLEAN DEFAULT true,
+voicemail_number VARCHAR(20),
+voicemail_greeting TEXT,
+voicemail_max_duration INTEGER DEFAULT 180
+```
+
+**Security:**
+
+- Row-Level Security (RLS) enabled on voicemails table
+- Organization-scoped access via `organization_id` filter
+- Twilio webhook signature validation for all TwiML endpoints
+- Audio URLs proxied through authenticated API endpoint
+
+---
+
+**Best Practices:**
+
+1. **Recording Quality:**
+   - Configure appropriate max duration (180s for general, 300s for detailed messages)
+   - Enable silence trimming to remove dead air
+   - Use # key as escape for callers who finish early
+
+2. **Transcription:**
+   - Monitor transcription confidence scores
+   - Retry failed transcriptions with manual trigger
+   - Consider low-confidence transcriptions for manual review
+
+3. **Notifications:**
+   - Enable high-priority alerts for VIP callers
+   - Configure daily summaries for busy organizations
+   - Set appropriate cooldowns to prevent notification fatigue
+
+4. **Greeting Management:**
+   - Keep greetings concise (under 30 seconds when spoken)
+   - Include business name and callback timeframe
+   - Update greetings for holidays/closures
+
+5. **Data Retention:**
+   - Archive listened voicemails after 30 days
+   - Permanently delete archived voicemails per retention policy
+   - Export voicemails before deletion for compliance
 
 ---
 
