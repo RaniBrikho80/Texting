@@ -571,6 +571,7 @@ router.get('/', authenticateToken, requirePermission('ai_agents:view'), async (r
           after_hours_transfer_number,
           timezone,
           allow_delete,
+          context_memory_enabled,
           voices (
             id,
             voice_id,
