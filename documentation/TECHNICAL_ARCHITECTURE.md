@@ -54,6 +54,10 @@
    - [4.17 Call & Recording Services](#417-call--recording-services)
    - [4.18 SMS Campaign Services](#418-sms-campaign-services)
    - [4.19 User & Auth Services](#419-user--auth-services)
+   - [4.20 Legal & Onboarding Services](#420-legal--onboarding-services)
+   - [4.21 Analytics & Business Intelligence Services](#421-analytics--business-intelligence-services)
+   - [4.22 Appointment & Scheduling Services](#422-appointment--scheduling-services)
+   - [4.23 Miscellaneous Services](#423-miscellaneous-services)
 5. [Database Structure](#5-database-structure)
 6. [Third-Party Integrations](#6-third-party-integrations)
 7. [Authentication & Security](#7-authentication--security)
@@ -9394,6 +9398,610 @@ The analytics domain provides comprehensive data aggregation, business intellige
 | `/analytics/recent-activity` | GET | Recent activity feed |
 | `/analytics/measures` | GET | Available measure types |
 | `/analytics/transcripts/:callId` | GET | Individual call transcript |
+
+---
+
+### 4.22 Appointment & Scheduling Services
+
+**Purpose:** Unified appointment management system for calendar-synced bookings and automated AI call scheduling. Handles inbound receptionist bookings, outbound AI callbacks, manual entries, and external calendar integration.
+
+**Core Components:**
+| Component | File | Responsibility |
+|-----------|------|----------------|
+| AppointmentService | `telephony/services/AppointmentService.js` | Appointment CRUD, availability checking, calendar sync |
+| SchedulerProcessor | `telephony/services/scheduler-processor.js` | Automated execution of scheduled AI calls |
+| CalendarIntegrationService | `telephony/services/CalendarIntegrationService.js` | External calendar platform sync |
+
+---
+
+#### 4.22.1 AppointmentService
+
+**File:** `src/domains/telephony/services/AppointmentService.js`
+
+**Purpose:** Manages the complete lifecycle of appointments including availability checking, booking, updating, cancellation, and external calendar synchronization.
+
+**Appointment Sources:**
+| Source | Description |
+|--------|-------------|
+| `inbound_receptionist` | Booked during AI receptionist calls |
+| `outbound_ai_callback` | Scheduled callback from outbound campaigns |
+| `manual` | Manually created by staff |
+
+**Fulfillment Modes:**
+| Mode | Behavior |
+|------|----------|
+| `ai_auto_call` | Creates `ai_scheduler` entry for automated AI callback |
+| `human_manual` | Human staff handles the appointment manually |
+| `human_live_transfer` | Live transfer to human at appointment time |
+
+**Appointment Statuses:**
+| Status | Description |
+|--------|-------------|
+| `pending` | Awaiting confirmation |
+| `confirmed` | Confirmed and scheduled |
+| `completed` | Appointment fulfilled |
+| `cancelled` | Cancelled by user or system |
+| `no_show` | Contact did not attend |
+| `rescheduled` | Moved to a new time |
+
+**Key Methods:**
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `checkAvailability()` | organizationId, receptionistConfigId, date, durationMinutes | Returns available time slots considering rules and conflicts |
+| `createAppointment()` | appointmentData object | Creates appointment with optional ai_scheduler entry |
+| `updateAppointment()` | appointmentId, updateData, organizationId | Updates appointment and syncs linked records |
+| `cancelAppointment()` | appointmentId, organizationId, reason | Cancels with ai_scheduler and calendar cleanup |
+| `getAppointments()` | filters (date range, status, source) | Retrieves filtered appointment list |
+| `getAppointment()` | appointmentId, organizationId | Fetches single appointment |
+| `syncAppointmentToCalendar()` | appointment | Syncs to external calendar platform |
+| `getAvailabilityRules()` | organizationId, receptionistConfigId | Fetches availability rules |
+| `upsertAvailabilityRule()` | ruleData | Creates or updates availability rule |
+| `deleteAvailabilityRule()` | ruleId, organizationId | Removes availability rule |
+
+**Availability Rule Types:**
+| Rule Type | Description |
+|-----------|-------------|
+| `weekly` | Recurring rule for specific day of week (0=Sunday, 6=Saturday) |
+| `specific_date` | Override rule for a specific date |
+| `blocked_date` | Date completely unavailable for appointments |
+
+**Availability Checking Flow:**
+```
+Check Availability Request
+    │
+    ▼
+Fetch Availability Rules (receptionist_availability_rules)
+    │
+    ├── No rules? → Use default (9 AM - 5 PM, Mon-Fri)
+    │
+    ├── Check for blocked_date rules → Return unavailable if blocked
+    │
+    ├── Apply weekly rules for day of week
+    │
+    └── Apply specific_date rules (override weekly)
+          │
+          ▼
+    Generate Time Slots (with duration + buffer)
+          │
+          ▼
+    Filter Out Existing Appointments (appointments table)
+          │
+          ▼
+    Check External Calendar Conflicts (CalendarIntegrationService)
+          │
+          ▼
+    Filter Past Times
+          │
+          ▼
+    Return Available Slots
+```
+
+**Slot Generation:**
+```javascript
+generateTimeSlots(date, startTime, endTime, durationMinutes, bufferMinutes)
+// Generates slots from startTime to endTime
+// Each slot = durationMinutes long
+// Gap between slots = bufferMinutes
+// Returns: [{ datetime: ISO string, displayTime: "10:00 AM" }, ...]
+```
+
+**Calendar Integration:**
+- Syncs appointments to external calendars (Google, Outlook, etc.)
+- Creates calendar events with title, description, and attendees
+- Tracks sync status: `pending`, `synced`, `failed`, `not_configured`
+- Stores external event ID for future updates/deletions
+
+**Database Tables:**
+```sql
+appointments: id, organization_id, source, fulfillment_mode, ai_scheduler_id,
+              receptionist_config_id, campaign_id, source_call_id,
+              appointment_datetime, duration_minutes, timezone,
+              contact_name, contact_phone, contact_email, purpose, notes,
+              transfer_to_name, transfer_to_phone, status,
+              calendar_integration_id, external_calendar_event_id,
+              calendar_sync_status, calendar_sync_error, last_synced_at,
+              created_by, created_at, updated_at
+
+receptionist_availability_rules: id, organization_id, receptionist_config_id,
+                                 rule_type, day_of_week, specific_date,
+                                 start_time, end_time, slot_duration_minutes,
+                                 buffer_between_slots_minutes, is_active
+```
+
+---
+
+#### 4.22.2 SchedulerProcessor
+
+**File:** `src/domains/telephony/services/scheduler-processor.js`
+
+**Purpose:** Background processor that periodically checks for due scheduled AI calls and initiates them via Twilio/Ultravox integration.
+
+**Configuration:**
+| Parameter | Value | Description |
+|-----------|-------|-------------|
+| `CHECK_INTERVAL_MS` | 60,000 | Checks every 60 seconds |
+| `PROCESSING_LIMIT` | 5 | Max calls processed per interval |
+
+**Processing Flow:**
+```
+Scheduler Interval (60s)
+    │
+    ▼
+Query ai_scheduler table
+├── status = 'scheduled'
+├── scheduled_utc <= NOW
+├── ORDER BY scheduled_utc ASC
+└── LIMIT 5
+    │
+    ▼
+For Each Due Record:
+    │
+    ├── 1. Mark as 'processing' (atomic update)
+    │
+    ├── 2. Create Ultravox AI Call Session
+    │      └── Passes lead info + refined_purpose_of_call
+    │
+    ├── 3. Generate TwiML with Stream
+    │      └── <Connect><Stream url="ultravox_joinUrl"/></Connect>
+    │
+    ├── 4. Get Matching DID (local presence)
+    │      └── getMatchingDID(leadPhone, organizationId)
+    │
+    ├── 5. Create temp_call_details (race condition fix)
+    │
+    ├── 6. Get Org-Specific Twilio Client
+    │      └── getTwilioClientForOrganization(organizationId)
+    │
+    ├── 7. Initiate Twilio Call
+    │      ├── machineDetection: 'Enable' (sync AMD)
+    │      ├── timeout: 60 seconds
+    │      └── statusCallback for tracking
+    │
+    └── 8. Add to Call Tracker
+         └── callTracker.addCall(sid, phone, joinUrl, lead, ...)
+    
+On Error:
+    └── Update ai_scheduler: status='failed', failure_reason=error.message
+```
+
+**AMD (Answering Machine Detection) Configuration:**
+| Setting | Value | Description |
+|---------|-------|-------------|
+| `machineDetection` | 'Enable' | Synchronous AMD enabled |
+| `asyncAmd` | 'false' | Blocks until detection complete |
+| `machineDetectionTimeout` | 5000ms | Max detection time |
+| `machineDetectionSpeechThreshold` | 1000ms | Min speech for human detection |
+| `machineDetectionSpeechEndThreshold` | 1200ms | Silence after speech to end detection |
+| `machineDetectionSilenceTimeout` | 3000ms | Time before considering machine |
+
+**Lead Object Mapping:**
+```javascript
+const leadObject = {
+    id: record.scheduler_id,
+    scheduler_id: record.scheduler_id,
+    phone_number: record.lead_phone,
+    full_name: record.lead_name,
+    lead_name: record.lead_name,
+    email_address: record.lead_email,
+    notes: record.notes,
+    refined_purpose_of_call: record.refined_purpose_of_call,
+    organization_id: record.organization_id
+};
+```
+
+**Status Lifecycle:**
+| Status | Description |
+|--------|-------------|
+| `scheduled` | Waiting for scheduled time |
+| `processing` | Currently being processed |
+| `completed` | Call successfully initiated |
+| `failed` | Error occurred during processing |
+| `cancelled` | Cancelled before execution |
+
+**Key Functions:**
+
+| Function | Description |
+|----------|-------------|
+| `initializeSchedulerProcessor()` | Starts the interval timer, runs immediate check |
+| `stopSchedulerProcessor()` | Clears interval, handles graceful shutdown |
+| `checkAndProcessScheduledCalls()` | Main processing function (internal) |
+
+**Initialization:**
+```javascript
+// Called during server startup
+import { initializeSchedulerProcessor } from './scheduler-processor.js';
+initializeSchedulerProcessor();
+// Logs: "Scheduler processor started. Checking every 60 seconds."
+```
+
+**Graceful Shutdown:**
+- Listens for `SIGTERM` and `SIGINT` signals
+- Clears interval and stops processing
+
+**Database Table:**
+```sql
+ai_scheduler: scheduler_id, organization_id, lead_name, lead_phone, lead_email,
+              notes, scheduled_utc, timezone, purpose_of_call,
+              refined_purpose_of_call, status, failure_reason, created_at
+```
+
+---
+
+#### 4.22.3 Integration Between Services
+
+**Appointment → Scheduler Flow:**
+```
+AppointmentService.createAppointment(fulfillmentMode='ai_auto_call')
+    │
+    ├── Create ai_scheduler entry
+    │   └── status: 'scheduled', scheduled_utc: appointmentDatetime
+    │
+    └── Create appointments entry
+        └── ai_scheduler_id: linked scheduler entry
+
+[At scheduled time]
+
+SchedulerProcessor.checkAndProcessScheduledCalls()
+    │
+    └── Finds due ai_scheduler entry
+        └── Initiates Ultravox AI call to contact
+```
+
+**Appointment Update Cascade:**
+```
+AppointmentService.updateAppointment(appointmentId, {appointment_datetime: newTime})
+    │
+    ├── Update appointments table
+    │
+    └── If ai_scheduler_id exists:
+        └── Update ai_scheduler.scheduled_utc to new time
+```
+
+**Appointment Cancellation Cascade:**
+```
+AppointmentService.cancelAppointment(appointmentId)
+    │
+    ├── Update appointments.status = 'cancelled'
+    │
+    ├── If ai_scheduler_id exists:
+    │   └── Update ai_scheduler.status = 'cancelled'
+    │
+    └── If external_calendar_event_id exists:
+        └── Delete from external calendar (TODO)
+```
+
+---
+
+#### 4.22.4 Appointment Routes
+
+**File:** `src/domains/telephony/routes/appointment-routes.js`
+
+**Exposed Endpoints:**
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/appointments/availability` | GET | Check available time slots |
+| `/appointments` | GET | List appointments with filters |
+| `/appointments` | POST | Create new appointment |
+| `/appointments/:id` | GET | Get single appointment |
+| `/appointments/:id` | PUT | Update appointment |
+| `/appointments/:id/cancel` | POST | Cancel appointment |
+| `/appointments/rules` | GET | Get availability rules |
+| `/appointments/rules` | POST | Create/update availability rule |
+| `/appointments/rules/:id` | DELETE | Delete availability rule |
+
+---
+
+### 4.23 Miscellaneous Services
+
+This section documents utility and cross-cutting services that support various platform capabilities across multiple domains.
+
+---
+
+#### 4.23.1 ConversationService
+
+**Purpose:** Manages SMS conversation lifecycle including creation, message tracking, classification, and status management for texting campaigns.
+
+**File:** `src/domains/texting/services/ConversationService.js`
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `getOrCreateConversation(organizationId, campaignId, phoneNumber, persona)` | Finds existing or creates new conversation thread |
+| `addMessage(conversationId, direction, body, metadata)` | Adds inbound/outbound message to conversation |
+| `updateDeliveryStatus(twilioMessageSid, deliveryStatus, statusCode, statusMessage)` | Updates message delivery status from Twilio webhooks |
+| `updateClassification(conversationId, classification, confidence, suggestedFollowup)` | Sets AI-determined intent classification (INTERESTED, NOT_INTERESTED, STOP, UNKNOWN) |
+| `markAsInterested(conversationId)` | Flags conversation as interested lead |
+| `markAsDNC(conversationId, reason)` | Marks conversation as Do Not Contact |
+| `getConversationThread(conversationId, limit, offset)` | Retrieves paginated message history |
+| `getRecentMessages(conversationId, limit)` | Gets recent messages for AI context |
+| `listConversationsForCampaign(campaignId, filters)` | Lists all conversations for a campaign with status filtering |
+| `listConversationsForOrganization(organizationId, filters)` | Lists organization-wide conversations |
+| `findByPhone(phoneNumber)` | Looks up conversation by external phone number |
+| `findByPhoneAndDID(phoneNumber, didNumber)` | Matches inbound SMS to organization via DID |
+| `findByPhoneAndCampaign(phoneNumber, campaignId)` | Finds specific campaign conversation |
+| `hasInboundMessages(conversationId)` | Checks if recipient has replied |
+| `logEvent(organizationId, conversationId, eventType, metadata)` | Logs conversation events for audit trail |
+| `getConversationStats(organizationId, campaignId)` | Returns aggregate conversation statistics |
+
+**Database Tables:**
+- `texting_conversations` - Conversation metadata and status
+- `texting_messages` - Individual message records
+- `texting_events` - Event audit log
+
+**Integration Points:**
+- TextingBrainService (AI message generation and classification)
+- MessageQueueService (message queuing and delivery)
+- DNCService (opt-out compliance)
+- Twilio webhooks (delivery status updates)
+
+---
+
+#### 4.23.2 EducationTipService
+
+**Purpose:** Sends contextual educational tips and feature adoption notifications to organizations based on usage patterns and feature utilization.
+
+**File:** `src/domains/notifications/services/EducationTipService.js`
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `sendTimingOptimizationTip(organizationId, organizationName)` | Suggests optimal campaign timing based on performance data |
+| `sendPhoneBookTip(organizationId, organizationName)` | Encourages phone book setup for organizations without entries |
+| `sendVoiceSelectionTip(organizationId, organizationName)` | Suggests trying different AI voices for campaigns |
+| `sendReceptionistBenefitsTip(organizationId, organizationName)` | Promotes advanced receptionist configuration options |
+| `processAllEducationTips()` | Batch processes tips for all organizations (weekly cron job) |
+| `_canSendTip(organizationId, tipName)` | Checks 14-day cooldown between same tip types |
+
+**Tip Categories:**
+
+| Category | Description |
+|----------|-------------|
+| `optimization` | Performance improvement suggestions |
+| `feature_adoption` | Encourages use of underutilized features |
+
+**Business Rules:**
+- 14-day cooldown between sending the same tip type to an organization
+- Maximum 2 tips per week per organization
+- Tips are conditionally sent based on feature utilization checks
+- All tips logged with `auto_generated: true` metadata
+
+**Integration Points:**
+- NotificationService (notification creation and delivery)
+- Campaigns table (voice usage analysis)
+- AI Receptionists table (configuration analysis)
+- Phone Book Entries table (feature adoption tracking)
+
+---
+
+#### 4.23.3 IdentityExtractor
+
+**Purpose:** AI-powered extraction of persona and identity characteristics from agent system prompts, enabling consistent personality injection across voice and text channels.
+
+**File:** `src/domains/telephony/services/IdentityExtractor.js`
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `extractIdentity(originalPrompt, options)` | Analyzes prompt via LLM to extract persona traits |
+| `buildExtractionPrompt(originalPrompt)` | Constructs the analysis prompt for the LLM |
+| `validateAndNormalize(identity)` | Ensures extracted identity has valid structure |
+| `getDefaultIdentity()` | Returns fallback identity when extraction fails |
+| `formatIdentityForPrompt(identity)` | Converts identity object to natural language prompt injection |
+
+**Extracted Identity Fields:**
+
+| Field | Description |
+|-------|-------------|
+| `personaName` | Agent's name/identity (e.g., "Sarah", "Mike from ABC Company") |
+| `role` | Position (e.g., "sales representative", "customer service agent") |
+| `companyContext` | Company/brand the agent represents |
+| `speakingStyle` | How the agent speaks (e.g., "warm and conversational") |
+| `toneDescriptors` | Array of 3-5 tone words |
+| `keyPhrases` | Signature phrases the agent uses |
+| `personalityTraits` | Character traits (e.g., "friendly", "helpful") |
+| `approachStyle` | Conversation approach (e.g., "consultative", "direct") |
+
+**Technical Details:**
+- Model: `google/gemini-3-flash-preview` via OpenRouter
+- Temperature: 0.2 (for consistent extraction)
+- Timeout: 5 seconds
+- Max prompt analysis: 3000 characters
+- Graceful fallback to default identity on failure
+
+**Integration Points:**
+- VoiceTextIntegrationService (personality consistency across channels)
+- TextingBrainService (SMS persona injection)
+- Ultravox call setup (voice agent personality)
+
+---
+
+#### 4.23.4 IndustryTemplateService
+
+**Purpose:** Manages industry-specific role and permission templates for organizations, enabling rapid onboarding with pre-configured access controls.
+
+**File:** `src/domains/organizations/services/IndustryTemplateService.js`
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `getIndustryTemplates(options)` | Fetches all available industry templates with optional category filter |
+| `getIndustryTemplate(slug)` | Retrieves specific template by slug |
+| `applyIndustryTemplate(organizationId, templateSlug, createdBy)` | Applies template roles and permissions to organization |
+| `getTemplatesByCategory(category)` | Lists templates filtered by industry category |
+| `createIndustryTemplate(templateData, createdBy)` | Creates new industry template |
+| `getSuggestedRoles(organizationId)` | Returns recommended roles based on organization's industry |
+| `getGeneralBusinessRoles()` | Provides fallback roles for organizations without industry templates |
+| `validateTemplateData(templateData)` | Validates template structure before creation |
+
+**Template Structure:**
+
+| Field | Description |
+|-------|-------------|
+| `slug` | Unique identifier (e.g., "healthcare", "real_estate") |
+| `name` | Display name |
+| `category` | Industry category |
+| `description` | Template description |
+| `default_roles` | Array of role definitions with permissions |
+| `default_permissions` | Default permission set |
+| `ai_prompts` | Industry-specific AI prompt configurations |
+| `is_active` | Whether template is available for use |
+
+**General Business Roles (Fallback):**
+- Manager - Team management and oversight
+- Team Member - Standard access (default role)
+- Supervisor - Limited management access
+
+**Database Tables:**
+- `industry_templates` - Template definitions
+- `roles` - Organization roles
+- `permissions` - System permissions
+- `role_permissions` - Role-permission mappings
+
+**Integration Points:**
+- RoleService (role creation and management)
+- Organization onboarding flow
+- RBAC (Role-Based Access Control) system
+
+---
+
+#### 4.23.5 VoiceTextIntegrationService
+
+**Purpose:** Bridges voice calls and SMS messaging by triggering contextual text follow-ups after voicemail or no-answer call outcomes.
+
+**File:** `src/domains/texting/services/VoiceTextIntegrationService.js`
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `processCallOutcome(callData, transcript, summary, durationSeconds)` | Analyzes call outcome and triggers text follow-up if appropriate |
+| `deriveCallOutcome(transcript, summary, durationSeconds, metadata)` | AI-based outcome detection from call data |
+| `trackFollowupAttempt(callId, organizationId, campaignId, phoneNumber, callOutcome, options)` | Records follow-up attempt for idempotency and observability |
+| `markFollowupSent(callId, twilioMessageSid)` | Updates follow-up status when SMS is delivered |
+
+**Call Outcome Detection:**
+
+| Outcome | Detection Logic |
+|---------|-----------------|
+| `voicemail` | Transcript contains voicemail indicators ("leave a message", "after the beep", etc.) |
+| `no_answer` | Call duration < 6 seconds |
+| `busy` | Transcript contains busy signal indicators |
+| `connected` | Duration ≥ 30 seconds with meaningful interaction |
+| `unknown` | Ambiguous cases |
+
+**Text Follow-up Eligibility:**
+- Only triggered for `voicemail` or `no_answer` outcomes
+- Campaign must have `supercharge_with_texting` enabled
+- Campaign must have `voicemail_followup_enabled` set
+- Phone must not be on DNC list
+- A2P registration must be approved with messaging service configured
+
+**Follow-up Flow:**
+1. Call completion webhook triggers processing
+2. Outcome derived from transcript/duration analysis
+3. Eligibility checks performed (campaign settings, DNC, A2P)
+4. Conversation created or found
+5. AI generates contextual follow-up message via TextingBrainService
+6. Message enqueued with configurable delay (default: 5 minutes)
+7. Attempt tracked in `texting_call_followups` table
+
+**Database Tables:**
+- `texting_call_followups` - Tracks all follow-up attempts with status
+- `texting_conversations` - Links to conversation threads
+- `texting_a2p_registrations` - A2P compliance status
+
+**Integration Points:**
+- Ultravox call completion webhooks
+- TextingBrainService (AI message generation)
+- ConversationService (conversation management)
+- MessageQueueService (delayed message delivery)
+- DNCService (compliance checking)
+
+---
+
+#### 4.23.6 EmailService
+
+**Purpose:** Centralized email delivery service using SendGrid for transactional emails, alerts, and notifications with branded HTML templates.
+
+**File:** `src/domains/notifications/services/EmailService.js`
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `sendEmail({ to, subject, html, text, templateData })` | Core email sending via SendGrid |
+| `sendAlertEmail({ to, alertType, title, message, organizationName, data })` | Sends typed alert with appropriate template |
+| `sendWelcomeEmail(user)` | Onboarding email for new users |
+| `sendOrganizationInvitationEmail(params)` | Team invitation emails |
+| `sendTestEmail({ to, notificationType, testData })` | Test emails for notification configuration |
+| `_logEmail({ userId, recipientEmail, emailType, subject, status, metadata, errorMessage })` | Logs all email attempts to database |
+
+**Alert Types with Custom Templates:**
+
+| Alert Type | Description |
+|------------|-------------|
+| `low_balance` | Account balance warning |
+| `potential_deal` | AI-detected sales opportunity |
+| `call_transfer` | Call transfer notification |
+| `campaign_started` | Campaign launch confirmation |
+| `campaign_milestones` | Progress milestone notifications |
+| `card_charge_failed` | Payment failure alert |
+| `card_data_missing` | Missing payment method warning |
+| `voicemail_received` | New voicemail notification with transcript |
+| `receptionist_live` | AI receptionist activation confirmation |
+| `end_of_day_deals` | Daily deal summary report |
+
+**Brand Configuration:**
+- Dark theme consistent with lojiq dashboard
+- Logo URL from Supabase storage
+- Color palette: Purple (#6C4FFB), Orange (#FF7A45), Blue (#3b82f6)
+- Status colors: Success (green), Warning (amber), Critical (red)
+
+**Email Headers:**
+- List-Unsubscribe header for one-click unsubscribe
+- X-Entity-Ref-ID for tracking
+- Reply-To configured for support
+
+**Environment Variables:**
+- `SENDGRID_API_KEY` - SendGrid authentication
+- `SENDGRID_FROM_EMAIL` - Sender email address
+- `SENDGRID_FROM_NAME` - Sender display name
+- `SENDGRID_REPLY_TO_EMAIL` - Reply-to address
+- `DISABLE_EMAILS` - Toggle to simulate emails in development
+
+**Database Tables:**
+- `email_logs` - Comprehensive email audit trail
+
+**Integration Points:**
+- NotificationService (notification-triggered emails)
+- OrganizationAlertService (alert delivery)
+- User onboarding flow (welcome emails)
+- Billing events (payment-related alerts)
 
 ---
 
