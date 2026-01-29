@@ -44,6 +44,10 @@
    - [4.7 Complete Domain Responsibilities](#47-complete-domain-responsibilities-all-26-domains)
    - [4.8 Middleware Pipeline](#48-middleware-pipeline)
    - [4.9 Background Job System](#49-background-job-system)
+   - [4.10 Admin Domain Services](#410-admin-domain-services)
+   - [4.11 Organization Management Services](#411-organization-management-services)
+   - [4.12 DID & Phone Number Management](#412-did--phone-number-management)
+   - [4.13 Notification Services](#413-notification-services)
 5. [Database Structure](#5-database-structure)
 6. [Third-Party Integrations](#6-third-party-integrations)
 7. [Authentication & Security](#7-authentication--security)
@@ -5374,6 +5378,1265 @@ The platform runs several scheduled background jobs:
 | **Low Balance Alerts** | Every 5 min | Notify organizations with low balances |
 | **CPS Billing** | 1st of month, 3 AM | Monthly CPS usage billing |
 | **Twilio Sync** | Continuous | Sync call status updates |
+
+---
+
+### 4.10 Admin Domain Services
+
+The Admin domain provides centralized platform administration capabilities for master admins and internal operations. These services handle analytics, billing oversight, campaign management, system monitoring, and user administration.
+
+**Location:** `src/domains/admin/services/`
+
+#### 4.10.1 AdminAnalyticsService
+
+**Purpose:** Provides platform-wide analytics and metrics for the admin dashboard, aggregating data across all organizations.
+
+**File:** `AdminAnalyticsService.js`
+
+**Key Methods:**
+
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `getDashboardMetrics(dateRange)` | Aggregates total orgs, users, calls, minutes, revenue | Summary + trends object |
+| `getServerAnalytics(dateRange)` | Combined analytics including calls, growth, and industries | Full analytics payload |
+| `getCallAnalytics(options)` | Call volume and duration metrics with grouping | Call stats grouped by day/week |
+| `getGrowthAnalytics(period)` | Organization and user growth over time | Growth trend data |
+| `getIndustryDistribution()` | Breakdown of organizations by industry | Industry percentages |
+
+**Metrics Tracked:**
+| Metric Category | Data Points |
+|-----------------|-------------|
+| **Organizations** | Total count, active count, 7-day new signups |
+| **Users** | Total users, active (30-day login), new users |
+| **Calls** | Total calls, total minutes, average duration |
+| **Revenue** | Total MRR from active subscriptions |
+| **Trends** | Week-over-week growth percentages |
+
+**Integration Points:**
+- Reads from `organizations`, `users`, `calls`, `organization_subscriptions` tables
+- Uses Supabase service role key for cross-tenant access
+- Calculates real-time trends from `created_at` timestamps
+
+---
+
+#### 4.10.2 AdminBillingService
+
+**Purpose:** Provides billing oversight and revenue analytics for platform administrators, including top-up tracking and subscription metrics.
+
+**File:** `AdminBillingService.js`
+
+**Key Methods:**
+
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `getBillingOverview(dateRange)` | Revenue metrics including weekly/monthly top-ups and MRR | Billing summary with growth rates |
+| `getOrganizationBillingDetails(orgId)` | Detailed billing info for a specific organization | Subscription, balance, transactions |
+| `getRevenueBreakdown()` | Revenue by source (subscriptions vs top-ups) | Revenue category breakdown |
+
+**Revenue Metrics:**
+| Metric | Calculation |
+|--------|-------------|
+| **Weekly Top-Up Revenue** | Sum of credits from `balance_transactions` this week |
+| **Monthly Top-Up Revenue** | Sum of credits month-to-date |
+| **MRR (Monthly Recurring Revenue)** | Sum of active subscription prices (yearly converted to monthly) |
+| **Average Revenue Per Org** | (Monthly top-ups + MRR) / Total approved orgs |
+| **Growth Rate** | Comparison vs previous period |
+
+**Data Sources:**
+- `balance_transactions` for credit/debit tracking
+- `organization_subscriptions` joined with `subscription_plans` for pricing
+- `organizations` for org count and status
+
+**Integration Points:**
+- Extends `BillingService` from the billing domain
+- Uses admin-level Supabase client for full access
+- Supports date range comparisons (week-over-week, month-over-month)
+
+---
+
+#### 4.10.3 AdminCampaignService
+
+**Purpose:** Platform-wide campaign management including assignment of prompt engineers, status updates, and progress tracking.
+
+**File:** `AdminCampaignService.js`
+
+**Key Methods:**
+
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `getAllCampaigns(options)` | Paginated list of all campaigns with filters | Campaigns + pagination info |
+| `getUnassignedCampaigns()` | Campaigns without assigned prompt engineers | Unassigned campaign list |
+| `assignPromptEngineer(campaignId, engineerId, notes, assignedBy)` | Assign engineer to campaign | Updated campaign |
+| `updateCampaignStatus(campaignId, status, updatedBy)` | Change campaign status | Updated campaign |
+| `updateCampaignProgress(campaignId, progressUpdates, updatedBy)` | Update setup progress | Updated campaign |
+
+**Filter Options for `getAllCampaigns`:**
+| Filter | Description |
+|--------|-------------|
+| `status` | Filter by campaign status (draft, active, paused, etc.) |
+| `organizationId` | Filter to specific organization |
+| `assignedEngineerId` | Filter by assigned prompt engineer |
+| `page`, `limit` | Pagination controls |
+
+**Assignment Workflow:**
+1. Validate prompt engineer exists and has valid role (`prompt_engineer` or `master_admin`)
+2. Update campaign with `assigned_prompt_engineer_id`
+3. Set `setup_progress` to `'assigned'`
+4. Record `assigned_at` timestamp and assignment notes
+
+**Database Relations:**
+- Joins `organizations` for org name and industry
+- Joins `users` via `campaigns_assigned_prompt_engineer_id_fkey` for engineer details
+- Returns fully hydrated campaign objects
+
+---
+
+#### 4.10.4 AdminSystemService
+
+**Purpose:** System health monitoring, performance metrics, and server diagnostics for platform operations.
+
+**File:** `AdminSystemService.js`
+
+**Key Methods:**
+
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `getSystemMetrics()` | High-level platform stats (orgs, users, calls, revenue) | Metrics object |
+| `getSystemHealth()` | Health status of all system components | Health check results |
+| `checkDatabaseHealth()` | Verify database connectivity | Connection status + latency |
+| `checkServerHealth()` | CPU, memory, uptime for Node.js process | Server metrics |
+| `checkServicesHealth()` | Third-party service status (Twilio, Stripe, OpenAI, Ultravox) | Service health map |
+| `getPerformanceMetrics()` | Detailed memory/CPU metrics | Performance data |
+| `getSystemAlerts(page, limit)` | Paginated system alerts and notifications | Alert list |
+
+**Health Check Components:**
+
+| Component | Checks Performed |
+|-----------|-----------------|
+| **Database** | Connection test via simple query, response time |
+| **Server** | Process uptime, heap memory usage, CPU load average |
+| **Twilio Service** | API availability, latency |
+| **Stripe Service** | API connectivity |
+| **OpenAI Service** | LLM endpoint status |
+| **Ultravox Service** | Voice AI engine status |
+
+**Performance Metrics Collected:**
+```javascript
+{
+  memory: { heapUsed, heapTotal, external, rss },
+  cpu: { loadAverage: [1min, 5min, 15min], cores, model },
+  system: { platform, arch, totalMemory, freeMemory, uptime },
+  process: { uptime, pid, nodeVersion }
+}
+```
+
+**Overall Health Status:**
+- `healthy`: All components operational
+- `degraded`: Some non-critical services impaired
+- `error`: Critical components unavailable
+
+---
+
+#### 4.10.5 AdminUserService
+
+**Purpose:** User administration including prompt engineer management, role assignments, and user creation.
+
+**File:** `AdminUserService.js`
+
+**Key Methods:**
+
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `getPromptEngineers(options)` | List users with prompt_engineer or master_admin role | Engineer list |
+| `getUsersByRole(role, options)` | Get all users with a specific system role | Filtered user list |
+| `updateUserRole(userId, systemRole, updatedBy)` | Change a user's system role | Updated user |
+| `createPromptEngineer(data)` | Create new prompt engineer user | New user record |
+
+**System Roles:**
+| Role | Access Level |
+|------|--------------|
+| `user` | Standard organization member |
+| `admin` | Organization administrator |
+| `prompt_engineer` | Internal staff - campaign configuration |
+| `master_admin` | Full platform access |
+
+**Prompt Engineer Creation Workflow:**
+1. Validate email, full_name, and password (min 6 chars)
+2. Check for existing user with same email
+3. Create user via Supabase Auth admin API with `email_confirm: true`
+4. Update user record with `system_role: 'prompt_engineer'` and `status: 'active'`
+5. On failure, cleanup auth user if partially created
+
+**User Data Returned:**
+```javascript
+{
+  id, email, full_name, system_role, status, 
+  created_at, last_login
+}
+```
+
+**Integration Points:**
+- Uses Supabase service role key for admin operations
+- Creates users in both Supabase Auth and `users` table
+- Role validation prevents invalid role assignments
+
+---
+
+#### Admin Domain Integration Summary
+
+| Service | Primary Use Case | Key Dependencies |
+|---------|------------------|------------------|
+| **AdminAnalyticsService** | Dashboard metrics, growth tracking | organizations, users, calls |
+| **AdminBillingService** | Revenue oversight, top-up tracking | balance_transactions, subscriptions |
+| **AdminCampaignService** | Campaign assignment & status | campaigns, users (engineers) |
+| **AdminSystemService** | Health monitoring, diagnostics | All services, Node.js os module |
+| **AdminUserService** | User/engineer management | Supabase Auth, users table |
+
+**Security Model:**
+- All services use `SUPABASE_SERVICE_ROLE_KEY` for elevated access
+- Routes protected by `masterAdminAuth` middleware
+- No organization-level RLS - full cross-tenant visibility
+
+---
+
+### 4.11 Organization Management Services
+
+The Organization domain provides comprehensive multi-tenant organization lifecycle management, from creation through deletion. These services handle RBAC setup, admin role management, approval workflows, industry-specific configurations, and master admin oversight.
+
+**Location:** `src/domains/organizations/services/` and `src/domains/admin/services/`
+
+#### 4.11.1 OrganizationService
+
+**Purpose:** Core organization CRUD operations with automatic RBAC system setup, default role creation, and voicemail provisioning.
+
+**File:** `organizations/services/OrganizationService.js`
+
+**Key Methods:**
+
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `createOrganization(organizationData, options)` | Creates organization with RBAC setup | Organization + rbac_setup result |
+| `setupOrganizationRBAC(orgId, createdBy, options)` | Initializes complete RBAC system | Admin role + default roles + assignments |
+| `createDefaultOrganizationAdminRole(orgId, createdBy)` | Creates Organization Admin role with all permissions | Role + permissions count |
+| `createDefaultOrganizationRoles(orgId, createdBy)` | Creates Agent and Manager roles | Array of created roles |
+| `enableVoicemailForOrganization(orgId, userId, areaCode)` | Provisions voicemail number for existing org | Voicemail enablement result |
+
+**RBAC Setup Flow:**
+1. Create `Organization Admin` role with all active permissions
+2. Create default `Agent` role (limited campaign/call access)
+3. Create default `Manager` role (campaign management + reporting)
+4. Assign creator to Organization Admin role via `user_roles` table
+5. Optionally provision voicemail number
+
+**Default Roles Created:**
+
+| Role | Slug | Permissions |
+|------|------|-------------|
+| **Organization Admin** | `organization_admin` | All active permissions |
+| **Agent** | `agent` | campaigns.view, calls.view, calls.manage, ai_agents.view, transfers.view |
+| **Manager** | `manager` | All agent permissions + create/update campaigns, ai_agents, reports, users.view |
+
+**Integration Points:**
+- Uses `RoleService` for role creation and assignment
+- Uses `RBACService` for audit logging
+- Calls `provisionVoicemailNumber` from telephony domain
+- Writes to `organizations`, `roles`, `role_permissions`, `user_roles` tables
+
+---
+
+#### 4.11.2 OrganizationAdminService
+
+**Purpose:** Manages organization administrator assignments through the RBAC system, supporting multiple admin levels with custom permission overrides.
+
+**File:** `organizations/services/OrganizationAdminService.js`
+
+**Key Methods:**
+
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `addOrganizationAdmin(userId, orgId, adminLevel, assignedBy, customPermissions)` | Assigns admin role to user | Assignment result with role details |
+| `removeOrganizationAdmin(userId, orgId, removedBy)` | Removes all admin roles from user | Removal confirmation |
+| `isOrganizationAdmin(userId, orgId)` | Checks admin status and roles | { isAdmin, roles[], permissions[] } |
+| `getOrganizationAdmins(orgId)` | Lists all administrators | Admin list with role details |
+| `getAdminPermissions(userId, orgId)` | Gets aggregated permissions for admin | Permission list |
+| `updateAdminLevel(userId, orgId, newLevel, updatedBy, customPermissions)` | Changes admin level | Updated assignment |
+| `assignOrganizationAdmin(orgId, userId, assignedBy)` | Onboarding-compatible admin assignment | Role assignment result |
+
+**Admin Levels:**
+
+| Level | Role Slug | Description |
+|-------|-----------|-------------|
+| `full` | `organization_admin` | Complete administrative access |
+| `billing` | `billing_admin` | Billing and subscription management |
+| `users` | `user_manager` | User management only |
+| `limited` | `organization_admin` | Custom permissions stored in metadata |
+
+**Validation Checks:**
+- User must exist and have `status: 'active'`
+- Organization must exist and have `status: 'active'`
+- User cannot already be an admin (prevents duplicates)
+- Assigner must be org admin or `master_admin` system role
+
+**Integration Points:**
+- Uses `RoleService` for role assignment/removal
+- Uses `RBACService` for audit trail logging
+- Stores custom permissions in `user_roles.metadata` for limited admins
+- All operations logged as audit events
+
+---
+
+#### 4.11.3 OrganizationApprovalService
+
+**Purpose:** Manages the complete organization approval workflow including request submission, review decisions, resource provisioning, and audit trail management.
+
+**File:** `organizations/services/OrganizationApprovalService.js`
+
+**Key Methods:**
+
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `submitApprovalRequest(orgId, submittedBy, requestData)` | Creates pending approval request | Approval request record |
+| `getApprovalRequest(orgId)` | Gets latest request for organization | Request with user details |
+| `getAllPendingRequests(filters)` | Lists pending requests with pagination | Array of requests |
+| `updateRequestPriority(requestId, priority, adminUserId)` | Updates request priority | Updated request |
+| `approveOrganization(orgId, adminUserId, approvalData)` | Approves and triggers provisioning | Approval result + provisioning status |
+| `rejectOrganization(orgId, adminUserId, rejectionData)` | Rejects with reason | Rejection result |
+| `triggerResourceProvisioning(orgId, enableVoicemail, areaCode)` | Provisions resources for approved org | Provisioning results |
+| `getApprovalHistory(orgId)` | Gets full approval audit trail | History entries |
+
+**Approval Request Data:**
+
+| Field | Description |
+|-------|-------------|
+| `businessJustification` | Business case for approval |
+| `useCaseDescription` | Intended platform usage |
+| `expectedMonthlyUsage` | Projected call/SMS volumes |
+| `complianceRequirements` | HIPAA, TCPA, etc. |
+| `priority` | `low`, `normal`, `high`, `urgent` |
+
+**Workflow States:**
+
+| Status | Description |
+|--------|-------------|
+| `pending` | Awaiting admin review |
+| `approved` | Approved, resources provisioned |
+| `rejected` | Denied with reason |
+| `cancelled` | Cancelled by submitter |
+
+**Error Codes:**
+- `INVALID_INPUT`, `PERMISSION_DENIED`, `ORGANIZATION_NOT_FOUND`
+- `REQUEST_NOT_FOUND`, `REQUEST_ALREADY_EXISTS`, `INVALID_STATUS_TRANSITION`
+- `PROVISIONING_FAILED`, `NOTIFICATION_FAILED`, `DATABASE_ERROR`
+
+**Integration Points:**
+- Uses `NotificationService` for approval/rejection notifications
+- Uses `OrganizationService` for resource provisioning
+- Stores history in `organization_approval_requests` and `approval_history` tables
+- Updates organization `status` field on approval/rejection
+
+---
+
+#### 4.11.4 OrganizationDeletionService
+
+**Purpose:** Handles comprehensive organization deletion including Twilio resource cleanup, database purging, and audit logging. Supports both soft and hard deletion modes.
+
+**File:** `organizations/services/OrganizationDeletionService.js`
+
+**Key Methods:**
+
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `deleteOrganization(orgId, options)` | Main orchestration for deletion | Deletion results with step details |
+| `performSafetyChecks(orgId)` | Validates safe to delete | { safe, reason, details } |
+| `cleanupTwilioResources(organization)` | Releases phone numbers, closes subaccount | Cleanup results |
+| `performSoftDelete(orgId)` | Updates status to 'deleted' | Soft delete result |
+| `performHardDeleteDatabase(orgId)` | Removes all related records | Deletion counts per table |
+| `exportOrganizationData(orgId)` | Creates data export before deletion | Export payload |
+| `logDeletion(orgId, deletedBy, mode, results)` | Creates audit log entry | None |
+
+**Deletion Options:**
+
+| Option | Description |
+|--------|-------------|
+| `mode` | `soft` (default) or `hard` |
+| `force` | Skip safety checks if `true` |
+| `deletedBy` | User ID performing deletion |
+
+**Safety Checks:**
+- Blocks deletion if organization has active campaigns (`active`, `running`, `scheduled`)
+- Blocks deletion if organization has active calls (`initiated`, `ringing`, `in-progress`)
+- Can be bypassed with `force: true` flag
+
+**Twilio Cleanup (if subaccount exists):**
+1. Release all incoming phone numbers
+2. Delete TwiML applications
+3. Delete API keys
+4. Close subaccount via master Twilio client
+
+**Hard Delete Table Order (respects foreign keys):**
+```
+campaign_calls → campaign_lead_assignments → campaigns → 
+softphone_extensions → organization_prompts → phone_numbers → 
+organization_balances → user_roles → roles → audit_logs → organizations
+```
+
+**Integration Points:**
+- Uses master Twilio client for subaccount closure
+- Decrypts `twilio_auth_token` for subaccount access
+- Logs deletion to `audit_logs` table
+- Export includes all organization-related tables
+
+---
+
+#### 4.11.5 OrganizationIndustryAdminService
+
+**Purpose:** Manages industry changes for organizations including validation, compatibility checking, role migration, template application, and rollback capabilities.
+
+**File:** `organizations/services/OrganizationIndustryAdminService.js`
+
+**Key Methods:**
+
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `changeOrganizationIndustry(orgId, newIndustry, adminUserId, options)` | Orchestrates full industry change | Change result with step details |
+| `validateIndustryChangeRequest(orgId, newIndustry, adminUserId)` | Validates inputs and permissions | Validation result with errors/warnings |
+| `checkIndustryCompatibility(orgId, currentIndustry, newIndustry)` | Checks for conflicts | { isCompatible, conflicts[], warnings[] } |
+| `createConfigurationBackup(orgId, currentIndustry)` | Backs up org config before change | Backup ID + item count |
+| `updateOrganizationIndustry(orgId, newIndustry, adminUserId)` | Updates industry field | Updated organization |
+| `migrateRolesToNewIndustry(orgId, current, new, adminId, preserve)` | Adapts roles to new industry | Migration results |
+| `applyNewIndustryTemplate(orgId, newIndustry, adminId, preserve)` | Applies industry-specific templates | Template application result |
+| `rollbackIndustryChange(orgId, backup, adminUserId)` | Restores from backup on failure | Rollback result |
+
+**Change Options:**
+
+| Option | Description |
+|--------|-------------|
+| `force` | Proceed despite compatibility warnings |
+| `migrateRoles` | Migrate roles to new industry templates |
+| `preserveCustomizations` | Keep custom prompts and settings |
+
+**Compatibility Checks:**
+- Compliance requirement changes (added/removed)
+- Regulated industry transitions (dispensary, healthcare, law_firm)
+- Feature availability differences
+- Custom prompt compatibility
+
+**Regulated Industries (require extra attention):**
+- `dispensary` → `healthcare`, `law_firm`
+- `healthcare` → `dispensary`
+- `law_firm` → `dispensary`, `healthcare`
+
+**Backup Contents:**
+- Organization record
+- Organization prompts
+- Roles and role permissions
+
+**Change Steps:**
+1. Validate inputs and permissions
+2. Check industry compatibility
+3. Create configuration backup
+4. Update organization industry field
+5. Migrate roles (if enabled)
+6. Apply new industry template
+7. Update industry-specific features
+8. Validate post-change configuration
+9. Log comprehensive audit trail
+
+**Integration Points:**
+- Uses `IndustryTemplateService` for template management
+- Uses industry templates from `config/industryTemplates.js`
+- Stores backups in `organization_backups` table
+- All operations logged to audit trail
+
+---
+
+#### 4.11.6 MasterOrganizationService
+
+**Purpose:** Provides master admin capabilities for cross-organization management including organization creation with Twilio provisioning, status changes, billing oversight, and bulk operations.
+
+**File:** `admin/services/MasterOrganizationService.js`
+
+**Key Methods:**
+
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `getAllOrganizations(options)` | Paginated org list with metrics | Organizations + pagination |
+| `getOrganizationById(id)` | Full org details with users, billing | Complete org data |
+| `createOrganization(orgData, adminId)` | Creates org with Twilio + defaults | New organization record |
+| `updateOrganization(id, updates, adminId)` | Updates org fields | Updated organization |
+| `updateOrganizationStatus(id, status, adminId)` | Changes org status | Status update result |
+| `suspendOrganization(id, reason, adminId)` | Suspends with reason | Suspension result |
+| `activateOrganization(id, adminId)` | Activates suspended org | Activation result |
+| `deleteOrganization(id, adminId, options)` | Delegates to DeletionService | Deletion result |
+| `getOrganizationMetrics(orgId)` | Usage metrics for org | Calls, minutes, users, spend |
+| `getOrganizationUsers(orgId)` | Users in organization | User list with roles |
+| `getOrganizationBilling(orgId)` | Billing info for org | Plan, balance, charges |
+
+**Organization Creation Flow:**
+1. Validate name uniqueness
+2. Create Twilio subaccount (if configured)
+3. Generate API key and TwiML application
+4. Encrypt Twilio credentials
+5. Insert organization record with billing config
+6. Create organization balance record
+7. Load org into autodialer
+8. Create default prompts based on industry
+9. Provision phone number (preferred area codes: 810, 586, 248, 313)
+10. Create softphone extension for admin
+
+**Filter/Search Options for `getAllOrganizations`:**
+
+| Option | Description |
+|--------|-------------|
+| `page`, `limit` | Pagination (default 50 per page) |
+| `status` | Filter by organization status |
+| `search` | Search by name or industry |
+
+**Status Values:**
+
+| Status | Description |
+|--------|-------------|
+| `active` | Normal operation |
+| `pending_approval` | Awaiting admin approval |
+| `approved` | Approved, ready for use |
+| `suspended` | Temporarily disabled |
+| `deleted` | Soft-deleted |
+| `rejected` | Approval rejected |
+
+**Twilio Provisioning:**
+- Creates subaccount under master Twilio account
+- Generates API key + secret (encrypted)
+- Creates TwiML application with voice URL
+- Credentials stored encrypted in organization record
+
+**Billing Configuration:**
+- Enterprise orgs: `billing_model: 'enterprise'`, no Stripe price ID
+- Subscription orgs: `billing_model: 'subscription'` with Stripe price ID
+- Balance record created with initial balance (enterprise: $100, bypass: $100, standard: $0)
+
+**Integration Points:**
+- Uses master Twilio credentials for subaccount management
+- Creates records in `organizations`, `organization_balances`, `softphone_extensions`
+- Calls autodialer to register new organization
+- Provisions phone numbers via `purchaseNewDID`
+
+---
+
+#### Organization Domain Integration Summary
+
+| Service | Primary Use Case | Key Dependencies |
+|---------|------------------|------------------|
+| **OrganizationService** | Org creation with RBAC setup | RoleService, RBACService, telephony |
+| **OrganizationAdminService** | Admin role management | RoleService, RBACService |
+| **OrganizationApprovalService** | Approval workflows | NotificationService, OrganizationService |
+| **OrganizationDeletionService** | Safe org deletion | Twilio master client, all related tables |
+| **OrganizationIndustryAdminService** | Industry changes | IndustryTemplateService, templates config |
+| **MasterOrganizationService** | Cross-org admin | Twilio, autodialer, DeletionService |
+
+**Security Model:**
+- All services use `SUPABASE_SERVICE_ROLE_KEY` for elevated access
+- OrganizationAdminService validates admin permissions before changes
+- MasterOrganizationService requires `master_admin` system role
+- Twilio credentials encrypted with `encrypt()` utility
+- All operations logged to audit trail
+
+**Database Tables:**
+- `organizations` - Core organization records
+- `organization_balances` - Balance and billing info
+- `organization_approval_requests` - Approval workflow state
+- `organization_backups` - Configuration backups for rollback
+- `roles`, `role_permissions`, `user_roles` - RBAC system
+- `audit_logs` - Operation audit trail
+
+---
+
+### 4.12 DID & Phone Number Management
+
+**Purpose:** Comprehensive management of Direct Inward Dialing (DID) phone numbers including provisioning, billing, daily call limits, and Twilio integration. This system enables organizations to manage their phone number inventory, track usage, and automate billing cycles.
+
+---
+
+#### 4.12.1 DIDService (Core DID Operations)
+
+**Purpose:** Main business logic for DID provisioning and lifecycle management. Integrates with carrier adapters (Twilio) for searching, purchasing, configuring, and releasing phone numbers.
+
+**File:** `telephony/services/DIDService.js`
+
+**Key Methods:**
+
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `getCarrierAdapter(organizationId, carrierName)` | Gets carrier adapter for organization's Twilio subaccount | Carrier adapter instance |
+| `searchAvailableNumbers(organizationId, filters, carrierName)` | Search for available DIDs by area code, region, or capabilities | Available numbers with pricing |
+| `purchaseNumber(organizationId, phoneNumber, config, userId)` | Purchase a DID from carrier and register in database | Purchase result with costs |
+| `releaseNumber(organizationId, phoneNumberId, userId)` | Release a DID back to carrier and mark as released | Release confirmation |
+| `configureNumber(organizationId, phoneNumberId, config, userId)` | Configure webhooks, TwiML app, voice/SMS URLs | Configuration result |
+| `listOrganizationNumbers(organizationId, filters)` | List all DIDs owned by organization with optional filters | Array of phone numbers |
+
+**Search Caching System:**
+- SHA-256 hash-based cache keys for search results
+- Cache stored in `did_search_cache` table with expiration
+- Prevents redundant Twilio API calls for repeated searches
+
+**Webhook Configuration:**
+- Uses `EnvironmentService` for environment-aware webhook URLs
+- Validates webhook URLs against allowed domain whitelist
+- Configures voice URL, SMS URL, status callback, and fallback URLs
+
+**Audit Trail:**
+- All operations logged via `_createAuditLog()` helper
+- Tracks: action type, resource ID, details, status, user ID
+
+**Integration Points:**
+- `CarrierFactory` for creating Twilio adapters
+- `BillingService` for balance checks and usage records
+- `EnvironmentService` for webhook URL configuration
+- `encryption.js` for credential decryption
+
+---
+
+#### 4.12.2 dids.js (DID Operations Module)
+
+**Purpose:** Core module providing Twilio client initialization, geographic area code fallback logic, and DID lookup operations. Serves as the foundation for all DID-related telephony operations.
+
+**File:** `telephony/services/dids.js`
+
+**Key Functions:**
+
+| Function | Description | Returns |
+|----------|-------------|---------|
+| `getTwilioClientForOrganization(organization_id)` | Creates authenticated Twilio client for org's subaccount | Twilio client instance |
+| `purchaseNewDID(areaCode, organizationId)` | Purchase new DID with fallback area code logic | Phone number string |
+| `getAvailableDIDsForOrganization(organizationId, targetAreaCode)` | Find available DIDs matching area code with fallbacks | Array of available numbers |
+| `isAreaCodeCached(areaCode, organizationId)` | Check negative cache for failed lookups | Boolean |
+
+**Geographic Area Code Fallback System:**
+
+The module includes a comprehensive 400+ area code fallback map organized by:
+- Metropolitan areas (Detroit, NYC, LA, SF, etc.)
+- State boundaries and regional relationships
+- Geographic proximity for caller ID matching
+
+| Region | Primary Codes | Fallback Strategy |
+|--------|---------------|-------------------|
+| Detroit Metro | 313, 248, 586, 734, 810 | Oakland → Macomb → SW Metro → Flint |
+| NYC Metro | 212, 646, 718, 347, 917 | Manhattan overlays → Outer boroughs |
+| Los Angeles | 213, 323, 310, 818, 626 | Central → West → Valley → East |
+| Chicago | 312, 773, 708, 847, 630 | Downtown → Suburbs → W/N suburbs |
+
+**Negative Caching:**
+- 5-minute TTL for failed area code lookups
+- Prevents repeated database queries for unavailable DIDs
+- Cache key format: `areaCode:organizationId`
+
+**Auto-Provisioning Cooldowns:**
+- In-memory cooldown tracker for provisioning attempts
+- Prevents rapid repeated provisioning on failures
+
+---
+
+#### 4.12.3 DIDManagementService (Admin DID Management)
+
+**Purpose:** Master admin capabilities for cross-organization DID management including listing all DIDs across master and subaccounts, moving DIDs between accounts, and deprovisioning.
+
+**File:** `admin/services/DIDManagementService.js`
+
+**Key Methods:**
+
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `getAllDIDs(options)` | Paginated list of DIDs across all accounts | DIDs with pagination + summary |
+| `moveDID({ phoneNumberSid, fromOrgId, toOrgId })` | Atomic transfer of DID between Twilio accounts | Transfer result |
+| `releaseDID({ phoneNumberSid, organizationId })` | Deprovision and remove DID from Twilio | Release confirmation |
+| `getTwilioClientForOrg(orgId)` | Get authenticated Twilio client for organization | Twilio client |
+
+**DID Transfer Flow (moveDID):**
+1. Validate source and destination are different
+2. Fetch phone number to verify ownership in source account
+3. Check for active calls (in-progress, ringing, queued) - **blocks transfer if active**
+4. Get destination account SID and TwiML app SID
+5. Store original config for potential rollback
+6. Atomic transfer via Twilio master client update
+7. Update database with new organization ownership
+8. Rollback Twilio transfer if database update fails
+9. Create audit log entry
+
+**Security Features:**
+- Verifies DID ownership before any operation
+- Active call detection prevents transfer during conversations
+- Fail-closed approach: blocks operation if active call check fails
+- TwiML app configuration updated on transfer to prevent misrouting
+- Full configuration rollback on failure
+
+**Filter Options for getAllDIDs:**
+
+| Option | Description |
+|--------|-------------|
+| `search` | Search by phone number, friendly name, or org name |
+| `organizationId` | Filter by specific org or 'master' for master account |
+| `status` | Filter by DID status |
+| `page`, `limit` | Pagination (default: 100 per page) |
+
+---
+
+#### 4.12.4 DIDCallLimitService (Call Limits per DID)
+
+**Purpose:** Manages daily call limits for DIDs to prevent spam marking and carrier blocking. Tracks call counts per DID per day and enforces configurable limits.
+
+**File:** `telephony/services/DIDCallLimitService.js`
+
+**Key Methods:**
+
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `getOrganizationSettings(organizationId)` | Get org's DID call limit configuration | { dailyCallLimit, limitEnabled } |
+| `canDIDMakeCall(phoneNumber, organizationId, callDate)` | Check if DID can make calls today | Boolean |
+| `incrementDIDCallCount(orgId, phoneNumberId, didNumber, callDate)` | Increment daily call count for DID | New call count |
+| `getDIDCallCount(didNumber, date)` | Get current call count for DID on date | Number |
+| `getDIDsNearLimit(organizationId, thresholdPercent)` | Find DIDs approaching their daily limit | Array of DIDs with counts |
+| `resetDIDCallCount(didNumber, date)` | Reset call count for specific DID | Success boolean |
+
+**Organization Settings:**
+- `did_daily_call_limit` - Max calls per DID per day (default: 200)
+- `did_call_limit_enabled` - Whether limits are enforced (default: true)
+- Settings cached for 5 minutes
+
+**Call Count Caching:**
+- 30-second cache for call count checks
+- Provides accurate real-time enforcement without database overload
+- Cache key format: `didNumber:date`
+
+**Database Integration:**
+- Uses `did_daily_call_tracking` table
+- Columns: phone_number, call_date, call_count, organization_id
+
+---
+
+#### 4.12.5 DIDDailyResetService (Daily Reset Logic)
+
+**Purpose:** Automated daily reset of DID call counts at midnight. Cleans up the `did_daily_call_tracking` table to reset call limits for the new day.
+
+**File:** `telephony/services/DIDDailyResetService.js`
+
+**Key Methods:**
+
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `start()` | Start the daily reset scheduler | void |
+| `stop()` | Stop the reset scheduler | void |
+| `performDailyReset()` | Execute the daily reset of call counts | void |
+| `manualReset()` | Trigger manual reset for testing/emergency | void |
+| `getStatus()` | Get service status and next reset time | Status object |
+| `getNextResetTime()` | Calculate next scheduled reset | ISO timestamp |
+
+**Reset Process:**
+1. Calculate next midnight from current time
+2. Schedule first reset at midnight
+3. After first reset, schedule recurring resets every 24 hours
+4. Delete all records with `call_date < today`
+5. Log statistics before and after cleanup
+
+**Operational Features:**
+- Timezone-aware midnight calculation
+- Pre-cleanup statistics logging (record count, total calls)
+- Post-cleanup verification of remaining today's records
+- Optional archiving support (commented, can be enabled)
+
+---
+
+#### 4.12.6 PhoneNumberBillingService (Phone Number Billing)
+
+**Purpose:** Handles monthly DID billing, renewals, grace periods, and deprovisioning for unpaid numbers. Integrates with Stripe for payment processing and auto-refill.
+
+**File:** `telephony/services/PhoneNumberBillingService.js`
+
+**Key Methods:**
+
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `processDailyBilling()` | Main entry point for daily billing job | void |
+| `processOrganizationBilling(orgId, phoneNumbers)` | Process billing for all org's phone numbers | void |
+| `chargePhoneNumber(phoneNumber)` | Charge monthly fee for single DID | void |
+| `startGracePeriod(orgId, phoneNumbers, errorMessage)` | Enter grace period on payment failure | void |
+| `incrementGracePeriodRetry(phoneNumber, errorMessage)` | Track retry attempts during grace | void |
+| `processGracePeriodExpirations()` | Deprovision numbers with expired grace | void |
+| `deprovisionPhoneNumber(phoneNumber)` | Release DID from Twilio due to non-payment | void |
+
+**Billing Constants:**
+- `MONTHLY_COST_CENTS`: 150 ($1.50 per DID per month)
+- `GRACE_PERIOD_DAYS`: 30 days
+- `MAX_RETRY_ATTEMPTS`: 30 (one per day during grace)
+
+**Daily Billing Flow:**
+1. Find active phone numbers due for billing (next 24 hours)
+2. Find grace period numbers needing retry attempts
+3. Group by organization for batch processing
+4. For each org: check balance → attempt auto-refill if insufficient → charge
+5. Process grace period expirations
+
+**Grace Period Behavior:**
+- Triggered when payment charge fails (not just insufficient balance)
+- 30-day grace period with daily retry attempts
+- Notifications sent at milestone retries (3, 6 days)
+- Email alerts to org admins on grace period start
+- Number deprovisioned after grace period expires
+
+**Negative Balance Handling:**
+- Always charges even when auto-refill fails
+- Creates negative balances to ensure billing isn't silently waived
+- `allowNegativeBalance: true` passed to debit operations
+
+**Usage Record Tracking:**
+- Creates `usage_records` entries for DID billing
+- Enables DID charges to appear in billing summaries
+- Links to balance transactions for audit trail
+
+---
+
+#### 4.12.7 TwilioProvisioningService (Twilio Number Provisioning)
+
+**Purpose:** Full Twilio infrastructure provisioning for organizations including subaccount creation, API key generation, TwiML app setup, and phone number acquisition.
+
+**File:** `organizations/services/TwilioProvisioningService.js`
+
+**Key Methods:**
+
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `provisionTwilioForOrganization(orgId, orgName)` | Create complete Twilio subaccount setup | { success, subaccountSid, apiKeySid, twimlAppSid } |
+| `provisionPhoneNumber(orgId, preferredAreaCodes)` | Acquire phone number for organization | Phone number string |
+| `createBalanceRecord(orgId, options)` | Create organization balance record | Boolean success |
+| `fullProvisionOrganization(orgId, orgName, options)` | Complete provisioning workflow | { twilio, phoneNumber, balance } |
+| `isAvailable()` | Check if master Twilio client is configured | Boolean |
+
+**Twilio Provisioning Flow:**
+1. Create Twilio subaccount under master account
+2. Create API key + secret for subaccount authentication
+3. Create TwiML application with voice webhook URL
+4. Encrypt auth token and API secret
+5. Update organization record with all credentials
+6. Automatic rollback: close subaccount if any step fails
+
+**Phone Number Provisioning:**
+- Attempts preferred area codes in order: 810, 586, 248, 313 (Michigan)
+- Falls back through area code list until successful
+- Uses `purchaseNewDID` from dids.js module
+
+**Balance Record Creation:**
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `initialBalance` | 0 | Starting balance in dollars |
+| `creditLimit` | 0 | Credit limit for overdraft |
+| `billingModel` | 'subscription' | 'subscription' or 'enterprise' |
+| `stripeCustomerId` | null | Stripe customer for auto-refill |
+
+**Full Provisioning Options:**
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `provisionPhoneNumber` | true | Auto-acquire phone number |
+| `createBalance` | true | Create balance record |
+| `billingModel` | 'subscription' | Billing model type |
+| `stripeCustomerId` | null | Stripe customer ID |
+| `preferredAreaCodes` | [810, 586, 248, 313] | Area code preferences |
+
+---
+
+#### DID & Phone Number Management Integration Summary
+
+| Service | Primary Use Case | Key Dependencies |
+|---------|------------------|------------------|
+| **DIDService** | DID lifecycle management | CarrierFactory, BillingService, encryption |
+| **dids.js** | Twilio client + area code fallback | Supabase, Twilio SDK, encryption |
+| **DIDManagementService** | Cross-org DID admin | Master Twilio client, Supabase |
+| **DIDCallLimitService** | Daily call limit enforcement | Supabase, organization settings |
+| **DIDDailyResetService** | Midnight call count reset | Supabase, scheduler |
+| **PhoneNumberBillingService** | Monthly DID billing | BillingService, StripeService, Twilio |
+| **TwilioProvisioningService** | Twilio subaccount setup | Master Twilio client, encryption |
+
+**Database Tables:**
+- `phone_numbers` - DID inventory with billing status, next billing date
+- `did_daily_call_tracking` - Daily call counts per DID
+- `did_search_cache` - Cached Twilio search results
+- `organizations` - Twilio credentials (encrypted)
+- `organization_balances` - Billing balance and auto-refill settings
+- `usage_records` - DID billing transaction records
+- `audit_logs` - All DID operations audit trail
+
+**Security Model:**
+- All services use `SUPABASE_SERVICE_ROLE_KEY` for elevated access
+- Twilio credentials encrypted with `encrypt()` utility before storage
+- API Key/Secret preferred over Auth Token for enhanced security
+- Active call detection prevents disruptive DID operations
+- Ownership verification before any DID modification
+
+---
+
+### 4.13 Notification Services
+
+**Purpose:** Comprehensive notification system for in-app alerts, milestone celebrations, onboarding sequences, system broadcasts, and weekly digests. Supports organization-wide and user-specific notifications with priority levels, cooldown management, and template-based message generation.
+
+**Location:** `src/domains/notifications/services/`
+
+---
+
+#### 4.13.1 NotificationService (Core Notification Management)
+
+**Purpose:** Core notification management service handling creation, retrieval, status updates, and template-based message generation for all notification types.
+
+**File:** `notifications/services/NotificationService.js`
+
+**Key Methods:**
+
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `createNotification(data)` | Create a new notification with full parameters | { success, notification } |
+| `createFromTemplate(templateName, orgId, vars, userId, options)` | Create notification from predefined template | { success, notification } |
+| `getNotifications(filters)` | Fetch notifications with filtering and pagination | Array of notifications |
+| `getNotificationById(id)` | Get single notification by ID | Notification object or null |
+| `findActiveNotificationByType(orgId, typeId)` | Find unarchived notification for deduplication | Notification or null |
+| `markAsRead(notificationId, userId)` | Mark notification as read | { success, notification } |
+| `markAsArchived(notificationId, userId)` | Archive a notification | { success, notification } |
+| `markAllAsRead(orgId, userId, filters)` | Bulk mark notifications as read | { success, count } |
+| `archiveAllDismissible(orgId, userId)` | Archive all dismissible notifications | { success, archivedCount } |
+| `getNotificationSummary(orgId, userId)` | Get notification counts by status/severity | Summary object |
+| `getNotificationTypes(activeOnly)` | List available notification types | Array of types |
+| `updateNotificationMessage(id, message, metadata)` | Update existing notification content | { success, notification } |
+| `deleteNotification(id, orgId)` | Delete a notification | { success, notificationId } |
+
+**Notification Data Structure:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `organizationId` | UUID | Target organization |
+| `userId` | UUID | Target user (null = org-wide) |
+| `typeId` | String | Notification type identifier |
+| `severity` | Enum | critical, warning, info, success |
+| `title` | String | Notification headline |
+| `message` | String | Detailed message content |
+| `actionUrl` | String | Optional deep link for action |
+| `actionLabel` | String | Call-to-action button text |
+| `metadata` | JSONB | Additional structured data |
+| `expiresAt` | Timestamp | Auto-expiration time (optional) |
+
+**Severity Levels:**
+
+| Level | Use Case | Visual Treatment |
+|-------|----------|------------------|
+| `critical` | System outage, balance exhausted, payment failed | Red banner, persistent |
+| `warning` | Low balance, high failure rate, SLA approaching | Yellow/orange, requires attention |
+| `info` | Feature updates, tips, milestones | Blue, dismissible |
+| `success` | Achievement unlocked, payment successful | Green, auto-dismiss after view |
+
+**Non-Dismissible Notification Types:**
+- `low_balance_warning` - Must add funds to dismiss
+- `balance_exhausted` - Critical billing notification
+- `critical_balance` - Requires immediate action
+
+---
+
+#### 4.13.2 BroadcastNotificationService (Admin Broadcasting)
+
+**Purpose:** Manual notification broadcasting for platform administrators to send announcements to specific organizations or all tenants simultaneously.
+
+**File:** `notifications/services/BroadcastNotificationService.js`
+
+**Key Methods:**
+
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `broadcastToOrganizations(params)` | Send notification to specific org IDs | { success, results } |
+| `broadcastToAllOrganizations(params)` | Broadcast to all active organizations | { success, results } |
+| `getBroadcastHistory({ limit, offset })` | Retrieve past broadcast campaigns | { broadcasts, total } |
+| `getBroadcastStats(broadcastId)` | Get read/unread statistics | { stats } |
+
+**Broadcast Parameters:**
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `organizationIds` | Array | Target organization UUIDs |
+| `title` | String | Broadcast title |
+| `message` | String | Broadcast content |
+| `severity` | Enum | critical, warning, info, success |
+| `category` | String | product_update, feature_discovery, maintenance, system |
+| `actionUrl` | String | Optional link |
+| `actionLabel` | String | Optional CTA text |
+| `autoExpireHours` | Number | Hours until auto-expiration |
+| `broadcastBy` | UUID | Admin user who initiated broadcast |
+
+**Broadcast Categories:**
+
+| Category | Template Used | Purpose |
+|----------|---------------|---------|
+| `product_update` | product_update_new_feature | New feature announcements |
+| `feature_discovery` | feature_discovery_texting | Highlight existing features |
+| `maintenance` | product_update_maintenance | Scheduled maintenance notices |
+| `improvement` | product_update_improvement | Enhancement announcements |
+| `system` | onboarding_welcome | General system notifications |
+
+**Broadcast History Tracking:**
+- Groups notifications by broadcast timestamp
+- Tracks read/unread status per organization
+- Identifies broadcaster user for audit trail
+
+---
+
+#### 4.13.3 MilestoneNotificationService (Achievement Tracking)
+
+**Purpose:** Tracks and celebrates organizational achievements with gamification elements. Awards milestones for call volume, successful transfers, and performance metrics.
+
+**File:** `notifications/services/MilestoneNotificationService.js`
+
+**Key Methods:**
+
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `checkAnd100CallsMilestone(orgId, orgName)` | Award 100 calls achievement | { success } or { skipped } |
+| `checkAnd1000CallsMilestone(orgId, orgName)` | Award 1,000 calls achievement | { success } or { skipped } |
+| `checkAndSendFirstTransferMilestone(orgId, orgName, target)` | Award first warm transfer | { success } or { skipped } |
+| `checkAndSendPerfectWeekMilestone(orgId, orgName, rate, calls)` | Award 95%+ answer rate week | { success } or { skipped } |
+| `processAllMilestones()` | Nightly job to check all orgs | { call_milestones, perfect_weeks, errors } |
+
+**Milestone Tiers:**
+
+| Milestone | Threshold | Tier | Repeat |
+|-----------|-----------|------|--------|
+| `100_calls` | 100 total calls | Bronze | Once ever |
+| `1000_calls` | 1,000 total calls | Silver | Once ever |
+| `first_transfer` | First successful transfer | Bronze | Once ever |
+| `perfect_week` | 95%+ answer rate, 20+ calls | Gold | Weekly |
+
+**Achievement Metadata:**
+
+| Field | Description |
+|-------|-------------|
+| `achievement_name` | Unique milestone identifier |
+| `achievement_tier` | bronze, silver, gold |
+| `total_calls` | Call count at time of award |
+| `answer_rate` | Performance metric (for perfect week) |
+| `auto_generated` | Always true for milestones |
+
+**Deduplication:**
+- Queries existing notifications by `achievement_name` in metadata
+- Perfect week allows re-award after 7 days
+- Call milestones only awarded once per organization
+
+---
+
+#### 4.13.4 NotificationIntegrationService (Critical System Events)
+
+**Purpose:** Integration layer for triggering P0/P1 critical notifications from other system services. Includes cooldown management to prevent notification spam.
+
+**File:** `notifications/services/NotificationIntegrationService.js`
+
+**Key Methods:**
+
+| Method | Description | Priority | Cooldown |
+|--------|-------------|----------|----------|
+| `onBalanceExhausted(params)` | Balance depleted alert | P0 | 30 min |
+| `onPaymentFailed(params)` | Payment processing failure | P0 | 1 hour |
+| `onHighFailureRate(params)` | Call failure rate threshold exceeded | P0 | 30 min |
+| `onQueueOverflow(params)` | Call queue capacity reached | P0 | 15 min |
+| `onLowBalanceWarning(params)` | Balance below threshold | P1 | 4 hours |
+| `onDIDAllocationFailed(params)` | Phone number provisioning failure | P1 | None |
+| `onUnusualActivity(params)` | Suspicious activity detected | P1 | None |
+| `shouldSendNotification(orgId, type)` | Check cooldown status | N/A | N/A |
+| `clearCooldown(orgId, type)` | Manual cooldown reset | N/A | N/A |
+| `getCooldownStatus(orgId, type)` | Get remaining cooldown | N/A | N/A |
+
+**Cooldown Configuration:**
+
+| Notification Type | Cooldown Period | Rationale |
+|-------------------|-----------------|-----------|
+| `balance_exhausted` | 30 minutes | Urgent but prevent panic spam |
+| `payment_failed` | 1 hour | Allow payment method update time |
+| `high_failure_rate` | 30 minutes | Ongoing issue monitoring |
+| `queue_overflow` | 15 minutes | Rapidly changing condition |
+| `low_balance_warning` | 4 hours | Not immediately critical |
+
+**Deduplication for Low Balance:**
+- Database-level check for existing active notification
+- Updates existing notification balance amount instead of creating duplicate
+- Ensures only one low balance banner displayed at a time
+
+**Integration Points:**
+- `BillingService` → `onBalanceExhausted`, `onPaymentFailed`, `onLowBalanceWarning`
+- `AutodialerService` → `onHighFailureRate`, `onQueueOverflow`
+- `DIDService` → `onDIDAllocationFailed`
+- `SecurityService` → `onUnusualActivity`
+
+---
+
+#### 4.13.5 OnboardingNotificationService (Welcome Sequences)
+
+**Purpose:** Automated onboarding notification sequences for new organizations. Sends welcome messages and engagement reminders based on time since signup and feature adoption.
+
+**File:** `notifications/services/OnboardingNotificationService.js`
+
+**Key Methods:**
+
+| Method | Description | Trigger Timing |
+|--------|-------------|----------------|
+| `sendWelcomeNotification(params)` | Welcome message with CTA | Immediate on org creation |
+| `sendFirstCampaignReminder(params)` | Prompt to create first campaign | 72 hours after signup |
+| `sendReceptionistSetupReminder(params)` | Prompt to set up AI receptionist | 120 hours after signup |
+| `processOnboardingReminders()` | Daily cron job for all orgs | Run daily |
+
+**Onboarding Steps:**
+
+| Step | Trigger | Template | Action URL |
+|------|---------|----------|------------|
+| 1 | Organization created | `onboarding_welcome` | /campaigns/create |
+| 2 | No campaigns after 72h | `onboarding_first_campaign_reminder` | /campaigns/create |
+| 3 | No receptionist after 120h | `onboarding_setup_receptionist` | /receptionist/create |
+
+**Skip Conditions:**
+- Step 2 skipped if organization already has campaigns
+- Step 3 skipped if organization already has AI receptionists
+- Reminders only sent once (tracked via metadata trigger field)
+
+**Metadata Tracking:**
+
+| Field | Description |
+|-------|-------------|
+| `onboarding_step` | 1, 2, or 3 |
+| `auto_generated` | Always true |
+| `trigger` | organization_created, no_campaigns_72h, no_receptionist_120h |
+
+---
+
+#### 4.13.6 StaffNotificationService (Internal Staff Alerts)
+
+**Purpose:** Real-time notifications for internal staff including campaign progress alerts, prompt engineer requests, support tickets, and system alerts. Integrates with Socket.IO for live updates.
+
+**File:** `notifications/services/StaffNotificationService.js`
+
+**Key Methods:**
+
+| Method | Description | Severity Logic |
+|--------|-------------|----------------|
+| `createNotification(params)` | Generic staff notification | Based on severity param |
+| `notifyCampaignProgress(params)` | Campaign completion warnings | ≥95% = critical, else warning |
+| `notifyPromptEngineerRequest(params)` | Prompt engineer help request | Based on urgency param |
+| `notifySupportTicket(params)` | New support ticket created | Based on ticket priority |
+| `notifySystemAlert(params)` | System-level alerts | Based on severity param |
+| `setSocketIO(io)` | Configure Socket.IO instance | N/A |
+
+**Staff Notification Types:**
+
+| Type | Purpose | Socket Event |
+|------|---------|--------------|
+| `campaign_progress` | Campaign running low on leads | `staff:notification` |
+| `prompt_engineer_request` | Customer needs prompt help | `staff:notification` |
+| `support_ticket` | New support ticket created | `staff:notification` |
+| `system_alert` | Platform-wide system alerts | `staff:notification` |
+
+**Campaign Progress Alert:**
+
+| Progress | Severity | Message |
+|----------|----------|---------|
+| ≥95% | critical | Needs more leads immediately |
+| <95% | warning | Will need more leads soon |
+
+**Real-Time Delivery:**
+- Broadcasts via Socket.IO namespace `/staff-notifications`
+- Event name: `staff:notification`
+- All connected staff clients receive updates instantly
+- Persisted to `staff_notifications` table for history
+
+**Notification Structure:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | UUID | Notification ID |
+| `type` | String | Notification type |
+| `title` | String | Alert title |
+| `message` | String | Alert details |
+| `severity` | Enum | critical, warning, info |
+| `metadata` | Object | Context data with actionUrl |
+| `createdAt` | Timestamp | Creation time |
+| `readAt` | Timestamp | When marked read |
+| `dismissedAt` | Timestamp | When dismissed |
+
+---
+
+#### 4.13.7 WeeklyDigestService (Weekly Summaries)
+
+**Purpose:** Generates and sends weekly performance digest notifications summarizing calls, leads, transfers, and top-performing campaigns for each organization.
+
+**File:** `notifications/services/WeeklyDigestService.js`
+
+**Key Methods:**
+
+| Method | Description | Returns |
+|--------|-------------|---------|
+| `sendWeeklyDigest(orgId, orgName)` | Generate and send digest for one org | { success } or { skipped } |
+| `processAllWeeklyDigests()` | Process digests for all orgs | { sent, skipped, errors } |
+
+**Digest Metrics:**
+
+| Metric | Source Table | Calculation |
+|--------|--------------|-------------|
+| `total_calls` | calls | Count of calls in last 7 days |
+| `new_leads` | leads | Count of leads created in last 7 days |
+| `transfers_completed` | call_transfers | Count of successful transfers |
+| `top_performing_campaign` | campaigns | Campaign with most calls |
+
+**Skip Conditions:**
+- No activity (0 calls AND 0 new leads) → digest not sent
+- Prevents sending empty summaries
+
+**Digest Metadata:**
+
+| Field | Description |
+|-------|-------------|
+| `digest_type` | "weekly" |
+| `week_start` | ISO timestamp 7 days ago |
+| `week_end` | Current ISO timestamp |
+| `metrics` | Object with all calculated metrics |
+| `auto_generated` | Always true |
+
+**Scheduling:**
+- Designed for Friday morning execution
+- Run via cron job calling `processAllWeeklyDigests()`
+- Iterates all active organizations
+
+---
+
+#### Notification Services Integration Summary
+
+| Service | Primary Use Case | Trigger Method |
+|---------|------------------|----------------|
+| **NotificationService** | Core CRUD, templates, status management | Direct API calls |
+| **BroadcastNotificationService** | Admin announcements | Master Admin dashboard |
+| **MilestoneNotificationService** | Achievement celebrations | Nightly cron job |
+| **NotificationIntegrationService** | Critical system alerts | Other service integrations |
+| **OnboardingNotificationService** | New org engagement | Daily cron job |
+| **StaffNotificationService** | Internal staff alerts | Event-driven + Socket.IO |
+| **WeeklyDigestService** | Performance summaries | Weekly cron job |
+
+**Database Tables:**
+
+| Table | Purpose |
+|-------|---------|
+| `notifications` | All organization/user notifications |
+| `notification_types` | Template definitions |
+| `staff_notifications` | Internal staff alerts |
+
+**Delivery Channels:**
+
+| Channel | Services Using |
+|---------|----------------|
+| In-App (Database) | All services |
+| Real-Time (Socket.IO) | StaffNotificationService |
+| Email | WeeklyDigestService (via templates) |
+
+**Cooldown & Deduplication:**
+- In-memory cooldown tracking in NotificationIntegrationService
+- Database-level deduplication for low balance warnings
+- Achievement tracking via metadata queries in MilestoneNotificationService
+- One-time onboarding reminders via trigger metadata
 
 ---
 
