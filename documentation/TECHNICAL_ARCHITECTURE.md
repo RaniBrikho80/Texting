@@ -1498,6 +1498,8 @@ call_logs
 | `caller_context_memory` | AI memory persistence | id, caller_phone, agent_id, memory_data, last_interaction |
 | `agent_library` | Reusable agent templates | id, name, description, base_prompt, industry |
 | `prompt_engineer_assignments` | Work queue for prompt engineers | id, agent_id, engineer_id, status, deadline |
+| `intake_sessions` | AI campaign intake chatbot sessions | id, organization_id, user_id, session_data, status, created_at |
+| `sla_alert_history` | SLA alert tracking for prompt engineers | id, organization_id, agent_id, alert_type, breach_hours, sent_at |
 
 #### Campaigns & Leads
 | Table | Purpose | Key Columns |
@@ -1508,7 +1510,9 @@ call_logs
 | `sms_messages` | SMS message history | id, organization_id, from_number, to_number, body, status |
 | `drip_campaigns` | SMS automation sequences | id, organization_id, name, steps, trigger_conditions |
 | `ai_journeys` | AI-powered conversation flows | id, organization_id, name, journey_config, status |
+| `ai_journey_messages` | AI Journey conversation history | id, journey_id, lead_id, message_type, content, sent_at |
 | `deals` | AI-detected sales opportunities | id, organization_id, lead_id, confidence_score, detected_at |
+| `deal_action_items` | Action items from deals | id, deal_id, action_description, due_date, completed, assigned_to |
 
 #### Billing
 | Table | Purpose | Key Columns |
@@ -1530,14 +1534,29 @@ call_logs
 | `voicemail_messages` | Voicemail recordings | id, receptionist_id, caller_number, recording_url, transcription |
 | `call_transfers` | Transfer attempt tracking | id, call_id, target_number, status, transfer_type |
 | `extension_registrations` | Softphone extensions | id, organization_id, user_email, extension, client_name |
+| `warm_transfer_logs` | Warm transfer attempt tracking | id, call_id, transfer_type, whisper_content, target_number, status, duration_seconds |
+| `calendar_integrations` | External calendar OAuth connections | id, organization_id, platform, access_token_encrypted, refresh_token_encrypted, sync_enabled |
+| `calendar_events` | Synced calendar events | id, integration_id, external_event_id, title, start_time, end_time, synced_at |
+| `oauth_nonces` | OAuth security nonces | id, nonce, organization_id, user_id, expires_at, consumed_at |
+| `zoom_credentials` | Encrypted Zoom API credentials | id, organization_id, client_id, client_secret_encrypted, access_token_encrypted |
+| `zoom_channels` | Zoom team chat channels | id, organization_id, channel_id, channel_name, created_at |
+| `call_recordings` | Recording metadata and URLs | id, call_id, recording_url, duration_seconds, storage_path, created_at |
 
 #### Notifications & Compliance
 | Table | Purpose | Key Columns |
 |-------|---------|-------------|
 | `notification_preferences` | User notification settings | user_id, notification_type, delivery_method, enabled |
-| `sla_alert_history` | SLA breach notifications | id, organization_id, alert_type, sent_at, recipient |
 | `legal_documents` | Terms, privacy policies | id, organization_id, document_type, content, version |
 | `consent_records` | User consent tracking | id, organization_id, user_id, consent_type, granted_at |
+| `sms_broadcast_logs` | Master admin SMS broadcast history | id, admin_user_id, recipient_count, message_body, sent_at |
+| `daily_digest_logs` | End of day summary logs | id, organization_id, digest_type, summary_data, generated_at |
+
+#### Support
+| Table | Purpose | Key Columns |
+|-------|---------|-------------|
+| `support_tickets` | Live chat support tickets | id, organization_id, user_id, subject, category, priority, status, created_at |
+| `support_chat_messages` | Chat message history | id, ticket_id, sender_type, message_content, created_at |
+| `ticket_platform_knowledge` | Knowledge base articles | id, topic, keywords, content, last_updated |
 
 #### Integrations
 | Table | Purpose | Key Columns |
@@ -1547,7 +1566,6 @@ call_logs
 | `calendar_sync_configs` | External calendar links | id, organization_id, provider, calendar_id, sync_enabled |
 | `appointments` | Scheduled appointments | id, organization_id, agent_id, start_time, attendee_info |
 | `inbound_leads` | Captured sales leads | id, organization_id, source, contact_info, status |
-| `support_tickets` | Customer support tickets | id, organization_id, subject, description, status, priority |
 
 ### 5.4 Schema Management
 
