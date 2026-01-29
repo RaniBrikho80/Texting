@@ -34,6 +34,19 @@
    - [3.4 Theme System](#34-theme-system)
    - [3.5 Page Components](#35-page-components)
    - [3.6 Key UI Components](#36-key-ui-components)
+   - [3.7 Layout Components](#37-layout-components)
+   - [3.8 Form Components](#38-form-components)
+   - [3.9 Data Display Components](#39-data-display-components)
+   - [3.10 Modal & Dialog Components](#310-modal--dialog-components)
+   - [3.11 Campaign Components](#311-campaign-components)
+   - [3.12 Telephony Components](#312-telephony-components)
+   - [3.13 Messaging Components](#313-messaging-components)
+   - [3.14 Billing Components](#314-billing-components)
+   - [3.15 Admin Components](#315-admin-components)
+   - [3.16 AI Agent Components](#316-ai-agent-components)
+   - [3.17 Analytics Components](#317-analytics-components)
+   - [3.18 Integration Components](#318-integration-components)
+   - [3.19 Component Count Summary](#319-component-count-summary)
 4. [Backend Architecture](#4-backend-architecture)
    - [4.1 Technology Stack](#41-technology-stack)
    - [4.2 Portal Domain (Client Success CRM)](#42-portal-domain-client-success-crm)
@@ -63,6 +76,25 @@
    - [4.26 Webhook Handlers](#426-webhook-handlers)
    - [4.27 API Routes Reference](#427-api-routes-reference)
 5. [Database Structure](#5-database-structure)
+   - [5.1 Core Tables](#51-core-tables-20-tables)
+   - [5.2 Campaign Tables](#52-campaign-tables-25-tables)
+   - [5.3 Telephony Tables](#53-telephony-tables-30-tables)
+   - [5.4 Billing Tables](#54-billing-tables-20-tables)
+   - [5.5 AI Agent Tables](#55-ai-agent-tables-25-tables)
+   - [5.6 Messaging/SMS Tables](#56-messagingsms-tables-25-tables)
+   - [5.7 Notification Tables](#57-notification-tables-15-tables)
+   - [5.8 Audit & Compliance Tables](#58-audit--compliance-tables-15-tables)
+   - [5.9 Integration Tables](#59-integration-tables-25-tables)
+   - [5.10 Support Tables](#510-support-tables-10-tables)
+   - [5.11 Scheduling Tables](#511-scheduling-tables-15-tables)
+   - [5.12 Portal Tables](#512-portal-tables-10-tables)
+   - [5.13 Prompt Engineering Tables](#513-prompt-engineering-tables-10-tables)
+   - [5.14 Document Collection Tables](#514-document-collection-tables-10-tables)
+   - [5.15 Employee Tables](#515-employee-tables-5-tables)
+   - [5.16 Database Views](#516-database-views-5-views)
+   - [5.17 Schema Management](#517-schema-management)
+   - [5.18 Row-Level Security](#518-row-level-security-rls)
+   - [5.19 Key Entity Relationships](#519-key-entity-relationships)
 6. [Third-Party Integrations](#6-third-party-integrations)
 7. [Authentication & Security](#7-authentication--security)
 8. [Environment Variables & Configuration Management](#8-environment-variables--configuration-management)
@@ -3008,6 +3040,428 @@ The platform uses skeleton components for progressive loading:
 - `UsersSkeleton.tsx` - User list placeholder
 - `ReceptionistSkeleton.tsx` - Receptionist cards placeholder
 - `ReportsSkeleton.tsx` - Analytics charts placeholder
+
+### 3.7 Layout Components
+
+Layout components provide the structural foundation for the application, handling navigation, page structure, and responsive design.
+
+| Component | File Path | Purpose | Key Props |
+|-----------|-----------|---------|-----------|
+| **DashboardLayout** | `components/DashboardLayout.tsx` | Main application layout wrapper with sidebar, header, theme-aware styling, and navigation guards | `children: ReactNode` |
+| **DashboardNav** | `components/DashboardNav.tsx` | Primary sidebar navigation with role-based menu items, collapsible sections, and active state indicators | Uses context for auth/org |
+| **PortalLayout** | `components/portal/PortalLayout.tsx` | Client success portal layout with dedicated navigation for pipeline, analytics, and CRM features | Uses Outlet for nested routes |
+| **AccessDenied** | `components/AccessDenied.tsx` | Permission denied page with clear messaging and navigation back to accessible areas | None |
+| **SectionHeader** | `components/SectionHeader.tsx` | Consistent page section headers with title, subtitle, and optional action buttons | `title, subtitle, actions` |
+| **ThemeToggle** | `components/ThemeToggle.tsx` | Animated dark/light theme switcher with icon transitions | Uses ThemeContext |
+| **ProtectedRoute** | `components/ProtectedRoute.tsx` | Route wrapper that enforces authentication and role-based access control | `children, requiredRoles?` |
+| **AuthProvider** | `components/AuthProvider.tsx` | Authentication context provider managing user state, sign in/out, and JWT tokens | `children: ReactNode` |
+| **OrganizationProvider** | `components/OrganizationProvider.tsx` | Organization context provider for multi-tenant data isolation | `children: ReactNode` |
+| **AdminSurface** | `components/AdminSurface.tsx` | Wrapper for admin-only UI surfaces with consistent styling | `children: ReactNode` |
+
+### 3.8 Form Components
+
+Form components provide consistent input handling, validation, and user interaction patterns.
+
+| Component | File Path | Purpose | Key Props |
+|-----------|-----------|---------|-----------|
+| **Button** | `components/ui/Button.tsx` | Primary button component with variants (primary/secondary/tertiary/ghost), sizes, loading states, and icons | `variant, size, loading, icon, iconPosition, fullWidth, tooltip` |
+| **Toggle** | `components/ui/Toggle.tsx` | Switch toggle with label, description, and multiple size options | `enabled, onChange, label, description, size, disabled` |
+| **FilterBar** | `components/ui/FilterBar.tsx` | Reusable filter bar with search, dropdowns, and clear functionality | `filters, onFilterChange, onClear` |
+| **VoiceSelect** | `components/VoiceSelect.tsx` | Voice selection dropdown with audio previews for AI voice selection | `selectedVoice, onVoiceChange, voices[]` |
+| **TimeGridSelector** | `components/TimeGridSelector.tsx` | Visual time slot grid for selecting available hours | `selectedSlots, onSlotChange, timezone` |
+| **WeeklyCallSchedule** | `components/WeeklyCallSchedule.tsx` | Week-based schedule configuration for campaign calling windows | `schedule, onScheduleChange` |
+| **VoiceSelectionStep** | `components/VoiceSelectionStep.tsx` | Multi-step voice selection wizard with gender filter and audio samples | `onSelect, selectedVoice` |
+| **PromptEditor** | `components/PromptEditor.tsx` | Rich text editor for AI agent prompts with variable insertion and syntax highlighting | `value, onChange, variables[], onPreview` |
+| **VariableHelperTooltip** | `components/VariableHelperTooltip.tsx` | Helper tooltip showing available template variables for prompt editing | `variables[], onInsert` |
+| **DateRangeSelector** | `components/dashboard/DateRangeSelector.tsx` | Date range picker with presets and campaign filter integration | `value, onChange, onCampaignSelect` |
+
+### 3.9 Data Display Components
+
+Data display components handle the presentation of lists, tables, cards, and other data visualizations.
+
+| Component | File Path | Purpose | Key Props |
+|-----------|-----------|---------|-----------|
+| **CallHistory** | `components/CallHistory.tsx` | Comprehensive call log table with search, filters, audio playback, transcript view, and export | `organizationId, dateRange, campaignFilter` |
+| **TransferHistory** | `components/TransferHistory.tsx` | Call transfer event log with status tracking, recording links, and timing details | `callId?, organizationId` |
+| **ActiveCallsDisplay** | `components/ActiveCallsDisplay.tsx` | Real-time active calls monitor with live duration counters and expandable details | `organizationId` |
+| **ConversationHistory** | `components/ConversationHistory.tsx` | Scrollable conversation message history for calls and chats | `messages[], loading` |
+| **CardWrapper** | `components/dashboard/CardWrapper.tsx` | Dashboard card container with loading states, error handling, and action menu | `title, subtitle, loading, error, onRefresh, children` |
+| **KPITiles** | `components/dashboard/KPITiles.tsx` | Performance metric tiles with icons, trends, and animated counters | `dateRange, campaignId` |
+| **NotificationsCard** | `components/dashboard/NotificationsCard.tsx` | Notification list card with category icons, read states, and bulk actions | Uses useNotifications hook |
+| **RecentLeadsCard** | `components/dashboard/RecentLeadsCard.tsx` | Recent leads display with pipeline stage indicators and quick actions | `dateRange, limit` |
+| **QueueStatusCard** | `components/dashboard/QueueStatusCard.tsx` | Live queue status showing online users, wait times, and activity | None |
+| **QualityMetricsCard** | `components/dashboard/QualityMetricsCard.tsx` | Quality score visualization with trends and breakdown | `dateRange` |
+| **TodayScheduleCard** | `components/dashboard/TodayScheduleCard.tsx` | Today's scheduled calls and appointments overview | None |
+| **AnimatedStat** | `components/AnimatedStat.tsx` | Animated number counter for statistics display | `value, prefix?, suffix?, duration?` |
+| **TypewriterText** | `components/TypewriterText.tsx` | Typewriter animation effect for AI chat responses | `text, speed?, onComplete?` |
+| **ProgressBar** | `components/ProgressBar.tsx` | Progress indicator with percentage and color variants | `progress, variant?, showLabel?` |
+| **AudioPlayer** | `components/AudioPlayer.tsx` | Recording playback with play/pause, seek, volume, download, and waveform visualization | `src, title?, onPlay?, onEnd?` |
+| **AgentCard** | `components/AgentCard.tsx` | AI agent display card with status, metrics, and quick actions | `agent, onEdit, onTest, onDelete` |
+| **AgentLibraryCard** | `components/AgentLibraryCard.tsx` | Agent library item with industry tags and selection | `agent, onSelect, selected` |
+| **AgentLibraryGrid** | `components/AgentLibraryGrid.tsx` | Filterable grid of agent library templates | `onAgentSelect, selectedAgentId` |
+| **KpiCard** | `components/KpiCard.tsx` | Individual KPI metric card with icon and trend indicator | `title, value, icon, trend, trendLabel` |
+| **TicketHistoryPanel** | `components/TicketHistoryPanel.tsx` | Support ticket history sidebar panel | `onClose` |
+
+#### CRM Data Components
+
+| Component | File Path | Purpose | Key Props |
+|-----------|-----------|---------|-----------|
+| **CRMDataGrid** | `components/crm/CRMDataGrid.tsx` | Full-featured data grid with sorting, inline editing, and bulk actions | `clients[], onUpdate, onDelete, filters` |
+| **CRMCompactTable** | `components/crm/CRMCompactTable.tsx` | Compact client list table for space-constrained views | `clients[], onClientClick` |
+| **ClientDetailPanel** | `components/crm/ClientDetailPanel.tsx` | Client detail slide-out panel with tabs for info, communication, history | `client, isOpen, onClose` |
+| **AuditHistoryTimeline** | `components/crm/AuditHistoryTimeline.tsx` | Timeline view of client record changes with field-level diffs | `clientId` |
+| **CommunicationHub** | `components/crm/CommunicationHub.tsx` | Unified communication interface for calls and messages | `clientId` |
+| **EditClientCell** | `components/crm/EditClientCell.tsx` | Inline-editable table cell component | `value, onSave, onEdit, onCancel, isEditing, type` |
+| **OrganizationLinker** | `components/crm/OrganizationLinker.tsx` | Organization search and link interface for CRM records | `currentOrganizationId, onLink, onUnlink` |
+
+### 3.10 Modal & Dialog Components
+
+Modal components handle overlay dialogs for forms, confirmations, and focused workflows.
+
+| Component | File Path | Purpose | Key Props |
+|-----------|-----------|---------|-----------|
+| **ConfirmationModal** | `components/ui/ConfirmationModal.tsx` | Generic confirmation dialog with customizable actions | `isOpen, onClose, onConfirm, title, message, variant` |
+| **AddPaymentMethodModal** | `components/billing/AddPaymentMethodModal.tsx` | Stripe Elements integration for adding payment cards | `isOpen, onClose, onSuccess, organizationId` |
+| **TopUpAmountModal** | `components/billing/TopUpAmountModal.tsx` | Balance top-up modal with amount presets | `isOpen, onClose, onConfirm, currentBalance` |
+| **StripePaymentModal** | `components/billing/StripePaymentModal.tsx` | Stripe checkout modal for one-time payments | `isOpen, onClose, amount, description` |
+| **AddFundsModal** | `components/AddFundsModal.tsx` | Account funding modal with payment method selection | `isOpen, onClose, onSuccess` |
+| **AutoRechargeModal** | `components/AutoRechargeModal.tsx` | Auto-recharge configuration with threshold and amount settings | `isOpen, onClose, onSave, currentSettings` |
+| **ManualDialModal** | `components/ManualDialModal.tsx` | Manual phone dialing interface for agents | `isOpen, onClose, onDial` |
+| **ScheduleCallModal** | `components/ScheduleCallModal.tsx` | Call scheduling with date/time picker and notes | `isOpen, onClose, onSchedule, leadInfo` |
+| **SearchNumbersModal** | `components/SearchNumbersModal.tsx` | DID search and purchase interface with area code filters | `isOpen, onClose, onPurchase` |
+| **PhoneBookModal** | `components/PhoneBookModal.tsx` | Receptionist contact directory management | `isOpen, onClose, receptionistId` |
+| **VoicemailModal** | `components/VoicemailModal.tsx` | Voicemail inbox with playback, transcription, and status management | `isOpen, onClose, receptionistId` |
+| **PasswordResetModal** | `components/PasswordResetModal.tsx` | User password reset form | `isOpen, onClose, userId` |
+| **DeleteUserModal** | `components/DeleteUserModal.tsx` | User deletion confirmation with impact warning | `isOpen, onClose, onConfirm, user` |
+| **CloseTicketModal** | `components/CloseTicketModal.tsx` | Support ticket close dialog with resolution notes | `isOpen, onClose, onConfirm, ticketId` |
+| **ReopenTicketModal** | `components/ReopenTicketModal.tsx` | Ticket reopen confirmation | `isOpen, onClose, onConfirm, ticketId` |
+| **WizardNavigationConfirmDialog** | `components/WizardNavigationConfirmDialog.tsx` | Unsaved changes warning for wizard navigation | `isOpen, onCancel, onConfirm` |
+| **OutboundUpsellModal** | `components/OutboundUpsellModal.tsx` | Outbound campaign upsell/upgrade prompt | `isOpen, onClose, onUpgrade` |
+| **PhoneSupportModal** | `components/PhoneSupportModal.tsx` | Phone support request interface | `isOpen, onClose` |
+| **ActiveCallsDetailedViewModal** | `components/ActiveCallsDetailedViewModal.tsx` | Expanded view of active calls with full details | `isOpen, onClose, calls[]` |
+
+#### CRM Modals
+
+| Component | File Path | Purpose | Key Props |
+|-----------|-----------|---------|-----------|
+| **AddClientModal** | `components/crm/AddClientModal.tsx` | New client creation form | `onClose, onClientAdded` |
+| **AICallModal** | `components/crm/AICallModal.tsx` | AI-powered call initiation with script selection | `isOpen, onClose, client, onCallInitiated` |
+| **SMSComposer** | `components/crm/SMSComposer.tsx` | SMS composition modal with templates | `isOpen, onClose, client, onSmsSent` |
+
+#### Legal & Compliance Modals
+
+| Component | File Path | Purpose | Key Props |
+|-----------|-----------|---------|-----------|
+| **CampaignLaunchDisclaimerModal** | `components/legal/CampaignLaunchDisclaimerModal.tsx` | TCPA compliance disclaimer before campaign launch | `isOpen, onClose, onAccept, campaignId, campaignName, leadCount` |
+| **TermsGate** | `components/legal/TermsGate.tsx` | Terms of service acceptance gate blocking app access until accepted | `children: ReactNode` |
+
+### 3.11 Campaign Components
+
+Campaign components handle the creation, management, and monitoring of outbound calling campaigns.
+
+| Component | File Path | Purpose | Key Props |
+|-----------|-----------|---------|-----------|
+| **CampaignDashboard** | `components/CampaignDashboard.tsx` | Main campaign management interface with cards, controls, and real-time updates | `organizationId` |
+| **CreateCampaignModal** | `components/CreateCampaignModal.tsx` | Multi-step campaign creation wizard with AI intake or quick form mode | `isOpen, onClose, onSuccess` |
+| **CampaignSettingsModal** | `components/CampaignSettingsModal.tsx` | Campaign configuration editor for all parameters | `isOpen, onClose, campaignId, onUpdate` |
+| **CampaignAnalyticsModal** | `components/CampaignAnalyticsModal.tsx` | Detailed campaign performance analytics with charts and metrics | `isOpen, onClose, campaignId, campaignName` |
+| **CampaignLeadsModal** | `components/CampaignLeadsModal.tsx` | Lead list management with upload, search, and bulk actions | `isOpen, onClose, campaignId` |
+| **CampaignLeadsTab** | `components/CampaignLeadsTab.tsx` | Campaign leads tab with pagination and status filters | `campaignId` |
+| **CampaignIntakeChatbot** | `components/CampaignIntakeChatbot.tsx` | Conversational AI campaign setup with animated chat interface | `onComplete, onCancel` |
+| **CampaignDialRateControl** | `components/CampaignDialRateControl.tsx` | Dial rate slider and CPS control interface | `campaignId, currentRate, maxRate, onRateChange` |
+| **CampaignReadinessTracker** | `components/CampaignReadinessTracker.tsx` | Campaign configuration checklist with readiness indicators | `campaignId, onReady` |
+| **CampaignTransferHistoryModal** | `components/CampaignTransferHistoryModal.tsx` | Transfer history specific to a campaign | `isOpen, onClose, campaignId, campaignName` |
+| **CampaignTitle** | `components/CampaignTitle.tsx` | Editable campaign title component with inline editing | `title, onTitleChange, editable` |
+| **CampaignIconAnimator** | `components/CampaignIconAnimator.tsx` | Animated campaign status icon (calling, paused, etc.) | `status, size` |
+| **DraftCampaignManager** | `components/DraftCampaignManager.tsx` | Draft campaign list with resume and delete actions | `organizationId, onResume` |
+| **KpiSelector** | `components/KpiSelector.tsx` | KPI goal selection for campaign success metrics | `selectedKpis[], onKpisChange, availableKpis[]` |
+
+### 3.12 Telephony Components
+
+Telephony components handle call controls, recordings, transfers, and phone number management.
+
+| Component | File Path | Purpose | Key Props |
+|-----------|-----------|---------|-----------|
+| **CallHistory** | `components/CallHistory.tsx` | Complete call log with filters, search, playback, and transcripts | `organizationId, dateRange` |
+| **CallDetailsDrawer** | `components/CallDetailsDrawer.tsx` | Slide-out drawer with full call details, recording, and transcript | `isOpen, onClose, callId` |
+| **TransferHistory** | `components/TransferHistory.tsx` | Transfer event log with status and recording links | `callId?, organizationId` |
+| **TransferModeSettings** | `components/TransferModeSettings.tsx` | Transfer mode configuration (cold/warm/announce) | `mode, onModeChange, settings` |
+| **DIDManagement** | `components/DIDManagement.tsx` | Phone number inventory with search, purchase, and release | `organizationId` |
+| **VoicemailTab** | `components/VoicemailTab.tsx` | Voicemail inbox tab with list and playback | `receptionistId` |
+| **VoicemailModal** | `components/VoicemailModal.tsx` | Full-screen voicemail manager | `isOpen, onClose, receptionistId` |
+| **VIPNumbersManager** | `components/VIPNumbersManager.tsx` | VIP caller rules management | `receptionistId` |
+| **ManualDialModal** | `components/ManualDialModal.tsx` | Manual outbound call dialer | `isOpen, onClose, onDial` |
+| **ScheduleCallModal** | `components/ScheduleCallModal.tsx` | Call scheduling interface | `isOpen, onClose, onSchedule, leadInfo` |
+| **HoursScheduleTab** | `components/HoursScheduleTab.tsx` | Business hours configuration with behavior modes | `receptionistId` |
+| **BusinessHoursStep** | `components/BusinessHoursStep.tsx` | Business hours wizard step with visual time grid | `onComplete, initialHours` |
+| **PhoneNumberStep** | `components/PhoneNumberStep.tsx` | Phone number selection wizard step | `onComplete, onBack` |
+
+#### Voice Components
+
+| Component | File Path | Purpose | Key Props |
+|-----------|-----------|---------|-----------|
+| **VoiceSelectionModal** | `components/voice/VoiceSelectionModal.tsx` | Voice browser and selection modal with audio previews | `isOpen, onClose, onSelect, currentVoice` |
+| **VoiceCard** | `components/voice/VoiceCard.tsx` | Individual voice option card with play button | `voice, onSelect, selected, onPlay` |
+| **VoiceWaveform** | `components/voice/VoiceWaveform.tsx` | Audio waveform visualization | `audioUrl, isPlaying` |
+
+#### Master Admin Telephony Pages
+
+| Component | File Path | Purpose | Key Props |
+|-----------|-----------|---------|-----------|
+| **TransferEventLogsDashboard** | `pages/MasterAdmin/Telephony/TransferEventLogsDashboard.tsx` | System-wide transfer event logs | None |
+| **CPSManagement** | `pages/MasterAdmin/Telephony/CPSManagement.tsx` | CPS (calls per second) limit management per organization | None |
+| **CallTransferMetrics** | `pages/MasterAdmin/Telephony/CallTransferMetrics.tsx` | Transfer success/failure metrics and analytics | None |
+
+### 3.13 Messaging Components
+
+Messaging components handle SMS conversations, drip campaigns, and AI-powered texting.
+
+| Component | File Path | Purpose | Key Props |
+|-----------|-----------|---------|-----------|
+| **TextingConversationsPanel** | `components/texting/TextingConversationsPanel.tsx` | SMS inbox with conversation list and message thread | Uses organization context |
+| **SMSThread** | `components/portal/SMSThread.tsx` | Individual SMS conversation thread with send interface | `leadId` |
+| **MessagingPanel** | `components/MessagingPanel.tsx` | Unified messaging interface component | `contactId` |
+| **DripCampaignsManager** | `components/texting/DripCampaignsManager.tsx` | SMS drip campaign management with creation and monitoring | None |
+| **DripCampaignCreationWizard** | `components/texting/DripCampaignCreationWizard.tsx` | Multi-step drip campaign creation wizard | `onClose, onSuccess` |
+| **AIJourneysManager** | `components/texting/AIJourneysManager.tsx` | AI SMS journey management dashboard | None |
+| **AIJourneyCreationWizard** | `components/texting/AIJourneyCreationWizard.tsx` | AI-powered SMS journey creation with step builder | `onClose, onSuccess` |
+| **SMSScheduledCampaignsManager** | `components/texting/SMSScheduledCampaignsManager.tsx` | Scheduled SMS campaign management | None |
+| **SMSScheduledCampaignWizard** | `components/texting/SMSScheduledCampaignWizard.tsx` | Scheduled SMS campaign creation wizard | `onClose, onSuccess` |
+| **SMSAnalyticsDashboard** | `components/texting/SMSAnalyticsDashboard.tsx` | SMS campaign analytics with delivery and response metrics | None |
+| **DNCManagementPanel** | `components/texting/DNCManagementPanel.tsx` | Do-Not-Call list management with import/export | None |
+| **DripApprovalQueue** | `components/texting/DripApprovalQueue.tsx` | Pending drip message approval queue for compliance | None |
+| **A2PComplianceWizard** | `components/texting/A2PComplianceWizard.tsx` | A2P 10DLC registration wizard | `onComplete, onCancel` |
+| **A2PComplianceStatus** | `components/texting/A2PComplianceStatus.tsx` | A2P registration status display | `onStartRegistration?, compact?, showActions?` |
+| **SuperChargedVoiceCampaigns** | `components/texting/SuperChargedVoiceCampaigns.tsx` | Voice campaign SMS follow-up configuration | None |
+| **SuperchargeConfigModal** | `components/texting/SuperchargeConfigModal.tsx` | SMS-on-voicemail configuration modal | `campaign, isOpen, onClose, onSave` |
+| **CampaignDeliveryControlCenter** | `components/texting/CampaignDeliveryControlCenter.tsx` | Real-time SMS delivery monitoring and controls | None |
+
+#### Messaging Pages
+
+| Component | File Path | Purpose | Key Props |
+|-----------|-----------|---------|-----------|
+| **TextingPage** | `pages/TextingPage.tsx` | Main texting hub with tabs for conversations, campaigns, compliance | None |
+| **AITextingOversight** | `pages/MasterAdmin/Texting/AITextingOversight.tsx` | Master admin AI texting oversight with approval queue | None |
+
+### 3.14 Billing Components
+
+Billing components manage subscriptions, payments, usage tracking, and financial operations.
+
+| Component | File Path | Purpose | Key Props |
+|-----------|-----------|---------|-----------|
+| **BillingTab** | `components/billing/BillingTab.tsx` | Main billing tab routing enterprise vs. standard views | `billingData, loading` |
+| **BillingManagement** | `components/BillingManagement.tsx` | Subscription and balance management overview | `organizationId` |
+| **EnterpriseBillingDashboard** | `components/billing/EnterpriseBillingDashboard.tsx` | Enterprise-tier billing dashboard with per-minute rates | `organizationId` |
+| **MultiServiceDashboard** | `components/billing/MultiServiceDashboard.tsx` | Multi-service billing overview for bundled subscriptions | `organizationId` |
+| **UsageMeter** | `components/billing/UsageMeter.tsx` | Visual usage quota meter with warning thresholds | `callsUsed, callsIncluded, usagePercentage, quotaStatus, daysRemaining` |
+| **QuotaMonitor** | `components/billing/QuotaMonitor.tsx` | Quota monitoring with overage alerts | `organizationId` |
+| **UsageByCategorySection** | `components/billing/UsageByCategorySection.tsx` | Usage breakdown by category (inbound, outbound, SMS) | `organizationId` |
+| **TransactionHistorySection** | `components/billing/TransactionHistorySection.tsx` | Transaction ledger with credits and debits | `organizationId` |
+| **CardChargeHistorySection** | `components/billing/CardChargeHistorySection.tsx` | Credit card charge history | `organizationId` |
+| **CallHistoryTable** | `components/billing/CallHistoryTable.tsx` | Call-level billing details table | `organizationId, dateRange` |
+| **PlanInfoDisplay** | `components/billing/PlanInfoDisplay.tsx` | Current plan information display | `planData` |
+| **ReceptionistDashboard** | `components/billing/ReceptionistDashboard.tsx` | Receptionist-specific billing dashboard | `organizationId` |
+| **AnalyticsDashboard** | `components/billing/AnalyticsDashboard.tsx` | Billing analytics with charts and trends | `organizationId` |
+| **AddPaymentMethodModal** | `components/billing/AddPaymentMethodModal.tsx` | Stripe payment method addition | `isOpen, onClose, onSuccess, organizationId` |
+| **TopUpAmountModal** | `components/billing/TopUpAmountModal.tsx` | Balance top-up with preset amounts | `isOpen, onClose, onConfirm, currentBalance` |
+| **StripePaymentModal** | `components/billing/StripePaymentModal.tsx` | Stripe checkout integration | `isOpen, onClose, amount, description` |
+| **AutoBillingConfig** | `components/billing/AutoBillingConfig.tsx` | Auto-billing settings configuration | `organizationId` |
+| **ServiceTabNavigation** | `components/billing/ServiceTabNavigation.tsx` | Service-level tab navigation for billing | `activeTab, onTabChange` |
+| **CustomAgentsComingSoon** | `components/billing/CustomAgentsComingSoon.tsx` | Custom agents beta signup | `organizationId` |
+| **OutboundComingSoon** | `components/billing/OutboundComingSoon.tsx` | Outbound calling beta signup | `organizationId` |
+
+#### Subscription Components
+
+| Component | File Path | Purpose | Key Props |
+|-----------|-----------|---------|-----------|
+| **SubscriptionGate** | `components/subscription/SubscriptionGate.tsx` | Subscription requirement gate for feature access | `children, requiredPlan?` |
+| **SubscriptionOnboarding** | `components/subscription/SubscriptionOnboarding.tsx` | New user subscription onboarding flow | `onComplete` |
+| **PaymentForm** | `components/subscription/PaymentForm.tsx` | Subscription payment form with Stripe | `planId, onSuccess, onCancel` |
+| **PlanTierSelector** | `components/subscription/PlanTierSelector.tsx` | Plan tier selection cards | `plans[], selectedPlan, onPlanSelect` |
+| **ServiceTypeSelector** | `components/subscription/ServiceTypeSelector.tsx` | Service type selection (receptionist, outbound, etc.) | `onServiceSelect, selectedService` |
+| **OrganizationSetup** | `components/subscription/OrganizationSetup.tsx` | Organization creation during onboarding | `onComplete, serviceType` |
+| **StripeCardElementWrapper** | `components/subscription/StripeCardElementWrapper.tsx` | Styled Stripe card element wrapper | `onChange, error` |
+| **EnterpriseInterestForm** | `components/subscription/EnterpriseInterestForm.tsx` | Enterprise tier interest form | `service, onBack, onSubmitSuccess` |
+| **EnterprisePendingScreen** | `components/subscription/EnterprisePendingScreen.tsx` | Enterprise approval pending state | `onBackToHome?` |
+| **OnboardingSuccess** | `components/subscription/OnboardingSuccess.tsx` | Onboarding completion success screen | `service, plan, organizationName, onComplete` |
+| **FirstTimeSetupTutorial** | `components/subscription/FirstTimeSetupTutorial.tsx` | First-time user tutorial overlay | `onClose?` |
+| **OrganizationApprovalPending** | `components/subscription/OrganizationApprovalPending.tsx` | Organization approval pending state | `data: {organization_name, submitted_at, organization_id}` |
+| **OrganizationApprovalRejected** | `components/subscription/OrganizationApprovalRejected.tsx` | Organization approval rejection state | `data` |
+
+#### Master Admin Billing Pages
+
+| Component | File Path | Purpose | Key Props |
+|-----------|-----------|---------|-----------|
+| **BillingManagement** | `pages/MasterAdmin/Billing/BillingManagement.tsx` | System-wide billing overview | None |
+| **BillingActionsPanel** | `pages/MasterAdmin/Billing/BillingActionsPanel.tsx` | Manual billing actions (credits, debits, adjustments) | None |
+| **PromotionalCodesManager** | `pages/MasterAdmin/Billing/PromotionalCodesManager.tsx` | Promo code creation and management | None |
+
+### 3.15 Admin Components
+
+Admin components handle user management, organization administration, roles, permissions, and system configuration.
+
+| Component | File Path | Purpose | Key Props |
+|-----------|-----------|---------|-----------|
+| **UserManagement** | `components/UserManagement.tsx` | User list with CRUD, role management, and search | `organizationId` |
+| **UserManagementModal** | `components/UserManagementModal.tsx` | User creation/edit modal | `isOpen, onClose, user?, onSave` |
+| **RoleComposer** | `components/RoleComposer.tsx` | Role creation wizard with permission selection | `onComplete, existingRole?` |
+| **RoleModal** | `components/RoleModal.tsx` | Role creation/edit modal wrapper | `isOpen, onClose, role?, onSave` |
+| **PermissionEditor** | `components/PermissionEditor.tsx` | Permission category and individual permission editor | `permissions, onChange` |
+| **MasterAdminUserCreateModal** | `components/MasterAdminUserCreateModal.tsx` | Master admin user creation with system role selection | `isOpen, onClose, onSuccess` |
+| **ManageOrganizationsModal** | `components/ManageOrganizationsModal.tsx` | Organization assignment management | `isOpen, onClose, userId` |
+| **NewOrganizationModal** | `components/NewOrganizationModal.tsx` | Organization creation modal | `isOpen, onClose, onSuccess` |
+| **EditOrganizationModal** | `components/EditOrganizationModal.tsx` | Organization settings editor | `isOpen, onClose, organizationId, onUpdate` |
+| **DIDManager** | `components/admin/DIDManager.tsx` | Admin DID inventory management | `organizationId?` |
+| **SalesforceConfigMaster** | `components/admin/SalesforceConfigMaster.tsx` | Master Salesforce configuration | None |
+| **NotificationSettings** | `components/NotificationSettings.tsx` | Notification preferences editor | `userId` |
+| **StaffNotificationManager** | `components/StaffNotificationManager.tsx` | Staff notification management | None |
+| **NotificationBell** | `components/NotificationBell.tsx` | Notification bell icon with unread count | `onClick?` |
+
+#### Role Composer Steps
+
+| Component | File Path | Purpose | Key Props |
+|-----------|-----------|---------|-----------|
+| **TemplateSelection** | `components/roleComposer/TemplateSelection.tsx` | Role template selection step | `organizationId` |
+| **RoleDetailsStep** | `components/roleComposer/RoleDetailsStep.tsx` | Role name and description step | `organizationId?` |
+| **PermissionsStep** | `components/roleComposer/PermissionsStep.tsx` | Permission selection step | None |
+| **ReviewStep** | `components/roleComposer/ReviewStep.tsx` | Role configuration review and save | None |
+
+#### Master Admin Pages
+
+| Component | File Path | Purpose | Key Props |
+|-----------|-----------|---------|-----------|
+| **MasterAdminPanel** | `pages/MasterAdminPanel.tsx` | Master admin dashboard with navigation | None |
+| **SystemOverview** | `pages/MasterAdmin/Dashboard/SystemOverview.tsx` | System-wide metrics and health | None |
+| **OrganizationsList** | `pages/MasterAdmin/Organizations/OrganizationsList.tsx` | All organizations list with filters | None |
+| **OrganizationApprovals** | `pages/MasterAdmin/Organizations/OrganizationApprovals.tsx` | Pending organization approval queue | None |
+| **CreateOrganizationWizard** | `pages/MasterAdmin/Organizations/CreateOrganizationWizard.tsx` | Manual organization creation wizard | None |
+| **CampaignManagement** | `pages/MasterAdmin/Campaigns/CampaignManagement.tsx` | System-wide campaign management | None |
+| **PromptEngineersManager** | `pages/MasterAdmin/Users/PromptEngineersManager.tsx` | Prompt engineer staff management | None |
+| **SystemUsersManager** | `pages/MasterAdmin/Users/SystemUsersManager.tsx` | System user management | None |
+| **NotificationBroadcast** | `pages/MasterAdmin/Notifications/NotificationBroadcast.tsx` | System-wide notification broadcasting | None |
+| **TestEmailPanel** | `pages/MasterAdmin/Notifications/TestEmailPanel.tsx` | Email notification testing | None |
+| **SMSBroadcastPanel** | `pages/MasterAdmin/SMSBroadcastPanel.tsx` | SMS broadcast sending | None |
+| **ReceptionistManagement** | `pages/MasterAdmin/Receptionists/ReceptionistManagement.tsx` | System-wide receptionist management | None |
+
+### 3.16 AI Agent Components
+
+AI agent components handle receptionist configuration, prompt management, testing, and AI-powered features.
+
+| Component | File Path | Purpose | Key Props |
+|-----------|-----------|---------|-----------|
+| **ReceptionistManager** | `components/ReceptionistManager.tsx` | AI receptionist list and management | `organizationId` |
+| **ReceptionistConfigurationModal** | `components/ReceptionistConfigurationModal.tsx` | Full receptionist configuration with tabbed interface | `isOpen, onClose, receptionistId, onUpdate` |
+| **ReceptionistCreationWizard** | `components/ReceptionistCreationWizard.tsx` | 5-step receptionist setup wizard | `onComplete, onCancel` |
+| **ConfigureAgentModal** | `components/ConfigureAgentModal.tsx` | AI agent prompt and settings configuration | `isOpen, onClose, agentId, onSave` |
+| **TestAgentModal** | `components/TestAgentModal.tsx` | AI agent test call interface | `isOpen, onClose, agentId` |
+| **PromptManagement** | `components/PromptManagement.tsx` | Prompt template management | `organizationId` |
+| **PromptEditor** | `components/PromptEditor.tsx` | Rich prompt editor with variables and preview | `value, onChange, variables[]` |
+| **PromptPreviewPanel** | `components/PromptPreviewPanel.tsx` | Live prompt preview with variable substitution | `prompt, variables` |
+| **PromptConflictAnalyzer** | `components/PromptConflictAnalyzer.tsx` | Prompt conflict detection with severity display | `promptId, onResolve` |
+| **AIConsultationStep** | `components/AIConsultationStep.tsx` | AI-guided business information gathering | `onComplete, onBack` |
+| **AIBriefPanel** | `components/AIBriefPanel.tsx` | AI-generated agent configuration summary | `agentId` |
+| **AgentIntakeChatModal** | `components/AgentIntakeChatModal.tsx` | Conversational agent setup interface | `isOpen, onClose, onComplete` |
+| **AgentStatusManager** | `components/AgentStatusManager.tsx` | Agent status monitoring and control | `agentId` |
+| **AgentHeartbeat** | `components/AgentHeartbeat.tsx` | Live agent heartbeat indicator | `agentId, size?` |
+| **AgentHologram** | `components/AgentHologram.tsx` | 3D hologram visualization of AI agent | `agentName, speaking?, size?` |
+| **PersonalityStep** | `components/PersonalityStep.tsx` | Agent personality configuration wizard step | `onComplete, onBack` |
+| **ConfigurationStep** | `components/ConfigurationStep.tsx` | Agent feature configuration step | `onComplete, onBack` |
+| **EmailIntakeTab** | `components/EmailIntakeTab.tsx` | Email intake configuration for receptionists | `receptionistId` |
+| **EmailIntakeReviewWorkspace** | `components/EmailIntakeReviewWorkspace.tsx` | Email intake review and processing | `organizationId` |
+| **PromptEngineerReceptionistWorkspace** | `components/PromptEngineerReceptionistWorkspace.tsx` | Prompt engineer receptionist configuration workspace | `receptionistId` |
+| **ReceptionistWorkflowModal** | `components/ReceptionistWorkflowModal.tsx` | Receptionist workflow configuration | `isOpen, onClose, receptionistId` |
+| **ReceptionistAnalytics** | `components/ReceptionistAnalytics.tsx` | Receptionist performance analytics | `receptionistId` |
+| **ReceptionistCallHistoryModal** | `components/ReceptionistCallHistoryModal.tsx` | Receptionist-specific call history | `isOpen, onClose, receptionistId` |
+
+#### Prompt Engineer Pages
+
+| Component | File Path | Purpose | Key Props |
+|-----------|-----------|---------|-----------|
+| **PromptEngineerWorkspace** | `pages/PromptEngineerWorkspace.tsx` | Prompt engineer dashboard with SLA tracking | None |
+| **AgentLibrary** | `pages/AgentLibrary.tsx` | Pre-built agent template library | None |
+
+### 3.17 Analytics Components
+
+Analytics components provide dashboards, charts, and data visualization for business intelligence.
+
+| Component | File Path | Purpose | Key Props |
+|-----------|-----------|---------|-----------|
+| **ReportingDashboard** | `components/ReportingDashboard.tsx` | Main analytics dashboard with multiple chart types | `organizationId, dateRange` |
+| **AnalyticsDashboard** | `components/billing/AnalyticsDashboard.tsx` | Billing-focused analytics | `organizationId` |
+| **SMSAnalyticsDashboard** | `components/texting/SMSAnalyticsDashboard.tsx` | SMS campaign analytics | `organizationId` |
+| **ReceptionistAnalytics** | `components/ReceptionistAnalytics.tsx` | Receptionist performance metrics | `receptionistId` |
+| **KPITiles** | `components/dashboard/KPITiles.tsx` | Key performance indicator tiles | `dateRange, campaignId?` |
+| **QualityMetricsCard** | `components/dashboard/QualityMetricsCard.tsx` | Call quality metrics visualization | `dateRange` |
+| **CampaignAnalyticsModal** | `components/CampaignAnalyticsModal.tsx` | Campaign-specific analytics deep dive | `isOpen, onClose, campaignId, campaignName` |
+| **DateRangeSelector** | `components/dashboard/DateRangeSelector.tsx` | Analytics date range with campaign filter | `value, onChange, onCampaignSelect` |
+
+#### Portal Analytics
+
+| Component | File Path | Purpose | Key Props |
+|-----------|-----------|---------|-----------|
+| **Analytics** | `components/portal/Analytics.tsx` | Client success portal analytics | None |
+| **Pipeline** | `components/portal/Pipeline.tsx` | Sales pipeline visualization | None |
+| **MyDay** | `components/portal/MyDay.tsx` | Daily activity dashboard | None |
+| **OrganizationGalaxy** | `components/portal/OrganizationGalaxy.tsx` | Organization relationship visualization | None |
+| **OrganizationDetailView** | `components/portal/OrganizationDetailView.tsx` | Organization deep-dive analytics | `organizationId` |
+
+#### Master Admin Analytics Pages
+
+| Component | File Path | Purpose | Key Props |
+|-----------|-----------|---------|-----------|
+| **ServerAnalytics** | `pages/MasterAdmin/Analytics/ServerAnalytics.tsx` | Server-level system analytics | None |
+| **LiveCampaignMonitor** | `pages/MasterAdmin/Analytics/LiveCampaignMonitor.tsx` | Real-time campaign monitoring | None |
+| **PotentialDeals** | `pages/PotentialDeals.tsx` | AI-detected potential deals dashboard | None |
+
+### 3.18 Integration Components
+
+Integration components connect to third-party services and external systems.
+
+| Component | File Path | Purpose | Key Props |
+|-----------|-----------|---------|-----------|
+| **IntegrationsHub** | `components/IntegrationsHub.tsx` | Integration management dashboard with connection status | `organizationId` |
+| **SalesforceIntegration** | `components/integrations/SalesforceIntegration.tsx` | Salesforce connection and sync configuration | Uses organization context |
+| **GoHighLevelIntegration** | `components/integrations/GoHighLevelIntegration.tsx` | GoHighLevel CRM integration | Uses organization context |
+| **VicidialIntegration** | `components/integrations/VicidialIntegration.tsx` | Vicidial dialer integration | Uses organization context |
+| **DutchieConnect** | `components/DutchieConnect.tsx` | Dutchie cannabis POS integration | `organizationId` |
+
+#### Industry-Specific Pages
+
+| Component | File Path | Purpose | Key Props |
+|-----------|-----------|---------|-----------|
+| **DutchieConnectPage** | `pages/DutchieConnectPage.tsx` | Dutchie integration management page | None |
+| **LoyaltyEnrollmentsPage** | `pages/LoyaltyEnrollmentsPage.tsx` | Loyalty program enrollments | None |
+| **ReviewBoosterPage** | `pages/ReviewBoosterPage.tsx` | Review generation campaigns | None |
+| **OrderReadyCurbsidePage** | `pages/OrderReadyCurbsidePage.tsx` | Curbside pickup notifications | None |
+| **DocumentCollection** | `pages/DocumentCollection.tsx` | Business document management for AI knowledge base | None |
+
+#### Support Components
+
+| Component | File Path | Purpose | Key Props |
+|-----------|-----------|---------|-----------|
+| **SupportChatWidget** | `components/SupportChatWidget.tsx` | Floating support chat with AI triage | None |
+| **PhoneSupportModal** | `components/PhoneSupportModal.tsx` | Phone support request interface | `isOpen, onClose` |
+
+### 3.19 Component Count Summary
+
+The frontend contains **224 React components** organized as follows:
+
+| Category | Count | Description |
+|----------|-------|-------------|
+| Layout & Navigation | 10 | Page structure, routing, auth |
+| Form & Input | 10 | Buttons, toggles, selectors |
+| Data Display | 25 | Tables, cards, lists, charts |
+| Modal & Dialog | 25 | Overlay components |
+| Campaign | 14 | Campaign management |
+| Telephony | 18 | Calls, recordings, transfers |
+| Messaging | 17 | SMS, drip campaigns |
+| Billing | 25 | Payments, subscriptions, usage |
+| Admin | 25 | Users, roles, settings |
+| AI Agent | 22 | Receptionist, prompts, testing |
+| Analytics | 15 | Dashboards, charts, reports |
+| Integration | 8 | Third-party connections |
+| Skeleton/Loading | 10 | Progressive loading states |
+| Other/Utility | 20 | Misc components |
 
 ---
 
@@ -12844,173 +13298,350 @@ This section provides a comprehensive reference of all API endpoints organized b
 
 ## 5. Database Structure
 
-### 5.1 Database Technology
+**Total Tables: 233** | PostgreSQL (Supabase-hosted) | Row-Level Security Enabled
 
-- **Provider**: Supabase (managed PostgreSQL)
-- **Security**: Row-Level Security (RLS) for multi-tenant isolation
-- **Access Pattern**: Direct via Supabase SDK, never raw SQL in application code
-- **Migrations**: Manual execution in Supabase SQL Editor only
+This section documents the complete database schema for lojiq AI, organized into 15 domain-specific subsections covering all 233 tables and 5 views.
 
-### 5.2 Core Entity Relationships
+---
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                          CORE DATA MODEL                                     │
-└─────────────────────────────────────────────────────────────────────────────┘
+### 5.1 Core Tables (~20 tables)
 
-organizations (Tenant Root)
-├── id (PK)
-├── name
-├── status
-├── subscription_plan
-└── created_at
+Foundation tables for multi-tenant organization structure, user management, and RBAC.
 
-    │
-    ├──────────────────────────────────────────────────────────────────┐
-    │                                                                   │
-    ▼                                                                   ▼
-users                                                             ai_agents
-├── id (PK)                                                       ├── id (PK)
-├── organization_id (FK)                                          ├── organization_id (FK)
-├── email                                                         ├── agent_name
-├── role                                                          ├── agent_type (receptionist/custom)
-└── full_name                                                     ├── voice_persona (Ultravox voice ID)
-                                                                  ├── system_prompt
-    │                                                             └── configuration_status
-    ▼
-user_roles                                                            │
-├── user_id (FK)                                                      ▼
-├── role_id (FK)                                                receptionist_configs
-└── permissions                                                  ├── id (PK)
-                                                                 ├── agent_id (FK)
-                                                                 ├── phone_number
-    │                                                            ├── business_hours
-    │                                                            ├── voicemail_enabled
-    ▼                                                            └── transfer_settings
-campaigns
-├── id (PK)
-├── organization_id (FK)                                              │
-├── name                                                              ▼
-├── type (voice/sms)                                            phone_book_entries
-├── status                                                       ├── id (PK)
-└── ai_agent_id (FK)                                            ├── receptionist_id (FK)
-                                                                 ├── name
-    │                                                            ├── phone_number
-    ▼                                                            └── category_id (FK)
-campaign_leads
-├── id (PK)
-├── campaign_id (FK)
-├── phone_number                                                phone_numbers (DIDs)
-├── status                                                       ├── id (PK)
-└── last_call_at                                                ├── organization_id (FK)
-                                                                 ├── phone_number
-                                                                 ├── provider (twilio/telnyx)
-    │                                                            └── assigned_agent_id (FK)
-    ▼
-call_logs
-├── id (PK)                                                     balance_transactions
-├── campaign_id (FK)                                            ├── id (PK)
-├── lead_id (FK)                                                ├── organization_id (FK)
-├── duration_seconds                                            ├── amount (dollars)
-├── status                                                      ├── type (charge/credit/refund)
-├── transcript                                                  ├── description
-└── recording_url                                               └── created_at
-```
-
-### 5.3 Complete Table Reference by Domain
-
-#### Organizations & Users
 | Table | Purpose | Key Columns |
 |-------|---------|-------------|
-| `organizations` | Tenant entities with billing info | id, name, status, subscription_plan, billing_email |
-| `users` | User accounts linked to organizations | id, email, organization_id, full_name, is_master_admin |
-| `roles` | Custom role definitions | id, organization_id, name, permissions |
-| `user_roles` | User-role assignments | user_id, role_id, organization_id |
-| `permissions` | Granular permission flags | id, name, description, category |
-| `organization_settings` | Org-specific configuration | organization_id, setting_key, setting_value |
-| `audit_logs` | Activity tracking for compliance | id, organization_id, user_id, action, details, created_at |
+| `organizations` | Root tenant entity with billing and subscription info | id, name, status, subscription_plan, billing_email, stripe_customer_id, twilio_cps_limit, created_at |
+| `users` | User accounts with authentication metadata | id, email, organization_id, full_name, phone, is_master_admin, last_login_at, created_at |
+| `profiles` | Extended user profile data and preferences | id, user_id, avatar_url, bio, timezone, display_name, updated_at |
+| `user_roles` | Many-to-many user-role assignments | id, user_id, role_id, organization_id, assigned_at, assigned_by |
+| `roles` | Custom role definitions per organization | id, organization_id, name, description, is_system_role, permissions_json, created_at |
+| `role_permissions` | Granular permissions assigned to roles | id, role_id, permission_name, resource_type, actions[], created_at |
+| `user_permissions` | Direct user permission overrides | id, user_id, permission_name, resource_type, actions[], granted_at |
+| `user_organizations` | User membership in multiple organizations | id, user_id, organization_id, status, invited_at, joined_at |
+| `user_organization_roles` | Role assignments within specific organizations | id, user_id, organization_id, role_id, is_primary, assigned_at |
+| `user_system_roles` | Platform-level system roles (master admin, support) | id, user_id, system_role, granted_at, granted_by |
+| `user_sessions` | Active session tracking for security | id, user_id, session_token, ip_address, user_agent, expires_at, created_at |
+| `user_preferences` | User-specific UI and workflow preferences | id, user_id, preference_key, preference_value, updated_at |
+| `user_notification_preferences` | Per-user notification channel settings | id, user_id, notification_type, email_enabled, sms_enabled, in_app_enabled |
+| `user_communication_preferences` | Contact and communication method preferences | id, user_id, preferred_contact_method, do_not_disturb, quiet_hours_start, quiet_hours_end |
+| `master_admins` | Platform super-admin designations | id, user_id, access_level, permissions[], granted_at, granted_by |
+| `features` | Feature flag definitions and metadata | id, feature_key, description, default_enabled, rollout_percentage, created_at |
+| `industry_templates` | Pre-built agent/campaign templates by industry | id, industry_name, template_type, template_config, prompts, is_active, created_at |
 
-#### AI Agents
+---
+
+### 5.2 Campaign Tables (~25 tables)
+
+Outbound campaign management, lead tracking, and autodialer infrastructure.
+
 | Table | Purpose | Key Columns |
 |-------|---------|-------------|
-| `ai_agents` | Agent configurations | id, organization_id, agent_name, voice_persona, system_prompt, agent_type |
-| `receptionist_configs` | Inbound agent settings | id, agent_id, phone_number, business_hours, voicemail_enabled |
-| `agent_prompts` | System prompts and versions | id, agent_id, prompt_content, version, status |
-| `phone_book_entries` | Transfer contact directory | id, organization_id, name, phone_number, category_id |
-| `phone_book_categories` | Contact categorization | id, organization_id, name, color, priority |
-| `caller_context_memory` | AI memory persistence | id, caller_phone, agent_id, memory_data, last_interaction |
-| `agent_library` | Reusable agent templates | id, name, description, base_prompt, industry |
-| `prompt_engineer_assignments` | Work queue for prompt engineers | id, agent_id, engineer_id, status, deadline |
-| `intake_sessions` | AI campaign intake chatbot sessions | id, organization_id, user_id, session_data, status, created_at |
-| `sla_alert_history` | SLA alert tracking for prompt engineers | id, organization_id, agent_id, alert_type, breach_hours, sent_at |
+| `campaigns` | Campaign definitions and configuration | id, organization_id, name, type, status, ai_agent_id, dial_rate, max_concurrent_calls, dialing_window_start, dialing_window_end, dialing_window_timezone, max_attempts, enable_amd, transfer_mode, scheduled_launch_date, auto_start_enabled, agent_tested, created_at |
+| `leads` | Lead records with contact info and attempt tracking | id, campaign_id, organization_id, phone_number, first_name, last_name, email, company, status, campaign_attempts, last_campaign_attempt_at, is_suppressed, custom_fields, created_at |
+| `calls` | Individual call records with outcomes | id, campaign_id, lead_id, organization_id, call_sid, from_number, to_number, status, direction, duration_seconds, call_connected, call_outcome, kpi_achieved, transfer_status, amd_result, ultravox_call_id, transcript, recording_url, started_at, ended_at |
+| `campaign_dispositions` | Lead outcome classifications | id, campaign_id, disposition_code, disposition_name, description, is_final, triggers_callback, created_at |
+| `campaign_agent_library` | AI agent templates linked to campaigns | id, campaign_id, agent_template_id, agent_name, system_prompt, voice_id, kpi_definitions[], is_active, created_at |
+| `campaign_analytics` | Aggregated campaign performance metrics | id, campaign_id, date, total_calls, connected_calls, successful_calls, average_duration, conversion_rate, calculated_at |
+| `campaign_allocations` | Resource allocation for campaigns | id, campaign_id, resource_type, allocated_count, used_count, allocation_period, created_at |
+| `campaign_configs` | Extended campaign configuration settings | id, campaign_id, config_key, config_value, is_encrypted, updated_at |
+| `campaign_deal_prompts` | AI prompts for deal detection during calls | id, campaign_id, prompt_template, detection_criteria, confidence_threshold, is_active, created_at |
+| `campaign_dispatch_configs` | Call dispatch and routing configuration | id, campaign_id, dispatch_strategy, priority_rules, fallback_behavior, timezone_handling, created_at |
+| `campaign_intake_sessions` | AI chatbot intake conversation sessions | id, organization_id, user_id, campaign_id, session_data, extracted_info, status, complete, created_at, updated_at |
+| `campaign_launch_acknowledgements` | Pre-launch approval tracking | id, campaign_id, user_id, acknowledgement_type, acknowledged_at, ip_address |
+| `autodialer_call_requests` | Priority call queue for interested leads | id, organization_id, campaign_id, lead_id, phone_number, priority, source, status, requested_at, processed_at |
+| `potential_deals` | AI-detected sales opportunities from calls | id, organization_id, campaign_id, lead_id, lead_name, lead_phone, ai_confidence, deal_value, urgency, pain_points[], next_steps[], reasoning, transcript_excerpt, call_datetime, created_at |
 
-#### Campaigns & Leads
+---
+
+### 5.3 Telephony Tables (~30 tables)
+
+Phone number management, DID tracking, call routing, recordings, and voicemail.
+
 | Table | Purpose | Key Columns |
 |-------|---------|-------------|
-| `campaigns` | Campaign definitions | id, organization_id, name, type, status, ai_agent_id |
-| `campaign_leads` | Leads assigned to campaigns | id, campaign_id, phone_number, status, last_call_at |
-| `call_logs` | Call history and transcripts | id, campaign_id, lead_id, duration_seconds, transcript, recording_url |
-| `sms_messages` | SMS message history | id, organization_id, from_number, to_number, body, status |
-| `drip_campaigns` | SMS automation sequences | id, organization_id, name, steps, trigger_conditions |
-| `ai_journeys` | AI-powered conversation flows | id, organization_id, name, journey_config, status |
-| `ai_journey_messages` | AI Journey conversation history | id, journey_id, lead_id, message_type, content, sent_at |
-| `deals` | AI-detected sales opportunities | id, organization_id, lead_id, confidence_score, detected_at |
-| `deal_action_items` | Action items from deals | id, deal_id, action_description, due_date, completed, assigned_to |
+| `phone_numbers` | Provisioned phone numbers with assignments | id, organization_id, phone_number, provider, type, status, assigned_agent_id, assigned_campaign_id, monthly_cost, capabilities[], purchased_at, released_at |
+| `dids` | Direct Inward Dialing number inventory | id, organization_id, did_number, area_code, region, provider, status, voice_enabled, sms_enabled, mms_enabled, created_at |
+| `did_daily_call_tracking` | Daily call volume per DID for rate limiting | id, did_id, date, inbound_calls, outbound_calls, total_minutes, last_call_at |
+| `did_search_cache` | Cached DID availability searches | id, area_code, search_params, results[], cached_at, expires_at |
+| `did_usage_records` | Detailed DID usage for billing | id, did_id, organization_id, usage_type, quantity, unit_cost, total_cost, usage_date, created_at |
+| `did_utilization` | DID utilization metrics and thresholds | id, did_id, utilization_percent, peak_concurrent, average_daily_calls, calculated_at |
+| `did_audit_logs` | DID lifecycle and assignment changes | id, did_id, action, old_value, new_value, performed_by, performed_at |
+| `call_recordings` | Recording metadata, URLs, and storage paths | id, call_id, organization_id, recording_url, storage_path, duration_seconds, file_size_bytes, format, transcription_status, created_at |
+| `call_transfers` | Transfer attempt tracking with outcomes | id, call_id, transfer_type, target_number, target_name, status, initiated_at, connected_at, ended_at, failure_reason |
+| `call_transfer_events` | Granular transfer event timeline | id, transfer_id, event_type, event_data, timestamp |
+| `call_events` | Real-time call lifecycle events | id, call_id, event_type, event_data, twilio_event, timestamp |
+| `call_logs` | Comprehensive call history with analytics | id, call_id, organization_id, campaign_id, lead_id, direction, from_number, to_number, status, duration_seconds, transcript, sentiment_score, key_topics[], created_at |
+| `call_activities` | Timestamped activities during calls | id, call_id, activity_type, activity_data, agent_action, timestamp |
+| `call_status_updates` | Call status change history | id, call_id, old_status, new_status, reason, updated_at |
+| `voicemails` | Voicemail box configurations | id, organization_id, agent_id, phone_number, greeting_url, transcription_enabled, notification_email, created_at |
+| `voicemail_summary` | Aggregated voicemail statistics | id, voicemail_id, date, total_messages, unread_count, average_duration, calculated_at |
+| `voicemail_messages` | Individual voicemail recordings | id, voicemail_id, caller_number, caller_name, recording_url, duration_seconds, transcription, is_read, received_at |
+| `warm_transfer_logs` | Warm transfer orchestration tracking | id, call_id, transfer_type, whisper_content, target_number, target_name, status, whisper_duration_seconds, total_duration_seconds, failure_reason, created_at |
+| `smart_transfer_logs` | AI-powered intelligent routing decisions | id, call_id, routing_decision, confidence_score, factors_considered[], selected_target, fallback_used, created_at |
+| `test_calls` | Test call records for agent validation | id, organization_id, agent_id, campaign_id, test_type, call_sid, status, result, notes, tested_by, tested_at |
+| `global_call_counters` | Platform-wide call volume tracking | id, counter_type, counter_value, period_start, period_end, updated_at |
+| `carriers` | Telephony carrier configurations | id, carrier_name, carrier_type, api_endpoint, credentials_encrypted, rate_limits, is_active, created_at |
+| `twilio_configs` | Twilio account and subaccount settings | id, organization_id, account_sid, auth_token_encrypted, subaccount_sid, twiml_app_sid, messaging_service_sid, cps_limit, created_at |
 
-#### Billing
+---
+
+### 5.4 Billing Tables (~20 tables)
+
+Subscription management, usage tracking, Stripe integration, and CPS billing.
+
 | Table | Purpose | Key Columns |
 |-------|---------|-------------|
-| `subscriptions` | Stripe subscription data | id, organization_id, stripe_subscription_id, plan_type, status |
-| `balance_transactions` | Usage charges and credits (amount in DOLLARS) | id, organization_id, amount, type, description, metadata |
-| `payment_methods` | Stored payment methods | id, organization_id, stripe_payment_method_id, is_default |
-| `invoices` | Invoice records | id, organization_id, stripe_invoice_id, amount, status |
-| `usage_records` | Detailed usage tracking | id, organization_id, usage_type, quantity, recorded_at |
-| `cps_allocations` | CPS (calls per second) limits | id, organization_id, cps_limit, monthly_fee |
+| `subscriptions` | Stripe subscription records | id, organization_id, stripe_subscription_id, stripe_customer_id, plan_type, status, current_period_start, current_period_end, cancel_at_period_end, created_at |
+| `subscription_plans` | Available subscription plan definitions | id, plan_name, stripe_price_id, base_price, included_minutes, included_sms, features[], is_active, created_at |
+| `subscription_periods` | Billing period tracking | id, subscription_id, period_start, period_end, status, invoiced_at |
+| `subscription_usage_records` | Usage within subscription periods | id, subscription_id, period_id, usage_type, quantity, unit_price, total_amount, recorded_at |
+| `balance_transactions` | Account balance changes (AMOUNT IN DOLLARS) | id, organization_id, amount, type, description, reference_type, reference_id, metadata, stripe_transaction_id, created_at |
+| `billing_events` | Billing lifecycle events | id, organization_id, event_type, event_data, stripe_event_id, processed_at, created_at |
+| `billing_periods` | Organization billing cycle tracking | id, organization_id, period_start, period_end, status, total_charges, total_credits, net_amount, closed_at |
+| `billing_transactions` | Detailed billing line items | id, billing_period_id, transaction_type, description, quantity, unit_price, total_amount, created_at |
+| `payment_methods` | Stored payment methods | id, organization_id, stripe_payment_method_id, type, last_four, exp_month, exp_year, is_default, created_at |
+| `stripe_payments` | Stripe payment records | id, organization_id, stripe_payment_intent_id, amount, currency, status, failure_reason, created_at |
+| `stripe_auto_recharge_settings` | Automatic balance recharge configuration | id, organization_id, is_enabled, threshold_amount, recharge_amount, payment_method_id, last_recharge_at, created_at |
+| `auto_billing_attempts` | Automatic billing attempt history | id, organization_id, attempt_type, amount, status, failure_reason, stripe_response, attempted_at |
+| `cps_allocations` | CPS (calls per second) tier allocations | id, organization_id, cps_limit, tier_name, monthly_fee, effective_date, expires_at, created_at |
+| `cps_billing_records` | CPS usage billing records | id, organization_id, billing_period_id, cps_tier, usage_minutes, overage_minutes, overage_charges, created_at |
+| `cps_pricing_tiers` | CPS pricing tier definitions | id, tier_name, cps_limit, monthly_base_fee, per_minute_rate, overage_rate, is_active, created_at |
+| `cps_audit_log` | CPS allocation changes and overrides | id, organization_id, action, old_value, new_value, reason, performed_by, performed_at |
+| `phone_number_billing_events` | Phone number purchase/release billing | id, organization_id, phone_number, event_type, amount, proration_days, created_at |
+| `promotional_codes` | Promotional/discount code definitions | id, code, description, discount_type, discount_value, max_uses, valid_from, valid_until, is_active, created_at |
+| `promotional_code_redemptions` | Promo code usage tracking | id, promotional_code_id, organization_id, redeemed_by, discount_applied, redeemed_at |
+| `usage_records` | Granular usage tracking for billing | id, organization_id, usage_type, resource_id, quantity, unit, recorded_at, billed_at |
 
-#### Telephony
+---
+
+### 5.5 AI Agent Tables (~25 tables)
+
+AI agent configuration, conversation memory, phone book, and agent lifecycle management.
+
 | Table | Purpose | Key Columns |
 |-------|---------|-------------|
-| `phone_numbers` | Provisioned DIDs | id, organization_id, phone_number, provider, assigned_agent_id |
-| `twilio_subaccounts` | Per-org Twilio accounts | id, organization_id, account_sid, auth_token |
-| `a2p_registrations` | 10DLC registration status | id, organization_id, brand_sid, campaign_sid, status |
-| `dnc_entries` | Do-not-call list | id, organization_id, phone_number, reason, added_at |
-| `voicemail_messages` | Voicemail recordings | id, receptionist_id, caller_number, recording_url, transcription |
-| `call_transfers` | Transfer attempt tracking | id, call_id, target_number, status, transfer_type |
-| `extension_registrations` | Softphone extensions | id, organization_id, user_email, extension, client_name |
-| `warm_transfer_logs` | Warm transfer attempt tracking | id, call_id, transfer_type, whisper_content, target_number, status, duration_seconds |
-| `calendar_integrations` | External calendar OAuth connections | id, organization_id, platform, access_token_encrypted, refresh_token_encrypted, sync_enabled |
-| `calendar_events` | Synced calendar events | id, integration_id, external_event_id, title, start_time, end_time, synced_at |
-| `oauth_nonces` | OAuth security nonces | id, nonce, organization_id, user_id, expires_at, consumed_at |
-| `zoom_credentials` | Encrypted Zoom API credentials | id, organization_id, client_id, client_secret_encrypted, access_token_encrypted |
-| `zoom_channels` | Zoom team chat channels | id, organization_id, channel_id, channel_name, created_at |
-| `call_recordings` | Recording metadata and URLs | id, call_id, recording_url, duration_seconds, storage_path, created_at |
+| `ai_agents` | Core agent configurations | id, organization_id, agent_name, agent_type, voice_persona, voice_id, system_prompt, configuration_status, personality_traits, language, max_call_duration, is_active, created_at, updated_at |
+| `ai_agent_updates` | Agent version and update history | id, agent_id, update_type, old_config, new_config, updated_by, reason, created_at |
+| `receptionist_configs` | Inbound receptionist-specific settings | id, agent_id, organization_id, phone_number, business_hours, voicemail_enabled, voicemail_greeting_url, transfer_settings, greeting_prompt, after_hours_behavior, created_at |
+| `agent_intake_sessions` | Agent setup intake conversations | id, organization_id, agent_id, user_id, intake_type, session_data, extracted_config, status, created_at, completed_at |
+| `agent_change_requests` | Customer-requested agent modifications | id, organization_id, agent_id, requested_by, request_type, request_details, priority, status, assigned_to, created_at, resolved_at |
+| `agent_conversation_events` | Real-time conversation event stream | id, conversation_id, event_type, event_data, speaker, timestamp |
+| `agent_conversation_memory` | Persistent conversation context | id, organization_id, agent_id, caller_phone, memory_type, memory_content, confidence, source_call_id, created_at, expires_at |
+| `agent_conversations` | Conversation session records | id, agent_id, organization_id, caller_phone, call_id, started_at, ended_at, turn_count, summary, sentiment_overall |
+| `agent_guardrails` | Safety and compliance guardrails | id, agent_id, guardrail_type, trigger_conditions, action, message, is_active, created_at |
+| `agent_memory_events` | Memory creation/update events | id, memory_id, event_type, old_content, new_content, trigger_source, created_at |
+| `agent_oversight_approvals` | Human oversight approval tracking | id, agent_id, action_type, requires_approval, approved_by, approval_status, approved_at |
+| `contact_memory_profiles` | Caller profile memory aggregation | id, organization_id, caller_phone, caller_name, company, role, preferences, interaction_count, first_contact_at, last_contact_at |
+| `phone_book_entries` | Transfer target directory entries | id, organization_id, receptionist_id, name, phone_number, extension, department, category_id, availability_schedule, priority, is_active, created_at |
+| `phone_book_categories` | Phone book categorization | id, organization_id, name, description, color, icon, sort_order, created_at |
+| `phone_book_usage_logs` | Transfer target usage analytics | id, phone_book_entry_id, call_id, transfer_result, duration_seconds, used_at |
+| `escalation_phrase_processing_logs` | Escalation trigger phrase detection | id, call_id, agent_id, detected_phrase, confidence, action_taken, processed_at |
+| `default_prompts` | System default prompt templates | id, prompt_type, prompt_category, prompt_content, variables[], is_active, version, created_at |
+| `voices` | Available voice configurations | id, voice_name, voice_id, provider, gender, language, accent, sample_url, is_active, created_at |
 
-#### Notifications & Compliance
+---
+
+### 5.6 Messaging/SMS Tables (~25 tables)
+
+SMS messaging, drip campaigns, AI journeys, and texting infrastructure.
+
 | Table | Purpose | Key Columns |
 |-------|---------|-------------|
-| `notification_preferences` | User notification settings | user_id, notification_type, delivery_method, enabled |
-| `legal_documents` | Terms, privacy policies | id, organization_id, document_type, content, version |
-| `consent_records` | User consent tracking | id, organization_id, user_id, consent_type, granted_at |
-| `sms_broadcast_logs` | Master admin SMS broadcast history | id, admin_user_id, recipient_count, message_body, sent_at |
-| `daily_digest_logs` | End of day summary logs | id, organization_id, digest_type, summary_data, generated_at |
+| `sms_messages` | Individual SMS message records | id, organization_id, from_number, to_number, body, direction, status, segments, provider, provider_message_id, cost, sent_at, delivered_at, created_at |
+| `sms_conversations` | SMS conversation threads | id, organization_id, phone_number, lead_id, last_message_at, message_count, is_read, status, created_at |
+| `sms_scheduled_campaigns` | Scheduled SMS campaign definitions | id, organization_id, campaign_name, message_template, scheduled_for, status, target_count, sent_count, created_at |
+| `sms_scheduled_leads` | Leads targeted for scheduled campaigns | id, scheduled_campaign_id, lead_id, phone_number, status, scheduled_at, sent_at |
+| `sms_ai_journeys` | AI-powered SMS journey definitions | id, organization_id, journey_name, journey_config, trigger_conditions, intent_mappings, is_active, created_at |
+| `sms_ai_journey_enrollments` | Lead enrollments in AI journeys | id, journey_id, lead_id, phone_number, current_step, status, enrolled_at, last_interaction_at, completed_at |
+| `drip_campaigns` | SMS drip campaign definitions | id, organization_id, name, description, steps_count, trigger_event, is_active, created_at |
+| `texting_drip_campaigns` | Texting module drip campaign configs | id, organization_id, campaign_name, initial_message, followup_delay, max_messages, opt_out_keywords[], is_active, created_at |
+| `texting_drip_steps` | Individual drip campaign steps | id, drip_campaign_id, step_number, delay_minutes, message_template, conditions, created_at |
+| `texting_drip_enrollments` | Lead enrollments in drip campaigns | id, drip_campaign_id, lead_id, phone_number, current_step, status, enrolled_at, next_step_at, completed_at |
+| `texting_messages` | Texting module message records | id, organization_id, conversation_id, from_number, to_number, body, direction, status, sent_at, created_at |
+| `texting_message_queue` | Outbound message queue | id, organization_id, to_number, from_number, body, priority, scheduled_for, status, attempts, last_attempt_at, created_at |
+| `texting_conversations` | Texting module conversation threads | id, organization_id, contact_phone, agent_phone, lead_id, status, last_activity_at, created_at |
+| `texting_events` | Texting event stream | id, message_id, event_type, event_data, provider_event, timestamp |
+| `texting_call_followups` | Post-call SMS followup tracking | id, call_id, organization_id, lead_phone, message_sent, message_id, delay_minutes, sent_at, created_at |
+| `texting_dnc` | Texting-specific do-not-contact list | id, organization_id, phone_number, reason, source, added_at |
+| `dispatch_message_queue` | Multi-channel message dispatch queue | id, organization_id, channel, recipient, content, priority, status, scheduled_for, dispatched_at, created_at |
+| `dispatch_activity_log` | Message dispatch activity tracking | id, queue_id, activity_type, result, error_message, timestamp |
 
-#### Support
+---
+
+### 5.7 Notification Tables (~15 tables)
+
+User notifications, alerts, SLA monitoring, and broadcast messaging.
+
 | Table | Purpose | Key Columns |
 |-------|---------|-------------|
-| `support_tickets` | Live chat support tickets | id, organization_id, user_id, subject, category, priority, status, created_at |
-| `support_chat_messages` | Chat message history | id, ticket_id, sender_type, message_content, created_at |
-| `ticket_platform_knowledge` | Knowledge base articles | id, topic, keywords, content, last_updated |
+| `notifications` | User notification records | id, user_id, organization_id, notification_type, title, message, data, is_read, read_at, created_at |
+| `notification_types` | Notification type definitions | id, type_key, display_name, description, default_channels[], icon, created_at |
+| `notification_preferences` | Per-user notification settings | id, user_id, notification_type, channel, is_enabled, updated_at |
+| `notification_settings` | Organization notification configuration | id, organization_id, setting_key, setting_value, updated_at |
+| `notification_recipients` | Notification delivery recipients | id, notification_id, recipient_type, recipient_id, channel, status, delivered_at |
+| `notification_alert_log` | Alert delivery tracking | id, notification_id, alert_type, recipient, channel, status, sent_at, delivered_at, failed_reason |
+| `notification_failures` | Failed notification delivery log | id, notification_id, failure_reason, retry_count, last_retry_at, created_at |
+| `staff_notifications` | Internal staff notification queue | id, staff_user_id, notification_type, subject, body, priority, is_read, created_at |
+| `sms_notification_log` | SMS notification delivery log | id, organization_id, recipient_phone, message, status, provider_response, sent_at |
+| `alert_logs` | System alert history | id, organization_id, alert_type, severity, message, context_data, acknowledged_by, acknowledged_at, created_at |
+| `sla_alert_log` | SLA breach alert tracking | id, organization_id, item_type, item_id, sla_threshold_hours, breach_hours, alert_sent_to, sent_at |
+| `broadcast_messages` | Platform-wide broadcast messages | id, sender_id, message_type, subject, body, target_audience, sent_count, sent_at, created_at |
 
-#### Integrations
+---
+
+### 5.8 Audit & Compliance Tables (~15 tables)
+
+Audit logging, RBAC tracking, DNC management, and legal compliance.
+
 | Table | Purpose | Key Columns |
 |-------|---------|-------------|
-| `salesforce_connections` | Salesforce OAuth tokens | id, organization_id, access_token, refresh_token, instance_url |
-| `gohighlevel_connections` | GHL webhook configs | id, organization_id, api_key, location_id |
-| `calendar_sync_configs` | External calendar links | id, organization_id, provider, calendar_id, sync_enabled |
-| `appointments` | Scheduled appointments | id, organization_id, agent_id, start_time, attendee_info |
-| `inbound_leads` | Captured sales leads | id, organization_id, source, contact_info, status |
+| `audit_logs` | General activity audit trail | id, organization_id, user_id, action, resource_type, resource_id, old_value, new_value, ip_address, user_agent, created_at |
+| `admin_audit_log` | Admin action audit trail | id, admin_user_id, action, target_type, target_id, details, ip_address, created_at |
+| `rbac_audit_logs` | Role and permission change tracking | id, organization_id, actor_id, action, subject_type, subject_id, old_permissions, new_permissions, reason, created_at |
+| `dnc_entries` | Organization-level do-not-call list | id, organization_id, phone_number, reason, source, added_by, added_at, expires_at |
+| `do_not_call` | Global DNC registry | id, phone_number, source, reason, is_permanent, added_at |
+| `legal_documents` | Terms, privacy policies, agreements | id, organization_id, document_type, title, content, version, effective_date, is_current, created_at |
+| `user_legal_acceptances` | User agreement acceptances | id, user_id, document_id, accepted_at, ip_address, user_agent |
+| `consent_records` | Communication consent tracking | id, organization_id, contact_phone, consent_type, granted, granted_at, revoked_at, source |
+| `feature_override_audit` | Feature flag override tracking | id, organization_id, feature_key, override_value, set_by, reason, created_at, expires_at |
+| `lojiq_client_audit_log` | Client-specific audit trail | id, client_id, action, details, performed_by, performed_at |
 
-### 5.4 Schema Management
+---
+
+### 5.9 Integration Tables (~25 tables)
+
+Third-party integrations: Salesforce, GoHighLevel, ViciDial, calendar, Zoom, and OAuth.
+
+| Table | Purpose | Key Columns |
+|-------|---------|-------------|
+| `salesforce_credentials` | Salesforce OAuth credentials | id, organization_id, access_token_encrypted, refresh_token_encrypted, instance_url, token_type, expires_at, created_at |
+| `salesforce_integrations` | Salesforce integration configuration | id, organization_id, credentials_id, sync_settings, field_mappings, is_active, last_sync_at, created_at |
+| `salesforce_submissions` | Data submissions to Salesforce | id, organization_id, record_type, record_id, salesforce_id, status, error_message, submitted_at |
+| `salesforce_retry_queue` | Failed Salesforce submission retry queue | id, submission_id, retry_count, next_retry_at, last_error, created_at |
+| `gohighlevel_integrations` | GoHighLevel integration settings | id, organization_id, api_key_encrypted, location_id, sync_settings, field_mappings, is_active, created_at |
+| `gohighlevel_webhook_log` | GHL webhook event log | id, integration_id, event_type, payload, status, processed_at, created_at |
+| `vicidial_integrations` | ViciDial dialer integration | id, organization_id, server_url, api_credentials_encrypted, campaign_mappings, is_active, created_at |
+| `vicidial_webhook_log` | ViciDial webhook event log | id, integration_id, event_type, payload, status, processed_at, created_at |
+| `calendar_integrations` | External calendar OAuth connections | id, organization_id, platform, access_token_encrypted, refresh_token_encrypted, calendar_id, sync_enabled, last_sync_at, created_at |
+| `calendar_events` | Synced calendar events | id, integration_id, external_event_id, title, description, start_time, end_time, attendees[], is_busy, synced_at, created_at |
+| `calendar_conflicts` | Detected calendar conflicts | id, organization_id, event_id_1, event_id_2, conflict_type, resolution_status, detected_at |
+| `zoom_credentials` | Zoom API credentials | id, organization_id, client_id, client_secret_encrypted, access_token_encrypted, refresh_token_encrypted, expires_at, created_at |
+| `zoom_channels` | Zoom team chat channels | id, organization_id, channel_id, channel_name, channel_type, member_count, created_at |
+| `zoom_transfer_logs` | Zoom meeting transfer tracking | id, call_id, zoom_meeting_id, transfer_type, status, meeting_url, started_at, ended_at |
+| `zoom_api_analytics` | Zoom API usage analytics | id, organization_id, endpoint, method, status_code, response_time_ms, called_at |
+| `zoom_rate_limits` | Zoom API rate limit tracking | id, organization_id, endpoint, limit_remaining, limit_reset_at, updated_at |
+| `oauth_nonces` | OAuth security nonces | id, nonce, organization_id, user_id, provider, state, expires_at, consumed_at, created_at |
+
+---
+
+### 5.10 Support Tables (~10 tables)
+
+Customer support ticketing, chat messages, and knowledge base.
+
+| Table | Purpose | Key Columns |
+|-------|---------|-------------|
+| `support_tickets` | Support ticket records | id, organization_id, user_id, subject, description, category, priority, status, assigned_to, created_at, updated_at, resolved_at |
+| `support_messages` | Ticket message history | id, ticket_id, sender_id, sender_type, message_content, attachments[], is_internal, created_at |
+| `support_ticket_notes` | Internal staff notes on tickets | id, ticket_id, author_id, note_content, is_pinned, created_at |
+| `support_phone_calls` | Support-related phone calls | id, ticket_id, call_sid, direction, from_number, to_number, duration_seconds, recording_url, created_at |
+| `support_settings` | Support system configuration | id, organization_id, setting_key, setting_value, updated_at |
+| `support_canned_responses` | Pre-written support responses | id, organization_id, title, category, response_content, shortcut, usage_count, created_at |
+
+---
+
+### 5.11 Scheduling Tables (~15 tables)
+
+Appointment booking, business hours, availability rules, and routing decisions.
+
+| Table | Purpose | Key Columns |
+|-------|---------|-------------|
+| `appointments` | Scheduled appointments | id, organization_id, agent_id, lead_id, title, description, start_time, end_time, timezone, status, attendee_name, attendee_phone, attendee_email, confirmation_sent, reminder_sent, created_at |
+| `ai_scheduler` | AI scheduling agent configuration | id, organization_id, agent_id, scheduling_rules, buffer_minutes, max_daily_appointments, working_days[], is_active, created_at |
+| `receptionist_schedules` | Receptionist work schedules | id, receptionist_id, day_of_week, start_time, end_time, is_active, created_at |
+| `receptionist_availability_rules` | Custom availability rules | id, receptionist_id, rule_type, rule_config, priority, effective_from, effective_until, created_at |
+| `schedule_templates` | Reusable schedule templates | id, organization_id, template_name, schedule_config, is_default, created_at |
+| `schedule_time_periods` | Time period definitions in schedules | id, schedule_id, day_of_week, start_time, end_time, label, created_at |
+| `schedule_exceptions` | One-time schedule overrides | id, schedule_id, exception_date, is_closed, custom_hours, reason, created_at |
+| `business_hours` | Organization business hours | id, organization_id, day_of_week, open_time, close_time, is_closed, timezone, created_at |
+| `business_holidays` | Organization holiday calendar | id, organization_id, holiday_name, holiday_date, is_closed, custom_hours, created_at |
+| `routing_action_log` | Call routing action history | id, call_id, action_type, action_data, result, executed_at |
+| `routing_decision_log` | Routing decision audit trail | id, call_id, decision_type, factors[], selected_route, confidence, alternatives[], decided_at |
+
+---
+
+### 5.12 Portal Tables (~10 tables)
+
+Client success portal, lead management, and client CRM functionality.
+
+| Table | Purpose | Key Columns |
+|-------|---------|-------------|
+| `portal_leads` | Portal-managed lead records | id, organization_id, lojiq_client_id, first_name, last_name, phone, email, company, source, status, assigned_to, custom_fields, created_at, updated_at |
+| `portal_agent_configs` | Portal agent configurations | id, organization_id, agent_type, config_data, is_active, created_at |
+| `portal_tasks` | Portal task management | id, organization_id, assigned_to, title, description, due_date, priority, status, related_lead_id, created_at, completed_at |
+| `portal_sms_messages` | Portal SMS messaging | id, organization_id, lead_id, from_number, to_number, body, direction, status, sent_at, created_at |
+| `portal_sms_templates` | Portal SMS templates | id, organization_id, template_name, template_body, variables[], usage_count, created_at |
+| `lojiq_clients` | lojiq client/customer records | id, organization_id, client_name, contact_name, contact_email, contact_phone, status, notes, created_at, updated_at |
+
+---
+
+### 5.13 Prompt Engineering Tables (~10 tables)
+
+Prompt engineer workforce management, shifts, and workflow tracking.
+
+| Table | Purpose | Key Columns |
+|-------|---------|-------------|
+| `prompt_engineers` | Prompt engineer user records | id, user_id, skill_level, specializations[], max_workload, is_available, created_at |
+| `prompt_engineer_shifts` | Engineer shift schedules | id, engineer_id, shift_date, start_time, end_time, status, break_minutes, created_at |
+| `prompt_engineer_shift_audit` | Shift change audit trail | id, shift_id, action, old_value, new_value, changed_by, changed_at |
+| `prompt_engineering_messages` | Engineer-client messaging | id, organization_id, engineer_id, message_type, subject, body, is_read, created_at |
+| `prompt_engineering_settings` | Prompt engineering system settings | id, setting_key, setting_value, description, updated_at |
+| `work_item_snoozes` | Snoozed work item tracking | id, work_item_type, work_item_id, snoozed_by, snooze_until, reason, created_at |
+| `receptionist_workflow_audit` | Receptionist setup workflow audit | id, receptionist_id, workflow_step, status, completed_by, notes, completed_at |
+
+---
+
+### 5.14 Document Collection Tables (~10 tables)
+
+Document collection workflows, templates, and submission tracking.
+
+| Table | Purpose | Key Columns |
+|-------|---------|-------------|
+| `document_collection_configs` | Document collection configuration | id, organization_id, config_name, required_documents[], instructions, is_active, created_at |
+| `document_collection_requests` | Document requests to contacts | id, organization_id, config_id, contact_phone, contact_email, status, requested_at, expires_at, completed_at |
+| `document_collection_calls` | Calls related to document collection | id, request_id, call_id, call_purpose, outcome, notes, created_at |
+| `document_collection_activity_log` | Document collection activity tracking | id, request_id, activity_type, activity_data, performed_by, performed_at |
+| `document_templates` | Document template definitions | id, organization_id, template_name, template_type, content, variables[], is_active, created_at |
+| `document_requests` | Individual document requests | id, collection_request_id, document_type, status, submitted_at, reviewed_at, reviewer_notes |
+| `document_submissions` | Submitted document records | id, document_request_id, file_url, file_name, file_size, mime_type, uploaded_at |
+
+---
+
+### 5.15 Employee Tables (~5 tables)
+
+AI employee management and task tracking.
+
+| Table | Purpose | Key Columns |
+|-------|---------|-------------|
+| `ai_employees` | AI employee agent definitions | id, organization_id, employee_name, role, capabilities[], personality, system_prompt, is_active, created_at |
+| `employee_roles` | AI employee role definitions | id, organization_id, role_name, role_description, permissions[], created_at |
+| `employee_tasks` | Tasks assigned to AI employees | id, employee_id, task_type, task_description, priority, status, due_date, created_at, completed_at |
+| `employee_task_actions` | Actions taken on employee tasks | id, task_id, action_type, action_data, result, executed_at |
+
+---
+
+### 5.16 Database Views (~5 views)
+
+Pre-computed views for analytics and reporting.
+
+| View | Purpose | Source Tables |
+|------|---------|---------------|
+| `v_enterprise_billing_summary` | Enterprise billing overview with aggregated metrics | organizations, subscriptions, balance_transactions, usage_records |
+| `v_organization_call_usage` | Per-organization call usage statistics | organizations, calls, call_logs, did_usage_records |
+| `v_organization_memberships` | User organization membership with roles | users, user_organizations, user_organization_roles, roles |
+
+---
+
+### 5.17 Schema Management
 
 **Migration Files Location:** `database_migrations/`
 
@@ -13020,16 +13651,74 @@ call_logs
 - Only read operations are permitted via application code
 - The `supabase-quick-query.sh` script can be used for database queries during development
 
-### 5.5 Row-Level Security (RLS)
+### 5.18 Row-Level Security (RLS)
 
-All tables enforce RLS policies for tenant isolation:
+All tables enforce RLS policies for multi-tenant data isolation:
 
 ```sql
--- Example RLS policy pattern
+-- Example RLS policy pattern (applied to all organization-scoped tables)
 CREATE POLICY "Users can only access their organization's data"
 ON campaigns
 FOR ALL
 USING (organization_id = auth.jwt() ->> 'organization_id');
+
+-- Master admin bypass pattern
+CREATE POLICY "Master admins can access all data"
+ON campaigns
+FOR ALL
+USING (
+  EXISTS (
+    SELECT 1 FROM users 
+    WHERE users.id = auth.uid() 
+    AND users.is_master_admin = true
+  )
+);
+```
+
+### 5.19 Key Entity Relationships
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                     PRIMARY ENTITY RELATIONSHIP DIAGRAM                      │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+organizations (Tenant Root)
+├── users (1:N)
+│   ├── user_roles (1:N) ──► roles
+│   ├── user_sessions (1:N)
+│   └── user_preferences (1:N)
+│
+├── ai_agents (1:N)
+│   ├── receptionist_configs (1:1)
+│   ├── phone_book_entries (1:N)
+│   └── agent_conversation_memory (1:N)
+│
+├── campaigns (1:N)
+│   ├── leads (1:N)
+│   │   └── calls (1:N)
+│   │       ├── call_recordings (1:1)
+│   │       ├── call_transfers (1:N)
+│   │       └── call_events (1:N)
+│   ├── campaign_dispositions (1:N)
+│   └── potential_deals (1:N)
+│
+├── phone_numbers (1:N)
+│   ├── did_usage_records (1:N)
+│   └── voicemail_messages (1:N)
+│
+├── subscriptions (1:1)
+│   ├── subscription_usage_records (1:N)
+│   └── payment_methods (1:N)
+│
+├── balance_transactions (1:N)
+│
+├── calendar_integrations (1:N)
+│   └── calendar_events (1:N)
+│
+├── support_tickets (1:N)
+│   └── support_messages (1:N)
+│
+└── notifications (1:N)
 ```
 
 ---
