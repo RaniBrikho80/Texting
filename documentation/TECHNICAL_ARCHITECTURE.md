@@ -22,9 +22,10 @@
      - [1.4.7 AI Campaign Intake Chatbot](#147-ai-campaign-intake-chatbot)
      - [1.4.8 Live Chat Support System](#148-live-chat-support-system)
      - [1.4.9 Autodialer & Campaign Calling Engine](#149-autodialer--campaign-calling-engine)
-    - [1.4.10 Concurrency & Throttling System](#1410-concurrency--throttling-system)
-    - [1.4.11 Compliance Systems (TCPA/DNC/A2P)](#1411-compliance-systems-tcpadnca2p)
-    - [1.4.12 Voicemail System](#1412-voicemail-system)
+     - [1.4.10 Concurrency & Throttling System](#1410-concurrency--throttling-system)
+     - [1.4.11 Compliance Systems (TCPA/DNC/A2P)](#1411-compliance-systems-tcpadnca2p)
+     - [1.4.12 Voicemail System](#1412-voicemail-system)
+     - [1.4.13 Sales-Agent Domain (Public-Facing Sales Agent)](#1413-sales-agent-domain-public-facing-sales-agent)
 2. [Architecture Diagram](#2-architecture-diagram)
 3. [Frontend Architecture](#3-frontend-architecture)
    - [3.1 Technology Stack](#31-technology-stack)
@@ -1968,6 +1969,301 @@ voicemail_max_duration INTEGER DEFAULT 180
    - Archive listened voicemails after 30 days
    - Permanently delete archived voicemails per retention policy
    - Export voicemails before deletion for compliance
+
+---
+
+#### 1.4.13 Sales-Agent Domain (Public-Facing Sales Agent)
+
+**Purpose:** Powers lojiq AI's public-facing inbound support and sales line, enabling AI-driven lead capture, support ticket creation, and SMS follow-up capabilities for callers inquiring about lojiq's products and services.
+
+**Core Components:**
+| Component | File | Responsibility |
+|-----------|------|----------------|
+| sales-agent-tool-routes | `sales-agent/routes/sales-agent-tool-routes.js` | Ultravox tool webhook endpoints for AI agent actions |
+| sales-agent-admin-routes | `sales-agent/routes/sales-agent-admin-routes.js` | Protected admin endpoints for viewing inbound sales leads |
+
+**System Architecture:**
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                     PUBLIC SALES AGENT SYSTEM                                 │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                               │
+│  ┌─────────────────────────────────────────────────────────────────────────┐ │
+│  │                    INBOUND CALL FLOW                                     │ │
+│  │  Caller → lojiq Support Line → Ultravox AI Agent → Tool Execution       │ │
+│  └─────────────────────────────────────────────────────────────────────────┘ │
+│                                    │                                          │
+│         ┌──────────────────────────┼──────────────────────────────────────┐  │
+│         ▼                          ▼                                      ▼  │
+│  ┌─────────────────┐   ┌─────────────────────┐   ┌──────────────────────┐   │
+│  │ captureSalesLead│   │createSupportTicket  │   │   sendSMSFollowUp    │   │
+│  │ • Lead creation │   │ • Ticket creation   │   │ • Telnyx SMS         │   │
+│  │ • Priority map  │   │ • Issue summary     │   │ • Template messages  │   │
+│  │ • Portal leads  │   │ • Callback tracking │   │ • Custom content     │   │
+│  │ • Socket.IO     │   │ • AI summary        │   │ • Feature toggle     │   │
+│  └─────────────────┘   └─────────────────────┘   └──────────────────────┘   │
+│                                    │                                          │
+│                                    ▼                                          │
+│                    ┌─────────────────────────────────┐                       │
+│                    │      Admin Leads Dashboard       │                       │
+│                    │ • Inbound Sales Call filtering   │                       │
+│                    │ • Stage/priority management      │                       │
+│                    │ • Lead assignment                │                       │
+│                    └─────────────────────────────────┘                       │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+**Ultravox Tool Integration**
+
+The Sales-Agent domain exposes three webhook endpoints that Ultravox AI agents can invoke during calls:
+
+| Tool | Endpoint | Purpose |
+|------|----------|---------|
+| `captureSalesLead` | `POST /api/v1/sales-agent/tools/capture-lead` | Save potential customer information to CRM |
+| `createSupportTicketFromCall` | `POST /api/v1/sales-agent/tools/create-support-ticket` | Create support ticket with AI-generated summary |
+| `sendSMSFollowUp` | `POST /api/v1/sales-agent/tools/send-sms-followup` | Send templated or custom SMS to caller |
+
+**Tool Request/Response Pattern:**
+
+All tools return a `speakableResponse` field that the AI agent can read aloud to the caller:
+
+```json
+{
+  "success": true,
+  "message": "Lead captured successfully",
+  "leadId": "uuid",
+  "speakableResponse": "Perfect! I've saved your information. You'll receive details about starting your free trial shortly."
+}
+```
+
+---
+
+**Lead Capture Tool (captureSalesLead)**
+
+Captures comprehensive lead information during or after the sales conversation.
+
+**Request Schema:**
+```json
+{
+  "ultravoxCallId": "string",
+  "leadData": {
+    "caller_name": "John Smith",
+    "caller_email": "john@company.com",
+    "caller_phone": "+15551234567",
+    "company_name": "Smith Industries",
+    "business_type": "Healthcare",
+    "estimated_monthly_call_volume": "500-1000",
+    "current_solution": "Live answering service",
+    "pain_points": "Cost too high, inconsistent quality",
+    "interest_level": "hot|warm|cold|unknown",
+    "product_interest": "AI Receptionist",
+    "free_trial_interested": true,
+    "conversation_summary": "Caller interested in reducing costs...",
+    "caller_questions": "Asked about pricing and integration",
+    "objections": "Concerned about AI reliability",
+    "next_steps": "Schedule demo for next week",
+    "referral_source": "Google search"
+  }
+}
+```
+
+**Lead Processing Pipeline:**
+
+1. **Call Context Retrieval:**
+   - Fetch call metadata from `call_logs` using Ultravox call ID
+   - Extract caller phone if not provided in leadData
+
+2. **Priority Mapping:**
+   | Interest Level | Priority |
+   |----------------|----------|
+   | `hot` | `urgent` |
+   | `warm` | `high` |
+   | `cold` | `medium` |
+   | `unknown` | `medium` |
+
+3. **Portal Lead Creation:**
+   - Creates record in `portal_leads` table via PortalLeadService
+   - Source: `Inbound Sales Call` (used for filtering in admin view)
+   - Tags: `['inbound-call', 'sales-agent', interest_level, product_interest]`
+   - AssignedTo: `sales-team`
+
+4. **Real-time Notification:**
+   - Emits `portal:new_lead` Socket.IO event for live dashboard updates
+
+**Database Storage:**
+```sql
+portal_leads: id, organization_name, contact_name, email, phone,
+              stage, priority, source, notes, assigned_to, tags[],
+              created_at, updated_at, updated_by
+```
+
+---
+
+**Support Ticket Creation Tool (createSupportTicketFromCall)**
+
+Creates support tickets for callers with issues requiring human attention.
+
+**Request Schema:**
+```json
+{
+  "ultravoxCallId": "string",
+  "ticketData": {
+    "caller_name": "Jane Doe",
+    "caller_email": "jane@example.com",
+    "caller_phone": "+15559876543",
+    "subject": "Integration issue with Twilio",
+    "category": "technical|billing|general|feature_request",
+    "priority": "high|medium|low",
+    "issue_description": "Unable to connect phone numbers...",
+    "conversation_summary": "Caller reported integration problems...",
+    "callback_preferred": true,
+    "callback_time_preference": "tomorrow morning"
+  }
+}
+```
+
+**Ticket Creation Flow:**
+
+1. **Organization Resolution:**
+   - Attempts to link ticket to caller's organization via call context
+   - Falls back to `LOJIQ_INTERNAL_ORG_ID` for unidentified callers
+
+2. **AI Summary Generation:**
+   - Combines call source, caller info, issue description, and conversation summary
+   - Formats as structured AI summary for quick triage
+
+3. **Ticket Record Creation:**
+   - Status: `open`
+   - `needs_human_review: true` (always requires follow-up)
+   - `ai_handled: false` (human escalation required)
+
+4. **Initial Message:**
+   - Creates system message in `support_messages` with conversation context
+   - Sender: `AI Support Agent`
+
+5. **Real-time Notification:**
+   - Emits `support:new_ticket` to organization room for dashboard updates
+
+**Response with Ticket Reference:**
+```json
+{
+  "success": true,
+  "ticketId": "uuid",
+  "ticketNumber": "A1B2C3D4",
+  "speakableResponse": "I've created a support ticket for you. Our team will call you back tomorrow morning. Your ticket reference is A1B2C3D4."
+}
+```
+
+---
+
+**SMS Follow-Up Tool (sendSMSFollowUp)**
+
+Sends SMS messages to callers with information they requested.
+
+**Request Schema:**
+```json
+{
+  "ultravoxCallId": "string",
+  "messageType": "free_trial_signup|demo_info|pricing_info|contact_info|custom",
+  "recipientPhone": "+15551234567",
+  "recipientName": "John",
+  "customMessage": "Optional custom message content"
+}
+```
+
+**Pre-Built SMS Templates:**
+
+| Template | Content |
+|----------|---------|
+| `free_trial_signup` | Free trial signup link with promo code |
+| `demo_info` | Demo booking link |
+| `pricing_info` | Pricing page link with offer mention |
+| `contact_info` | Support contact details |
+
+**SMS Delivery Flow:**
+
+1. **Feature Flag Check:**
+   - Controlled by `LOJIQ_SUPPORT_AGENT_SMS_ENABLED` environment variable
+   - If disabled, returns queued status with promise of manual follow-up
+
+2. **Template Selection:**
+   - Custom message takes precedence if `messageType === 'custom'`
+   - Falls back to `free_trial_signup` if template not found
+
+3. **Telnyx Delivery:**
+   - Uses Telnyx API for SMS sending
+   - From number: `LOJIQ_SUPPORT_AGENT_SMS_FROM_NUMBER` or `TELNYX_FROM_NUMBER`
+   - Logs message ID for tracking
+
+**Configuration:**
+| Environment Variable | Purpose |
+|---------------------|---------|
+| `LOJIQ_SUPPORT_AGENT_SMS_ENABLED` | Enable/disable SMS sending (`true`/`false`) |
+| `LOJIQ_SUPPORT_AGENT_SMS_FROM_NUMBER` | Dedicated SMS sender number |
+| `TELNYX_API_KEY` | Telnyx authentication |
+| `TELNYX_FROM_NUMBER` | Fallback sender number |
+
+---
+
+**Admin Routes (Inbound Leads Management)**
+
+Protected endpoints for internal team to view and manage captured sales leads.
+
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| `/api/v1/sales-agent/leads` | GET | Fetch inbound sales leads with filtering |
+| `/api/v1/sales-agent/leads/:leadId` | PATCH | Update lead stage, priority, or assignment |
+
+**GET /leads Query Parameters:**
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `priority` | string | Filter by `urgent`, `high`, `medium`, `low` |
+| `stage` | string | Filter by pipeline stage |
+| `limit` | number | Results per page (default: 50) |
+| `offset` | number | Pagination offset |
+
+**PATCH /leads/:leadId Allowed Fields:**
+- `stage` - Pipeline stage update
+- `priority` - Lead priority
+- `assigned_to` - Team member assignment
+- `notes` - Additional notes
+- `tags` - Array of tags
+- `last_contact` - Last contact timestamp
+
+**Response Transformation:**
+All responses convert snake_case database fields to camelCase for frontend consumption.
+
+---
+
+**Integration Flow Summary**
+
+```
+┌──────────────────────────────────────────────────────────────────────────┐
+│                     COMPLETE CALL LIFECYCLE                               │
+├──────────────────────────────────────────────────────────────────────────┤
+│                                                                           │
+│  1. CALL INITIATION                                                       │
+│     └─ Caller dials lojiq support line → Twilio routes to Ultravox AI    │
+│                                                                           │
+│  2. AI CONVERSATION                                                       │
+│     └─ Ultravox AI engages caller, gathers information, answers questions│
+│                                                                           │
+│  3. TOOL INVOCATION (based on conversation outcome)                       │
+│     ├─ Sales Interest → captureSalesLead → portal_leads table            │
+│     ├─ Support Issue → createSupportTicket → support_tickets table       │
+│     └─ Info Request → sendSMSFollowUp → Telnyx SMS delivery              │
+│                                                                           │
+│  4. REAL-TIME UPDATES                                                     │
+│     └─ Socket.IO events notify dashboards of new leads/tickets           │
+│                                                                           │
+│  5. ADMIN MANAGEMENT                                                      │
+│     └─ Sales team views leads via /api/v1/sales-agent/leads              │
+│                                                                           │
+└──────────────────────────────────────────────────────────────────────────┘
+```
 
 ---
 
@@ -5496,34 +5792,683 @@ The platform supports multiple CRM integrations for lead delivery, opportunity t
 
 #### Salesforce Integration
 
-**Components:**
-| Component | File | Responsibility |
-|-----------|------|----------------|
-| SalesforceApiService | `integrations/services/SalesforceApiService.js` | REST API operations (Lead, Contact, Case, Opportunity) |
-| SalesforceCredentialsService | `integrations/services/SalesforceCredentialsService.js` | OAuth token management, encryption |
-| salesforce-admin-routes.js | `integrations/routes/salesforce-admin-routes.js` | Admin configuration endpoints |
-| salesforce-intake-routes.js | `integrations/routes/salesforce-intake-routes.js` | Call intake to Salesforce |
+The Salesforce integration provides comprehensive CRM connectivity with organization-scoped credentials, per-agent configuration, intelligent data routing, file attachments, and robust retry mechanisms.
 
-**Authentication:**
-- Uses Salesforce OAuth 2.0 (Web Server Flow)
-- Tokens encrypted with AES-256-GCM using `SALESFORCE_ENCRYPTION_KEY`
-- Automatic token refresh when approaching expiration
-- Instance URL stored per organization
+**Service Architecture Overview:**
 
-**API Capabilities:**
-| Operation | Endpoint | Description |
-|-----------|----------|-------------|
-| Create Lead | `POST /sobjects/Lead` | New lead from AI call |
-| Create Case | `POST /sobjects/Case` | Support ticket creation |
-| Create Contact | `POST /sobjects/Contact` | Contact record creation |
-| Create Opportunity | `POST /sobjects/Opportunity` | Deal from detected opportunity |
-| Update Record | `PATCH /sobjects/{type}/{id}` | Update any Salesforce object |
-| Query Records | `GET /query?q={SOQL}` | SOQL queries |
+```
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                        Salesforce Integration Architecture                       │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                  │
+│  ┌─────────────────────┐    ┌─────────────────────────┐                         │
+│  │   AI Agent Call     │───▶│ SalesforceSubmission    │                         │
+│  │   (Ultravox Tool)   │    │ Service                 │                         │
+│  └─────────────────────┘    └───────────┬─────────────┘                         │
+│                                         │                                        │
+│                                         ▼                                        │
+│  ┌─────────────────────┐    ┌─────────────────────────┐                         │
+│  │ SalesforceIntegra-  │◀───│ Field Mapping +         │                         │
+│  │ tionsService        │    │ Transform               │                         │
+│  │ (Per-Agent Config)  │    └───────────┬─────────────┘                         │
+│  └─────────────────────┘                │                                        │
+│                                         ▼                                        │
+│  ┌─────────────────────┐    ┌─────────────────────────┐                         │
+│  │ SalesforceCreden-   │───▶│ SalesforceApiService    │                         │
+│  │ tialsService        │    │ (REST API Operations)   │                         │
+│  │ (OAuth + Encryption)│    └───────────┬─────────────┘                         │
+│  └─────────────────────┘                │                                        │
+│                                         ▼                                        │
+│  ┌─────────────────────┐    ┌─────────────────────────┐    ┌──────────────────┐ │
+│  │ SalesforceSubmis-   │───▶│ salesforce_submissions  │───▶│ SalesforceRetry- │ │
+│  │ sionsService        │    │ (Audit Log)             │    │ Processor        │ │
+│  │ (Tracking + Stats)  │    └───────────┬─────────────┘    └──────────────────┘ │
+│  └─────────────────────┘                │                                        │
+│                                         ▼                                        │
+│  ┌─────────────────────┐    ┌─────────────────────────┐                         │
+│  │ SalesforceFile-     │───▶│ SalesforceRecording-    │                         │
+│  │ Service             │    │ AttachmentService       │                         │
+│  │ (ContentVersion API)│    │ (Call Recording Upload) │                         │
+│  └─────────────────────┘    └─────────────────────────┘                         │
+│                                                                                  │
+└─────────────────────────────────────────────────────────────────────────────────┘
+```
 
-**AI Tool Integration:**
-- `submitIntakeToSalesforce` Ultravox tool creates Salesforce records mid-call
-- Supports custom field mapping per organization
-- Includes call recording URL and transcript in notes
+---
+
+##### 6.6.1 SalesforceApiService
+
+**File:** `integrations/services/SalesforceApiService.js`
+
+**Purpose:** Core service for all Salesforce REST API interactions with organization-aware credential handling.
+
+**Key Methods:**
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `makeRequest()` | organizationId, endpoint, options | Authenticated API request with auto-refresh |
+| `createLead()` | organizationId, leadData | Create Lead record (requires LastName, Company) |
+| `createCase()` | organizationId, caseData | Create Case record (requires Subject) |
+| `createContact()` | organizationId, contactData | Create Contact record (requires LastName) |
+| `createOpportunity()` | organizationId, opportunityData | Create Opportunity record |
+| `createPersonAccount()` | organizationId, contactData | Create Person Account (for law firms) |
+| `createCustomObject()` | organizationId, objectType, data | Create any custom sObject |
+| `updateRecord()` | organizationId, objectType, recordId, data | Update existing record |
+| `query()` | organizationId, soqlQuery | Execute SOQL query |
+| `getAvailableObjects()` | organizationId | List sObjects for field mapping UI |
+| `getObjectFields()` | organizationId, objectType | Describe fields for mapping UI |
+| `submitIntakeData()` | organizationId, integrationConfig, intakeData | Hybrid routing (Lead or Opportunity) |
+
+**API Version:** `v58.0`
+
+**Hybrid Intake Routing (Law Firm Pattern):**
+
+The `submitIntakeData()` method implements intelligent routing based on intake completeness:
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    Intake Completeness Check                    │
+├─────────────────────────────────────────────────────────────────┤
+│  Required Fields for Complete Intake:                           │
+│  • full_legal_name       • phone_number                         │
+│  • email_address         • case_type                            │
+│  • incident_date         • incident_summary                     │
+│  • lead_source                                                  │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                 │
+│  ┌─────────────────┐                     ┌──────────────────┐   │
+│  │ Missing Fields? │───── YES ──────────▶│ Create LEAD      │   │
+│  │                 │                     │ (Partial Intake) │   │
+│  └────────┬────────┘                     └──────────────────┘   │
+│           │                                                     │
+│           NO                                                    │
+│           │                                                     │
+│           ▼                                                     │
+│  ┌─────────────────────────────────────────┐                    │
+│  │ Create PERSON ACCOUNT + OPPORTUNITY     │                    │
+│  │ (Complete Intake)                       │                    │
+│  └─────────────────────────────────────────┘                    │
+│                                                                 │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+**Error Handling:**
+- 401 responses trigger automatic token refresh via `SalesforceCredentialsService.refreshAccessToken()`
+- All errors logged with organizationId and endpoint context
+- Returns `{ success: boolean, error?: string, data?: object }`
+
+---
+
+##### 6.6.2 SalesforceCredentialsService
+
+**File:** `integrations/services/SalesforceCredentialsService.js`
+
+**Purpose:** Manages organization-scoped Salesforce OAuth credentials with AES-256-GCM encryption.
+
+**Security Features:**
+
+| Feature | Implementation |
+|---------|----------------|
+| Encryption Algorithm | AES-256-GCM (authenticated encryption) |
+| Key Derivation | SHA-256 hash of `SALESFORCE_ENCRYPTION_KEY` |
+| IV Generation | Random 16 bytes per encryption |
+| Storage Format | `iv:authTag:encryptedData` |
+| Key Requirements | Minimum 32 characters, validated on startup |
+
+**OAuth 2.0 Flow:**
+
+```
+┌────────────────────────────────────────────────────────────────────────────┐
+│                      Salesforce OAuth 2.0 Web Server Flow                  │
+├────────────────────────────────────────────────────────────────────────────┤
+│                                                                            │
+│  1. AUTHORIZATION                                                          │
+│  ┌──────────┐     ┌──────────────────────────────────────────┐             │
+│  │ User     │────▶│ Salesforce Authorization URL             │             │
+│  │ Browser  │     │ {instance}/services/oauth2/authorize     │             │
+│  └──────────┘     └──────────────────────────────────────────┘             │
+│                                         │                                  │
+│                                         ▼                                  │
+│  2. CALLBACK (Authorization Code)                                          │
+│  ┌──────────────────────────────────────────┐                              │
+│  │ lojiq AI Backend receives code           │                              │
+│  │ POST /services/oauth2/token              │                              │
+│  │ • grant_type: authorization_code         │                              │
+│  │ • client_id, client_secret               │                              │
+│  └──────────────────────────────────────────┘                              │
+│                                         │                                  │
+│                                         ▼                                  │
+│  3. TOKEN STORAGE                                                          │
+│  ┌──────────────────────────────────────────┐                              │
+│  │ saveCredentials()                        │                              │
+│  │ • Encrypt: access_token, refresh_token   │                              │
+│  │ • Encrypt: client_id, client_secret      │                              │
+│  │ • Store: instance_url (plain text)       │                              │
+│  │ • Calculate: token_expires_at            │                              │
+│  └──────────────────────────────────────────┘                              │
+│                                         │                                  │
+│                                         ▼                                  │
+│  4. TOKEN REFRESH (Automatic)                                              │
+│  ┌──────────────────────────────────────────┐                              │
+│  │ refreshAccessToken()                     │                              │
+│  │ • POST {instance}/services/oauth2/token  │                              │
+│  │ • grant_type: refresh_token              │                              │
+│  │ • Triggered 5 minutes before expiration  │                              │
+│  └──────────────────────────────────────────┘                              │
+│                                                                            │
+└────────────────────────────────────────────────────────────────────────────┘
+```
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `saveCredentials()` | Upsert encrypted credentials for organization |
+| `getCredentials()` | Retrieve and decrypt credentials |
+| `updateAccessToken()` | Update token after refresh |
+| `refreshAccessToken()` | OAuth refresh token flow |
+| `testConnection()` | Verify Salesforce connectivity |
+| `deleteCredentials()` | Remove credentials for organization |
+| `getValidAccessToken()` | Get token, auto-refresh if expiring |
+| `isTokenExpired()` | Check if token expires within 5 minutes |
+
+**Database Table:** `salesforce_credentials`
+```sql
+salesforce_credentials: 
+  id, organization_id, salesforce_instance_url,
+  salesforce_client_id (encrypted), salesforce_client_secret (encrypted),
+  salesforce_access_token (encrypted), salesforce_refresh_token (encrypted),
+  token_expires_at, is_active, last_connection_test_at,
+  last_connection_test_status, connection_error_message
+```
+
+---
+
+##### 6.6.3 SalesforceIntegrationsService
+
+**File:** `integrations/services/SalesforceIntegrationsService.js`
+
+**Purpose:** Manages per-AI-agent Salesforce integration configurations, enabling different agents to submit to different Salesforce objects with custom field mappings.
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `createOrUpdateIntegration()` | Upsert integration config for an AI agent |
+| `getIntegration()` | Get integration config by agent ID |
+| `getOrganizationIntegrations()` | List all integrations for organization |
+| `toggleIntegrationStatus()` | Enable/disable integration |
+| `deleteIntegration()` | Remove integration |
+| `updateFieldMappings()` | Update field mapping configuration |
+| `isIntegrationEnabled()` | Check if agent has active integration |
+| `getIntegrationStats()` | Get submission statistics for organization |
+
+**Integration Configuration:**
+
+```javascript
+{
+  organization_id: "uuid",
+  ai_agent_id: "uuid",
+  salesforce_object_type: "Lead" | "Account" | "Opportunity" | "Intake__c",
+  field_mappings: {
+    "caller_name": "LastName",
+    "caller_phone": "Phone",
+    "caller_email": "Email",
+    "case_type": "Case_Type__c"
+  },
+  additional_fields: {
+    "LeadSource": "AI Phone Call",
+    "Status": "New"
+  },
+  is_active: true,
+  enable_real_time_submission: true,
+  enable_post_call_validation: true
+}
+```
+
+**Statistics Aggregation:**
+- Total integrations per organization
+- Active vs inactive count
+- Last 30-day submission stats (success/failed/pending)
+- Success rate percentage
+
+**Database Table:** `salesforce_integrations`
+
+---
+
+##### 6.6.4 SalesforceSubmissionService
+
+**File:** `integrations/services/SalesforceSubmissionService.js`
+
+**Purpose:** Handles intake data submission to Salesforce with field mapping transformation. Uses `jsforce` library for API connectivity.
+
+**Submission Flow:**
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                        Intake Submission Pipeline                           │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                             │
+│  1. ┌───────────────────────────────────────────────────┐                   │
+│     │ Get Salesforce Credentials for Organization       │                   │
+│     └───────────────────────────────────────────────────┘                   │
+│                               │                                             │
+│                               ▼                                             │
+│  2. ┌───────────────────────────────────────────────────┐                   │
+│     │ Get Integration Config for AI Agent               │                   │
+│     │ • Object type, field mappings, additional fields  │                   │
+│     └───────────────────────────────────────────────────┘                   │
+│                               │                                             │
+│                               ▼                                             │
+│  3. ┌───────────────────────────────────────────────────┐                   │
+│     │ Transform Intake Data                             │                   │
+│     │ • Apply field mappings (intake → Salesforce)      │                   │
+│     │ • Merge additional static fields                  │                   │
+│     └───────────────────────────────────────────────────┘                   │
+│                               │                                             │
+│                               ▼                                             │
+│  4. ┌───────────────────────────────────────────────────┐                   │
+│     │ Create Submission Record (status: pending)        │                   │
+│     └───────────────────────────────────────────────────┘                   │
+│                               │                                             │
+│                               ▼                                             │
+│  5. ┌───────────────────────────────────────────────────┐                   │
+│     │ Connect to Salesforce (jsforce)                   │                   │
+│     │ • Auto-refresh expired tokens                     │                   │
+│     └───────────────────────────────────────────────────┘                   │
+│                               │                                             │
+│                               ▼                                             │
+│  6. ┌───────────────────────────────────────────────────┐                   │
+│     │ Create Record by Object Type                      │                   │
+│     │ • Account → createAccount()                       │                   │
+│     │ • Lead → createLead()                             │                   │
+│     │ • Intake__c → createCustomObject()                │                   │
+│     └───────────────────────────────────────────────────┘                   │
+│                               │                                             │
+│                    ┌──────────┴──────────┐                                  │
+│                    │                     │                                  │
+│                SUCCESS                 FAILURE                              │
+│                    │                     │                                  │
+│                    ▼                     ▼                                  │
+│        ┌──────────────────┐   ┌──────────────────────────┐                  │
+│        │ Update Submission │   │ Mark Failed + Add to     │                  │
+│        │ status: success   │   │ Retry Queue              │                  │
+│        │ record_id: xxx    │   │ (1 minute initial delay) │                  │
+│        └──────────────────┘   └──────────────────────────┘                  │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+**Submission Types:**
+- `real_time` - During call via Ultravox tool
+- `post_call_qa` - After call with QA validation
+
+**Token Refresh Pattern:**
+- Detects `INVALID_SESSION_ID` error
+- Calls OAuth refresh endpoint
+- Retries with new access token
+
+---
+
+##### 6.6.5 SalesforceSubmissionsService
+
+**File:** `integrations/services/SalesforceSubmissionsService.js`
+
+**Purpose:** Manages Salesforce submission tracking, audit logs, and retry queue with pagination and filtering.
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `createSubmission()` | Create new submission record |
+| `updateSubmissionStatus()` | Update status with additional data |
+| `getSubmission()` | Get single submission by ID |
+| `getCallSubmissions()` | Get all submissions for a call |
+| `getOrganizationSubmissions()` | Paginated list with filters |
+| `addToRetryQueue()` | Add failed submission to retry queue |
+| `getPendingRetries()` | Get items ready for retry |
+| `updateRetryQueue()` | Update retry queue item |
+| `processRetry()` | Calculate next retry with backoff |
+| `completeRetry()` | Mark retry as completed |
+| `getSubmissionStats()` | Get statistics for organization |
+
+**Submission Status Flow:**
+
+```
+pending → success
+        → failed → retrying → success
+                            → failed (max retries)
+```
+
+**Retry Queue with Exponential Backoff:**
+
+| Retry Attempt | Backoff Time | Max |
+|---------------|--------------|-----|
+| 1 | 1 minute | - |
+| 2 | 2 minutes | - |
+| 3 | 4 minutes | - |
+| 4 | 8 minutes | - |
+| 5 | 16 minutes | - |
+| 5+ | Dead letter queue | 1 hour max |
+
+**Statistics Available:**
+```javascript
+{
+  total: 150,
+  byStatus: { success: 142, failed: 3, pending: 2, retrying: 3 },
+  byType: { real_time: 140, post_call_qa: 8, manual_retry: 2 },
+  successRate: 95
+}
+```
+
+**Database Tables:** `salesforce_submissions`, `salesforce_retry_queue`
+
+---
+
+##### 6.6.6 SalesforceFileService
+
+**File:** `integrations/services/SalesforceFileService.js`
+
+**Purpose:** Handles file uploads to Salesforce using ContentVersion and ContentDocumentLink APIs for attaching call recordings.
+
+**File Upload Flow:**
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                    Salesforce File Upload (Content API)                     │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                             │
+│  STEP 1: Create ContentVersion                                              │
+│  ┌───────────────────────────────────────────────────────────┐              │
+│  │ POST /sobjects/ContentVersion                             │              │
+│  │ {                                                         │              │
+│  │   "Title": "call-recording-{callId}",                     │              │
+│  │   "PathOnClient": "call-recording-{callId}.mp3",          │              │
+│  │   "VersionData": "<base64_encoded_file>",                 │              │
+│  │   "ContentLocation": "S"  // Stored in Salesforce         │              │
+│  │ }                                                         │              │
+│  └───────────────────────────────────────────────────────────┘              │
+│                               │                                             │
+│                               ▼                                             │
+│  STEP 2: Query ContentDocumentId                                            │
+│  ┌───────────────────────────────────────────────────────────┐              │
+│  │ SELECT ContentDocumentId FROM ContentVersion              │              │
+│  │ WHERE Id = '{contentVersionId}'                           │              │
+│  └───────────────────────────────────────────────────────────┘              │
+│                               │                                             │
+│                               ▼                                             │
+│  STEP 3: Create ContentDocumentLink                                         │
+│  ┌───────────────────────────────────────────────────────────┐              │
+│  │ POST /sobjects/ContentDocumentLink                        │              │
+│  │ {                                                         │              │
+│  │   "ContentDocumentId": "{id}",                            │              │
+│  │   "LinkedEntityId": "{leadId|opportunityId}",             │              │
+│  │   "ShareType": "V",        // Viewer permission           │              │
+│  │   "Visibility": "AllUsers" // Visible to users with access│              │
+│  │ }                                                         │              │
+│  └───────────────────────────────────────────────────────────┘              │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `uploadFileToRecord()` | Full orchestration: upload file + link to record |
+| `createContentVersion()` | Upload file to Salesforce (returns ContentDocumentId) |
+| `linkFileToRecord()` | Create ContentDocumentLink to attach file |
+| `checkFileExists()` | Check for duplicate files on a record |
+
+**Supported MIME Types:** `audio/mpeg`, `audio/wav`, `application/pdf`, etc.
+
+---
+
+##### 6.6.7 SalesforceRecordingAttachmentService
+
+**File:** `integrations/services/SalesforceRecordingAttachmentService.js`
+
+**Purpose:** Orchestrates the end-to-end process of downloading call recordings from Supabase Storage and attaching them to Salesforce records.
+
+**Recording Attachment Flow:**
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                   Call Recording → Salesforce Attachment                    │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                             │
+│  ┌─────────────────────┐                                                    │
+│  │ 1. Get Recording    │                                                    │
+│  │    Path/URL         │                                                    │
+│  └──────────┬──────────┘                                                    │
+│             │                                                               │
+│             ▼                                                               │
+│  ┌─────────────────────┐    ┌──────────────────────────────────────┐        │
+│  │ 2. Try Supabase     │───▶│ Generate Fresh Signed URL (1hr TTL)  │        │
+│  │    Storage First    │    └──────────────────────────────────────┘        │
+│  └──────────┬──────────┘                                                    │
+│             │                                                               │
+│             │ Supabase fails?                                               │
+│             ▼                                                               │
+│  ┌─────────────────────┐                                                    │
+│  │ 3. Fallback to      │                                                    │
+│  │    Ultravox API     │                                                    │
+│  └──────────┬──────────┘                                                    │
+│             │                                                               │
+│             ▼                                                               │
+│  ┌─────────────────────┐                                                    │
+│  │ 4. Download as      │                                                    │
+│  │    Buffer           │                                                    │
+│  └──────────┬──────────┘                                                    │
+│             │                                                               │
+│             ▼                                                               │
+│  ┌─────────────────────┐    ┌──────────────────────────────────────┐        │
+│  │ 5. Upload via       │───▶│ SalesforceFileService                │        │
+│  │    File Service     │    │ • ContentVersion + ContentDocumentLink│        │
+│  └──────────┬──────────┘    └──────────────────────────────────────┘        │
+│             │                                                               │
+│             ▼                                                               │
+│  ┌─────────────────────┐                                                    │
+│  │ 6. Update Submission│                                                    │
+│  │    • recording_url  │                                                    │
+│  │    • attached_at    │                                                    │
+│  └─────────────────────┘                                                    │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `attachRecordingToSalesforceRecord()` | Main orchestration function |
+| `findSalesforceSubmission()` | Find submission by Ultravox call ID |
+| `updateSubmissionRecordingSuccess()` | Record successful attachment |
+| `updateSubmissionRecordingError()` | Record attachment failure |
+| `processPendingRecordingAttachments()` | Batch process pending attachments |
+
+**Batch Processing:**
+- Finds submissions with `recording_attached_at = null`
+- Processes up to 50 per batch
+- Tracks succeeded/failed counts
+
+---
+
+##### 6.6.8 SalesforceRetryProcessor
+
+**File:** `integrations/services/SalesforceRetryProcessor.js`
+
+**Purpose:** Background processor that handles retry logic for failed Salesforce submissions and recording attachments with exponential backoff.
+
+**Processor Configuration:**
+
+| Setting | Value |
+|---------|-------|
+| Retry Interval | 5 minutes |
+| Max Batch Size | 10 items per run |
+| Max Retry Attempts | 5 |
+| Backoff Formula | `5 × 2^retryCount` minutes |
+
+**Retry Schedule:**
+
+| Attempt | Delay After Failure |
+|---------|---------------------|
+| 1 | 5 minutes |
+| 2 | 10 minutes |
+| 3 | 20 minutes |
+| 4 | 40 minutes |
+| 5 | 80 minutes (final attempt) |
+
+**Job Types:**
+
+| Job Type | Handler Method |
+|----------|----------------|
+| `submission` | `processSalesforceSubmission()` |
+| `recording_attachment` | `processRecordingAttachment()` |
+
+**Retry Processing Flow:**
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                       Retry Processor (Every 5 Minutes)                     │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                             │
+│  1. ┌───────────────────────────────────────────────────────────┐           │
+│     │ Query salesforce_retry_queue                              │           │
+│     │ WHERE next_retry_at <= NOW()                              │           │
+│     │ AND retry_count < 5                                       │           │
+│     │ ORDER BY next_retry_at ASC                                │           │
+│     │ LIMIT 10                                                  │           │
+│     └───────────────────────────────────────────────────────────┘           │
+│                               │                                             │
+│                               ▼                                             │
+│  2. For each retry item:                                                    │
+│     ┌───────────────────────────────────────────────────────────┐           │
+│     │ Route by job_type:                                        │           │
+│     │ • 'submission' → processSalesforceSubmission()            │           │
+│     │ • 'recording_attachment' → processRecordingAttachment()   │           │
+│     └───────────────────────────────────────────────────────────┘           │
+│                               │                                             │
+│                    ┌──────────┴──────────┐                                  │
+│                    │                     │                                  │
+│                SUCCESS                 FAILURE                              │
+│                    │                     │                                  │
+│                    ▼                     ▼                                  │
+│        ┌──────────────────┐   ┌──────────────────────────────┐              │
+│        │ removeFromQueue()│   │ retry_count < 5?             │              │
+│        │ Update submission│   │ • YES: Schedule next retry   │              │
+│        │ status: success  │   │ • NO: markAsFailed()         │              │
+│        └──────────────────┘   │       Move to dead letter    │              │
+│                               └──────────────────────────────┘              │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+**Idempotency:**
+- Recording attachments check `recording_attached_at` before processing
+- Skips if already attached
+
+**Field Mapping Helpers:**
+
+| Method | Description |
+|--------|-------------|
+| `mapToLead()` | Transform payload to Lead fields |
+| `mapToCase()` | Transform payload to Case fields |
+| `mapToContact()` | Transform payload to Contact fields |
+
+---
+
+##### Salesforce Database Schema
+
+```sql
+-- Organization OAuth credentials (encrypted)
+salesforce_credentials:
+  id UUID PRIMARY KEY,
+  organization_id UUID UNIQUE REFERENCES organizations(id),
+  salesforce_instance_url TEXT,
+  salesforce_client_id TEXT,        -- AES-256-GCM encrypted
+  salesforce_client_secret TEXT,    -- AES-256-GCM encrypted
+  salesforce_access_token TEXT,     -- AES-256-GCM encrypted
+  salesforce_refresh_token TEXT,    -- AES-256-GCM encrypted
+  token_expires_at TIMESTAMP,
+  is_active BOOLEAN DEFAULT true,
+  last_connection_test_at TIMESTAMP,
+  last_connection_test_status TEXT,
+  connection_error_message TEXT,
+  created_at TIMESTAMP,
+  updated_at TIMESTAMP
+
+-- Per-agent integration configuration
+salesforce_integrations:
+  id UUID PRIMARY KEY,
+  organization_id UUID REFERENCES organizations(id),
+  ai_agent_id UUID REFERENCES ai_agents(agent_id),
+  salesforce_object_type TEXT,      -- Lead, Account, Opportunity, Intake__c
+  field_mappings JSONB,             -- { intake_field: sf_field }
+  additional_fields JSONB,          -- Static fields to include
+  salesforce_record_type_id TEXT,
+  salesforce_owner_id TEXT,
+  is_active BOOLEAN DEFAULT true,
+  enable_real_time_submission BOOLEAN DEFAULT true,
+  enable_post_call_validation BOOLEAN DEFAULT true,
+  created_at TIMESTAMP,
+  updated_at TIMESTAMP
+
+-- Submission audit log
+salesforce_submissions:
+  id UUID PRIMARY KEY,
+  salesforce_integration_id UUID REFERENCES salesforce_integrations(id),
+  organization_id UUID REFERENCES organizations(id),
+  ai_agent_id UUID,
+  call_id UUID,
+  ultravox_call_id TEXT,
+  salesforce_object_type TEXT,
+  salesforce_record_id TEXT,        -- Created record ID in Salesforce
+  submission_data JSONB,
+  submission_status TEXT,           -- pending, success, failed, retrying
+  submission_type TEXT,             -- real_time, post_call_qa, manual_retry
+  submission_path TEXT,             -- partial_intake, complete_intake
+  error_message TEXT,
+  error_code TEXT,
+  max_retries_reached BOOLEAN,
+  retry_count INTEGER DEFAULT 0,
+  recording_url TEXT,
+  recording_attached_at TIMESTAMP,
+  recording_attachment_error TEXT,
+  created_at TIMESTAMP,
+  updated_at TIMESTAMP
+
+-- Retry queue with exponential backoff
+salesforce_retry_queue:
+  id UUID PRIMARY KEY,
+  salesforce_submission_id UUID REFERENCES salesforce_submissions(id),
+  job_type TEXT,                    -- submission, recording_attachment
+  payload JSONB,                    -- Additional job context
+  retry_count INTEGER DEFAULT 0,
+  next_retry_at TIMESTAMP,
+  last_retry_at TIMESTAMP,
+  backoff_seconds INTEGER,
+  queue_status TEXT,                -- pending, completed, dead_letter, failed
+  last_error TEXT,
+  moved_to_dead_letter_at TIMESTAMP,
+  created_at TIMESTAMP,
+  updated_at TIMESTAMP
+```
+
+---
+
+##### Salesforce Environment Variables
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `SALESFORCE_ENCRYPTION_KEY` | Yes | 64-character hex key for AES-256-GCM encryption |
+| `SALESFORCE_CLIENT_ID` | No | Default Connected App client ID (org-specific override available) |
+| `SALESFORCE_CLIENT_SECRET` | No | Default Connected App client secret |
+
+**Generate Encryption Key:**
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
 
 ---
 
