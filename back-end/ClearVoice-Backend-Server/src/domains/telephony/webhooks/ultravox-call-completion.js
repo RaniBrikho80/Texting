@@ -747,10 +747,14 @@ export async function handleUltravoxCallCompletion(req, res) {
                 const contactName = metadata?.contact_name || metadata?.lead_name || null;
                 // Use called_number with fallback to existingCall.to_number for reliable receptionist lookup
                 const receivingNumber = called_number || existingCall.to_number;
+                // For inbound receptionist calls, the caller's phone is stored in to_number
+                const inboundCallerPhone = existingCall.to_number;
                 
                 // === RECEPTIONIST CALL MEMORY ===
                 // For non-campaign calls (receptionist/inbound), check context_memory_enabled
-                if (!isCampaignCall && callerPhone) {
+                // Use inboundCallerPhone for receptionist calls since that's where the caller's number is stored
+                const contactPhoneForMemory = callerPhone || inboundCallerPhone;
+                if (!isCampaignCall && contactPhoneForMemory) {
                     const aiAgentId = metadata?.ai_agent_id || existingCall.metadata?.ai_agent_id;
                     logDebug('UltravoxWebhook', `Looking up receptionist config for memory extraction. aiAgentId: ${aiAgentId}, receivingNumber: ${receivingNumber}, organizationId: ${organizationId}`);
                     
@@ -823,7 +827,7 @@ export async function handleUltravoxCallCompletion(req, res) {
                     }
                     
                     if (receptionistConfig?.context_memory_enabled) {
-                        logInfo('UltravoxWebhook', `🧠 Context memory ENABLED for receptionist ${receptionistConfig.receptionist_name}, extracting memory...`);
+                        logInfo('UltravoxWebhook', `🧠 Context memory ENABLED for receptionist ${receptionistConfig.receptionist_name}, extracting memory for contact: ${contactPhoneForMemory}`);
                         
                         // Use extractAndStore which handles AI extraction + storage properly
                         await ConversationMemoryService.extractAndStore({
@@ -831,7 +835,7 @@ export async function handleUltravoxCallCompletion(req, res) {
                             agentType: 'receptionist',
                             agentId: receptionistConfig.agent_id || receptionistConfig.id,
                             agentName: receptionistConfig.receptionist_name,
-                            contactPhone: callerPhone,
+                            contactPhone: contactPhoneForMemory,
                             contactName: contactName,
                             callId: ultravoxCallId,
                             twilioCallSid: twilioCallSid,
@@ -840,7 +844,7 @@ export async function handleUltravoxCallCompletion(req, res) {
                             transcript: fullTranscript
                         });
                         
-                        logInfo('UltravoxWebhook', `✅ Extracted and stored conversation memory for receptionist call ${ultravoxCallId}`);
+                        logInfo('UltravoxWebhook', `✅ Extracted and stored conversation memory for receptionist call ${ultravoxCallId} with contact ${contactPhoneForMemory}`);
                     } else if (receptionistConfig) {
                         logDebug('UltravoxWebhook', `Context memory disabled for receptionist ${receptionistConfig.receptionist_name}, skipping memory extraction`);
                     } else {
