@@ -751,12 +751,24 @@ export async function handleUltravoxCallCompletion(req, res) {
                 // === RECEPTIONIST CALL MEMORY ===
                 // For non-campaign calls (receptionist/inbound), check context_memory_enabled
                 if (!isCampaignCall && callerPhone) {
-                    logDebug('UltravoxWebhook', `Looking up receptionist config for memory extraction. receivingNumber: ${receivingNumber}, organizationId: ${organizationId}`);
+                    const aiAgentId = metadata?.ai_agent_id || existingCall.metadata?.ai_agent_id;
+                    logDebug('UltravoxWebhook', `Looking up receptionist config for memory extraction. aiAgentId: ${aiAgentId}, receivingNumber: ${receivingNumber}, organizationId: ${organizationId}`);
                     
                     let receptionistConfig = null;
                     
-                    // Strategy 1: Look up via phone_numbers table (preferred method)
-                    if (receivingNumber) {
+                    // Strategy 1: Look up via ai_agent_id from call metadata (most reliable)
+                    if (aiAgentId) {
+                        const { data: config } = await supabase
+                            .from('receptionist_configs')
+                            .select('id, agent_id, receptionist_name, context_memory_enabled')
+                            .eq('agent_id', aiAgentId)
+                            .single();
+                        receptionistConfig = config;
+                        if (config) logDebug('UltravoxWebhook', `Found receptionist via ai_agent_id: ${config.receptionist_name}`);
+                    }
+                    
+                    // Strategy 2: Look up via phone_numbers table
+                    if (!receptionistConfig && receivingNumber) {
                         const { data: phoneNumberRecord } = await supabase
                             .from('phone_numbers')
                             .select('id')
@@ -774,7 +786,7 @@ export async function handleUltravoxCallCompletion(req, res) {
                         }
                     }
                     
-                    // Strategy 2: Look up via ai_agents.phone_number directly
+                    // Strategy 3: Look up via ai_agents.phone_number directly
                     if (!receptionistConfig && receivingNumber) {
                         const { data: agent } = await supabase
                             .from('ai_agents')
@@ -794,7 +806,7 @@ export async function handleUltravoxCallCompletion(req, res) {
                         }
                     }
                     
-                    // Strategy 3: Look up via organization (if org has only one receptionist with context memory enabled)
+                    // Strategy 4: Look up via organization (if org has only one receptionist with context memory enabled)
                     if (!receptionistConfig && organizationId) {
                         const { data: configs } = await supabase
                             .from('receptionist_configs')
