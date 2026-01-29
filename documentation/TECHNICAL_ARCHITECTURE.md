@@ -110,10 +110,9 @@
    - [15.1 Utility SQL Scripts](#151-utility-sql-scripts)
    - [15.2 Database Migrations](#152-database-migrations)
    - [15.3 Migration Best Practices](#153-migration-best-practices)
-16. [Appendices](#appendices)
-   - [Appendix A: API Endpoint Structure](#appendix-a-api-endpoint-structure)
-   - [Appendix B: Key File Locations](#appendix-b-key-file-locations)
-   - [Appendix C: Related Documentation Index](#appendix-c-related-documentation-index)
+[Appendix A: API Endpoint Structure](#appendix-a-api-endpoint-structure)
+[Appendix B: Key File Locations](#appendix-b-key-file-locations)
+[Appendix C: Related Documentation Index](#appendix-c-related-documentation-index)
 
 ---
 
