@@ -23,6 +23,12 @@
      - [1.4.8 Live Chat Support System](#148-live-chat-support-system)
 2. [Architecture Diagram](#2-architecture-diagram)
 3. [Frontend Architecture](#3-frontend-architecture)
+   - [3.1 Technology Stack](#31-technology-stack)
+   - [3.2 Directory Structure](#32-directory-structure)
+   - [3.3 Key Architectural Patterns](#33-key-architectural-patterns)
+   - [3.4 Theme System](#34-theme-system)
+   - [3.5 Page Components](#35-page-components)
+   - [3.6 Key UI Components](#36-key-ui-components)
 4. [Backend Architecture](#4-backend-architecture)
 5. [Database Structure](#5-database-structure)
 6. [Third-Party Integrations](#6-third-party-integrations)
@@ -649,6 +655,365 @@ Context Gathering → Detail Collection →
      │                    │                   │                   │
 ```
 
+### 2.3 SMS Campaign Flow Diagram
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                         SMS CAMPAIGN FLOW                                    │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+  Dashboard          Backend            Compliance         Provider           Recipient
+     │                  │                   │                 │                   │
+     │  Create Campaign │                   │                 │                   │
+     │ ────────────────▶│                   │                 │                   │
+     │                  │                   │                 │                   │
+     │                  │  Queue Messages   │                 │                   │
+     │                  │──────────┐        │                 │                   │
+     │                  │          ▼        │                 │                   │
+     │                  │  ┌─────────────┐  │                 │                   │
+     │                  │  │  Message    │  │                 │                   │
+     │                  │  │   Queue     │  │                 │                   │
+     │                  │  └──────┬──────┘  │                 │                   │
+     │                  │         │         │                 │                   │
+     │                  │         ▼         │                 │                   │
+     │                  │  DNC List Check   │                 │                   │
+     │                  │ ─────────────────▶│                 │                   │
+     │                  │                   │                 │                   │
+     │                  │   ┌───────────────┴─────────────┐   │                   │
+     │                  │   │ TCPA Compliance Checks:     │   │                   │
+     │                  │   │ • DNC Registry Lookup       │   │                   │
+     │                  │   │ • Opt-out Status            │   │                   │
+     │                  │   │ • Time Zone Validation      │   │                   │
+     │                  │   │ • Quiet Hours Check         │   │                   │
+     │                  │   └───────────────┬─────────────┘   │                   │
+     │                  │                   │                 │                   │
+     │                  │  Pass/Fail        │                 │                   │
+     │                  │ ◀─────────────────│                 │                   │
+     │                  │                   │                 │                   │
+     │                  │  Resolve Provider │                 │                   │
+     │                  │──────────┐        │                 │                   │
+     │                  │          ▼        │                 │                   │
+     │                  │  ┌─────────────────────────────────────────┐            │
+     │                  │  │ MessagingProviderResolver               │            │
+     │                  │  │  ┌──────────┐    ┌──────────┐          │            │
+     │                  │  │  │  Telnyx  │ or │  Twilio  │          │            │
+     │                  │  │  │ (Primary)│    │(Failover)│          │            │
+     │                  │  │  └────┬─────┘    └────┬─────┘          │            │
+     │                  │  └───────┼───────────────┼────────────────┘            │
+     │                  │          │               │                 │            │
+     │                  │          └───────┬───────┘                 │            │
+     │                  │                  │                         │            │
+     │                  │  Send SMS        ▼                         │            │
+     │                  │ ──────────────────────────────────────────▶│            │
+     │                  │                                            │            │
+     │                  │                                            │  Deliver   │
+     │                  │                                            │ ──────────▶│
+     │                  │                                            │            │
+     │                  │  Webhook: Delivery Status                  │            │
+     │                  │ ◀──────────────────────────────────────────│            │
+     │                  │                                            │            │
+     │  Campaign Stats  │                                            │            │
+     │ ◀────────────────│  (Socket.IO)                               │            │
+     │                  │                                            │            │
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  Delivery Status Webhooks:                                                   │
+│  • queued → sent → delivered                                                 │
+│  • queued → sent → failed (retry with failover provider)                     │
+│  • queued → undelivered (DNC or carrier block)                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 2.4 Warm Transfer V2 Flow Diagram
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                      WARM TRANSFER V2 FLOW                                   │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+  Caller           AI Agent          Orchestrator        Rep Phone         Conference
+    │                 │                   │                  │                  │
+    │  Active Call    │                   │                  │                  │
+    │◀───────────────▶│                   │                  │                  │
+    │                 │                   │                  │                  │
+    │                 │  Transfer Request │                  │                  │
+    │                 │  (Ultravox Tool)  │                  │                  │
+    │                 │ ─────────────────▶│                  │                  │
+    │                 │                   │                  │                  │
+    │                 │                   │  Generate Whisper Prompt            │
+    │                 │                   │───────────┐      │                  │
+    │                 │                   │           ▼      │                  │
+    │                 │                   │  ┌─────────────────────────────────┐│
+    │                 │                   │  │ WhisperPromptBuilder:           ││
+    │                 │                   │  │ • Caller name & phone           ││
+    │                 │                   │  │ • Conversation summary          ││
+    │                 │                   │  │ • Transfer reason               ││
+    │                 │                   │  │ • Collected data                ││
+    │                 │                   │  │ • Detected intent               ││
+    │                 │                   │  └─────────────────────────────────┘│
+    │                 │                   │                  │                  │
+    │  Hold Music     │                   │  Create Conference                 │
+    │◀────────────────┼───────────────────│─────────────────────────────────▶ │
+    │                 │                   │                  │                  │
+    │                 │                   │  Dial Rep        │                  │
+    │                 │                   │ ─────────────────▶│                  │
+    │                 │                   │                  │                  │
+    │                 │                   │   ┌──────────────┴──────────────┐   │
+    │                 │                   │   │ Rep Answers                 │   │
+    │                 │                   │   │                             │   │
+    │                 │                   │   │   ┌─────────────────────┐   │   │
+    │                 │                   │   │   │ Whisper AI Agent    │   │   │
+    │                 │                   │   │   │ (Plays to Rep only) │   │   │
+    │                 │                   │   │   │                     │   │   │
+    │                 │                   │   │   │ "Incoming transfer  │   │   │
+    │                 │                   │   │   │  from John Smith,   │   │   │
+    │                 │                   │   │   │  interested in...   │   │   │
+    │                 │                   │   │   │  Press 1 to accept" │   │   │
+    │                 │                   │   │   └─────────────────────┘   │   │
+    │                 │                   │   └──────────────┬──────────────┘   │
+    │                 │                   │                  │                  │
+    │                 │                   │  Rep Accepts (DTMF 1)              │
+    │                 │                   │ ◀─────────────────│                  │
+    │                 │                   │                  │                  │
+    │                 │                   │  Join 3-Way Conference             │
+    │◀────────────────┼───────────────────┼─────────────────────────────────▶ │
+    │                 │                   │                  │                  │
+    │                 │  AI Drops         │                  │                  │
+    │                 │◀──────────────────│                  │                  │
+    │                 │                   │                  │                  │
+    │  Direct Call with Rep              │                  │                  │
+    │◀────────────────────────────────────┼──────────────────│                  │
+    │                 │                   │                  │                  │
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  FALLBACK HANDLING:                                                          │
+│  ┌──────────────┐     ┌──────────────┐     ┌──────────────┐                 │
+│  │   Primary    │────▶│  Secondary   │────▶│ After-Hours  │────▶ Voicemail  │
+│  │  Rep Phone   │     │  Rep Phone   │     │   Number     │                 │
+│  │  (45s timeout)     │  (45s timeout)     │  (45s timeout)                 │
+│  └──────────────┘     └──────────────┘     └──────────────┘                 │
+│                                                                              │
+│  On Voicemail: AI leaves message + creates callback task                     │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 2.5 Context Memory Flow Diagram
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                       CONTEXT MEMORY FLOW                                    │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+                                  CALL START
+                                      │
+                                      ▼
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │                     MEMORY LOOKUP PHASE                                  │
+  │  ┌─────────────┐    ┌─────────────────────────┐    ┌──────────────────┐ │
+  │  │ Inbound     │    │ ConversationMemory      │    │  Caller Memory   │ │
+  │  │ Call        │───▶│ Service                 │───▶│  Database        │ │
+  │  │ (Caller ID) │    │                         │    │                  │ │
+  │  └─────────────┘    │ • Lookup by phone       │    │  caller_memories │ │
+  │                     │ • Get interaction count │    │  contact_profiles│ │
+  │                     │ • Fetch recent context  │    │                  │ │
+  │                     └─────────────────────────┘    └──────────────────┘ │
+  └─────────────────────────────────────────────────────────────────────────┘
+                                      │
+                                      ▼
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │                     PROMPT INJECTION PHASE                               │
+  │                                                                          │
+  │   ┌─────────────────────────────────────────────────────────────────┐   │
+  │   │ AI Agent System Prompt + Injected Memory Context                │   │
+  │   │ ───────────────────────────────────────────────────────────────  │   │
+  │   │                                                                  │   │
+  │   │ [Base Prompt: "You are Sarah, an AI receptionist..."]           │   │
+  │   │                                                                  │   │
+  │   │ [Injected Context]:                                              │   │
+  │   │ "Returning caller (3rd call). Name: John Smith, Company: Acme.  │   │
+  │   │  Previous interactions: Discussed pricing on Jan 15, requested  │   │
+  │   │  callback on Jan 20. Prefers direct communication. Last call    │   │
+  │   │  sentiment: positive."                                           │   │
+  │   │                                                                  │   │
+  │   │ [Familiarity Adjustment]:                                        │   │
+  │   │ "Greet warmly as a returning customer."                          │   │
+  │   └─────────────────────────────────────────────────────────────────┘   │
+  └─────────────────────────────────────────────────────────────────────────┘
+                                      │
+                                      ▼
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │                     AI CONVERSATION PHASE                                │
+  │                                                                          │
+  │   Caller ◀─────────────────────────────────────▶ AI Agent (Ultravox)    │
+  │                                                                          │
+  │   AI: "Welcome back, John! Great to hear from you again.                │
+  │        I see you were interested in our pricing. How can I help today?"│
+  │                                                                          │
+  │   [Conversation continues with personalized context...]                  │
+  │                                                                          │
+  └─────────────────────────────────────────────────────────────────────────┘
+                                      │
+                                      ▼
+                                  CALL END
+                                      │
+                                      ▼
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │                     MEMORY EXTRACTION PHASE                              │
+  │                                                                          │
+  │  ┌────────────────┐    ┌─────────────────────────────────────────────┐  │
+  │  │ Full Call      │    │ ConversationMemoryExtractor (OpenRouter)    │  │
+  │  │ Transcript     │───▶│                                             │  │
+  │  │                │    │ Extracts:                                    │  │
+  │  └────────────────┘    │ • Personal facts (name, role, company)      │  │
+  │                        │ • Communication preferences                  │  │
+  │                        │ • Emotional tone & sentiment                 │  │
+  │                        │ • Topics discussed                           │  │
+  │                        │ • Commitments made                           │  │
+  │                        │ • Questions asked                            │  │
+  │                        │ • Recommended next action                    │  │
+  │                        └────────────────────┬────────────────────────┘  │
+  │                                             │                           │
+  │                                             ▼                           │
+  │  ┌────────────────────────────────────────────────────────────────────┐ │
+  │  │ MemoryWriteBackService (Async)                                     │ │
+  │  │ • Deduplicate against existing memories                            │ │
+  │  │ • Confidence scoring for new facts                                 │ │
+  │  │ • Update interaction count                                         │ │
+  │  │ • Store to agent_conversation_memory table                         │ │
+  │  │ • Refresh contact_memory_profiles materialized view                │ │
+  │  └────────────────────────────────────────────────────────────────────┘ │
+  └─────────────────────────────────────────────────────────────────────────┘
+                                      │
+                                      ▼
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │                     AVAILABLE FOR NEXT CALL                              │
+  │                                                                          │
+  │   Familiarity Levels:                                                    │
+  │   ┌─────────────┐    ┌─────────────┐    ┌─────────────┐                 │
+  │   │   NEW       │    │  RETURNING  │    │   REGULAR   │                 │
+  │   │ (1-2 calls) │───▶│  (3-5 calls)│───▶│  (6+ calls) │                 │
+  │   │             │    │             │    │             │                 │
+  │   │ Standard    │    │ Personalized│    │ VIP         │                 │
+  │   │ greeting    │    │ greeting    │    │ treatment   │                 │
+  │   └─────────────┘    └─────────────┘    └─────────────┘                 │
+  └─────────────────────────────────────────────────────────────────────────┘
+```
+
+### 2.6 Webhook Processing Flow Diagram
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                      WEBHOOK PROCESSING FLOW                                 │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+  External           Express            Validation         Handler           Database
+  Service            Server             Middleware         Service              │
+     │                  │                   │                 │                  │
+     │                  │                   │                 │                  │
+ ┌───┴───┐              │                   │                 │                  │
+ │TWILIO │ POST /webhooks/twilio/voice      │                 │                  │
+ │       │─────────────▶│                   │                 │                  │
+ │Voice/ │              │ Signature Check   │                 │                  │
+ │SMS    │              │──────────────────▶│                 │                  │
+ └───────┘              │                   │                 │                  │
+                        │   ┌───────────────┴───────────────┐ │                  │
+                        │   │ validateTwilioRequest()       │ │                  │
+                        │   │ • X-Twilio-Signature header   │ │                  │
+                        │   │ • HMAC-SHA1 verification      │ │                  │
+                        │   │ • Request URL + body hash     │ │                  │
+                        │   └───────────────┬───────────────┘ │                  │
+                        │                   │ Valid?          │                  │
+                        │                   │────────────────▶│                  │
+                        │                   │                 │  Update call_logs│
+                        │                   │                 │─────────────────▶│
+                        │                   │                 │                  │
+                        │◀─ TwiML Response ─┼─────────────────│                  │
+     │                  │                   │                 │                  │
+     │                  │                   │                 │                  │
+ ┌───┴───┐              │                   │                 │                  │
+ │TELNYX │ POST /webhooks/telnyx/messaging  │                 │                  │
+ │       │─────────────▶│                   │                 │                  │
+ │SMS    │              │ Signature Check   │                 │                  │
+ └───────┘              │──────────────────▶│                 │                  │
+                        │   ┌───────────────┴───────────────┐ │                  │
+                        │   │ validateTelnyxWebhook()       │ │                  │
+                        │   │ • telnyx-signature-ed25519    │ │                  │
+                        │   │ • telnyx-timestamp header     │ │                  │
+                        │   │ • ED25519 verification        │ │                  │
+                        │   └───────────────┬───────────────┘ │                  │
+                        │                   │ Valid?          │                  │
+                        │                   │────────────────▶│                  │
+                        │                   │                 │  Update messages │
+                        │                   │                 │─────────────────▶│
+                        │◀─── 200 OK ───────┼─────────────────│                  │
+     │                  │                   │                 │                  │
+     │                  │                   │                 │                  │
+ ┌───┴───┐              │                   │                 │                  │
+ │ULTRAVOX POST /webhooks/ultravox          │                 │                  │
+ │       │─────────────▶│                   │                 │                  │
+ │AI Call│              │ Auth Header Check │                 │                  │
+ │Events │              │──────────────────▶│                 │                  │
+ └───────┘              │   ┌───────────────┴───────────────┐ │                  │
+                        │   │ validateUltravoxWebhook()     │ │                  │
+                        │   │ • Bearer token verification   │ │                  │
+                        │   │ • Webhook secret match        │ │                  │
+                        │   └───────────────┬───────────────┘ │                  │
+                        │                   │ Valid?          │                  │
+                        │                   │────────────────▶│                  │
+                        │                   │                 │                  │
+                        │                   │  ┌─────────────────────────────┐   │
+                        │                   │  │ Event Types:                │   │
+                        │                   │  │ • call.started              │   │
+                        │                   │  │ • call.ended                │   │
+                        │                   │  │ • transcript.ready          │   │
+                        │                   │  │ • tool.called               │   │
+                        │                   │  └─────────────────────────────┘   │
+                        │                   │                 │  Process event  │
+                        │                   │                 │─────────────────▶│
+                        │◀─── 200 OK ───────┼─────────────────│                  │
+     │                  │                   │                 │                  │
+     │                  │                   │                 │                  │
+ ┌───┴───┐              │                   │                 │                  │
+ │STRIPE │ POST /webhooks/stripe            │                 │                  │
+ │       │─────────────▶│                   │                 │                  │
+ │Billing│              │ Signature Check   │                 │                  │
+ │Events │              │──────────────────▶│                 │                  │
+ └───────┘              │   ┌───────────────┴───────────────┐ │                  │
+                        │   │ stripe.webhooks.construct()   │ │                  │
+                        │   │ • Stripe-Signature header     │ │                  │
+                        │   │ • HMAC-SHA256 verification    │ │                  │
+                        │   │ • Timestamp tolerance check   │ │                  │
+                        │   └───────────────┬───────────────┘ │                  │
+                        │                   │ Valid?          │                  │
+                        │                   │────────────────▶│                  │
+                        │                   │                 │                  │
+                        │                   │  ┌─────────────────────────────┐   │
+                        │                   │  │ Event Types:                │   │
+                        │                   │  │ • invoice.paid              │   │
+                        │                   │  │ • invoice.payment_failed    │   │
+                        │                   │  │ • customer.subscription.*   │   │
+                        │                   │  │ • checkout.session.completed│   │
+                        │                   │  └─────────────────────────────┘   │
+                        │                   │                 │  Update billing │
+                        │                   │                 │─────────────────▶│
+                        │◀─── 200 OK ───────┼─────────────────│                  │
+                        │                   │                 │                  │
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  WEBHOOK SECURITY SUMMARY:                                                   │
+│  ┌────────────┬────────────────────────────┬─────────────────────────────┐  │
+│  │  Provider  │  Signature Method          │  Header(s)                  │  │
+│  ├────────────┼────────────────────────────┼─────────────────────────────┤  │
+│  │  Twilio    │  HMAC-SHA1                 │  X-Twilio-Signature         │  │
+│  │  Telnyx    │  ED25519                   │  telnyx-signature-ed25519   │  │
+│  │  Ultravox  │  Bearer Token              │  Authorization              │  │
+│  │  Stripe    │  HMAC-SHA256 + Timestamp   │  Stripe-Signature           │  │
+│  └────────────┴────────────────────────────┴─────────────────────────────┘  │
+│                                                                              │
+│  All webhooks: Reject with 401 on signature failure, return 200 on success  │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
 ---
 
 ## 3. Frontend Architecture
@@ -763,6 +1128,109 @@ const glassStyles = {
   light: 'bg-black/5 backdrop-blur-lg border border-black/10',
 };
 ```
+
+### 3.5 Page Components
+
+The application uses route-level page components located in `front-end/src/pages/`. Each page represents a major functional area of the platform.
+
+| Page Component | Purpose | Key Features |
+|----------------|---------|--------------|
+| **Login.tsx** | Authentication entry point | Email/password login, password reset, new user signup, email verification flow |
+| **OrganizationSelect.tsx** | Multi-tenant organization picker | Organization list with search, role-based access indicators, smooth transition animations |
+| **UserDashboard.tsx** | Main dashboard hub | KPI tiles, queue status, recent leads, notifications, Twilio softphone integration, section navigation |
+| **AdminPanel.tsx** | Organization administration | Tabbed interface for Call History, Billing, Phone Numbers, Users, Reports, Integrations, Notifications |
+| **InboundCallingPage.tsx** | AI receptionist management | AI Receptionists tab, Custom Agents tab, voicemail access, first-time setup tutorial |
+| **OutboundCallingPage.tsx** | Outbound campaign center | Campaign dashboard, active calls display, manual dialing, campaign creation, balance requirements check |
+| **TextingPage.tsx** | SMS campaign management | Drip campaigns, AI journeys, conversations panel, analytics, A2P compliance wizard, DNC management |
+| **Clients.tsx** | CRM client pipeline | Kanban pipeline view, client cards with AI insights, stage management, real-time Socket.IO updates |
+| **PotentialDeals.tsx** | AI-detected deal management | Deal cards with confidence scores, transcript playback, claim system, stage transitions, export functionality |
+| **Scheduler.tsx** | Appointment & callback scheduling | List/calendar views, scheduled calls, appointments from AI, calendar integrations |
+| **InboundLeads.tsx** | Inbound lead tracking | Lead list with priority indicators (hot/warm/cold), stage filtering, contact details, notes parsing |
+| **CRM.tsx** | Customer relationship management | Metrics dashboard, client table with filters, add client modal, detail panel |
+| **AgentLibrary.tsx** | Reusable AI agent templates | Agent cards with performance metrics, KPI filtering, search, edit capabilities |
+| **UserProfile.tsx** | User account settings | Account details, notification preferences, communication settings, integrations, security (password change) |
+| **MasterAdminPanel.tsx** | System-wide administration (Master Admin only) | System overview, organization management, campaign/receptionist oversight, telephony controls, billing, user management |
+| **PromptEngineerWorkspace.tsx** | Prompt engineer work queue | Organization cards with SLA indicators, work queue items, agent configuration, snooze controls |
+| **StaffSupportPortal.tsx** | Support ticket management | Ticket list with filters, conversation view, internal notes, canned responses, ticket assignment |
+| **DocumentCollection.tsx** | Business document management | Document upload, knowledge base for AI agents, document categorization |
+| **EmployeesPage.tsx** | Employee directory management | Employee list with contact details, department organization |
+
+### 3.6 Key UI Components
+
+The platform contains 200+ reusable components. Below are the most significant components that power core functionality.
+
+#### Modal & Configuration Components
+
+| Component | Purpose | Key Features |
+|-----------|---------|--------------|
+| **ReceptionistConfigurationModal.tsx** | Configure AI receptionist settings | Tabbed interface (general, features, routing, hours, VIP, voicemail, email-intake), voice selection, phone book management, context memory toggle |
+| **ReceptionistCreationWizard.tsx** | Multi-step receptionist setup | 5-step wizard (AI consultation, voice selection, personality, phone number, business hours), progress indicators, navigation guards |
+| **CreateCampaignModal.tsx** | Multi-step campaign creation | AI intake chatbot or quick form mode, voice selection, agent library, transfer settings, weekly schedule configuration |
+| **ConfigureAgentModal.tsx** | AI agent prompt configuration | Prompt editor with preview, voice selection, AI brief panel, voicemail settings, conflict analyzer integration |
+| **CampaignSettingsModal.tsx** | Edit existing campaign settings | All campaign parameters, dial rate control, transfer mode, leads management |
+| **PhoneBookModal.tsx** | Manage receptionist contact directory | Contact CRUD operations, categories, entry types (employee/AI agent), transfer circumstances, search filtering |
+| **VoicemailModal.tsx** | Voicemail inbox management | Voicemail list with playback, transcription display, status tracking (new/listened/archived), bulk actions |
+| **EditOrganizationModal.tsx** | Organization settings editor | Organization details, feature flags, industry configuration |
+
+#### AI-Powered Components
+
+| Component | Purpose | Key Features |
+|-----------|---------|--------------|
+| **CampaignIntakeChatbot.tsx** | Conversational campaign setup | AI-guided Q&A flow, ambient background animations, pulsing AI avatar, message bubbles, intake data extraction |
+| **SupportChatWidget.tsx** | Live support chat with AI triage | Floating widget, AI-powered first response, ticket creation, human escalation, phone support modal integration |
+| **PromptConflictAnalyzer.tsx** | Pre-publish prompt validation | Conflict detection with severity levels (critical/warning/info), expandable conflict details, recommendations |
+| **AIConsultationStep.tsx** | AI consultation wizard step | Conversational business information gathering for receptionist setup |
+| **AIBriefPanel.tsx** | AI-generated agent summary | Display extracted insights about agent configuration |
+
+#### Dashboard & Analytics Components
+
+| Component | Purpose | Key Features |
+|-----------|---------|--------------|
+| **CampaignDashboard.tsx** | Campaign overview and controls | Campaign cards with status, start/pause/stop controls, analytics, leads modal, draft manager, real-time updates |
+| **ReportingDashboard.tsx** | Analytics visualization | Metric cards, pie charts, line charts, bar charts (Recharts), date range filtering, auto-refresh |
+| **CallHistory.tsx** | Searchable call log | Filterable table, call details expansion, audio player, transcript view, export functionality |
+| **ActiveCallsDisplay.tsx** | Live active calls monitor | Real-time call cards, call duration, lead info, expandable detailed view |
+
+#### Management Components
+
+| Component | Purpose | Key Features |
+|-----------|---------|--------------|
+| **BillingManagement.tsx** | Subscription and balance management | Billing overview, active subscriptions, balance display, add funds modal, auto-recharge settings |
+| **UserManagement.tsx** | User and role administration | User list with CRUD, role management, permission composer, password reset, search/filter |
+| **DIDManagement.tsx** | Phone number inventory | DID list with status, search numbers modal, purchase/release numbers, type filtering |
+| **IntegrationsHub.tsx** | Third-party integration management | Integration cards (Salesforce, GoHighLevel, Vicidial), connection status, settings |
+
+#### Specialized Components
+
+| Component | Purpose | Key Features |
+|-----------|---------|--------------|
+| **TransferHistory.tsx** | Call transfer event log | Transfer records with status, recording links, timing details |
+| **VIPNumbersManager.tsx** | VIP caller routing rules | VIP number list, bypass rules, priority routing configuration |
+| **HoursScheduleTab.tsx** | Business hours configuration | Weekly grid selector, behavior modes (AI/voicemail/transfer), timezone selection |
+| **EmailIntakeTab.tsx** | Email intake configuration | Email-to-ticket routing settings for receptionists |
+| **DraftCampaignManager.tsx** | Pending campaign management | Draft campaign list with configuration status, resume/delete actions |
+
+#### Common UI Patterns
+
+| Component | Purpose | Key Features |
+|-----------|---------|--------------|
+| **DashboardLayout.tsx** | Page layout wrapper | Responsive sidebar, header, theme-aware styling |
+| **DashboardNav.tsx** | Main navigation sidebar | Role-based menu items, section icons, active state indicators |
+| **AudioPlayer.tsx** | Recording playback | Play/pause, seek bar, volume control, download option |
+| **Portal.tsx** | React portal wrapper | Modal rendering outside DOM hierarchy |
+| **ProtectedRoute.tsx** | Route authentication guard | Redirect unauthenticated users, role verification |
+| **ThemeToggle.tsx** | Dark/light theme switcher | Animated toggle with icon transitions |
+
+#### Skeleton Loading Components
+
+The platform uses skeleton components for progressive loading:
+- `DashboardSkeleton.tsx` - Dashboard loading state
+- `CampaignSkeleton.tsx` - Campaign cards placeholder
+- `CallHistorySkeleton.tsx` - Call history table placeholder
+- `BillingSkeleton.tsx` - Billing section placeholder
+- `UsersSkeleton.tsx` - User list placeholder
+- `ReceptionistSkeleton.tsx` - Receptionist cards placeholder
+- `ReportsSkeleton.tsx` - Analytics charts placeholder
 
 ---
 
@@ -1160,22 +1628,370 @@ const call = await ultravox.calls.create({
 | **Features** | Metered billing, automatic invoicing, payment methods |
 | **Webhook Events** | invoice.paid, subscription.updated, payment_intent.succeeded |
 
-### 6.4 CRM Integrations
+### 6.4 Calendar Integrations
 
-| Integration | Purpose |
-|-------------|---------|
-| **Salesforce** | Lead sync, opportunity creation |
-| **GoHighLevel** | Lead delivery, webhook integration |
-| **Vicidial** | Legacy lead import |
+The platform supports integration with external calendar systems for scheduling AI calls and avoiding conflicts with existing appointments. Calendar integrations enhance the AI Scheduler by providing bidirectional sync capabilities.
 
-### 6.5 Communication Services
+#### Core Components
+
+| Component | File | Responsibility |
+|-----------|------|----------------|
+| CalendarIntegrationService | `telephony/services/CalendarIntegrationService.js` | Main orchestration, conflict detection, alternative slot suggestion |
+| GoogleCalendarService | `telephony/services/calendar-platforms/GoogleCalendarService.js` | Google Calendar OAuth and API integration |
+| MicrosoftGraphCalendarService | `telephony/services/calendar-platforms/MicrosoftGraphCalendarService.js` | Microsoft 365/Outlook integration |
+| CalendlyService | `telephony/services/calendar-platforms/CalendlyService.js` | Calendly webhook handling |
+| OAuthTokenUtils | `telephony/services/calendar-platforms/OAuthTokenUtils.js` | Secure token storage and refresh |
+
+#### Supported Platforms
+
+| Platform | OAuth Type | Features |
+|----------|-----------|----------|
+| **Google Calendar** | OAuth 2.0 with PKCE | Event sync, conflict detection, bidirectional sync |
+| **Microsoft Outlook** | OAuth 2.0 (Microsoft Graph) | Calendar events, availability lookup |
+| **Calendly** | Webhook-based | Inbound appointment notifications |
+
+#### OAuth Security Implementation
+
+The calendar integration implements production-grade OAuth security:
+
+1. **CSRF Protection:**
+   - Cryptographically secure state parameter with HMAC-SHA256 signature
+   - Database-backed nonce storage with 10-minute expiration
+   - Atomic nonce consumption prevents replay attacks
+
+2. **Token Management:**
+   - OAuth tokens encrypted using AES-256 before database storage
+   - Automatic token refresh before expiration
+   - Per-organization credential isolation
+
+```javascript
+// Secure OAuth state generation (GoogleCalendarService.js)
+const statePayload = { organizationId, userId, nonce, timestamp };
+const signature = crypto.createHmac('sha256', this.stateSecret)
+    .update(JSON.stringify(statePayload))
+    .digest('hex');
+// Store nonce in oauth_nonces table with expiration
+```
+
+#### Appointment Booking Flow
+
+```
+AI Scheduler Request → CalendarIntegrationService.checkSchedulingConflicts()
+                       │
+                       ├── Query all active calendar_integrations for org
+                       ├── Check calendar_events for time overlap
+                       │
+                       ├── NO CONFLICT → Proceed with AI scheduling
+                       │                 │
+                       │                 └── Optionally sync to external calendars
+                       │
+                       └── CONFLICT FOUND → findAlternativeSlots()
+                                           │
+                                           └── Return 3 suggested times (business hours, 7-day window)
+```
+
+#### Database Tables
+
+| Table | Purpose |
+|-------|---------|
+| `calendar_integrations` | OAuth connections per organization (platform, tokens, sync settings) |
+| `calendar_events` | Cached external events for conflict checking |
+| `oauth_nonces` | CSRF protection nonces with expiration |
+
+#### Environment Variables
+
+| Variable | Purpose |
+|----------|---------|
+| `OAUTH_STATE_SECRET` | HMAC signing key for OAuth state (min 32 chars, required) |
+| `GOOGLE_CALENDAR_CLIENT_ID` | Google OAuth app client ID |
+| `GOOGLE_CALENDAR_CLIENT_SECRET` | Google OAuth app client secret |
+| `GOOGLE_CALENDAR_REDIRECT_URI` | OAuth callback URL |
+| `MICROSOFT_GRAPH_CLIENT_ID` | Microsoft app registration client ID |
+| `MICROSOFT_GRAPH_CLIENT_SECRET` | Microsoft app secret |
+
+---
+
+### 6.5 Zoom Integration
+
+The platform integrates with Zoom for team chat messaging and meeting coordination during call transfers. This enables context-rich handoffs when AI agents transfer calls to human representatives.
+
+#### Core Components
+
+| Component | File | Responsibility |
+|-----------|------|----------------|
+| ZoomIntegrationService | `telephony/services/ZoomIntegrationService.js` | API operations, team chat, rate limiting |
+| ZoomCredentialsService | `telephony/services/ZoomCredentialsService.js` | Server-to-Server OAuth, credential encryption |
+| zoom-routes.js | `telephony/routes/zoom-routes.js` | REST API endpoints for credential management |
+
+#### Authentication Model
+
+Zoom integration uses **Server-to-Server OAuth** (Account Credentials Grant), not user-based OAuth:
+
+```
+Organization Admin → Configure Zoom Credentials → ZoomCredentialsService
+                     (Account ID, Client ID, Client Secret)
+                                 │
+                                 ├── Credentials encrypted with AES-256-GCM
+                                 ├── Stored in zoom_credentials table
+                                 └── Access tokens auto-refreshed (1-hour expiry)
+```
+
+#### Features
+
+| Feature | Description |
+|---------|-------------|
+| **Team Chat Messaging** | Send call context to Zoom channels/users during transfers |
+| **Phone Call Logging** | Log AI call records in Zoom Phone system |
+| **Channel Availability** | Check if Zoom channels are available before routing |
+| **Rate Limiting** | Built-in rate limit tracking (100 chat messages/hour default) |
+| **API Analytics** | All API calls logged to `zoom_api_analytics` table |
+
+#### API Endpoints
+
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| `/:organizationId/credentials` | POST | Set Zoom API credentials |
+| `/:organizationId/credentials/status` | GET | Check credential validity |
+| `/:organizationId/credentials/test` | POST | Verify API connection |
+| `/:organizationId/credentials` | DELETE | Remove Zoom integration |
+| `/:organizationId/channels` | GET | List configured Zoom channels |
+| `/:organizationId/channels` | POST | Create channel configuration |
+| `/:organizationId/channels/:channelId` | PUT | Update channel settings |
+
+#### Transfer Context Message Flow
+
+```
+Warm Transfer Initiated → Generate Call Summary (AI)
+                          │
+                          └── ZoomIntegrationService.sendTeamChatMessage()
+                              │
+                              ├── Check rate limits (zoom_rate_limits table)
+                              ├── Get valid access token (auto-refresh if needed)
+                              ├── Send to Zoom Team Chat API
+                              └── Log to zoom_api_analytics
+```
+
+#### Database Tables
+
+| Table | Purpose |
+|-------|---------|
+| `zoom_credentials` | Encrypted OAuth credentials per organization |
+| `zoom_channels` | Channel configurations with routing rules |
+| `zoom_rate_limits` | Per-endpoint rate limit tracking |
+| `zoom_api_analytics` | API call logging for monitoring |
+
+#### Environment Variables
+
+| Variable | Purpose |
+|----------|---------|
+| `ZOOM_ENCRYPTION_KEY` | AES encryption key for credential storage |
+| `ZOOM_DEFAULT_TIMEOUT` | API request timeout (default: 30000ms) |
+| `ZOOM_MAX_RETRIES` | Maximum retry attempts (default: 3) |
+
+---
+
+### 6.6 CRM Integrations
+
+The platform supports multiple CRM integrations for lead delivery, opportunity tracking, and bidirectional data sync. All CRM integrations are organization-scoped with complete audit logging.
+
+#### Salesforce Integration
+
+**Components:**
+| Component | File | Responsibility |
+|-----------|------|----------------|
+| SalesforceApiService | `integrations/services/SalesforceApiService.js` | REST API operations (Lead, Contact, Case, Opportunity) |
+| SalesforceCredentialsService | `integrations/services/SalesforceCredentialsService.js` | OAuth token management, encryption |
+| salesforce-admin-routes.js | `integrations/routes/salesforce-admin-routes.js` | Admin configuration endpoints |
+| salesforce-intake-routes.js | `integrations/routes/salesforce-intake-routes.js` | Call intake to Salesforce |
+
+**Authentication:**
+- Uses Salesforce OAuth 2.0 (Web Server Flow)
+- Tokens encrypted with AES-256-GCM using `SALESFORCE_ENCRYPTION_KEY`
+- Automatic token refresh when approaching expiration
+- Instance URL stored per organization
+
+**API Capabilities:**
+| Operation | Endpoint | Description |
+|-----------|----------|-------------|
+| Create Lead | `POST /sobjects/Lead` | New lead from AI call |
+| Create Case | `POST /sobjects/Case` | Support ticket creation |
+| Create Contact | `POST /sobjects/Contact` | Contact record creation |
+| Create Opportunity | `POST /sobjects/Opportunity` | Deal from detected opportunity |
+| Update Record | `PATCH /sobjects/{type}/{id}` | Update any Salesforce object |
+| Query Records | `GET /query?q={SOQL}` | SOQL queries |
+
+**AI Tool Integration:**
+- `submitIntakeToSalesforce` Ultravox tool creates Salesforce records mid-call
+- Supports custom field mapping per organization
+- Includes call recording URL and transcript in notes
+
+---
+
+#### GoHighLevel Integration
+
+**Components:**
+| Component | File | Responsibility |
+|-----------|------|----------------|
+| GoHighLevelWebhookService | `integrations/services/GoHighLevelWebhookService.js` | Outbound webhook delivery |
+| gohighlevel-routes.js | `integrations/routes/gohighlevel-routes.js` | Configuration endpoints |
+
+**Integration Pattern:** Outbound webhook (push-based)
+
+**Configuration:**
+```javascript
+// Organization configures their GHL webhook endpoint
+POST /api/v1/integrations/gohighlevel/configure
+{
+  "organization_id": "uuid",
+  "endpoint_url": "https://services.leadconnectorhq.com/hooks/..."
+}
+```
+
+**Webhook Payload (Standard 11 Fields):**
+| Field | Source | Description |
+|-------|--------|-------------|
+| `first_name` | leads.first_name | Lead first name |
+| `last_name` | leads.last_name | Lead last name |
+| `phone_number` | leads.phone_number | Phone number (E.164 format) |
+| `email` | leads.email_address | Email address |
+| `property_address` | leads.property_address | Property/business address |
+| `city` | leads.city | City |
+| `state` | leads.state | State/province |
+| `postal_code` | leads.postal_code | ZIP/postal code |
+| `credit_score` | leads.credit_score | Credit score (if collected) |
+| `ssn` | leads.ssn | SSN last 4 (encrypted, if collected) |
+| `ai_summary` | call analysis | AI-generated call summary |
+
+**Trigger Events:**
+- Warm transfer completed
+- Call marked as "interested"
+- Manual lead push from dashboard
+
+**Delivery Tracking:**
+- All deliveries logged to `gohighlevel_webhook_log`
+- HTTP status codes tracked
+- Retry logic with exponential backoff
+
+---
+
+#### Vicidial Integration
+
+**Components:**
+| Component | File | Responsibility |
+|-----------|------|----------------|
+| VicidialWebhookService | `integrations/services/VicidialWebhookService.js` | Outbound webhook delivery |
+| vicidial-routes.js | `integrations/routes/vicidial-routes.js` | Configuration endpoints |
+
+**Integration Pattern:** Identical to GoHighLevel (outbound webhook)
+
+**Use Case:** Legacy call center systems using Vicidial platform
+
+**Payload:** Same 11-field standard format as GoHighLevel
+
+**Features:**
+- Independent enable/disable from GHL (organizations can use both)
+- Separate webhook logs (`vicidial_webhook_log`)
+- Test webhook endpoint for verification
+
+---
+
+#### CRM Integration API Endpoints
+
+| Endpoint | Method | Integration | Purpose |
+|----------|--------|-------------|---------|
+| `/api/v1/integrations/gohighlevel/status` | GET | GHL | Check integration status |
+| `/api/v1/integrations/gohighlevel/configure` | POST | GHL | Enable/configure integration |
+| `/api/v1/integrations/gohighlevel/disable` | DELETE | GHL | Disable integration |
+| `/api/v1/integrations/gohighlevel/test` | POST | GHL | Send test webhook |
+| `/api/v1/integrations/gohighlevel/webhook-logs` | GET | GHL | View delivery history |
+| `/api/v1/integrations/vicidial/status` | GET | Vicidial | Check integration status |
+| `/api/v1/integrations/vicidial/configure` | POST | Vicidial | Enable/configure integration |
+| `/api/v1/integrations/vicidial/disable` | DELETE | Vicidial | Disable integration |
+| `/api/v1/integrations/vicidial/test` | POST | Vicidial | Send test webhook |
+
+---
+
+### 6.7 Communication Services
 
 | Service | Purpose |
 |---------|---------|
-| **SendGrid** | Transactional email |
-| **Google Calendar** | Appointment sync |
-| **Microsoft Outlook** | Calendar integration |
-| **Calendly** | External scheduling |
+| **SendGrid** | Transactional email (notifications, reports, password reset) |
+
+---
+
+### 6.8 Webhook Endpoints Reference
+
+The platform exposes webhook endpoints for receiving events from third-party services. All webhooks implement signature validation appropriate to their provider.
+
+#### Twilio Webhooks
+
+| Endpoint | Purpose | Signature |
+|----------|---------|-----------|
+| `/api/v1/voice/*` | Inbound call handling, TwiML responses | HMAC-SHA1 (X-Twilio-Signature) |
+| `/api/v1/warm-transfer/conference-status` | Conference status events | HMAC-SHA1 |
+| `/api/v1/warm-transfer/rep-status` | Representative call status | HMAC-SHA1 |
+| `/api/v1/warm-transfer/whisper-complete` | Whisper briefing completion | HMAC-SHA1 |
+| `/api/v1/warm-transfer/rep-answer-twiml` | TwiML for rep answer | HMAC-SHA1 |
+| `/api/v1/warm-transfer/whisper-twiml` | TwiML for whisper call | HMAC-SHA1 |
+| `/api/v1/warm-transfer/confirmHandoff` | Ultravox handoff confirmation | HMAC-SHA1 |
+| `/api/v1/warm-transfer/declineTransfer` | Rep declines transfer | HMAC-SHA1 |
+| `/api/v1/voicemail/twiml/*` | Voicemail recording TwiML | HMAC-SHA1 |
+
+#### Telnyx Webhooks
+
+| Endpoint | Purpose | Signature |
+|----------|---------|-----------|
+| `/api/v1/telnyx-webhooks/inbound` | Inbound SMS received | ED25519 (telnyx-signature-ed25519) |
+| `/api/v1/telnyx-webhooks/status` | Message delivery status updates | ED25519 |
+
+#### Ultravox Webhooks
+
+| Endpoint | Purpose | Signature |
+|----------|---------|-----------|
+| `/api/v1/ultravox/webhooks/call-completion` | Call ended, transcript ready | Bearer Token (Authorization) |
+| `/api/v1/ultravox/webhooks/call-status` | Call status changes during call | Bearer Token |
+| `/api/v1/ultravox/webhooks/health` | Health check endpoint | None |
+
+#### Stripe Webhooks
+
+| Endpoint | Purpose | Signature |
+|----------|---------|-----------|
+| `/api/v1/payments/webhook` | Payment events (all types) | HMAC-SHA256 + Timestamp (Stripe-Signature) |
+
+**Handled Stripe Events:**
+| Event | Action |
+|-------|--------|
+| `payment_intent.succeeded` | Add credit to organization balance |
+| `payment_intent.payment_failed` | Mark payment as failed |
+| `customer.subscription.created` | Sync subscription status |
+| `customer.subscription.updated` | Sync period dates, cancel status |
+| `customer.subscription.deleted` | Mark subscription canceled |
+| `invoice.paid` | Reset usage, update billing period |
+| `invoice.payment_failed` | Mark subscription past_due |
+
+#### Receptionist Webhooks
+
+| Endpoint | Purpose | Signature |
+|----------|---------|-----------|
+| `/api/v1/receptionist-webhooks/smart-transfer-response` | Transfer screening results | HMAC-SHA256 (custom) |
+| `/api/v1/receptionist-webhooks/call-event` | Real-time call events | HMAC-SHA256 (custom) |
+| `/api/v1/receptionist-webhooks/health` | Health check | None |
+
+#### Webhook Security Summary
+
+```
+┌────────────┬────────────────────────────┬─────────────────────────────┐
+│  Provider  │  Signature Method          │  Header(s)                  │
+├────────────┼────────────────────────────┼─────────────────────────────┤
+│  Twilio    │  HMAC-SHA1                 │  X-Twilio-Signature         │
+│  Telnyx    │  ED25519                   │  telnyx-signature-ed25519   │
+│  Ultravox  │  Bearer Token              │  Authorization              │
+│  Stripe    │  HMAC-SHA256 + Timestamp   │  Stripe-Signature           │
+│  Internal  │  HMAC-SHA256 + Timestamp   │  X-Webhook-Signature        │
+└────────────┴────────────────────────────┴─────────────────────────────┘
+
+All webhooks: Reject with 401 on signature failure, return 200 on success
+```
 
 ---
 
