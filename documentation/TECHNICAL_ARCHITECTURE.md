@@ -47,6 +47,7 @@
    - [3.17 Analytics Components](#317-analytics-components)
    - [3.18 Integration Components](#318-integration-components)
    - [3.19 Component Count Summary](#319-component-count-summary)
+   - [3.20 React Hooks & Context Providers](#320-react-hooks--context-providers)
 4. [Backend Architecture](#4-backend-architecture)
    - [4.1 Technology Stack](#41-technology-stack)
    - [4.2 Portal Domain (Client Success CRM)](#42-portal-domain-client-success-crm)
@@ -75,6 +76,7 @@
    - [4.25 Shared Infrastructure](#425-shared-infrastructure)
    - [4.26 Webhook Handlers](#426-webhook-handlers)
    - [4.27 API Routes Reference](#427-api-routes-reference)
+   - [4.28 Chatbot System](#428-chatbot-system)
 5. [Database Structure](#5-database-structure)
    - [5.1 Core Tables](#51-core-tables-20-tables)
    - [5.2 Campaign Tables](#52-campaign-tables-25-tables)
@@ -108,6 +110,10 @@
    - [15.1 Utility SQL Scripts](#151-utility-sql-scripts)
    - [15.2 Database Migrations](#152-database-migrations)
    - [15.3 Migration Best Practices](#153-migration-best-practices)
+16. [Appendices](#appendices)
+   - [Appendix A: API Endpoint Structure](#appendix-a-api-endpoint-structure)
+   - [Appendix B: Key File Locations](#appendix-b-key-file-locations)
+   - [Appendix C: Related Documentation Index](#appendix-c-related-documentation-index)
 
 ---
 
@@ -3466,6 +3472,394 @@ The frontend contains **224 React components** organized as follows:
 | Integration | 8 | Third-party connections |
 | Skeleton/Loading | 10 | Progressive loading states |
 | Other/Utility | 20 | Misc components |
+
+---
+
+### 3.20 React Hooks & Context Providers
+
+The frontend utilizes custom React hooks and context providers for state management, data fetching, and shared functionality across components.
+
+#### 3.20.1 Custom Hooks
+
+| Hook | File Path | Purpose |
+|------|-----------|---------|
+| `useApprovalPolling` | `hooks/useApprovalPolling.ts` | Polls subscription API for approval status changes with 30-second intervals |
+| `useBillingData` | `hooks/useBillingData.ts` | Comprehensive billing data management with parallel fetching |
+| `useCallHistory` | `hooks/useCallHistory.ts` | Call history management with pagination, filtering, and search |
+| `useDebouncedCallback` | `hooks/useDebounce.ts` | Debounce utility for callback functions |
+| `useFirstTimeSetup` | `hooks/useFirstTimeSetup.ts` | First-time user setup flow with localStorage persistence |
+| `useInterval` | `hooks/useInterval.ts` | Declarative setInterval with proper cleanup |
+| `useNotifications` | `hooks/useNotifications.ts` | Notification fetching, marking as read, and archiving |
+| `usePlanDetection` | `hooks/usePlanDetection.ts` | Subscription plan detection and beta signup |
+| `usePortalData` | `hooks/usePortalData.ts` | Portal CRM data management (leads, tasks, SMS, organizations) |
+| `useTextingSocket` | `hooks/useTextingSocket.ts` | WebSocket connection for real-time SMS updates |
+| `useVoicePlayer` | `hooks/useVoicePlayer.ts` | Audio playback controls with Ultravox voice preview support |
+
+---
+
+**useApprovalPolling**
+```typescript
+// Purpose: Polls for subscription approval status changes
+// Triggers page reload when status changes from 'requires_org_approval'
+interface UseApprovalPollingReturn {
+  setShouldPoll: (shouldPoll: boolean) => void;
+  isPolling: boolean;
+  lastChecked: Date | null;
+}
+export function useApprovalPolling(isApprovalPending: boolean): UseApprovalPollingReturn;
+```
+
+---
+
+**useBillingData**
+```typescript
+// Purpose: Fetches and manages all billing-related data in parallel
+// Includes: usage dashboard, quota status, plan info, call history, analytics, validation stats
+interface UseBillingDataReturn {
+  usageData: UsageDashboardResponse['data'] | null;
+  quotaStatus: QuotaStatusResponse['data'] | null;
+  planInfo: PlanInfoResponse['data'] | null;
+  callHistory: CallHistoryResponse['data'] | null;
+  analytics: UsageAnalyticsResponse['data'] | null;
+  validationStats: ValidationStatsResponse['data'] | null;
+  availablePlans: AvailablePlansResponse['data'] | null;
+  loading: { usage, quota, plan, history, analytics, validation, plans: boolean };
+  error: { usage, quota, plan, history, analytics, validation, plans: string | null };
+  refreshAll: () => Promise<void>;
+  refreshUsage: () => Promise<void>;
+  refreshQuota: () => Promise<void>;
+}
+export function useBillingData(organizationId: string): UseBillingDataReturn;
+```
+
+---
+
+**useCallHistory**
+```typescript
+// Purpose: Manages call history with filtering, pagination, and search
+// Includes debounced search and stats fetching
+interface UseCallHistoryReturn {
+  callHistory: { calls: CallRecord[]; pagination: {...} } | null;
+  stats: CallStatsResponse['data'] | null;
+  loading: boolean;
+  error: string | null;
+  filters: CallHistoryParams;
+  updateFilters: (newFilters: Partial<CallHistoryParams>) => void;
+  searchCalls: (query: string, searchOptions?: any) => void;
+  refreshData: () => void;
+  fetchCallHistory: (newFilters?: Partial<CallHistoryParams>) => Promise<void>;
+  getCallDetails: (callId: string) => Promise<DetailedCallRecord>;
+  getRecordingUrl: (callId: string) => Promise<string>;
+  getTranscript: (callId: string) => Promise<any>;
+}
+export function useCallHistory(): UseCallHistoryReturn;
+```
+
+---
+
+**useDebouncedCallback**
+```typescript
+// Purpose: Creates a debounced version of any callback function
+// Clears pending timeout on each call, executes after delay
+export function useDebouncedCallback<T extends (...args: any[]) => any>(
+  callback: T,
+  delay: number
+): T;
+
+// Usage example:
+const debouncedSearch = useDebouncedCallback((query: string) => {
+  fetchResults(query);
+}, 300);
+```
+
+---
+
+**useFirstTimeSetup**
+```typescript
+// Purpose: Manages first-time user onboarding flow state
+// Persists progress to localStorage with step tracking
+interface FirstTimeSetupReturn {
+  isFirstTime: boolean;
+  setupService: string | null;
+  currentStep: number;
+  totalSteps: number;
+  advanceStep: () => void;
+  goToStep: (step: number) => void;
+  completeSetup: () => void;
+  skipSetup: () => void;
+}
+export function useFirstTimeSetup(): FirstTimeSetupReturn;
+```
+
+---
+
+**useInterval**
+```typescript
+// Purpose: Declarative setInterval with automatic cleanup
+// Pass null delay to pause the interval
+export function useInterval(callback: () => void, delay: number | null): void;
+
+// Usage example:
+useInterval(() => {
+  fetchLatestData();
+}, isActive ? 5000 : null); // Pauses when isActive is false
+```
+
+---
+
+**useNotifications**
+```typescript
+// Purpose: Full notification system with CRUD operations
+// Includes 30-second polling for real-time updates
+interface Notification {
+  id: string;
+  scope: 'user' | 'organization';
+  type: 'billing' | 'campaign' | 'quality' | 'system' | 'transfer';
+  severity: 'critical' | 'warning' | 'info' | 'success';
+  title: string;
+  message: string;
+  is_read: boolean;
+  action_url?: string;
+}
+interface UseNotificationsReturn {
+  notifications: Notification[];
+  summary: NotificationSummary | null;
+  loading: boolean;
+  error: string | null;
+  markAsRead: (id: string) => Promise<void>;
+  markAllAsRead: (filters?: Record<string, any>) => Promise<void>;
+  archiveNotification: (id: string) => Promise<void>;
+  archiveAll: () => Promise<void>;
+  refetch: () => Promise<void>;
+}
+export function useNotifications(): UseNotificationsReturn;
+```
+
+---
+
+**usePlanDetection**
+```typescript
+// Purpose: Detects current subscription plan and previews available services
+// Supports beta signup for unreleased features
+interface UsePlanDetectionReturn {
+  planOverview: PlanOverviewResponse['data'] | null;
+  outboundPreview: ServicePreviewResponse['data'] | null;
+  customAgentsPreview: ServicePreviewResponse['data'] | null;
+  loading: boolean;
+  error: string | null;
+  refetch: () => Promise<void>;
+  signupForBeta: (email: string, service: 'outbound' | 'custom-agents') => Promise<{...}>;
+}
+export function usePlanDetection(organizationId: string): UsePlanDetectionReturn;
+```
+
+---
+
+**usePortalData**
+```typescript
+// Purpose: Manages Portal CRM data (leads, tasks, SMS templates, organizations)
+// Provides CRUD operations and real-time SMS messaging
+interface UsePortalDataReturn {
+  leads: Lead[];
+  tasks: Task[];
+  smsTemplates: SMSTemplate[];
+  organizations: OrganizationMetrics[];
+  smsData: SMSData;
+  loading: { leads, tasks, templates, organizations: boolean };
+  error: { leads, tasks, templates, organizations: string | null };
+  fetchLeads: (params?: { search?: string; stage?: string }) => Promise<void>;
+  moveLeadToStage: (leadId: string, newStage: LeadStage) => Promise<Lead>;
+  getSmsMessages: (leadId: string) => Promise<SMSMessage[]>;
+  sendSMS: (leadId: string, message: string) => Promise<SMSMessage>;
+  addTask: (taskData: Omit<Task, 'id' | 'completed'>) => Promise<Task>;
+  completeTask: (taskId: string) => Promise<Task>;
+  createLead: (leadData: Omit<Lead, 'id' | 'createdAt' | 'updatedAt'>) => Promise<Lead>;
+}
+export function usePortalData(): UsePortalDataReturn;
+```
+
+---
+
+**useTextingSocket**
+```typescript
+// Purpose: Manages WebSocket connection for real-time SMS updates
+// Handles message delivery, conversation updates, and campaign progress
+interface TextingSocketEvents {
+  onNewMessage?: (conversationId: string, message: SocketTextingMessage) => void;
+  onMessageStatus?: (messageId: string, status: string) => void;
+  onConversationUpdated?: (conversation: SocketTextingConversation) => void;
+  onNewConversation?: (conversation: SocketTextingConversation) => void;
+  onCampaignProgress?: (campaignId: string, progress: CampaignProgress) => void;
+  onCampaignStatus?: (campaignId: string, status: string) => void;
+}
+interface UseTextingSocketReturn {
+  isConnected: boolean;
+  reconnect: () => void;
+}
+export function useTextingSocket(events: TextingSocketEvents): UseTextingSocketReturn;
+
+// Helper functions for data transformation
+export function mapSocketMessageToLocal(socketMsg: SocketTextingMessage): LocalMessage;
+export function mapSocketConversationToLocal(socketConv: SocketTextingConversation): LocalConversation;
+```
+
+---
+
+**useVoicePlayer**
+```typescript
+// Purpose: Audio playback controls with Ultravox voice preview support
+// Includes caching for voice previews to reduce API calls
+interface UseVoicePlayerOptions {
+  onEnded?: () => void;
+  onPlay?: () => void;
+  onPause?: () => void;
+  onError?: (error: Error) => void;
+}
+interface UseVoicePlayerReturn {
+  play: (audioUrl: string) => Promise<void>;
+  playVoicePreview: (voiceId: string, text?: string) => Promise<void>;
+  pause: () => void;
+  stop: () => void;
+  isPlaying: boolean;
+  isLoading: boolean;
+  duration: number;
+  currentTime: number;
+  error: string | null;
+  progress: number; // 0-100 percentage
+}
+export const useVoicePlayer: (options?: UseVoicePlayerOptions) => UseVoicePlayerReturn;
+```
+
+---
+
+#### 3.20.2 Context Providers
+
+| Context | File Path | Purpose |
+|---------|-----------|---------|
+| `RoleComposerContext` | `contexts/RoleComposerContext.tsx` | Role composition wizard state management |
+| `StaffNotificationContext` | `contexts/StaffNotificationContext.tsx` | Real-time staff notifications via Socket.IO |
+| `ThemeContext` | `contexts/ThemeContext.tsx` | Dark/light theme toggle with localStorage persistence |
+| `WizardNavigationContext` | `contexts/WizardNavigationContext.tsx` | Wizard step navigation with unsaved changes protection |
+
+---
+
+**RoleComposerContext**
+```typescript
+// Purpose: Manages multi-step role creation wizard state
+// Supports draft saving/loading to localStorage
+interface DraftRole {
+  name: string;
+  description: string;
+  is_active: boolean;
+  organization_id: string;
+  templateId?: string;
+  templateName?: string;
+  selectedPermissions: Set<string>;
+}
+interface RoleComposerContextType {
+  currentStep: number;
+  setCurrentStep: (step: number) => void;
+  draftRole: DraftRole | null;
+  updateDraft: (updates: Partial<DraftRole>) => void;
+  resetDraft: () => void;
+  isValid: (step: number) => boolean;
+  saveDraft: () => void;
+  loadDraft: () => DraftRole | null;
+  clearSavedDraft: () => void;
+}
+
+// Provider & Hook
+export function RoleComposerProvider({ children, organizationId }: Props): JSX.Element;
+export function useRoleComposer(): RoleComposerContextType;
+```
+
+---
+
+**StaffNotificationContext**
+```typescript
+// Purpose: Real-time notification system for internal staff (admins, prompt engineers)
+// Uses Socket.IO for live updates with audio notification support
+interface StaffNotification {
+  id: string;
+  type: 'campaign_progress' | 'prompt_engineer_request' | 'support_ticket' | 'system_alert';
+  title: string;
+  message: string;
+  severity: 'info' | 'warning' | 'critical';
+  metadata?: { organizationId, campaignId, ticketId, actionUrl, ... };
+  readAt?: string;
+  dismissedAt?: string;
+}
+interface StaffNotificationContextType {
+  notifications: StaffNotification[];
+  unreadCount: number;
+  isConnected: boolean;
+  markAsRead: (id: string) => void;
+  markAllAsRead: () => void;
+  dismissNotification: (id: string) => void;
+  clearAll: () => void;
+  refreshNotifications: () => Promise<void>;
+}
+
+// Provider & Hook
+export function StaffNotificationProvider({ children }: Props): JSX.Element;
+export function useStaffNotifications(): StaffNotificationContextType; // via useContext
+```
+
+---
+
+**ThemeContext**
+```typescript
+// Purpose: Application-wide dark/light theme management
+// Persists theme preference to localStorage as 'lojiq-theme'
+type Theme = 'dark' | 'light';
+interface ThemeContextType {
+  theme: Theme;
+  toggleTheme: () => void;
+  setTheme: (theme: Theme) => void;
+}
+
+// Provider & Hook
+export const ThemeProvider: React.FC<{ children: React.ReactNode }>;
+export const useTheme: () => ThemeContextType;
+
+// Usage example:
+function ThemeToggleButton() {
+  const { theme, toggleTheme } = useTheme();
+  return <button onClick={toggleTheme}>{theme === 'dark' ? '☀️' : '🌙'}</button>;
+}
+```
+
+---
+
+**WizardNavigationContext**
+```typescript
+// Purpose: Manages wizard navigation state with unsaved changes protection
+// Blocks navigation after AI consultation step (step 2+) until confirmed
+interface WizardNavigationState {
+  isWizardOpen: boolean;
+  currentStep: number;
+  wizardType: 'receptionist' | 'custom_agent' | null;
+  hasUnsavedProgress: boolean;
+}
+interface WizardNavigationContextType {
+  state: WizardNavigationState;
+  setWizardState: (state: Partial<WizardNavigationState>) => void;
+  clearWizardState: () => void;
+  shouldBlockNavigation: () => boolean;
+  showConfirmation: boolean;
+  pendingNavigation: (() => void) | null;
+  confirmNavigation: () => void;
+  cancelNavigation: () => void;
+}
+
+// Provider & Hooks
+export function WizardNavigationProvider({ children }: Props): JSX.Element;
+export function useWizardNavigation(): WizardNavigationContextType;
+export function useNavigationGuard(): {
+  guardNavigation: (navigationFn: () => void) => boolean;
+  shouldBlockNavigation: () => boolean;
+};
+```
 
 ---
 
@@ -13300,6 +13694,153 @@ This section provides a comprehensive reference of all API endpoints organized b
 
 ---
 
+### 4.28 Chatbot System
+
+The Chatbot System provides AI-powered conversational interfaces for lead collection and escalation rule generation. Located in `back-end/ClearVoice-Backend-Server/chatbot/`, the system implements a modular architecture with factory patterns, streaming responses, and tool execution capabilities.
+
+**Directory Structure:**
+```
+chatbot/
+├── services/          # Core chatbot services (14 files)
+├── routes/            # HTTP API routes (2 files)
+├── websocket-handlers/ # Real-time WebSocket handlers (1 file)
+└── migrations/        # Database migrations
+```
+
+---
+
+#### 4.28.1 Core Services
+
+| Service | File | Description |
+|---------|------|-------------|
+| **ChatbotFactory** | `services/ChatbotFactory.js` | Factory pattern for creating and managing chatbot types. Registers built-in types (`lead_collection`, `escalation_phrase_generator`) with custom prompts, tools, and configurations. Supports dynamic tool executor loading. |
+| **OpenRouterService** | `services/OpenRouterService.js` | OpenRouter API integration for LLM completions. Handles streaming chat responses, abort signal support, token tracking, and error categorization. Supports multiple models (Claude, GPT, Gemini). |
+| **ChatSessionService** | `services/ChatSessionService.js` | Session lifecycle management including creation, retrieval, and cleanup. Handles message CRUD operations, conversation branching, rate limiting, and token usage tracking. Includes in-memory caching for performance. |
+| **ToolExecutor** | `services/ToolExecutor.js` | Generic tool registry and execution engine. Manages built-in tools for lead collection workflows. |
+| **EscalationToolExecutor** | `services/EscalationToolExecutor.js` | Specialized tool executor for escalation phrase generation. Handles rule creation, validation, and persistence to receptionist configurations. |
+| **MemoryService** | `services/MemoryService.js` | Short-term and long-term memory management. Generates embeddings for semantic search, caches session memories, and extracts key information via LLM. |
+| **MetricsService** | `services/MetricsService.js` | Chat analytics and metrics tracking. Records response times, token usage, tool calls, and conversation patterns. |
+| **SecurityService** | `services/SecurityService.js` | Chat security layer including input sanitization, rate limiting, content filtering, and abuse detection. |
+| **RichContentService** | `services/RichContentService.js` | Rich content handling for interactive elements, cards, buttons, and formatted responses. |
+| **ExtensibilityService** | `services/ExtensibilityService.js` | Plugin and extension framework for custom chatbot behaviors and third-party integrations. |
+| **ErrorTaxonomyService** | `services/ErrorTaxonomyService.js` | Error classification and handling. Categorizes errors for appropriate user messaging and recovery strategies. |
+
+---
+
+#### 4.28.2 Tool Registry
+
+##### Lead Collection Tools (ToolExecutor.js)
+
+| Tool | Description | Parameters |
+|------|-------------|------------|
+| `validate_email` | Validates email format for lead collection | `email` (string) |
+| `lookup_company` | Looks up company information by name or domain | `query` (string) |
+| `create_account` | Submits lead information to customer success portal | `email`, `name`, `company`, `phone`, `industry`, `callType`, `challenges`, `notes` |
+| `get_user_info` | Retrieves user profile and organization details | `userId` (optional) |
+| `schedule_callback` | Schedules a callback request | `name`, `phone`, `preferredTime`, `notes` |
+| `search_knowledge_base` | Searches product documentation and FAQs | `query`, `category` (optional) |
+
+##### Escalation Tools (EscalationToolExecutor.js)
+
+| Tool | Description | Parameters |
+|------|-------------|------------|
+| `generate_escalation_rules` | Generates structured escalation rules from natural language | `scenario_description`, `industry_context`, `urgency_level` (1-10), `current_handling`, `desired_outcome`, `examples[]` |
+| `validate_escalation_rules` | Validates escalation rules for conflicts and completeness | `rules[]`, `receptionist_id` |
+| `save_escalation_rules` | Persists escalation rules to receptionist configuration | `receptionist_id`, `rules[]`, `append` (boolean) |
+| `finalize_escalation_summary` | Generates summary of created escalation rules | `session_id`, `include_examples` (boolean) |
+
+---
+
+#### 4.28.3 System Prompts
+
+| Prompt | File | Purpose |
+|--------|------|---------|
+| **Lead Collection Prompt** | `services/LeadCollectionPrompt.js` | System prompt for website chatbot. Guides conversation to collect lead information (name, email, company, industry, use case) while providing product information. |
+| **Escalation Phrase Prompt** | `services/EscalationPhrasePrompt.js` | System prompt for escalation rule generator. Helps users create smart escalation rules for AI receptionists through conversational discovery. Includes validation helpers and rule formatting utilities. |
+
+---
+
+#### 4.28.4 Chatbot Types
+
+| Type | Name | Default Model | Tools | Use Case |
+|------|------|---------------|-------|----------|
+| `lead_collection` | Lead Collection Chatbot | `anthropic/claude-sonnet-4.5` | `create_account`, `lookup_company`, `search_knowledge_base`, `validate_email` | Public website lead capture |
+| `escalation_phrase_generator` | Escalation Phrase Generator | `openai/gpt-5` | `generate_escalation_rules`, `validate_escalation_rules`, `save_escalation_rules` | Authenticated escalation rule creation |
+
+---
+
+#### 4.28.5 API Routes
+
+**Base Path:** `/api/v1/chat`
+
+##### Chat Routes (`routes/chat-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/sessions` | POST | Create a new chat session | Public (anonymous allowed) |
+| `/sessions/:id` | GET | Get session details | Auth |
+| `/sessions/:id/messages` | GET | Get session messages with pagination | Auth |
+| `/sessions/:id/messages` | POST | Send a message to the session | Auth |
+| `/sessions/:id` | DELETE | Delete/archive a session | Auth |
+| `/tools` | GET | List available tools for current context | Auth |
+| `/context-session` | POST | Create a context-aware session | Auth |
+| `/sessions/:id/analytics` | GET | Get session analytics and metrics | Auth |
+
+##### Modular Chat Routes (`routes/modular-chat-routes.js`)
+
+| Endpoint | Method | Description | Auth |
+|----------|--------|-------------|------|
+| `/modular/types` | GET | List available chatbot types | Public |
+| `/modular/types/:type` | GET | Get chatbot type configuration | Public |
+| `/modular/sessions` | POST | Create session for specific chatbot type | Varies by type |
+| `/modular/sessions/:id/message` | POST | Send message with type-specific handling | Varies by type |
+
+---
+
+#### 4.28.6 WebSocket Handlers
+
+**Namespace:** `/chat`
+
+##### Chat Handler (`websocket-handlers/chat-handler.js`)
+
+Real-time WebSocket events for streaming chat interactions via Socket.IO.
+
+| Event | Direction | Description |
+|-------|-----------|-------------|
+| `chat_message` | Client → Server | Send a chat message |
+| `create_session` | Client → Server | Create a new chat session |
+| `abort_message` | Client → Server | Abort current streaming response |
+| `send_message` | Client → Server | Send message (alias) |
+| `end_session` | Client → Server | End and close session |
+| `regenerate_message` | Client → Server | Regenerate last assistant response |
+| `edit_message` | Client → Server | Edit a previous message and regenerate |
+| `create_branch` | Client → Server | Create conversation branch from message |
+| `switch_branch` | Client → Server | Switch to different conversation branch |
+| `load_memories` | Client → Server | Load user memories for context |
+| `connected` | Server → Client | Connection established confirmation |
+| `message_chunk` | Server → Client | Streaming response chunk |
+| `message_complete` | Server → Client | Full response completed |
+| `tool_call` | Server → Client | Tool execution notification |
+| `tool_result` | Server → Client | Tool execution result |
+| `error` | Server → Client | Error notification |
+| `session_created` | Server → Client | Session creation confirmation |
+| `message_aborted` | Server → Client | Message abort confirmation |
+
+---
+
+#### 4.28.7 Service Summary
+
+| Category | Files | Description |
+|----------|-------|-------------|
+| Core Services | 11 | Factory, session, memory, security, metrics |
+| Tool Executors | 2 | Generic and escalation-specific tools |
+| System Prompts | 2 | Lead collection and escalation prompts |
+| Routes | 2 | REST API endpoints |
+| WebSocket Handlers | 1 | Real-time streaming |
+| **Total** | **18** | Complete chatbot infrastructure |
+
+---
+
 ## 5. Database Structure
 
 **Total Tables: 233** | PostgreSQL (Supabase-hosted) | Row-Level Security Enabled
@@ -14900,6 +15441,8 @@ All webhooks: Reject with 401 on signature failure, return 200 on success
 
 ## 8. Environment Variables & Configuration Management
 
+This section provides a comprehensive reference for all 121 environment variables used across the lojiq AI platform, organized by functional category.
+
 ### 8.1 Configuration Sources & Loading Behavior
 
 The backend uses a layered configuration approach with explicit loading logic in `index.js`:
@@ -14939,54 +15482,278 @@ if (existsSync(envPath)) {
 - For production (Cloud Run), the `.env` file should NOT be deployed; runtime env vars are used
 - Replit Secrets are available as environment variables and supplement missing .env values
 
-### 8.2 Environment Variable Categories
+---
 
-#### Core Application
-| Variable | Purpose |
-|----------|---------|
-| `NODE_ENV` | Environment mode (development/production) |
-| `APP_BASE_URL` | Public URL for webhooks |
-| `SESSION_SECRET` | Session encryption key |
-| `APP_ENVIRONMENT` | Custom environment identifier |
+### 8.2 Environment Variables Reference
 
-#### Supabase
-| Variable | Purpose |
-|----------|---------|
-| `SUPABASE_URL` | Database endpoint |
-| `SUPABASE_ANON_KEY` | Public API key |
-| `DATABASE_URL` | Direct PostgreSQL connection |
+#### 8.2.1 Core Application (9 variables)
 
-#### Twilio
-| Variable | Purpose |
-|----------|---------|
-| `TWILIO_MASTER_ACCOUNT_SID` | Master account identifier |
-| `TWILIO_MASTER_AUTH_TOKEN` | Master auth token |
-| `TWILIO_MASTER_API_KEY` | API key for tokens |
-| `TWILIO_MASTER_API_SECRET` | API key secret |
-| `TWILIO_TWIML_APP_SID` | TwiML app for voice |
+| Variable | Type | Required | Description |
+|----------|------|----------|-------------|
+| `NODE_ENV` | string | Required | Environment mode. Values: `development`, `production`, `staging`, `test` |
+| `APP_URL` | string | Required | Full application URL including protocol (e.g., `https://app.lojiq.ai`) |
+| `APP_BASE_URL` | string | Required | Base URL for API endpoints and webhook callbacks |
+| `BASE_URL` | string | Optional | Alias for APP_BASE_URL, used in legacy code paths |
+| `FRONTEND_URL` | string | Required | Public URL of the frontend application for CORS and redirects |
+| `PUBLIC_BASE_URL` | string | Optional | Publicly accessible URL for external integrations |
+| `DEBUG` | boolean | Optional | Enable debug logging. Values: `true`, `false`. Default: `false` |
+| `DEBUG_MODE` | boolean | Optional | Extended debug mode with verbose output. Default: `false` |
+| `APP_ENVIRONMENT` | string | Optional | Custom environment identifier (e.g., `dev`, `staging`, `qa`, `prod`) |
 
-#### Ultravox
-| Variable | Purpose |
-|----------|---------|
-| `ULTRAVOX_API_KEY` | API authentication |
-| `ULTRAVOX_WEBHOOK_SECRET` | Webhook validation |
+---
 
-#### Stripe
-| Variable | Purpose |
-|----------|---------|
-| `VITE_STRIPE_PUBLIC_KEY` | Frontend publishable key |
-| `STRIPE_WEBHOOK_SECRET` | Webhook signature validation |
+#### 8.2.2 Supabase (4 variables)
 
-#### Other Services
-| Variable | Purpose |
-|----------|---------|
-| `SENDGRID_API_KEY` | Email service |
-| `PERPLEXITY_API_KEY` | AI search (if used) |
-| `SALESFORCE_ENCRYPTION_KEY` | OAuth token encryption |
+| Variable | Type | Required | Description |
+|----------|------|----------|-------------|
+| `SUPABASE_URL` | string | Required | Supabase project URL (e.g., `https://xxxxx.supabase.co`) |
+| `SUPABASE_ANON_KEY` | string | Required | Public anonymous API key for client-side operations |
+| `SUPABASE_SERVICE_ROLE_KEY` | string | Required | Service role key for server-side operations with RLS bypass |
+| `SUPABASE_JWT_SECRET` | string | Required | JWT secret for token verification and signing |
+
+---
+
+#### 8.2.3 Authentication (3 variables)
+
+| Variable | Type | Required | Description |
+|----------|------|----------|-------------|
+| `JWT_SECRET` | string | Required | Secret key for signing and verifying JWT tokens |
+| `OAUTH_ENCRYPTION_KEY` | string | Required | 32-byte hex key for encrypting OAuth tokens at rest |
+| `OAUTH_STATE_SECRET` | string | Required | Secret for generating and validating OAuth state parameters |
+
+---
+
+#### 8.2.4 Twilio (25+ variables)
+
+**Core Twilio Credentials:**
+
+| Variable | Type | Required | Description |
+|----------|------|----------|-------------|
+| `TWILIO_ACCOUNT_SID` | string | Required | Primary Twilio account SID (starts with `AC`) |
+| `TWILIO_AUTH_TOKEN` | string | Required | Primary Twilio account auth token |
+| `TWILIO_API_KEY_SID` | string | Required | API key SID for token generation (starts with `SK`) |
+| `TWILIO_API_KEY_SECRET` | string | Required | API key secret paired with API key SID |
+| `TWILIO_CALLER_ID` | string | Optional | Default caller ID for outbound calls |
+| `TWILIO_PHONE_NUMBER` | string | Optional | Primary Twilio phone number in E.164 format |
+| `TWILIO_TWIML_APP_SID` | string | Required | TwiML application SID for voice handling |
+| `TWILIO_WEBHOOK_BASE_URL` | string | Required | Base URL for Twilio webhook endpoints |
+| `TWILIO_CREDENTIALS_ENCRYPTION_KEY` | string | Required | 32-byte key for encrypting sub-account credentials |
+
+**Master Account Credentials:**
+
+| Variable | Type | Required | Description |
+|----------|------|----------|-------------|
+| `TWILIO_MASTER_ACCOUNT_SID` | string | Required | Master account SID for multi-tenant sub-account management |
+| `TWILIO_MASTER_AUTH_TOKEN` | string | Required | Master account auth token |
+| `TWILIO_MASTER_API_KEY` | string | Required | Master account API key SID |
+| `TWILIO_MASTER_API_SECRET` | string | Required | Master account API key secret |
+
+**Environment-Specific Twilio Credentials:**
+
+| Variable | Type | Required | Description |
+|----------|------|----------|-------------|
+| `TWILIO_DEV_ACCOUNT_SID` | string | Optional | Development environment Twilio account SID |
+| `TWILIO_DEV_AUTH_TOKEN` | string | Optional | Development environment auth token |
+| `TWILIO_STAGING_ACCOUNT_SID` | string | Optional | Staging environment Twilio account SID |
+| `TWILIO_STAGING_AUTH_TOKEN` | string | Optional | Staging environment auth token |
+| `TWILIO_QA_ACCOUNT_SID` | string | Optional | QA environment Twilio account SID |
+| `TWILIO_QA_AUTH_TOKEN` | string | Optional | QA environment auth token |
+| `TWILIO_PROD_ACCOUNT_SID` | string | Optional | Production environment Twilio account SID |
+| `TWILIO_PROD_AUTH_TOKEN` | string | Optional | Production environment auth token |
+
+---
+
+#### 8.2.5 Telnyx (3 variables)
+
+| Variable | Type | Required | Description |
+|----------|------|----------|-------------|
+| `TELNYX_API_KEY` | string | Optional | Telnyx API key for SMS failover operations |
+| `TELNYX_FROM_NUMBER` | string | Optional | Default Telnyx phone number for outbound SMS |
+| `TELNYX_PUBLIC_KEY` | string | Optional | Telnyx public key for webhook signature verification |
+
+---
+
+#### 8.2.6 Ultravox (3 variables)
+
+| Variable | Type | Required | Description |
+|----------|------|----------|-------------|
+| `ULTRAVOX_API_KEY` | string | Required | API key for Ultravox voice AI service |
+| `ULTRAVOX_WEBHOOK_SECRET` | string | Required | Secret for validating Ultravox webhook signatures |
+| `ULTRAVOX_MAX_CONCURRENT_CALLS` | number | Optional | Maximum concurrent Ultravox calls. Default: `100` |
+
+---
+
+#### 8.2.7 AI Services (3 variables)
+
+| Variable | Type | Required | Description |
+|----------|------|----------|-------------|
+| `OPENAI_API_KEY` | string | Optional | OpenAI API key for direct GPT model access |
+| `OPENROUTER_API_KEY` | string | Required | OpenRouter API key for LLM gateway (primary AI provider) |
+| `PERPLEXITY_API_KEY` | string | Optional | Perplexity API key for AI-powered search features |
+
+---
+
+#### 8.2.8 Email - SendGrid & SMTP (10 variables)
+
+**SendGrid Configuration:**
+
+| Variable | Type | Required | Description |
+|----------|------|----------|-------------|
+| `SENDGRID_API_KEY` | string | Required | SendGrid API key for transactional emails |
+| `SENDGRID_FROM_EMAIL` | string | Required | Default sender email address (e.g., `noreply@lojiq.ai`) |
+| `SENDGRID_FROM_NAME` | string | Optional | Display name for sender. Default: `lojiq AI` |
+| `SENDGRID_REPLY_TO_EMAIL` | string | Optional | Reply-to email address for customer responses |
+
+**SMTP Configuration (Alternative to SendGrid):**
+
+| Variable | Type | Required | Description |
+|----------|------|----------|-------------|
+| `SMTP_HOST` | string | Optional | SMTP server hostname |
+| `SMTP_PORT` | number | Optional | SMTP server port. Default: `587` |
+| `SMTP_USER` | string | Optional | SMTP authentication username |
+| `SMTP_PASS` | string | Optional | SMTP authentication password |
+| `SMTP_FROM_EMAIL` | string | Optional | Sender email for SMTP |
+
+**Email Control:**
+
+| Variable | Type | Required | Description |
+|----------|------|----------|-------------|
+| `DISABLE_EMAILS` | boolean | Optional | Disable all email sending. Values: `true`, `false`. Default: `false` |
+
+---
+
+#### 8.2.9 Stripe (3 variables)
+
+| Variable | Type | Required | Description |
+|----------|------|----------|-------------|
+| `STRIPE_SECRET_KEY` | string | Required | Stripe secret key for server-side API calls (starts with `sk_`) |
+| `STRIPE_WEBHOOK_SECRET` | string | Required | Webhook signing secret for signature verification (starts with `whsec_`) |
+| `VITE_STRIPE_PUBLIC_KEY` | string | Required | Stripe publishable key for frontend (starts with `pk_`) |
+
+---
+
+#### 8.2.10 Calendar Integrations (12 variables)
+
+**Google Calendar:**
+
+| Variable | Type | Required | Description |
+|----------|------|----------|-------------|
+| `GOOGLE_CALENDAR_CLIENT_ID` | string | Optional | Google OAuth client ID for calendar access |
+| `GOOGLE_CALENDAR_CLIENT_SECRET` | string | Optional | Google OAuth client secret |
+| `GOOGLE_CALENDAR_REDIRECT_URI` | string | Optional | OAuth callback URL for Google Calendar |
+| `GOOGLE_CALENDAR_ENCRYPTION_KEY` | string | Optional | Key for encrypting stored Google tokens |
+
+**Microsoft Calendar (Outlook/365):**
+
+| Variable | Type | Required | Description |
+|----------|------|----------|-------------|
+| `MICROSOFT_CLIENT_ID` | string | Optional | Microsoft Azure AD app client ID |
+| `MICROSOFT_CLIENT_SECRET` | string | Optional | Microsoft Azure AD app client secret |
+| `MICROSOFT_REDIRECT_URI` | string | Optional | OAuth callback URL for Microsoft |
+| `MICROSOFT_TENANT_ID` | string | Optional | Azure AD tenant ID (use `common` for multi-tenant) |
+
+**Calendly:**
+
+| Variable | Type | Required | Description |
+|----------|------|----------|-------------|
+| `CALENDLY_CLIENT_ID` | string | Optional | Calendly OAuth client ID |
+| `CALENDLY_CLIENT_SECRET` | string | Optional | Calendly OAuth client secret |
+| `CALENDLY_REDIRECT_URI` | string | Optional | OAuth callback URL for Calendly |
+| `CALENDLY_WEBHOOK_SECRET` | string | Optional | Secret for Calendly webhook signature verification |
+
+---
+
+#### 8.2.11 Salesforce (1 variable)
+
+| Variable | Type | Required | Description |
+|----------|------|----------|-------------|
+| `SALESFORCE_ENCRYPTION_KEY` | string | Optional | 32-byte hex key for encrypting Salesforce OAuth refresh tokens |
+
+---
+
+#### 8.2.12 Zoom (3 variables)
+
+| Variable | Type | Required | Description |
+|----------|------|----------|-------------|
+| `ZOOM_ENCRYPTION_KEY` | string | Optional | Key for encrypting Zoom OAuth tokens |
+| `ZOOM_DEFAULT_TIMEOUT` | number | Optional | Default timeout for Zoom API requests in ms. Default: `30000` |
+| `ZOOM_MAX_RETRIES` | number | Optional | Maximum retry attempts for failed Zoom API calls. Default: `3` |
+
+---
+
+#### 8.2.13 Webhook Configuration (8 variables)
+
+**Core Webhook Settings:**
+
+| Variable | Type | Required | Description |
+|----------|------|----------|-------------|
+| `WEBHOOK_BASE_URL` | string | Required | Base URL for all webhook endpoints |
+| `WEBHOOK_SECRET` | string | Required | Default secret for HMAC webhook signature generation |
+| `ALLOWED_WEBHOOK_DOMAINS` | string | Optional | Comma-separated list of allowed webhook callback domains |
+
+**Environment-Specific Webhook URLs:**
+
+| Variable | Type | Required | Description |
+|----------|------|----------|-------------|
+| `WEBHOOK_BASE_URL_DEV` | string | Optional | Webhook base URL for development environment |
+| `WEBHOOK_BASE_URL_STAGING` | string | Optional | Webhook base URL for staging environment |
+| `WEBHOOK_BASE_URL_QA` | string | Optional | Webhook base URL for QA environment |
+| `WEBHOOK_BASE_URL_PROD` | string | Optional | Webhook base URL for production environment |
+| `WEBHOOK_TIMEOUT_MS` | number | Optional | Timeout for outbound webhook requests. Default: `30000` |
+
+---
+
+#### 8.2.14 Development Settings (10 variables)
+
+| Variable | Type | Required | Description |
+|----------|------|----------|-------------|
+| `DEV_ALLOWED_HOURS` | string | Optional | Allowed calling hours in dev (e.g., `08:00-21:00`). Bypasses TCPA for testing |
+| `DEV_CALL_PREFIX` | string | Optional | Prefix added to caller ID in dev mode for identification |
+| `DEV_MAX_CONCURRENT_CALLS` | number | Optional | Concurrent call limit in development. Default: `5` |
+| `DEV_DISABLE_SMS` | boolean | Optional | Disable SMS sending in development. Default: `false` |
+| `DEV_MOCK_TWILIO` | boolean | Optional | Use mock Twilio responses in development. Default: `false` |
+| `DEV_LOG_LEVEL` | string | Optional | Log level for development. Values: `debug`, `info`, `warn`, `error` |
+| `DEV_ENABLE_PROFILING` | boolean | Optional | Enable performance profiling. Default: `false` |
+| `DEV_BYPASS_AUTH` | boolean | Optional | Bypass authentication checks (dangerous). Default: `false` |
+| `DEV_SEED_DATA` | boolean | Optional | Auto-seed test data on startup. Default: `false` |
+| `DEV_TUNNEL_URL` | string | Optional | ngrok or similar tunnel URL for local webhook testing |
+
+---
+
+#### 8.2.15 Internal Configuration (12 variables)
+
+**lojiq Internal Settings:**
+
+| Variable | Type | Required | Description |
+|----------|------|----------|-------------|
+| `LOJIQ_INTERNAL_ORG_ID` | string | Required | UUID of lojiq's internal organization for system operations |
+| `LOJIQ_NOTIFICATION_PHONE` | string | Optional | Phone number for internal system notifications (E.164) |
+| `LOJIQ_SUPPORT_EMAIL` | string | Optional | Support team email address |
+| `LOJIQ_SUPPORT_PHONE` | string | Optional | Customer support phone number |
+| `LOJIQ_ADMIN_EMAILS` | string | Optional | Comma-separated list of admin email addresses |
+
+**Team & Operational Settings:**
+
+| Variable | Type | Required | Description |
+|----------|------|----------|-------------|
+| `TEAM_PHONE_NUMBERS` | string | Optional | JSON array of team member phone numbers for escalations |
+| `ENABLE_BILLING_LOGGING` | boolean | Optional | Enable detailed billing event logging. Default: `true` |
+
+**Call Management:**
+
+| Variable | Type | Required | Description |
+|----------|------|----------|-------------|
+| `CALL_MAX_DURATION_MINUTES` | number | Optional | Maximum call duration in minutes. Default: `60` |
+| `GLOBAL_MAX_CONCURRENT_CALLS` | number | Optional | System-wide concurrent call limit. Default: `500` |
+| `CALL_RECORDING_ENABLED` | boolean | Optional | Enable call recording by default. Default: `true` |
+| `VOICEMAIL_MAX_DURATION_SECONDS` | number | Optional | Maximum voicemail recording length. Default: `120` |
+| `TRANSFER_TIMEOUT_SECONDS` | number | Optional | Timeout for warm transfer attempts. Default: `45` |
+
+---
 
 ### 8.3 Frontend Configuration
 
-Frontend uses Vite environment variables:
+Frontend uses Vite environment variables (prefixed with `VITE_`):
 
 ```typescript
 // Loaded from import.meta.env
@@ -14997,6 +15764,53 @@ const config = {
   stripeKey: import.meta.env.VITE_STRIPE_PUBLIC_KEY,
 };
 ```
+
+**Frontend-Specific Variables:**
+
+| Variable | Type | Required | Description |
+|----------|------|----------|-------------|
+| `VITE_API_URL` | string | Required | Backend API base URL |
+| `VITE_SUPABASE_URL` | string | Required | Supabase project URL |
+| `VITE_SUPABASE_ANON_KEY` | string | Required | Supabase public anonymous key |
+| `VITE_STRIPE_PUBLIC_KEY` | string | Required | Stripe publishable key |
+| `VITE_SOCKET_URL` | string | Optional | WebSocket server URL (defaults to API URL) |
+| `VITE_ENABLE_ANALYTICS` | boolean | Optional | Enable analytics tracking. Default: `true` |
+| `VITE_DEBUG` | boolean | Optional | Enable frontend debug mode. Default: `false` |
+
+---
+
+### 8.4 Environment Variable Summary
+
+| Category | Variable Count | Critical |
+|----------|---------------|----------|
+| Core Application | 9 | Yes |
+| Supabase | 4 | Yes |
+| Authentication | 3 | Yes |
+| Twilio | 25+ | Yes |
+| Telnyx | 3 | No |
+| Ultravox | 3 | Yes |
+| AI Services | 3 | Yes |
+| Email (SendGrid/SMTP) | 10 | Yes |
+| Stripe | 3 | Yes |
+| Calendar Integrations | 12 | No |
+| Salesforce | 1 | No |
+| Zoom | 3 | No |
+| Webhook Configuration | 8 | Yes |
+| Development Settings | 10 | No |
+| Internal Config | 12 | Partial |
+| Frontend | 7 | Yes |
+| **Total** | **~121** | - |
+
+---
+
+### 8.5 Security Best Practices
+
+1. **Never commit secrets to version control** - Use `.env.example` for templates only
+2. **Rotate encryption keys periodically** - Especially `OAUTH_ENCRYPTION_KEY`, `TWILIO_CREDENTIALS_ENCRYPTION_KEY`
+3. **Use different credentials per environment** - Dev, staging, and production should have separate API keys
+4. **Limit secret access** - Only team members who need credentials should have access
+5. **Monitor for exposure** - Use secret scanning tools to detect accidental commits
+6. **Use Replit Secrets for production** - Never deploy with `.env` file; use runtime environment variables
 
 ---
 
@@ -15788,6 +16602,61 @@ Never execute migrations via application code. This ensures:
 | `back-end/ClearVoice-Backend-Server/src/middleware/auth.js` | JWT validation |
 | `database_migrations/` | SQL migration scripts (manual execution) |
 | `documentation/` | Additional documentation |
+
+---
+
+## Appendix C: Related Documentation Index
+
+The following markdown documentation files provide additional context and implementation details for specific features:
+
+### AI & Texting Documentation
+
+| Document | Purpose | Size |
+|----------|---------|------|
+| `AI_TEXTING_IMPLEMENTATION_GUIDE.md` | Comprehensive guide for AI-powered SMS texting features | 33KB |
+| `AI_TEXTING_PHASE_1-4_COMPLETE.md` | Phase-by-phase implementation summary of AI texting | 14KB |
+| `SESSION_SUMMARY_AI_TEXTING.md` | Development session summaries for texting features | 15KB |
+| `TEXTING_ARCHITECTURE_PER_ORG_CONTROL.md` | Per-organization texting configuration architecture | 12KB |
+| `TEXTING_STATUS_REPORT.md` | Current status and progress of texting features | 9KB |
+
+### Voice & Telephony Documentation
+
+| Document | Purpose | Size |
+|----------|---------|------|
+| `ULTRAVOX_TOOL_404_FIX.md` | Resolution guide for Ultravox tool 404 errors | 8KB |
+| `ULTRAVOX_TOOL_DATABASE_FALLBACK_SYSTEM.md` | Database fallback system for AI tool reliability | 13KB |
+| `VOICE_TEXT_INTEGRATION_COMPLETE.md` | Voice and text integration completion summary | 15KB |
+
+### Integration Guides
+
+| Document | Purpose | Size |
+|----------|---------|------|
+| `SALESFORCE_INTEGRATION_INSTRUCTIONS.md` | Step-by-step Salesforce CRM integration guide | 6KB |
+| `VICIDIAL_INTEGRATION_GUIDE.md` | VICIdial dialer integration documentation | 6KB |
+
+### CRM & Portal Documentation
+
+| Document | Purpose | Size |
+|----------|---------|------|
+| `CRM_IMPLEMENTATION_SUMMARY.md` | Client Success Portal CRM implementation overview | 7KB |
+| `CRM_SETUP_GUIDE.md` | CRM initial setup and configuration guide | 6KB |
+
+### System Documentation
+
+| Document | Purpose | Size |
+|----------|---------|------|
+| `CONDITIONAL_INJECTION_SYSTEM.md` | Dynamic prompt injection system documentation | 6KB |
+| `DEPLOYMENT_INSTRUCTIONS.md` | Production deployment procedures | 4KB |
+| `permission-fix-report.md` | Permission and RLS policy fix documentation | 6KB |
+| `replit.md` | Project overview and user preferences (updated continuously) | 9KB |
+
+### Usage Notes
+
+- All documentation files are located in the project root directory
+- Files prefixed with `AI_TEXTING_` relate to the SMS/texting subsystem
+- Files prefixed with `ULTRAVOX_` relate to voice AI integration
+- Integration guides follow naming pattern `{SYSTEM}_INTEGRATION_{GUIDE|INSTRUCTIONS}.md`
+- Session summaries contain timestamped development progress
 
 ---
 
