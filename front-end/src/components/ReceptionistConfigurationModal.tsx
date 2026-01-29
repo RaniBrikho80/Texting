@@ -34,6 +34,7 @@ interface ReceptionistConfigSummary {
   industry_type?: string;
   formality_level?: number;
   voice_id?: string;
+  context_memory_enabled?: boolean;
 }
 
 interface ReceptionistConfig {
@@ -85,7 +86,7 @@ export function ReceptionistConfigurationModal({
   const [name, setName] = useState(receptionist.name);
   const [status, setStatus] = useState(receptionist.status);
   const [voicemailEnabled, setVoicemailEnabled] = useState(true);
-  const [contextMemoryEnabled, setContextMemoryEnabled] = useState(receptionist.context_memory_enabled ?? false);
+  const [contextMemoryEnabled, setContextMemoryEnabled] = useState(receptionist.receptionist_config_summary?.context_memory_enabled ?? receptionist.context_memory_enabled ?? false);
   const [transferTimeout, setTransferTimeout] = useState(30);
   const [smartRoutingEnabled, setSmartRoutingEnabled] = useState(true);
   const [callRecordingEnabled, setCallRecordingEnabled] = useState(true);
@@ -99,7 +100,7 @@ export function ReceptionistConfigurationModal({
     if (isOpen && receptionist) {
       setName(receptionist.name);
       setStatus(receptionist.status);
-      setContextMemoryEnabled(receptionist.context_memory_enabled ?? false);
+      setContextMemoryEnabled(receptionist.receptionist_config_summary?.context_memory_enabled ?? receptionist.context_memory_enabled ?? false);
       setSuccess(false);
       setError(null);
     }
