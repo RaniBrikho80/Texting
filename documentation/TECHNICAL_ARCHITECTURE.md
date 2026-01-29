@@ -9,6 +9,18 @@
 ## Table of Contents
 
 1. [System Overview](#1-system-overview)
+   - [1.1 Platform Purpose](#11-platform-purpose)
+   - [1.2 Core Value Propositions](#12-core-value-propositions)
+   - [1.3 Technology Stack Summary](#13-technology-stack-summary)
+   - [1.4 Core Feature Systems](#14-core-feature-systems)
+     - [1.4.1 Warm Transfer V2 System](#141-warm-transfer-v2-system)
+     - [1.4.2 Context Memory System](#142-context-memory-system)
+     - [1.4.3 AI SMS Journeys](#143-ai-sms-journeys)
+     - [1.4.4 Deal Detection System](#144-deal-detection-system)
+     - [1.4.5 Prompt Conflict Analyzer](#145-prompt-conflict-analyzer)
+     - [1.4.6 SLA Alert System](#146-sla-alert-system)
+     - [1.4.7 AI Campaign Intake Chatbot](#147-ai-campaign-intake-chatbot)
+     - [1.4.8 Live Chat Support System](#148-live-chat-support-system)
 2. [Architecture Diagram](#2-architecture-diagram)
 3. [Frontend Architecture](#3-frontend-architecture)
 4. [Backend Architecture](#4-backend-architecture)
@@ -19,6 +31,9 @@
 9. [Deployment Process](#9-deployment-process)
 10. [Scaling Considerations](#10-scaling-considerations)
 11. [Future Architecture Goals](#11-future-architecture-goals)
+12. [Real-time Architecture (Socket.IO)](#12-real-time-architecture-socketio)
+13. [Background Jobs & Workers](#13-background-jobs--workers)
+14. [AI Tool System (Ultravox)](#14-ai-tool-system-ultravox)
 
 ---
 
@@ -55,6 +70,435 @@ lojiq AI is a multi-tenant, AI-powered communication platform designed for sales
 | **Telephony** | Twilio (voice/SMS primary), Telnyx (SMS failover) |
 | **Payments** | Stripe (subscriptions, metered billing) |
 | **Authentication** | Supabase Auth with JWT tokens |
+
+### 1.4 Core Feature Systems
+
+This section documents the major feature systems that power lojiq AI's platform capabilities.
+
+#### 1.4.1 Warm Transfer V2 System
+
+**Purpose:** Enables seamless live call transfers from AI agents to human operators with context briefing.
+
+**Core Components:**
+| Component | File | Responsibility |
+|-----------|------|----------------|
+| WarmTransferOrchestrator | `telephony/services/WarmTransferOrchestrator.js` | Coordinates end-to-end transfer flow |
+| SmartTransferService | `telephony/services/SmartTransferService.js` | Intelligent routing and fallback logic |
+| TransferEventLogsService | `telephony/services/TransferEventLogsService.js` | Audit trail for all transfer events |
+
+**Transfer Modes:**
+| Mode | Behavior |
+|------|----------|
+| **Cold Transfer** | Immediate handoff without agent briefing |
+| **Warm Transfer** | AI whispers context to human before connecting caller |
+| **Announce Transfer** | Full context briefing with hold music for caller |
+
+**Technical Implementation:**
+
+1. **Transfer Initiation Flow:**
+   - AI triggers transfer via Ultravox tool call
+   - System generates whisper prompt with call summary, caller name, and reason for transfer
+   - Twilio conference bridge created with recording enabled
+
+2. **Whisper Before Transfer:**
+   - Uses WhisperPromptBuilder to generate context briefing
+   - Includes: caller info, conversation summary, detected intent, any collected data
+   - Configurable whisper duration (default: 15 seconds)
+
+3. **Fallback Handling:**
+   - Primary transfer timeout: 45 seconds (configurable per organization)
+   - Fallback chain: Primary → Secondary → After-hours → Voicemail
+   - Automatic retry on network failures
+   - Graceful degradation to voicemail with callback notification
+
+4. **Recording During Transfer:**
+   - Dual-channel recording for compliance
+   - Recording continues through warm handoff
+   - Separate tracks for AI portion and human portion
+
+**Database Schema:**
+```sql
+transfer_event_logs: id, call_id, event_type, transfer_target, status, 
+                     duration_seconds, recording_url, created_at
+```
+
+---
+
+#### 1.4.2 Context Memory System
+
+**Purpose:** Enables AI receptionists to remember callers across multiple interactions, creating personalized experiences.
+
+**Core Components:**
+| Component | File | Responsibility |
+|-----------|------|----------------|
+| ConversationMemoryService | `document-collection/services/conversation-memory-service.js` | Memory CRUD operations |
+| ConversationMemoryExtractor | `document-collection/services/conversation-memory-extractor.js` | AI-powered memory extraction from transcripts |
+| MemoryWriteBackService | `document-collection/services/MemoryWriteBackService.js` | Async persistence of extracted memories |
+
+**Memory Categories:**
+| Category | Examples |
+|----------|----------|
+| **Personal Facts** | Name, company, role, preferences mentioned |
+| **Communication Preferences** | Preferred contact method, best times to call |
+| **Emotional Tone** | Frustrated customer, VIP treatment, friendly rapport |
+| **Past Interactions** | Previous issues discussed, outcomes, promises made |
+| **Business Context** | Products interested in, service history, account details |
+
+**Technical Implementation:**
+
+1. **Memory Extraction Pipeline:**
+   - Post-call transcript analysis via OpenRouter (Gemini Flash model)
+   - Structured extraction of facts, preferences, and emotional signals
+   - Deduplication against existing caller memories
+   - Confidence scoring for extracted facts
+
+2. **Progressive Familiarity:**
+   - Call count tracking per caller phone number
+   - Familiarity levels: `new` (1-2 calls), `returning` (3-5), `regular` (6+)
+   - AI prompt injection adjusts tone based on familiarity
+   - Example: "Welcome back, Sarah! How can I help you today?"
+
+3. **Memory Injection at Call Start:**
+   - Caller identified by phone number lookup
+   - Relevant memories fetched and formatted as context
+   - Injected into AI agent system prompt dynamically
+
+**Data Retention:**
+- Memories tied to organization_id and caller_phone
+- Configurable retention period (default: 12 months)
+- GDPR-compliant deletion on request
+
+**Database Schema:**
+```sql
+caller_memories: id, organization_id, caller_phone, memory_type, 
+                 content, confidence, source_call_id, created_at, updated_at
+```
+
+---
+
+#### 1.4.3 AI SMS Journeys
+
+**Purpose:** Intelligent SMS drip campaigns with AI-generated responses based on recipient intent classification.
+
+**Core Components:**
+| Component | File | Responsibility |
+|-----------|------|----------------|
+| AIJourneyMessageService | `texting/services/AIJourneyMessageService.js` | Journey orchestration and message scheduling |
+| TextingBrainService | `texting/services/TextingBrainService.js` | AI-powered message generation and reply classification |
+
+**Journey Flow:**
+```
+Lead Added → Initial Outreach → Wait for Reply → Classify Intent → Branch Logic
+                                     ↓
+            ┌──────────────┬────────────────┬─────────────────┐
+        INTERESTED    NOT_INTERESTED    UNKNOWN           STOP
+            ↓              ↓                ↓                ↓
+      Warm Handoff    Thank & Exit   Clarify Question   Opt-Out
+```
+
+**Intent Classification Categories:**
+| Intent | Description | Action |
+|--------|-------------|--------|
+| `INTERESTED` | Lead wants to proceed | Trigger warm transfer or schedule callback |
+| `NOT_INTERESTED` | Clear decline | Thank and exit journey |
+| `STOP` | Opt-out request | Immediate unsubscribe + confirmation |
+| `HELP` | Confused about sender | Provide brand identification |
+| `UNKNOWN` | Ambiguous response | Generate clarifying follow-up |
+
+**Technical Implementation:**
+
+1. **Message Generation:**
+   - Model: `google/gemini-3-flash-preview` via OpenRouter
+   - Temperature: 0.7 for natural variation
+   - Max length: 320 characters (2 SMS segments)
+   - Industry persona injection for brand consistency
+
+2. **Reply Classification:**
+   - Real-time analysis of inbound SMS
+   - Confidence scoring (0.0 - 1.0)
+   - Suggested follow-up for UNKNOWN classifications
+   - TCPA compliance: STOP keyword handling mandatory
+
+3. **Voicemail Follow-Up:**
+   - Automatic text after voicemail detection on outbound calls
+   - Context-aware message referencing the missed call
+   - Configurable delay (default: 5 minutes post-call)
+
+**Compliance Features:**
+- First message includes brand identification and opt-out instructions
+- A2P 10DLC registration required for campaign numbers
+- DNC list integration for suppression
+
+---
+
+#### 1.4.4 Deal Detection System
+
+**Purpose:** AI-powered identification of sales opportunities from call transcripts with CRM pipeline integration.
+
+**Core Components:**
+| Component | File | Responsibility |
+|-----------|------|----------------|
+| EndOfDayDealsService | `notifications/services/EndOfDayDealsService.js` | Daily deal aggregation and notification |
+| AI Transcript Analyzer | `analytics/services/ai-transcript-analyzer.js` | ML-based opportunity detection |
+| OrganizationAlertService | `notifications/services/OrganizationAlertService.js` | Multi-channel alert delivery |
+
+**Detection Criteria:**
+| Signal | Weight | Examples |
+|--------|--------|----------|
+| **Explicit Interest** | High | "I'd like to move forward", "Send me a quote" |
+| **Timeline Indicators** | Medium | "We're looking to decide by Friday" |
+| **Pain Points** | Medium | "Our current solution doesn't..." |
+| **Budget Signals** | High | "What's the pricing?", "We have budget for..." |
+| **Authority Signals** | Medium | "I'm the decision maker", "I'll discuss with my team" |
+
+**Confidence Scoring:**
+| Score Range | Classification | Action |
+|-------------|----------------|--------|
+| 80-100% | High Confidence | Auto-create CRM opportunity |
+| 50-79% | Medium Confidence | Include in daily summary |
+| 20-49% | Low Confidence | Flag for review |
+| <20% | Not a Deal | No action |
+
+**Technical Implementation:**
+
+1. **Post-Call Analysis:**
+   - Transcript processed via OpenRouter LLM
+   - Structured output: confidence, deal_value (high/medium/low), urgency, pain_points, next_steps
+   - Results stored in `potential_deals` table
+
+2. **End-of-Day Summary:**
+   - Timezone-aware scheduling (triggers 30 minutes after org close time)
+   - Aggregation by campaign with ranking
+   - Top 10 deals highlighted with AI reasoning
+   - Delivered via email with HTML-formatted report
+
+3. **CRM Integration:**
+   - Salesforce: Creates Opportunity record with call recording attached
+   - GoHighLevel: Creates Contact + Opportunity
+   - Custom webhooks for other CRMs
+
+**Database Schema:**
+```sql
+potential_deals: id, organization_id, campaign_id, lead_name, lead_phone,
+                 ai_confidence, deal_value, urgency, pain_points[], next_steps[],
+                 reasoning, transcript, call_datetime, created_at
+```
+
+---
+
+#### 1.4.5 Prompt Conflict Analyzer
+
+**Purpose:** Pre-publish validation of AI agent prompts to detect conflicts with system injections and ensure reliable behavior.
+
+**Core Components:**
+| Component | File | Responsibility |
+|-----------|------|----------------|
+| PromptConflictAnalyzerService | `agents/services/PromptConflictAnalyzerService.js` | Conflict detection and severity scoring |
+
+**Conflict Categories:**
+| Category | Severity | Description |
+|----------|----------|-------------|
+| **Transfer Override** | Critical | User prompt attempts to disable or modify transfer behavior |
+| **Tool Blocking** | Critical | Instructions that prevent tool execution |
+| **Persona Conflict** | High | Contradictory personality/role definitions |
+| **Instruction Shadowing** | Medium | User instructions that may be overridden by system |
+| **Context Leakage** | High | Prompt may expose system instructions to caller |
+| **Compliance Risk** | Critical | Potential TCPA/regulatory violations |
+
+**Analysis Process:**
+
+1. **Static Analysis:**
+   - Keyword pattern matching for known conflicts
+   - Instruction hierarchy validation
+   - Tool availability verification
+
+2. **LLM-Powered Analysis:**
+   - Full prompt + system injections sent to analyzer
+   - Model: Claude Sonnet 4.5 for nuanced understanding
+   - Structured output with specific conflict locations
+
+3. **Severity Levels:**
+   | Level | Impact | Publish Action |
+   |-------|--------|----------------|
+   | `CRITICAL` | Breaks core functionality | Block publish |
+   | `HIGH` | May cause unexpected behavior | Warning, require acknowledgment |
+   | `MEDIUM` | Minor issues possible | Warning only |
+   | `LOW` | Style/preference suggestions | Info only |
+
+**Pre-Publish Checks:**
+- Mandatory analysis before agent goes live
+- Conflict history tracked per agent version
+- Rollback available if issues discovered post-publish
+
+---
+
+#### 1.4.6 SLA Alert System
+
+**Purpose:** Tracks pending work items for prompt engineers with escalating urgency based on age.
+
+**Core Components:**
+| Component | File | Responsibility |
+|-----------|------|----------------|
+| PromptEngineerWorkspaceService | `admin/services/PromptEngineerWorkspaceService.js` | SLA calculation and work queue management |
+| PromptEngineerShiftService | `admin/services/PromptEngineerShiftService.js` | Engineer availability and assignment |
+
+**SLA Thresholds:**
+| Age (Hours) | Status | Priority | Action |
+|-------------|--------|----------|--------|
+| 0-24 | Normal | Normal | Standard queue |
+| 24-48 | High Priority | High | Dashboard highlight |
+| 48-72 | Urgent | Urgent | SMS alert to assigned engineer |
+| 72+ | Breach | Critical | Escalation to supervisor |
+| 120+ | Critical Breach | Emergency | Executive notification |
+
+**Work Queue Items Tracked:**
+- Pending campaign configurations
+- Receptionist setup requests
+- Custom agent configurations
+- Change requests from customers
+- Unread customer chat messages
+
+**Technical Implementation:**
+
+1. **SLA Calculation:**
+   - Age computed from `created_at` timestamp
+   - Real-time countdown to breach
+   - Aggregated view per organization showing most urgent status
+
+2. **Alert Delivery:**
+   - SMS alerts via Twilio
+   - Dashboard real-time updates via Socket.IO
+   - Email escalation for critical breaches
+   - Snooze capability (1hr, 4hr, until EOD)
+
+3. **Metrics Dashboard:**
+   - Overdue count by organization
+   - Average resolution time
+   - SLA compliance percentage
+   - Engineer workload distribution
+
+---
+
+#### 1.4.7 AI Campaign Intake Chatbot
+
+**Purpose:** Conversational interface for gathering campaign requirements without manual form filling.
+
+**Core Components:**
+| Component | File | Responsibility |
+|-----------|------|----------------|
+| AgentIntakeService | `onboarding/services/AgentIntakeService.js` | AI agent configuration intake |
+| CampaignIntakeService | `campaigns/services/CampaignIntakeService.js` | Campaign setup conversation management |
+
+**Intake Flow:**
+```
+Start Chat → Gather Purpose → Target Audience → Business Context → 
+Agent Goals → Talking Points → Tone/Personality → Agent Name → 
+Voice-Name Match Check → Summary Confirmation → Generate Config
+```
+
+**Information Gathered:**
+| Field | Question Style | Example |
+|-------|----------------|---------|
+| Campaign Purpose | "What's the main goal?" | Lead generation, appointment setting |
+| Target Audience | "Who are you reaching?" | Homeowners, B2B decision makers |
+| Industry | "What industry?" | Real estate, healthcare, SaaS |
+| Agent Goals | "What should AI accomplish?" | Schedule demo, qualify lead |
+| Talking Points | "Key messages?" | Limited time offer, free consultation |
+| Tone | "How should AI sound?" | Professional, friendly, authoritative |
+| Agent Name | "Name for your AI?" | "Sarah", "Alex" |
+
+**Technical Implementation:**
+
+1. **Conversation Management:**
+   - Session-based with persistence to `campaign_intake_sessions`
+   - Model: Claude Sonnet 4.5 via OpenRouter
+   - Streaming responses for natural feel
+   - 5-8 exchanges typical for complete intake
+
+2. **Voice-Name Matching:**
+   - AI validates chosen name matches selected voice gender
+   - Polite correction: "John is typically male, but you selected a female voice. Keep or change?"
+
+3. **Data Extraction:**
+   - Structured JSON output when conversation complete
+   - Auto-generates campaign title and summary
+   - Feeds directly into campaign creation workflow
+
+**Output Schema:**
+```json
+{
+  "complete": true,
+  "suggestedTitle": "Solar Lead Generation Q1",
+  "agentName": "Alex",
+  "summary": "Outbound campaign targeting homeowners...",
+  "extractedInfo": {
+    "campaignPurpose": "lead generation",
+    "targetAudience": "homeowners 35-65",
+    "industry": "solar energy",
+    "agentGoals": "qualify interest, schedule in-home consultation",
+    "talkingPoints": ["federal tax credits", "free assessment"],
+    "tone": "friendly and knowledgeable",
+    "complianceNotes": "None specified"
+  }
+}
+```
+
+---
+
+#### 1.4.8 Live Chat Support System
+
+**Purpose:** AI-guided support ticket intake with intelligent routing and knowledge base integration.
+
+**Core Components:**
+| Component | File | Responsibility |
+|-----------|------|----------------|
+| AISupportChatService | `support/services/AISupportChatService.js` | AI conversation handling and ticket creation |
+| PlatformKnowledgeService | `support/services/PlatformKnowledgeService.js` | Knowledge base search and retrieval |
+| PhoneSupportService | `support/services/PhoneSupportService.js` | Phone-based support integration |
+
+**Conversation Flow:**
+```
+User Opens Chat → AI Greeting → Issue Description → 
+Context Gathering → Detail Collection → 
+├── Simple Question? → Answer from Knowledge Base
+└── Needs Ticket? → Create Ticket + Summary
+```
+
+**AI Capabilities:**
+| Capability | Description |
+|------------|-------------|
+| **Issue Triage** | 3-question intake: What happened? What were you doing? Error messages? |
+| **Knowledge Lookup** | Searches 12+ topic areas for self-service answers |
+| **Ticket Creation** | Auto-generates subject, category, priority, and summary |
+| **Priority Assessment** | System down = high, general questions = low |
+| **Escalation** | Immediate human handoff when requested |
+
+**Technical Implementation:**
+
+1. **AI Model:**
+   - Model: `anthropic/claude-sonnet-4.5` via OpenRouter
+   - Temperature: 0.7 for natural conversation
+   - Max tokens: 500 per response
+   - Timeout: 25 seconds with graceful fallback
+
+2. **Ticket Auto-Creation:**
+   - AI includes `[TICKET_CREATE]` JSON block when ready
+   - Parsed to extract: subject, category (billing/technical/general/feature_request), priority, summary
+   - Ticket marked `needs_human_review: true` for follow-up
+
+3. **Knowledge Base Topics:**
+   - Getting Started, Campaigns, AI Agents, Receptionist Setup
+   - Billing, Phone Numbers, Transfers, SMS
+   - Analytics, Troubleshooting, Compliance, Team Management
+   - Keyword-based relevance scoring with LLM synthesis
+
+**Ticket Categories:**
+| Category | Routing |
+|----------|---------|
+| `billing` | Finance team |
+| `technical` | Engineering support |
+| `general` | Customer success |
+| `feature_request` | Product team |
 
 ---
 
@@ -1070,6 +1514,502 @@ npm start
 | **AI Model Fine-Tuning** | Custom voice models per organization |
 | **Edge Computing** | Reduced latency for voice processing |
 | **White-Label Platform** | Partner deployment capabilities |
+
+---
+
+## 12. Real-time Architecture (Socket.IO)
+
+### 12.1 Overview
+
+The platform uses Socket.IO for real-time bidirectional communication between the backend and frontend clients. This enables instant updates for campaign monitoring, active calls, SMS conversations, and support tickets without requiring polling.
+
+### 12.2 Socket Namespaces and Rooms Structure
+
+| Namespace | Purpose | Room Pattern |
+|-----------|---------|--------------|
+| **Default (/)** | General application events | `org:{organizationId}` |
+| **/support** | Support ticket chat | `ticket:{ticketId}`, `org:{organizationId}` |
+
+**Room Naming Conventions:**
+```
+org:{uuid}              - Organization-scoped events (all users in org)
+campaign:{uuid}         - Campaign-specific updates
+ticket:{uuid}           - Support ticket messages
+master-admin:live-monitor - Master admin live campaign monitoring
+```
+
+### 12.3 Key Event Emitters
+
+| Component | File | Responsibility |
+|-----------|------|----------------|
+| CampaignMonitorSocket | `telephony/services/campaign-monitor-socket.js` | Master admin live call monitoring |
+| TextingSocketService | `texting/services/TextingSocketService.js` | SMS conversations and campaign progress |
+| ActiveCallsSocketEmitter | `telephony/services/ActiveCallsSocketEmitter.js` | Active calls updates per organization |
+| SupportSocketHandler | `support/services/support-socket-handler.js` | Support ticket real-time chat |
+| CampaignSocketEmitter | `campaigns/services/CampaignSocketEmitter.js` | Campaign progress and stats |
+
+### 12.4 Event Types
+
+#### Campaign Updates
+| Event | Payload | Description |
+|-------|---------|-------------|
+| `campaign:progress` | `{ campaignId, organizationId, progress, timestamp }` | Progress update for a campaign |
+| `campaign:stats` | `{ campaignId, organizationId, stats, timestamp }` | Stats update for a campaign |
+| `campaign:update` | `{ campaignId, organizationId, ...data, timestamp }` | Combined progress and stats update |
+| `campaign:status-change` | `{ campaignId, organizationId, status, metadata, timestamp }` | Campaign state change (launched/paused/completed) |
+| `campaign:call:started` | `{ event_type, call_sid, organization_id, call_data, timestamp }` | Call started (master admin monitor) |
+| `campaign:call:updated` | `{ event_type, call_sid, organization_id, call_data, timestamp }` | Call status updated |
+| `campaign:call:ended` | `{ event_type, call_sid, organization_id, call_data, timestamp }` | Call ended with final data |
+
+#### Active Calls
+| Event | Payload | Description |
+|-------|---------|-------------|
+| `active-calls:update` | `{ organizationId, activeCalls[], count, timestamp }` | Active calls list update |
+
+#### SMS Conversations
+| Event | Payload | Description |
+|-------|---------|-------------|
+| `sms:new-message` | `{ conversationId, message }` | New message in conversation |
+| `sms:message-status` | `{ messageId, status }` | Delivery status update |
+| `sms:conversation-updated` | `{ conversation }` | Conversation metadata change |
+| `sms:new-conversation` | `{ conversation }` | New conversation created |
+| `sms:campaign-progress` | `{ campaignId, progress }` | SMS campaign sending progress |
+
+#### Support Tickets
+| Event | Payload | Description |
+|-------|---------|-------------|
+| `support:new_message` | `{ ticketId, message }` | New support message |
+| `support:ticket_is_closed` | `{ ticketId, message }` | Ticket closed notification |
+| `support:typing` | `{ ticketId, userId }` | User typing indicator |
+
+#### Provisioning
+| Event | Payload | Description |
+|-------|---------|-------------|
+| `provisioning:progress` | `{ jobId, organizationId, status, progress, lastUpdate }` | Phone number provisioning progress |
+| `provisioning:complete` | `{ jobId, organizationId, status, summary, successfulNumbers[], failedAreaCodes[] }` | Provisioning job completed |
+
+### 12.5 Client Subscription Patterns
+
+**Frontend Connection (React):**
+```typescript
+// Connect to organization room on mount
+socket.emit('join_organization', organizationId);
+
+// Subscribe to campaign-specific updates
+socket.emit('join_campaign', campaignId);
+
+// Listen for events
+socket.on('campaign:update', (data) => {
+  updateCampaignState(data);
+});
+```
+
+**Room Management:**
+- Clients join `org:{organizationId}` on authentication
+- Campaign-specific rooms joined on demand when viewing campaigns
+- Support ticket rooms joined when opening ticket chat
+- Master admin joins `master-admin:live-monitor` for platform-wide monitoring
+
+### 12.6 Real-time Update Flows
+
+**Campaign Progress Flow:**
+```
+Autodialer Calls Lead → Call Status Change → CampaignSocketEmitter.emitCampaignProgress()
+                                           → Socket.IO emits to campaign:{id} room
+                                           → Frontend receives & updates UI
+```
+
+**Active Calls Flow:**
+```
+Call Started/Updated → ActiveCallsSocketEmitter.emitActiveCallsUpdate()
+                     → Batched (400ms window to prevent flooding)
+                     → Socket.IO emits to org:{id} room
+                     → Frontend updates active calls dashboard
+```
+
+**SMS Conversation Flow:**
+```
+Inbound SMS Received → Message Stored → TextingSocketService.emitNewMessage()
+                                      → Socket.IO emits to org:{id} room
+                                      → Frontend adds message to conversation
+```
+
+### 12.7 Batching and Rate Limiting
+
+To prevent socket flooding from rapid updates:
+
+| Emitter | Batch Delay | Strategy |
+|---------|-------------|----------|
+| CampaignSocketEmitter | 500ms | Batches progress/stats updates |
+| ActiveCallsSocketEmitter | 400ms | Batches active calls updates |
+| Status changes | Immediate | Critical state changes bypass batching |
+
+---
+
+## 13. Background Jobs & Workers
+
+### 13.1 Overview
+
+The platform uses a custom background job scheduler (`BackgroundJobScheduler.js`) to manage recurring tasks, data synchronization, and SLA monitoring. Jobs run on configurable intervals with overlap prevention and health monitoring.
+
+### 13.2 Main Scheduler
+
+**File:** `src/shared/workers/BackgroundJobScheduler.js`
+
+| Configuration | Value | Description |
+|---------------|-------|-------------|
+| TWILIO_SYNC_INTERVAL | 60s | Phone number sync interval |
+| HEALTH_CHECK_INTERVAL | 30s | Scheduler health check |
+| DEAL_ARCHIVE_INTERVAL | 1 hour | Auto-archive unclaimed deals |
+| A2P_STATUS_POLL_INTERVAL | 5 minutes | A2P registration status polling |
+| END_OF_DAY_DEALS_CHECK_INTERVAL | 15 minutes | End-of-day deal summary |
+| SLA_MONITOR_INTERVAL | 10 minutes | SLA breach monitoring |
+
+**Scheduler Features:**
+- Overlap prevention (jobs won't run if previous instance still running)
+- Development mode detection (disables certain jobs)
+- Health monitoring with event emissions
+- Graceful shutdown with interval cleanup
+- Job statistics tracking (scheduled, completed, failed, skipped)
+
+### 13.3 Worker Components
+
+#### TwilioSyncWorker
+**File:** `src/shared/workers/TwilioSyncWorker.js`
+
+Synchronizes phone number data from Twilio API to local database.
+
+| Feature | Implementation |
+|---------|----------------|
+| **Timeout Protection** | 15s Twilio API timeout, 60s max sync duration |
+| **Batching** | 3 orgs processed in parallel, 25 DB records per batch |
+| **Circuit Breaker** | Opens after 3 failures, 2-minute reset time |
+| **Blacklisting** | Organizations with auth failures blacklisted for 5 minutes |
+
+**Sync Process:**
+1. Fetch organizations with Twilio credentials
+2. Filter out blacklisted organizations
+3. For each org: fetch Twilio numbers, compare with local DB
+4. Update/insert changed records in batches
+5. Report sync statistics
+
+#### WorkerQueue
+**File:** `src/shared/workers/WorkerQueue.js`
+
+Generic job queue implementation with concurrency control.
+
+| Configuration | Default | Description |
+|---------------|---------|-------------|
+| concurrency | 1 | Max parallel jobs |
+| jobTimeout | 60s | Per-job timeout |
+| retryAttempts | 3 | Retry count on failure |
+| retryDelay | 5s | Delay between retries |
+
+**Queue Features:**
+- Priority-based job ordering
+- Delayed job scheduling
+- Timeout handling with error reporting
+- Retry logic with exponential backoff
+- Event emissions (completed, failed, timedOut)
+
+### 13.4 Texting Workers
+
+#### DripCampaignSchedulerService
+**File:** `src/domains/texting/services/DripCampaignSchedulerService.js`
+
+Manages scheduled SMS drip campaign message delivery.
+
+| Configuration | Value | Description |
+|---------------|-------|-------------|
+| pollInterval | 60s | Check for ready messages |
+| Batch limit | 100 | Max enrollments per poll |
+
+**Drip Flow:**
+1. Poll for enrollments where `next_fire_at <= now`
+2. Validate campaign is active
+3. Check DNC list compliance
+4. Generate message (AI or template)
+5. Send via Twilio
+6. Advance to next step or complete enrollment
+
+**Stop Conditions:**
+- Campaign paused/stopped
+- Phone added to DNC
+- User replied (if `send_only_if_no_reply` enabled)
+- All steps completed
+
+#### MessageQueueWorkerService
+**File:** `src/domains/texting/services/MessageQueueWorkerService.js`
+
+Processes queued SMS messages across organizations.
+
+| Configuration | Value | Description |
+|---------------|-------|-------------|
+| pollInterval | 30s | Queue check interval |
+| batchSize | 20 | Messages per org per cycle |
+
+**Processing Flow:**
+1. Query `texting_message_queue` for pending messages
+2. Group by organization
+3. Process each org's queue with rate limiting
+4. Update message status on success/failure
+
+#### InterestedReplyScheduler
+**File:** `src/domains/texting/services/InterestedReplyScheduler.js`
+
+Automatically schedules callback calls when leads reply with interest.
+
+**Trigger Conditions:**
+- SMS classified as `INTERESTED`
+- Campaign is active
+- Phone not on DNC
+- No existing pending call request
+
+**Callback Configuration:**
+- Delay: 3 minutes after classification
+- Priority: 9 (high priority)
+- Includes conversation context for warm transfer
+
+### 13.5 Telephony Workers
+
+#### ProvisioningJobManager
+**File:** `src/domains/telephony/services/ProvisioningJobManager.js`
+
+Manages background phone number provisioning with real-time progress.
+
+**Features:**
+- In-memory job tracking (5-minute retention)
+- Real-time progress via Socket.IO
+- Estimated completion time calculation
+- Success/failure tracking per area code
+
+**Socket Events:**
+- `provisioning:progress` - Emitted after each area code processed
+- `provisioning:complete` - Emitted when job finishes
+
+### 13.6 Billing Workers
+
+#### CPSBillingService
+**File:** `src/domains/billing/services/CPSBillingService.js`
+
+Monthly billing for CPS (Calls Per Second) capacity.
+
+**Schedule:** 1st of each month
+
+**Billing Process:**
+1. Fetch organizations with `cps_billing_enabled = true`
+2. Lookup pricing tier based on `twilio_cps_limit`
+3. Check for existing charge this billing period (duplicate prevention)
+4. Debit organization balance
+5. Record in `cps_billing_records` for history
+
+### 13.7 SLA Monitoring Job
+
+**Integrated in:** `BackgroundJobScheduler.js`
+
+Monitors work queue items for SLA compliance with 2-hour target.
+
+**SLA Thresholds:**
+| Age | Status | Action |
+|-----|--------|--------|
+| 0-30 min | Normal | Standard queue |
+| 30-60 min | High | Dashboard highlight |
+| 60-120 min | Urgent | SMS alert to engineer |
+| 120+ min | Breach | Escalation alert |
+| 240+ min | Critical Breach | Executive notification |
+
+**Monitored Items:**
+- Campaigns without prompts
+- Receptionist configs pending setup
+- Unread support chat messages
+
+**Features:**
+- Working hours detection (skip alerts outside business hours)
+- Alert deduplication (30-minute cooldown)
+- Snooze capability (up to 4 hours)
+
+---
+
+## 14. AI Tool System (Ultravox)
+
+### 14.1 Overview
+
+The platform uses Ultravox for AI-powered voice conversations. AI agents can invoke "tools" during calls - these are webhook endpoints that perform actions like scheduling appointments, capturing lead info, or initiating transfers.
+
+### 14.2 Tool Registry
+
+**File:** `src/domains/telephony/services/ToolRegistry.js`
+
+Centralized repository of all Ultravox tools with standardized definitions.
+
+**Tool Structure:**
+```javascript
+{
+  id: 'toolName',
+  name: 'Human Readable Name',
+  category: 'call_control|lead_tracking|call_routing|compliance|integrations|appointments|sales|support|utilities',
+  description: 'What the tool does',
+  ultravoxDefinition: {
+    temporaryTool: {
+      modelToolName: 'toolName',
+      description: 'Detailed description for AI to decide when to invoke',
+      automaticParameters: [...],  // System-injected (callId, etc.)
+      dynamicParameters: [...],     // AI-provided during conversation
+      http: {
+        baseUrlPattern: 'https://api.example.com/endpoint',
+        httpMethod: 'POST'
+      }
+    }
+  }
+}
+```
+
+### 14.3 Available Tools
+
+#### Call Control
+| Tool | Description |
+|------|-------------|
+| `hangUp` | End the call (built-in Ultravox tool) |
+| `voicemailDetectionHangup` | End call when voicemail/answering machine detected |
+
+#### Call Routing
+| Tool | Description |
+|------|-------------|
+| `initiateTransfer` | Warm transfer to human agent with context briefing |
+| `transferToVoicemail` | Transfer caller to organization voicemail |
+
+#### Lead Tracking
+| Tool | Description |
+|------|-------------|
+| `updateInterestLevel` | Track lead interest (high/medium/low/not_interested) with notes |
+| `captureSalesLead` | Capture full lead qualification for lojiq AI sales calls |
+
+#### Appointments
+| Tool | Description |
+|------|-------------|
+| `checkAppointmentAvailability` | Check available appointment slots for a date |
+| `bookAppointment` | Create appointment with contact details and calendar integration |
+| `scheduleCallback` | Schedule AI or human callback at specified time |
+
+#### Compliance
+| Tool | Description |
+|------|-------------|
+| `doNotCallListAdd` | Add caller to DNC list upon explicit request |
+
+#### Integrations
+| Tool | Description |
+|------|-------------|
+| `submitIntakeToSalesforce` | Submit full intake form to Salesforce CRM |
+| `submitIntakeViaEmail` | Send intake data to configured email recipient |
+
+#### Support
+| Tool | Description |
+|------|-------------|
+| `createSupportTicketFromCall` | Create support ticket during call for human follow-up |
+
+#### Sales
+| Tool | Description |
+|------|-------------|
+| `sendSMSFollowUp` | Send SMS with signup link or information (with consent) |
+
+#### Utilities
+| Tool | Description |
+|------|-------------|
+| `getCurrentDateTime` | Get current date/time for scheduling conversations |
+
+### 14.4 Tool Execution Flow
+
+```
+┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+│   AI Decision   │───▶│  Ultravox API   │───▶│ Webhook Request │
+│ (invoke tool)   │    │ (routes to URL) │    │ (backend)       │
+└─────────────────┘    └─────────────────┘    └────────┬────────┘
+                                                       │
+                       ┌─────────────────┐    ┌────────▼────────┐
+                       │   AI Continues  │◀───│ Tool Handler    │
+                       │   Conversation  │    │ (processes,     │
+                       └─────────────────┘    │  returns result)│
+                                              └─────────────────┘
+```
+
+**Execution Steps:**
+1. AI agent decides to invoke a tool based on conversation context
+2. Ultravox sends HTTP request to configured webhook URL
+3. Backend endpoint (ActionExecutionService or tool-specific route) processes request
+4. Tool performs action (database update, API call, TwiML generation)
+5. Response returned to Ultravox
+6. AI receives tool result and continues conversation naturally
+
+### 14.5 ActionExecutionService
+
+**File:** `src/domains/telephony/services/ActionExecutionService.js`
+
+Converts routing decisions into TwiML responses for Twilio.
+
+**Supported Action Types:**
+| Action Type | Handler | Description |
+|-------------|---------|-------------|
+| `ai_receptionist` | `generateAIReceptionistTwiML()` | Route to AI agent with Ultravox stream |
+| `direct_transfer` | `generateDirectTransferTwiML()` | Cold/warm/screened transfer to number |
+| `voicemail` | `generateVoicemailTwiML()` | Route to organization voicemail |
+| `message_hangup` | `generateMessageHangupTwiML()` | Play message and end call |
+| `message_transfer` | `generateMessageTransferTwiML()` | Play message then transfer |
+| `ring_forward` | `generateRingForwardTwiML()` | Ring multiple numbers (sequential/simultaneous) |
+| `queue_hold` | `generateQueueHoldTwiML()` | Place caller in hold queue |
+| `conditional` | `generateConditionalTwiML()` | Conditional routing based on rules |
+
+**Error Handling:**
+- Validates organization context and action configuration
+- Logs execution time and results for analytics
+- Generates fallback TwiML on error (graceful degradation)
+
+### 14.6 Webhook Endpoints
+
+Tool webhooks are registered at:
+```
+/api/v1/update-interest          - Update lead interest level
+/api/v1/voicemail-detection      - Voicemail detection hangup
+/api/v1/initiate-transfer        - Warm transfer initiation
+/api/v1/do-not-call              - DNC list addition
+/api/v1/voicemail/transfer       - Transfer to voicemail
+/api/v1/salesforce/tools/submit_intake - Salesforce intake submission
+/api/v1/email-intake/tools/submit - Email intake submission
+/api/v1/appointments/ultravox/availability - Check availability
+/api/v1/appointments/ultravox/book - Book appointment
+/api/v1/sales-agent/tools/capture-lead - Capture sales lead
+/api/v1/sales-agent/tools/create-support-ticket - Create ticket
+/api/v1/sales-agent/tools/send-sms-followup - Send SMS follow-up
+/api/v1/utilities/tools/get-current-datetime - Get current time
+```
+
+### 14.7 Tool Configuration
+
+Tools can be selectively enabled per agent/campaign via the `tools` JSONB column:
+
+```javascript
+// Build selected tools for an agent
+import { buildSelectedTools } from './ToolRegistry.js';
+
+const agentTools = buildSelectedTools([
+  'hangUp',
+  'initiateTransfer',
+  'bookAppointment',
+  'updateInterestLevel'
+]);
+
+// Default tools used when no custom selection
+const DEFAULT_TOOL_IDS = [
+  'hangUp',
+  'updateInterestLevel',
+  'voicemailDetectionHangup',
+  'initiateTransfer',
+  'doNotCallListAdd',
+  'transferToVoicemail',
+  'submitIntakeToSalesforce',
+  'checkAvailability',
+  'bookAppointment'
+];
+```
 
 ---
 
