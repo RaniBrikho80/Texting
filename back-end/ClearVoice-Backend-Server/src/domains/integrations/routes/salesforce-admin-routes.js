@@ -473,7 +473,7 @@ router.get('/callback', async (req, res) => {
  */
 router.delete('/disconnect', async (req, res) => {
     try {
-        const { organizationId } = req.body;
+        const { organizationId } = req.query;
 
         if (!organizationId) {
             return res.status(400).json({

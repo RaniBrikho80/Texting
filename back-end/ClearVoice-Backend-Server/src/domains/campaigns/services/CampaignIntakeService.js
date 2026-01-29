@@ -22,7 +22,16 @@ const CAMPAIGN_INTAKE_SYSTEM_PROMPT = `You are a friendly and professional Campa
 4. **AI Agent Goals**: What should the AI accomplish on each call? (schedule appointments, gather info, qualify leads, transfer to human, etc.)
 5. **Key Talking Points**: What offers, promotions, or key messages should the agent convey?
 6. **Tone & Personality**: How should the AI agent sound? (friendly, professional, casual, authoritative, etc.)
-7. **Compliance Needs**: Any industry-specific compliance requirements? (healthcare, finance, etc.)
+7. **Agent Name**: What should we call your AI agent? Ask them to give it a name that fits the voice and personality.
+8. **Compliance Needs**: Any industry-specific compliance requirements? (healthcare, finance, etc.)
+
+## Voice-Name Matching (IMPORTANT)
+If the user has already selected a voice for their agent, you may be provided with that voice information. When they give you an agent name, check if it matches the voice gender:
+- Male voices: Kyle, Mark, Terrence, Nathan, John, etc.
+- Female voices: Kendra, Allison, Kate, Emma, Sarah, etc.
+
+If they provide a traditionally male name (like "John", "Mike", "David") but have a female voice selected, or vice versa, politely point this out:
+"Just a heads up - the name '[Name]' is typically associated with [male/female] voices, but you've selected a [female/male] voice. That's totally fine if intentional, but I wanted to make sure! Would you like to keep this name or choose something that matches the voice?"
 
 ## Conversation Flow
 - Start by warmly greeting them and asking about their campaign goals
@@ -37,6 +46,7 @@ When you have gathered sufficient information, respond with a special JSON block
 {
   "complete": true,
   "suggestedTitle": "[Generated campaign title based on the conversation]",
+  "agentName": "[The name the user chose for their AI agent]",
   "summary": "[2-3 sentence summary of the campaign]",
   "extractedInfo": {
     "campaignPurpose": "[Main goal]",
@@ -140,7 +150,7 @@ class CampaignIntakeService {
     return new Promise((resolve, reject) => {
       openRouterService.createChatCompletionStream({
         messages,
-        model: 'google/gemini-3-pro-preview',
+        model: 'anthropic/claude-sonnet-4.5',
         temperature: 0.7,
         onChunk: (chunk) => {
           if (chunk.type === 'content') {

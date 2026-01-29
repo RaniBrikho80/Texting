@@ -6,6 +6,9 @@ import {
   Route,
   Navigate,
 } from "react-router-dom";
+import { preloadCriticalImages } from "./lib/imagePreloader";
+
+preloadCriticalImages();
 import { SubscriptionGate } from "./components/subscription/SubscriptionGate.tsx";
 import { TermsGate } from "./components/legal/TermsGate.tsx";
 import { UserDashboard } from "./pages/UserDashboard.tsx";
@@ -37,6 +40,7 @@ import { Analytics } from "./components/portal/Analytics";
 
 import { Settings } from "./components/portal/Settings";
 import { CRM } from "./pages/CRM";
+import { InboundLeads } from "./pages/InboundLeads";
 
 import OrganizationsList from "./pages/MasterAdmin/Organizations/OrganizationsList.tsx";
 import CreateOrganizationWizard from "./pages/MasterAdmin/Organizations/CreateOrganizationWizard.tsx";
@@ -46,6 +50,7 @@ import { NotificationProvider } from "./components/NotificationSystem.tsx";
 import StaffSupportPortal from "./pages/StaffSupportPortal.tsx";
 import { ThemeProvider } from "./contexts/ThemeContext.tsx";
 import { StaffNotificationProvider } from "./contexts/StaffNotificationContext.tsx";
+import { WizardNavigationProvider } from "./contexts/WizardNavigationContext.tsx";
 import { TextingPage } from "./pages/TextingPage.tsx";
 import UserProfile from "./pages/UserProfile.tsx";
 import { EmployeesPage } from "./pages/EmployeesPage.tsx";
@@ -61,6 +66,7 @@ createRoot(document.getElementById("root")!).render(
           <OrganizationProvider>
             <NotificationProvider>
               <StaffNotificationProvider>
+              <WizardNavigationProvider>
               <AnimatePresence mode="wait" initial={false}>
                 <Routes>
                   <Route path="/login" element={<Login />} />
@@ -212,6 +218,7 @@ createRoot(document.getElementById("root")!).render(
                               <Route path="crm" element={<CRM />} />
                               <Route path="my-day" element={<MyDay />} />
                               <Route path="analytics" element={<Analytics />} />
+                              <Route path="inbound-leads" element={<InboundLeads />} />
                             </Route>
                           </Routes>
                           </SubscriptionGate>
@@ -221,6 +228,7 @@ createRoot(document.getElementById("root")!).render(
                   />
                 </Routes>
               </AnimatePresence>
+              </WizardNavigationProvider>
               </StaffNotificationProvider>
               </NotificationProvider>
           </OrganizationProvider>

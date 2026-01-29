@@ -2,6 +2,8 @@ import { createClient } from '@supabase/supabase-js';
 import Stripe from 'stripe';
 import { logInfo, logError, logWarn } from '../../../../logger.js';
 import { analyzeInboundCallLegitimacy, analyzeOutboundCallType } from '../../analytics/services/ai-transcript-analyzer.js';
+import organizationQuotaManagerService from './OrganizationQuotaManagerService.js';
+import TwilioProvisioningService from '../../organizations/services/TwilioProvisioningService.js';
 
 // Initialize Stripe with environment variable or fallback to sandbox key
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_test_51RbRmKC4Buinh5QdFC0zvAhCuN2HAknfgkwTT6P0yvRTQuotjxsRTWqQLXN0GY7n2qXHhvj8cNhh7COZ7sAUjdC000uNJHYHiW');
@@ -309,13 +311,125 @@ class SubscriptionService {
                 throw new Error('User not found');
             }
 
+            // === STEP 1: CREATE STRIPE CUSTOMER FIRST ===
+            // This must happen before org creation so we have stripe_customer_id available
+            logInfo('SubscriptionService', 'Creating Stripe customer first', {
+                userId: user_id,
+                email: user.email
+            });
+
+            const stripeCustomer = await stripe.customers.create({
+                email: user.email,
+                name: user.full_name,
+                metadata: {
+                    user_id: user_id
+                }
+            });
+
+            logInfo('SubscriptionService', 'Created Stripe customer', {
+                stripeCustomerId: stripeCustomer.id
+            });
+
+            // === STEP 2: ATTACH AND VALIDATE PAYMENT METHOD ===
+            if (payment_method_id) {
+                try {
+                    await stripe.paymentMethods.attach(payment_method_id, {
+                        customer: stripeCustomer.id,
+                    });
+
+                    // Set as default payment method
+                    await stripe.customers.update(stripeCustomer.id, {
+                        invoice_settings: {
+                            default_payment_method: payment_method_id,
+                        },
+                    });
+
+                    logInfo('SubscriptionService', 'Payment method attached successfully', {
+                        stripeCustomerId: stripeCustomer.id
+                    });
+                } catch (paymentMethodError) {
+                    logError('SubscriptionService', 'Error attaching payment method', {
+                        error: paymentMethodError.message,
+                        paymentMethodId: payment_method_id,
+                        customerId: stripeCustomer.id
+                    });
+                    
+                    // Cleanup: Delete the Stripe customer
+                    try {
+                        await stripe.customers.del(stripeCustomer.id);
+                    } catch (cleanupError) {
+                        logError('SubscriptionService', 'Error during Stripe customer cleanup', {
+                            error: cleanupError.message
+                        });
+                    }
+                    
+                    throw new Error(`Invalid payment method: ${paymentMethodError.message}`);
+                }
+            }
+
+            // === STEP 3: CREATE STRIPE SUBSCRIPTION ===
+            // Build Stripe subscription options
+            const subscriptionOptions = {
+                customer: stripeCustomer.id,
+                items: [{ price: plan.stripe_price_id }],
+                metadata: {
+                    user_id: user_id,
+                    plan_id: plan.id,
+                    plan_name: plan.name,
+                    service_type: service_type,
+                    plan_tier: plan_tier,
+                    billing_cycle: billing_cycle,
+                    promo_code_id: promo_code_id || undefined
+                },
+                expand: ['latest_invoice.payment_intent']
+            };
+
+            // Add payment method if provided
+            if (payment_method_id) {
+                subscriptionOptions.default_payment_method = payment_method_id;
+            }
+
+            // Add trial period if promo code provides one
+            if (trial_days && trial_days > 0) {
+                subscriptionOptions.trial_period_days = trial_days;
+                logInfo('SubscriptionService', 'Creating subscription with trial period', {
+                    trialDays: trial_days
+                });
+            }
+
+            // Create Stripe subscription
+            let stripeSubscription;
+            try {
+                stripeSubscription = await stripe.subscriptions.create(subscriptionOptions);
+                logInfo('SubscriptionService', 'Created Stripe subscription', {
+                    stripeSubscriptionId: stripeSubscription.id,
+                    status: stripeSubscription.status
+                });
+            } catch (stripeSubError) {
+                logError('SubscriptionService', 'Error creating Stripe subscription', {
+                    error: stripeSubError.message
+                });
+                
+                // Cleanup: Delete the Stripe customer
+                try {
+                    await stripe.customers.del(stripeCustomer.id);
+                } catch (cleanupError) {
+                    logError('SubscriptionService', 'Error during Stripe cleanup after subscription failure', {
+                        error: cleanupError.message
+                    });
+                }
+                
+                throw new Error(`Failed to create subscription: ${stripeSubError.message}`);
+            }
+
+            // === STEP 4: NOW CREATE ORGANIZATION (after Stripe is confirmed) ===
             // Create organization for the user with unique name handling
             const baseName = `${user.full_name || user.email}'s Organization`;
             let orgName = baseName;
             let organization = null;
             let orgError = null;
             let attemptCount = 0;
-            const maxAttempts = 50;  // Increased from 10 to 50 to handle more naming collisions
+            const maxAttempts = 50;
 
             // Try to create organization with unique name
             while (!organization && attemptCount < maxAttempts) {
@@ -324,13 +438,16 @@ class SubscriptionService {
                     .insert({
                         name: orgName,
                         owner_user_id: user_id,
-                        industry: 'general', // Default industry, can be changed later
-                        status: 'pending_setup', // Organization starts in setup phase
+                        industry: 'general',
+                        status: 'active', // Self-service subscriptions are auto-approved (skip pending_approval)
+                        setup_completed: false, // Start as false - wizard will set to true on completion
+                        billing_model: 'subscription', // Mark as subscription-based (first DID is free, no balance billing)
                         organization_type: 'business',
                         max_users: 50,
                         autodialer_is_active: false,
                         autodialer_dial_rate: 1.0,
-                        autodialer_max_concurrent_calls: 5
+                        autodialer_max_concurrent_calls: 5,
+                        stripe_customer_id: stripeCustomer.id // Set Stripe ID during creation
                     })
                     .select('*')
                     .single();
@@ -357,109 +474,43 @@ class SubscriptionService {
             if (!organization) {
                 const errorMessage = orgError ? orgError.message : 'Failed to create unique organization name after multiple attempts';
                 logError('SubscriptionService', 'Error creating organization', { error: errorMessage });
+                
+                // Cleanup: Cancel Stripe subscription and delete customer
+                try {
+                    await stripe.subscriptions.cancel(stripeSubscription.id);
+                    await stripe.customers.del(stripeCustomer.id);
+                } catch (cleanupError) {
+                    logError('SubscriptionService', 'Error during cleanup after org creation failure', {
+                        error: cleanupError.message
+                    });
+                }
+                
                 throw new Error(`Failed to create organization: ${errorMessage}`);
             }
 
-            if (orgError) {
-                logError('SubscriptionService', 'Error creating organization', { error: orgError.message });
-                throw new Error(`Failed to create organization: ${orgError.message}`);
-            }
-
-            logInfo('SubscriptionService', 'Created organization', {
+            logInfo('SubscriptionService', 'Created subscription organization with active status', {
                 organizationId: organization.id,
-                organizationName: organization.name
+                organizationName: organization.name,
+                status: organization.status,
+                billingModel: organization.billing_model,
+                setupCompleted: organization.setup_completed
             });
 
-            // Create Stripe customer for the organization
-            const stripeCustomer = await stripe.customers.create({
-                email: user.email,
-                name: user.full_name,
-                metadata: {
-                    user_id: user_id,
-                    organization_id: organization.id,
-                    organization_name: organization.name
-                }
-            });
-
-            // Update organization with Stripe customer ID
-            await supabase
-                .from('organizations')
-                .update({ stripe_customer_id: stripeCustomer.id })
-                .eq('id', organization.id);
-
-            // Attach payment method to customer with error handling (optional for trial subscriptions)
-            if (payment_method_id) {
-                try {
-                    await stripe.paymentMethods.attach(payment_method_id, {
-                        customer: stripeCustomer.id,
-                    });
-
-                    // Set as default payment method
-                    await stripe.customers.update(stripeCustomer.id, {
-                        invoice_settings: {
-                            default_payment_method: payment_method_id,
-                        },
-                    });
-                } catch (paymentMethodError) {
-                    logError('SubscriptionService', 'Error attaching payment method', {
-                        error: paymentMethodError.message,
-                        paymentMethodId: payment_method_id,
-                        customerId: stripeCustomer.id
-                    });
-                    
-                    // Cleanup: Delete the created organization and customer
-                    try {
-                        await stripe.customers.del(stripeCustomer.id);
-                        await supabase.from('organizations').delete().eq('id', organization.id);
-                    } catch (cleanupError) {
-                        logError('SubscriptionService', 'Error during payment method failure cleanup', {
-                            error: cleanupError.message
-                        });
+            // Update Stripe subscription metadata with organization_id
+            try {
+                await stripe.subscriptions.update(stripeSubscription.id, {
+                    metadata: {
+                        ...stripeSubscription.metadata,
+                        organization_id: organization.id
                     }
-                    
-                    throw new Error(`Invalid payment method: ${paymentMethodError.message}`);
-                }
-            }
-
-            // Build Stripe subscription options
-            const subscriptionOptions = {
-                customer: stripeCustomer.id,
-                items: [{ price: plan.stripe_price_id }],
-                metadata: {
-                    user_id: user_id,
-                    plan_id: plan.id,
-                    organization_id: organization.id,
-                    plan_name: plan.name,
-                    service_type: service_type,
-                    plan_tier: plan_tier,
-                    billing_cycle: billing_cycle,
-                    promo_code_id: promo_code_id || undefined
-                },
-                expand: ['latest_invoice.payment_intent']
-            };
-
-            // Add payment method if provided
-            if (payment_method_id) {
-                subscriptionOptions.default_payment_method = payment_method_id;
-            }
-
-            // Add trial period if promo code provides one
-            if (trial_days && trial_days > 0) {
-                subscriptionOptions.trial_period_days = trial_days;
-                logInfo('SubscriptionService', 'Creating subscription with trial period', {
-                    trialDays: trial_days,
-                    organizationId: organization.id
+                });
+            } catch (metadataError) {
+                logWarn('SubscriptionService', 'Failed to update Stripe subscription metadata with org ID', {
+                    error: metadataError.message
                 });
             }
 
-            // Create Stripe subscription
-            const stripeSubscription = await stripe.subscriptions.create(subscriptionOptions);
-
-            logInfo('SubscriptionService', 'Created Stripe subscription', {
-                stripeSubscriptionId: stripeSubscription.id,
-                status: stripeSubscription.status
-            });
-
+            // === STEP 5: CREATE ORGANIZATION_SUBSCRIPTIONS RECORD ===
             // Create subscription record directly in organization_subscriptions
             // (No longer using user_subscriptions for org billing - that table is for future consumer subscriptions)
             const subscriptionMetadata = {
@@ -512,21 +563,59 @@ class SubscriptionService {
                 throw new Error(`Failed to create subscription: ${subError.message}`);
             }
 
-            // Make user an admin of the organization
-            const { data: adminRole, error: roleError } = await supabase
+            // === STEP 6: ASSIGN USER ADMIN ROLE ===
+            // Make user an admin of the organization - THIS IS CRITICAL for onboarding to work
+            // Note: The role slug is 'organization_admin', not 'admin'
+            const { data: adminRoles, error: roleError } = await supabase
                 .from('roles')
                 .select('id')
-                .eq('slug', 'admin')
-                .single();
+                .eq('slug', 'organization_admin')
+                .limit(1);
 
-            if (!roleError && adminRole) {
-                await supabase
+            const adminRole = adminRoles && adminRoles.length > 0 ? adminRoles[0] : null;
+
+            if (roleError || !adminRole) {
+                logError('SubscriptionService', 'CRITICAL: Failed to find organization_admin role', {
+                    error: roleError?.message,
+                    userId: user_id,
+                    organizationId: organization.id
+                });
+                // Don't throw here - the admin role should exist, but proceed anyway
+            }
+
+            if (adminRole) {
+                const { error: userRoleError } = await supabase
                     .from('user_roles')
                     .insert({
                         user_id: user_id,
                         organization_id: organization.id,
                         role_id: adminRole.id
                     });
+
+                if (userRoleError) {
+                    // This is critical - if user_roles insertion fails, onboarding will break
+                    logError('SubscriptionService', 'CRITICAL: Failed to assign admin role to user', {
+                        error: userRoleError.message,
+                        userId: user_id,
+                        organizationId: organization.id,
+                        roleId: adminRole.id
+                    });
+                    // Rollback: Cancel subscription and delete organization
+                    try {
+                        await stripe.subscriptions.cancel(stripeSubscription.id);
+                        await supabase.from('organization_subscriptions').delete().eq('id', subscription.id);
+                        await supabase.from('organizations').delete().eq('id', organization.id);
+                    } catch (rollbackError) {
+                        logError('SubscriptionService', 'Error during user_roles rollback', { error: rollbackError.message });
+                    }
+                    throw new Error(`Failed to assign admin role: ${userRoleError.message}`);
+                }
+
+                logInfo('SubscriptionService', 'Successfully assigned admin role to user', {
+                    userId: user_id,
+                    organizationId: organization.id,
+                    roleId: adminRole.id
+                });
             }
 
             // Apply industry template (optional, can be done later)
@@ -535,6 +624,88 @@ class SubscriptionService {
                 organizationId: organization.id,
                 industry: organization.industry
             });
+
+            // === PROVISION INITIAL QUOTA FOR RECEPTIONIST SUBSCRIPTIONS ===
+            if (service_type === 'receptionist') {
+                try {
+                    const periodStart = new Date(stripeSubscription.current_period_start * 1000);
+                    const periodEnd = new Date(stripeSubscription.current_period_end * 1000);
+                    
+                    logInfo('SubscriptionService', 'Provisioning initial receptionist quota', {
+                        organizationId: organization.id,
+                        planId: plan.id,
+                        planTier: plan_tier,
+                        callsIncluded: plan.monthly_calls_included,
+                        periodStart: periodStart.toISOString(),
+                        periodEnd: periodEnd.toISOString()
+                    });
+
+                    // Use the quota manager to create the initial quota record
+                    const quotaResult = await organizationQuotaManagerService.provisionInitialQuota(
+                        organization.id,
+                        plan.id,
+                        periodStart,
+                        periodEnd
+                    );
+
+                    logInfo('SubscriptionService', 'Initial receptionist quota provisioned', {
+                        organizationId: organization.id,
+                        quotaId: quotaResult?.id,
+                        callsIncluded: plan.monthly_calls_included
+                    });
+                } catch (quotaError) {
+                    // Log error but don't fail subscription creation
+                    // Quota will be auto-created on first call if missing
+                    logWarn('SubscriptionService', 'Failed to provision initial quota, will be created on first call', {
+                        organizationId: organization.id,
+                        error: quotaError.message
+                    });
+                }
+            }
+            // === END QUOTA PROVISIONING ===
+
+            // === STEP 7: PROVISION TWILIO RESOURCES (AFTER STRIPE IS CONFIRMED) ===
+            // This happens at the end because Twilio provisioning may need stripe_customer_id for billing
+            let twilioProvisioningResult = null;
+            try {
+                if (TwilioProvisioningService.isAvailable()) {
+                    logInfo('SubscriptionService', 'Provisioning Twilio resources for new subscription organization', {
+                        organizationId: organization.id,
+                        organizationName: organization.name
+                    });
+
+                    twilioProvisioningResult = await TwilioProvisioningService.fullProvisionOrganization(
+                        organization.id,
+                        organization.name,
+                        {
+                            provisionPhoneNumber: true,
+                            createBalance: true,
+                            billingModel: 'subscription',
+                            stripeCustomerId: stripeCustomer.id // Pass stripe customer ID for balance record
+                        }
+                    );
+
+                    logInfo('SubscriptionService', 'Twilio provisioning completed for subscription organization', {
+                        organizationId: organization.id,
+                        twilioSuccess: !!twilioProvisioningResult.twilio?.success,
+                        phoneNumber: twilioProvisioningResult.phoneNumber || 'none',
+                        balanceCreated: twilioProvisioningResult.balance
+                    });
+                } else {
+                    logWarn('SubscriptionService', 'Twilio provisioning service not available - organization will need manual Twilio setup', {
+                        organizationId: organization.id
+                    });
+                }
+            } catch (twilioError) {
+                // Log error but don't fail subscription creation
+                // Organization can still be used, but phone features will be limited
+                logError('SubscriptionService', 'Failed to provision Twilio resources for subscription organization', {
+                    organizationId: organization.id,
+                    error: twilioError.message
+                });
+                // Continue - Twilio can be set up later via admin panel
+            }
+            // === END TWILIO PROVISIONING ===
 
             logInfo('SubscriptionService', 'Successfully created subscription with organization', {
                 subscriptionId: subscription.id,
@@ -547,7 +718,8 @@ class SubscriptionService {
                 stripe_subscription: stripeSubscription,
                 organization,
                 client_secret: stripeSubscription.latest_invoice?.payment_intent?.client_secret,
-                requires_action: stripeSubscription.latest_invoice?.payment_intent?.status === 'requires_action'
+                requires_action: stripeSubscription.latest_invoice?.payment_intent?.status === 'requires_action',
+                twilio_provisioning: twilioProvisioningResult
             };
 
         } catch (error) {
@@ -815,35 +987,55 @@ class SubscriptionService {
 
     /**
      * Get user's active subscriptions with enhanced details
+     * Queries organization_subscriptions via user's organization membership
      */
     async getUserSubscriptions(userId, status = null) {
         try {
+            // First, get user's organization(s) via user_roles
+            const { data: userOrgs, error: orgError } = await supabase
+                .from('user_roles')
+                .select('organization_id')
+                .eq('user_id', userId);
+
+            if (orgError) {
+                logError('SubscriptionService', 'Error fetching user organizations', { error: orgError.message });
+                throw new Error(`Failed to fetch user organizations: ${orgError.message}`);
+            }
+
+            if (!userOrgs || userOrgs.length === 0) {
+                logInfo('SubscriptionService', 'User has no organizations', { userId });
+                return [];
+            }
+
+            const organizationIds = userOrgs.map(o => o.organization_id);
+
+            // Query organization_subscriptions for user's organizations
             let query = supabase
-                .from('user_subscriptions')
+                .from('organization_subscriptions')
                 .select(`
                     *,
-                    subscription_plans (*),
-                    organization_subscriptions (
-                        organization_id,
-                        is_primary,
-                        organization:organizations (
-                            id,
-                            name,
-                            stripe_customer_id
-                        )
+                    subscription_plans:subscription_plan_id (*),
+                    organizations:organization_id (
+                        id,
+                        name,
+                        stripe_customer_id
                     )
                 `)
-                .eq('user_id', userId)
+                .in('organization_id', organizationIds)
                 .order('created_at', { ascending: false });
 
             if (status) {
-                query = query.eq('status', status);
+                if (Array.isArray(status)) {
+                    query = query.in('status', status);
+                } else {
+                    query = query.eq('status', status);
+                }
             }
 
             const { data: subscriptions, error } = await query;
 
             if (error) {
-                logError('SubscriptionService', 'Error fetching user subscriptions', { error: error.message });
+                logError('SubscriptionService', 'Error fetching organization subscriptions', { error: error.message });
                 throw new Error(`Failed to fetch user subscriptions: ${error.message}`);
             }
 
@@ -869,12 +1061,12 @@ class SubscriptionService {
         try {
             logInfo('SubscriptionService', 'Loading subscription balance', { subscriptionId });
 
-            // Get subscription and plan details
+            // Get subscription and plan details from organization_subscriptions
             const { data: subscription, error: subError } = await supabase
-                .from('user_subscriptions')
+                .from('organization_subscriptions')
                 .select(`
                     *,
-                    subscription_plans (*)
+                    subscription_plans:subscription_plan_id (*)
                 `)
                 .eq('id', subscriptionId)
                 .single();
@@ -897,7 +1089,7 @@ class SubscriptionService {
                 
                 // For standard plans, just reset the call counter
                 await supabase
-                    .from('user_subscriptions')
+                    .from('organization_subscriptions')
                     .update({
                         calls_used_this_period: 0,
                         updated_at: new Date().toISOString()
@@ -910,23 +1102,10 @@ class SubscriptionService {
             // Convert plan price from cents to dollars for balance
             const balanceToAdd = plan.monthly_price_cents / 100;
 
-            // Get user's organizations where they can load balance
-            const { data: userOrgs, error: orgError } = await supabase
-                .from('user_roles')
-                .select(`
-                    organization_id,
-                    organizations (*)
-                `)
-                .eq('user_id', subscription.user_id);
-
-            if (orgError) {
-                throw new Error(`Failed to get user organizations: ${orgError.message}`);
-            }
-
-            // Load balance for primary organization (or first organization if no primary)
-            const primaryOrg = userOrgs?.[0];
-            if (!primaryOrg) {
-                logWarn('SubscriptionService', 'No organization found for user, skipping balance load', { userId: subscription.user_id });
+            // Use the organization_id from the subscription (organization_subscriptions already has it)
+            const organizationId = subscription.organization_id;
+            if (!organizationId) {
+                logWarn('SubscriptionService', 'No organization found for subscription, skipping balance load', { subscriptionId });
                 return;
             }
 
@@ -934,7 +1113,7 @@ class SubscriptionService {
             const { error: balanceError } = await supabase
                 .from('organization_balances')
                 .upsert({
-                    organization_id: primaryOrg.organization_id,
+                    organization_id: organizationId,
                     balance: supabase.sql`balance + ${balanceToAdd}`,
                     updated_at: new Date().toISOString()
                 }, {
@@ -948,7 +1127,7 @@ class SubscriptionService {
 
             // Update subscription with reload timestamp
             await supabase
-                .from('user_subscriptions')
+                .from('organization_subscriptions')
                 .update({
                     last_balance_reload_at: new Date().toISOString(),
                     calls_used_this_period: 0, // Reset usage counter
@@ -960,7 +1139,7 @@ class SubscriptionService {
             await supabase
                 .from('balance_transactions')
                 .insert({
-                    organization_id: primaryOrg.organization_id,
+                    organization_id: organizationId,
                     amount: balanceToAdd,
                     type: 'subscription_reload',
                     description: `Monthly subscription reload: ${plan.name}`,
@@ -975,7 +1154,7 @@ class SubscriptionService {
 
             logInfo('SubscriptionService', 'Successfully loaded subscription balance for Enterprise plan', {
                 subscriptionId,
-                organizationId: primaryOrg.organization_id,
+                organizationId: organizationId,
                 balanceAdded: balanceToAdd
             });
 
@@ -995,10 +1174,10 @@ class SubscriptionService {
 
             // Find subscriptions that need renewal (current_period_end has passed)
             const { data: expiredSubscriptions, error } = await supabase
-                .from('user_subscriptions')
+                .from('organization_subscriptions')
                 .select(`
                     *,
-                    subscription_plans (*)
+                    subscription_plans:subscription_plan_id (*)
                 `)
                 .eq('status', 'active')
                 .lt('current_period_end', new Date().toISOString());
@@ -1018,7 +1197,7 @@ class SubscriptionService {
                 try {
                     // Update subscription period
                     await supabase
-                        .from('user_subscriptions')
+                        .from('organization_subscriptions')
                         .update({
                             current_period_start: new Date().toISOString(),
                             current_period_end: this.calculateNextBillingDate().toISOString(),
@@ -1054,7 +1233,7 @@ class SubscriptionService {
             logInfo('SubscriptionService', 'Updating subscription status', { stripeSubscriptionId, status });
 
             const { data: subscription, error } = await supabase
-                .from('user_subscriptions')
+                .from('organization_subscriptions')
                 .update({
                     status,
                     metadata: { ...metadata },
@@ -1098,7 +1277,7 @@ class SubscriptionService {
             }
 
             const { data: subscription, error } = await supabase
-                .from('user_subscriptions')
+                .from('organization_subscriptions')
                 .update(updateData)
                 .eq('id', subscriptionId)
                 .select('*')
@@ -1203,24 +1382,45 @@ class SubscriptionService {
                 return; // Skip tracking for master admins
             }
 
-            // Find active subscription for service type
-            const { data: subscription, error } = await supabase
-                .from('user_subscriptions')
+            // First, get user's organization(s) - handle multiple org memberships
+            const { data: userOrgs, error: orgError } = await supabase
+                .from('user_roles')
+                .select('organization_id')
+                .eq('user_id', userId);
+
+            if (orgError || !userOrgs || userOrgs.length === 0) {
+                logWarn('SubscriptionService', 'No organization found for call tracking', { userId });
+                return;
+            }
+
+            // Get organization IDs
+            const organizationIds = userOrgs.map(o => o.organization_id);
+
+            // Find active subscription for service type via user's organizations
+            const { data: subscriptions, error } = await supabase
+                .from('organization_subscriptions')
                 .select(`
                     *,
-                    subscription_plans (*)
+                    subscription_plans:subscription_plan_id (*)
                 `)
-                .eq('user_id', userId)
-                .eq('status', 'active')
-                .eq('subscription_plans.service_type', serviceType)
-                .single();
+                .in('organization_id', organizationIds)
+                .in('status', ['active', 'trialing']);
 
-            if (error || !subscription) {
+            if (error || !subscriptions || subscriptions.length === 0) {
                 logWarn('SubscriptionService', 'No active subscription found for call tracking', { userId, serviceType });
                 return;
             }
 
+            // Find subscription matching the service type
+            const subscription = subscriptions.find(s => s.subscription_plans?.service_type === serviceType);
+            
+            if (!subscription) {
+                logWarn('SubscriptionService', 'No subscription found for service type', { userId, serviceType });
+                return;
+            }
+
             const plan = subscription.subscription_plans;
+            const userOrg = { organization_id: subscription.organization_id };
 
             // For Enterprise plans, deduct from organization balance
             if (this.isEnterprisePlan(plan)) {
@@ -1230,18 +1430,6 @@ class SubscriptionService {
                 }
 
                 try {
-                    // Get user's organization
-                    const { data: userOrg, error: orgError } = await supabase
-                        .from('user_roles')
-                        .select('organization_id')
-                        .eq('user_id', userId)
-                        .single();
-
-                    if (orgError || !userOrg) {
-                        logWarn('SubscriptionService', 'No organization found for Enterprise usage tracking', { userId });
-                        return;
-                    }
-
                     // Deduct cost from organization balance
                     const { error: balanceError } = await supabase
                         .from('organization_balances')
@@ -1292,7 +1480,7 @@ class SubscriptionService {
 
             // For Standard plans, update usage counter
             await supabase
-                .from('user_subscriptions')
+                .from('organization_subscriptions')
                 .update({
                     calls_used_this_period: supabase.sql`calls_used_this_period + ${callCount}`,
                     updated_at: new Date().toISOString()
@@ -1325,10 +1513,10 @@ class SubscriptionService {
     async getSubscriptionUsageSummary(subscriptionId) {
         try {
             const { data: subscription, error } = await supabase
-                .from('user_subscriptions')
+                .from('organization_subscriptions')
                 .select(`
                     *,
-                    subscription_plans (*)
+                    subscription_plans:subscription_plan_id (*)
                 `)
                 .eq('id', subscriptionId)
                 .single();
@@ -1401,10 +1589,62 @@ class SubscriptionService {
 
     /**
      * Handle subscription status updates from Stripe
+     * Updates organization_subscriptions table (the primary subscription table)
      */
     async handleSubscriptionUpdated(stripeSubscription) {
         try {
-            const { data: subscription, error } = await supabase
+            logInfo('SubscriptionService', 'Processing subscription update webhook', {
+                stripeSubscriptionId: stripeSubscription.id,
+                status: stripeSubscription.status,
+                currentPeriodStart: new Date(stripeSubscription.current_period_start * 1000).toISOString(),
+                currentPeriodEnd: new Date(stripeSubscription.current_period_end * 1000).toISOString()
+            });
+
+            // Update organization_subscriptions (the primary subscription table)
+            const { data: orgSubscription, error: orgError } = await supabase
+                .from('organization_subscriptions')
+                .update({
+                    status: stripeSubscription.status,
+                    current_period_start: new Date(stripeSubscription.current_period_start * 1000).toISOString(),
+                    current_period_end: new Date(stripeSubscription.current_period_end * 1000).toISOString(),
+                    cancel_at_period_end: stripeSubscription.cancel_at_period_end || false,
+                    updated_at: new Date().toISOString()
+                })
+                .eq('stripe_subscription_id', stripeSubscription.id)
+                .select('*')
+                .single();
+
+            if (orgError) {
+                // Log but don't throw - subscription might not exist in organization_subscriptions
+                logWarn('SubscriptionService', 'Could not update organization_subscriptions', {
+                    stripeSubscriptionId: stripeSubscription.id,
+                    error: orgError.message
+                });
+            } else {
+                // Reset usage counter if subscription renewed (new period started)
+                if (stripeSubscription.status === 'active' && orgSubscription) {
+                    await supabase
+                        .from('organization_subscriptions')
+                        .update({ calls_used_this_period: 0 })
+                        .eq('id', orgSubscription.id);
+                    
+                    logInfo('SubscriptionService', 'Reset usage counter for renewed subscription', {
+                        subscriptionId: orgSubscription.id,
+                        organizationId: orgSubscription.organization_id
+                    });
+                }
+
+                logInfo('SubscriptionService', 'Updated organization subscription from Stripe webhook', {
+                    subscriptionId: orgSubscription.id,
+                    organizationId: orgSubscription.organization_id,
+                    status: stripeSubscription.status
+                });
+
+                return orgSubscription;
+            }
+
+            // Fallback: Also try user_subscriptions for legacy records
+            const { data: userSubscription, error: userError } = await supabase
                 .from('user_subscriptions')
                 .update({
                     status: stripeSubscription.status,
@@ -1417,24 +1657,19 @@ class SubscriptionService {
                 .select('*')
                 .single();
 
-            if (error) {
-                throw new Error(`Failed to update subscription: ${error.message}`);
+            if (userError) {
+                logWarn('SubscriptionService', 'Subscription not found in either table', {
+                    stripeSubscriptionId: stripeSubscription.id
+                });
+                return null;
             }
 
-            // Reset usage counter if subscription is active and in new period
-            if (stripeSubscription.status === 'active') {
-                await supabase
-                    .from('user_subscriptions')
-                    .update({ calls_used_this_period: 0 })
-                    .eq('id', subscription.id);
-            }
-
-            logInfo('SubscriptionService', 'Updated subscription from Stripe webhook', {
-                subscriptionId: subscription.id,
+            logInfo('SubscriptionService', 'Updated legacy user subscription from Stripe webhook', {
+                subscriptionId: userSubscription.id,
                 status: stripeSubscription.status
             });
 
-            return subscription;
+            return userSubscription;
         } catch (error) {
             logError('SubscriptionService', 'Error updating subscription from webhook', {
                 stripeSubscriptionId: stripeSubscription.id,
@@ -1446,10 +1681,43 @@ class SubscriptionService {
 
     /**
      * Handle subscription cancellation
+     * Updates organization_subscriptions table (the primary subscription table)
      */
     async handleSubscriptionCancelled(stripeSubscription) {
         try {
-            const { data: subscription, error } = await supabase
+            logInfo('SubscriptionService', 'Processing subscription cancellation webhook', {
+                stripeSubscriptionId: stripeSubscription.id
+            });
+
+            // Update organization_subscriptions (the primary subscription table)
+            const { data: orgSubscription, error: orgError } = await supabase
+                .from('organization_subscriptions')
+                .update({
+                    status: 'cancelled',
+                    cancelled_at: new Date().toISOString(),
+                    cancel_at_period_end: false,
+                    updated_at: new Date().toISOString()
+                })
+                .eq('stripe_subscription_id', stripeSubscription.id)
+                .select('*')
+                .single();
+
+            if (orgError) {
+                logWarn('SubscriptionService', 'Could not cancel organization_subscription', {
+                    stripeSubscriptionId: stripeSubscription.id,
+                    error: orgError.message
+                });
+            } else {
+                logInfo('SubscriptionService', 'Cancelled organization subscription from Stripe webhook', {
+                    subscriptionId: orgSubscription.id,
+                    organizationId: orgSubscription.organization_id,
+                    cancelledAt: new Date().toISOString()
+                });
+                return orgSubscription;
+            }
+
+            // Fallback: Also try user_subscriptions for legacy records
+            const { data: userSubscription, error: userError } = await supabase
                 .from('user_subscriptions')
                 .update({
                     status: 'cancelled',
@@ -1460,15 +1728,18 @@ class SubscriptionService {
                 .select('*')
                 .single();
 
-            if (error) {
-                throw new Error(`Failed to cancel subscription: ${error.message}`);
+            if (userError) {
+                logWarn('SubscriptionService', 'Subscription not found in either table for cancellation', {
+                    stripeSubscriptionId: stripeSubscription.id
+                });
+                return null;
             }
 
-            logInfo('SubscriptionService', 'Cancelled subscription from Stripe webhook', {
-                subscriptionId: subscription.id
+            logInfo('SubscriptionService', 'Cancelled legacy user subscription from Stripe webhook', {
+                subscriptionId: userSubscription.id
             });
 
-            return subscription;
+            return userSubscription;
         } catch (error) {
             logError('SubscriptionService', 'Error cancelling subscription from webhook', {
                 stripeSubscriptionId: stripeSubscription.id,
@@ -1480,18 +1751,60 @@ class SubscriptionService {
 
     /**
      * Handle successful payment
+     * Fetches actual Stripe subscription status to sync accurately
      */
     async handlePaymentSucceeded(invoice) {
         try {
             const stripeSubscriptionId = invoice.subscription;
+            const amountPaidCents = invoice.amount_paid;
+            const customerEmail = invoice.customer_email;
             
             logInfo('SubscriptionService', 'Payment succeeded for subscription', {
-                subscriptionId: stripeSubscriptionId,
-                amount: invoice.amount_paid
+                stripeSubscriptionId,
+                invoiceId: invoice.id,
+                amountPaidCents,
+                customerEmail,
+                billingReason: invoice.billing_reason
             });
 
-            // You can add additional logic here like sending confirmation emails,
-            // updating billing records, etc.
+            // Find and update the organization subscription based on actual Stripe status
+            if (stripeSubscriptionId) {
+                try {
+                    // Fetch the actual subscription status from Stripe
+                    const stripeSubscription = await stripe.subscriptions.retrieve(stripeSubscriptionId);
+                    
+                    const { data: orgSubscription, error: orgError } = await supabase
+                        .from('organization_subscriptions')
+                        .select('id, organization_id, status')
+                        .eq('stripe_subscription_id', stripeSubscriptionId)
+                        .single();
+
+                    if (!orgError && orgSubscription) {
+                        // Sync with authoritative Stripe status
+                        await supabase
+                            .from('organization_subscriptions')
+                            .update({ 
+                                status: stripeSubscription.status,
+                                current_period_start: new Date(stripeSubscription.current_period_start * 1000).toISOString(),
+                                current_period_end: new Date(stripeSubscription.current_period_end * 1000).toISOString(),
+                                updated_at: new Date().toISOString()
+                            })
+                            .eq('id', orgSubscription.id);
+
+                        logInfo('SubscriptionService', 'Synced organization subscription after payment success', {
+                            subscriptionId: orgSubscription.id,
+                            organizationId: orgSubscription.organization_id,
+                            stripeStatus: stripeSubscription.status,
+                            amountPaidCents
+                        });
+                    }
+                } catch (stripeError) {
+                    logError('SubscriptionService', 'Could not fetch Stripe subscription for payment success', {
+                        stripeSubscriptionId,
+                        error: stripeError.message
+                    });
+                }
+            }
 
         } catch (error) {
             logError('SubscriptionService', 'Error handling payment success', {
@@ -1504,18 +1817,61 @@ class SubscriptionService {
 
     /**
      * Handle failed payment
+     * Fetches actual Stripe subscription status to sync accurately
      */
     async handlePaymentFailed(invoice) {
         try {
             const stripeSubscriptionId = invoice.subscription;
+            const amountDueCents = invoice.amount_due;
+            const customerEmail = invoice.customer_email;
+            const attemptCount = invoice.attempt_count;
             
             logError('SubscriptionService', 'Payment failed for subscription', {
-                subscriptionId: stripeSubscriptionId,
-                amount: invoice.amount_due
+                stripeSubscriptionId,
+                invoiceId: invoice.id,
+                amountDueCents,
+                customerEmail,
+                attemptCount,
+                billingReason: invoice.billing_reason
             });
 
-            // You can add additional logic here like sending failure notifications,
-            // updating subscription status, etc.
+            // Find and update the organization subscription based on actual Stripe status
+            if (stripeSubscriptionId) {
+                try {
+                    // Fetch the actual subscription status from Stripe
+                    const stripeSubscription = await stripe.subscriptions.retrieve(stripeSubscriptionId);
+                    
+                    const { data: orgSubscription, error: orgError } = await supabase
+                        .from('organization_subscriptions')
+                        .select('id, organization_id, status')
+                        .eq('stripe_subscription_id', stripeSubscriptionId)
+                        .single();
+
+                    if (!orgError && orgSubscription) {
+                        // Sync with authoritative Stripe status (could be past_due, unpaid, etc.)
+                        await supabase
+                            .from('organization_subscriptions')
+                            .update({ 
+                                status: stripeSubscription.status,
+                                updated_at: new Date().toISOString()
+                            })
+                            .eq('id', orgSubscription.id);
+
+                        logWarn('SubscriptionService', 'Synced organization subscription status after payment failure', {
+                            subscriptionId: orgSubscription.id,
+                            organizationId: orgSubscription.organization_id,
+                            stripeStatus: stripeSubscription.status,
+                            amountDueCents,
+                            attemptCount
+                        });
+                    }
+                } catch (stripeError) {
+                    logError('SubscriptionService', 'Could not fetch Stripe subscription for payment failure', {
+                        stripeSubscriptionId,
+                        error: stripeError.message
+                    });
+                }
+            }
 
         } catch (error) {
             logError('SubscriptionService', 'Error handling payment failure', {
@@ -1554,69 +1910,66 @@ class SubscriptionService {
                 };
             }
 
-            // Get user's active subscription for service type
-            const { data: subscription, error } = await supabase
-                .from('user_subscriptions')
+            // Get user's organization(s) - handle multiple org memberships
+            const { data: userOrgs, error: orgError } = await supabase
+                .from('user_roles')
+                .select(`
+                    organization_id,
+                    organizations!inner (
+                        id,
+                        name,
+                        organization_balances (balance)
+                    )
+                `)
+                .eq('user_id', userId);
+
+            if (orgError || !userOrgs || userOrgs.length === 0) {
+                return { hasAllowance: false, remaining: 0, total: 0, planType: 'none' };
+            }
+
+            const organizationIds = userOrgs.map(o => o.organization_id);
+
+            // Get user's active subscriptions for service type via organizations
+            const { data: subscriptions, error } = await supabase
+                .from('organization_subscriptions')
                 .select(`
                     *,
-                    subscription_plans (*)
+                    subscription_plans:subscription_plan_id (*)
                 `)
-                .eq('user_id', userId)
-                .eq('status', 'active')
-                .eq('subscription_plans.service_type', serviceType)
-                .single();
+                .in('organization_id', organizationIds)
+                .in('status', ['active', 'trialing']);
 
-            if (error || !subscription) {
+            if (error || !subscriptions || subscriptions.length === 0) {
+                return { hasAllowance: false, remaining: 0, total: 0, planType: 'none' };
+            }
+
+            // Find subscription matching the service type
+            const subscription = subscriptions.find(s => s.subscription_plans?.service_type === serviceType);
+            
+            if (!subscription) {
                 return { hasAllowance: false, remaining: 0, total: 0, planType: 'none' };
             }
 
             const plan = subscription.subscription_plans;
+            const userOrg = userOrgs.find(o => o.organization_id === subscription.organization_id);
             
             // For Enterprise plans, check organization balance instead of call limits
             if (this.isEnterprisePlan(plan)) {
-                try {
-                    // Get user's organization balance
-                    const { data: orgBalance, error: balanceError } = await supabase
-                        .from('user_roles')
-                        .select(`
-                            organization_id,
-                            organizations!inner (
-                                id,
-                                name,
-                                organization_balances (balance)
-                            )
-                        `)
-                        .eq('user_id', userId)
-                        .single();
-
-                    if (balanceError || !orgBalance) {
-                        return { hasAllowance: false, remaining: 0, total: 0, planType: 'enterprise', balance: 0 };
-                    }
-
-                    const balance = orgBalance.organizations?.organization_balances?.[0]?.balance || 0;
-                    
-                    return {
-                        hasAllowance: balance > 0,
-                        remaining: balance,
-                        total: 'unlimited', // Enterprise plans have no fixed limits
-                        used: 'pay-per-use',
-                        planType: 'enterprise',
-                        balance: balance
-                    };
-
-                } catch (balanceError) {
-                    logError('SubscriptionService', 'Error checking Enterprise plan balance', {
-                        userId,
-                        serviceType,
-                        error: balanceError.message
-                    });
-                    return { hasAllowance: false, remaining: 0, total: 0, planType: 'enterprise', balance: 0 };
-                }
+                const balance = userOrg?.organizations?.organization_balances?.[0]?.balance || 0;
+                
+                return {
+                    hasAllowance: balance > 0,
+                    remaining: balance,
+                    total: 'unlimited', // Enterprise plans have no fixed limits
+                    used: 'pay-per-use',
+                    planType: 'enterprise',
+                    balance: balance
+                };
             }
 
             // For Standard plans (Starter, Basic, Professional), check call limits
             const used = subscription.calls_used_this_period || 0;
-            const total = plan.monthly_calls_included;
+            const total = plan.metadata?.call_limits?.receptionist_calls || plan.monthly_calls_included || 0;
             const remaining = Math.max(0, total - used);
 
             return {
@@ -1703,19 +2056,55 @@ class SubscriptionService {
                 };
             }
 
-            // Get user's active subscription
-            const { data: subscription, error: subError } = await supabase
-                .from('user_subscriptions')
+            // Get user's active subscription via organization
+            let subscription = null;
+            let plan = null;
+            let targetOrganizationId = organization_id;
+
+            if (!organization_id) {
+                // Get organization(s) via user_roles - must resolve to single org for billing
+                const { data: userOrgs } = await supabase
+                    .from('user_roles')
+                    .select('organization_id')
+                    .eq('user_id', user_id);
+
+                if (!userOrgs || userOrgs.length === 0) {
+                    logWarn('SubscriptionService', 'No organization found for call billing', { userId: user_id, callId: call_id });
+                    return { billed: false, reason: 'no_organization', cost: 0, legitimate: false };
+                }
+                
+                if (userOrgs.length > 1) {
+                    // Multi-org user without explicit org_id - fail closed to prevent mis-billing
+                    logWarn('SubscriptionService', 'Multi-org user without explicit organization_id - cannot bill', { 
+                        userId: user_id, 
+                        callId: call_id,
+                        orgCount: userOrgs.length,
+                        serviceType: service_type
+                    });
+                    return { billed: false, reason: 'ambiguous_organization', cost: 0, legitimate: false };
+                }
+                
+                // Single org user - safe to use
+                targetOrganizationId = userOrgs[0].organization_id;
+            }
+
+            // Get subscription for the target organization
+            const { data: orgSubs, error: subError } = await supabase
+                .from('organization_subscriptions')
                 .select(`
                     *,
-                    subscription_plans (*)
+                    subscription_plans:subscription_plan_id (*)
                 `)
-                .eq('user_id', user_id)
-                .eq('status', 'active')
-                .eq('subscription_plans.service_type', service_type)
-                .single();
+                .eq('organization_id', targetOrganizationId)
+                .in('status', ['active', 'trialing']);
 
-            if (subError || !subscription) {
+            if (!subError && orgSubs && orgSubs.length > 0) {
+                // Find subscription matching the service type - must match exactly
+                subscription = orgSubs.find(s => s.subscription_plans?.service_type === service_type);
+                plan = subscription?.subscription_plans;
+            }
+
+            if (!subscription || !plan) {
                 logWarn('SubscriptionService', 'No active subscription found for call billing', {
                     userId: user_id,
                     serviceType: service_type
@@ -1727,8 +2116,6 @@ class SubscriptionService {
                     legitimate: false
                 };
             }
-
-            const plan = subscription.subscription_plans;
 
             // Analyze call legitimacy using AI transcript analyzer
             let isLegitimate = true;
@@ -1885,6 +2272,69 @@ class SubscriptionService {
                 legitimate: false,
                 error: error.message
             };
+        }
+    }
+
+    /**
+     * Submit enterprise interest form for sales follow-up
+     */
+    async submitEnterpriseInterest(data) {
+        try {
+            const {
+                user_id,
+                organization_name,
+                contact_name,
+                email,
+                phone,
+                company_size,
+                expected_call_volume,
+                use_case,
+                additional_notes
+            } = data;
+
+            logInfo('SubscriptionService', 'Submitting enterprise interest', {
+                userId: user_id,
+                organizationName: organization_name,
+                email
+            });
+
+            const { data: result, error } = await supabase
+                .from('enterprise_interest')
+                .insert({
+                    user_id,
+                    organization_name,
+                    contact_name,
+                    email,
+                    phone,
+                    company_size,
+                    expected_call_volume,
+                    use_case,
+                    additional_notes,
+                    status: 'pending',
+                    created_at: new Date().toISOString()
+                })
+                .select()
+                .single();
+
+            if (error) {
+                logError('SubscriptionService', 'Error inserting enterprise interest', { 
+                    error: error.message,
+                    code: error.code
+                });
+                throw new Error(`Failed to submit enterprise interest: ${error.message}`);
+            }
+
+            logInfo('SubscriptionService', 'Enterprise interest submitted successfully', {
+                interestId: result.id,
+                organizationName: organization_name
+            });
+
+            return result;
+        } catch (error) {
+            logError('SubscriptionService', 'Error in submitEnterpriseInterest', { 
+                error: error.message 
+            });
+            throw error;
         }
     }
 }

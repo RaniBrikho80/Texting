@@ -22,10 +22,10 @@ const plansByService: Record<string, SubscriptionPlan[]> = {
       tier: 'starter',
       name: 'AI Receptionist Starter',
       price: 99,
-      annualPrice: 1069, // Calculate with ~10% annual discount
+      annualPrice: 990,
       callsIncluded: 50,
-      stripePriceId: 'price_1RcBNyC4Buinh5Qd7MmzChCs',
-      stripeAnnualPriceId: null,
+      stripePriceId: 'price_1SpvyaFy93f5gRY3P6NucI3e',
+      stripeAnnualPriceId: 'price_1SpvyXFy93f5gRY3QAB3364P',
       features: [
         '50 calls per month',
         'Basic call routing',
@@ -39,10 +39,10 @@ const plansByService: Record<string, SubscriptionPlan[]> = {
       tier: 'basic', 
       name: 'AI Receptionist Basic',
       price: 299,
-      annualPrice: 3229,
+      annualPrice: 2990,
       callsIncluded: 200,
-      stripePriceId: 'price_1S18OfC4Buinh5QdECFYDIpZ',
-      stripeAnnualPriceId: null,
+      stripePriceId: 'price_1SpvyTFy93f5gRY3yOMuWg13',
+      stripeAnnualPriceId: 'price_1SpvyPFy93f5gRY3PsRlCETV',
       features: [
         '200 calls per month',
         'Advanced call routing',
@@ -58,10 +58,10 @@ const plansByService: Record<string, SubscriptionPlan[]> = {
       tier: 'professional',
       name: 'AI Receptionist Professional',
       price: 899,
-      annualPrice: 9709,
+      annualPrice: 8990,
       callsIncluded: 600,
-      stripePriceId: 'price_1S18PnC4Buinh5QdybhK6Dwe',
-      stripeAnnualPriceId: null,
+      stripePriceId: 'price_1SpvyNFy93f5gRY3mKGk2TsY',
+      stripeAnnualPriceId: 'price_1SpvyLFy93f5gRY3dyc9S792',
       features: [
         '600 calls per month',
         'Multi-location support',
@@ -70,25 +70,6 @@ const plansByService: Record<string, SubscriptionPlan[]> = {
         'Custom integrations',
         'White-label options'
       ]
-    },
-    {
-      id: 'ai-receptionist-enterprise',
-      tier: 'enterprise',
-      name: 'AI Receptionist Enterprise',
-      price: 0,
-      annualPrice: 0,
-      callsIncluded: 0,
-      stripePriceId: null,
-      stripeAnnualPriceId: null,
-      features: [
-        'Unlimited calls',
-        'Dedicated account manager',
-        'Custom AI training',
-        'Enterprise SLA',
-        'Advanced security',
-        'On-premise deployment'
-      ],
-      isEnterprise: true
     }
   ],
   custom_agents: [
@@ -99,8 +80,8 @@ const plansByService: Record<string, SubscriptionPlan[]> = {
       price: 159,
       annualPrice: 1590,
       callsIncluded: 50,
-      stripePriceId: null, // Custom agents don't have predefined Stripe prices
-      stripeAnnualPriceId: null,
+      stripePriceId: 'price_1SpvyFFy93f5gRY3bw4ECRKY',
+      stripeAnnualPriceId: 'price_1SpvyCFy93f5gRY36f0kpK9v',
       features: [
         '50 calls per month',
         'Basic custom workflows',
@@ -116,8 +97,8 @@ const plansByService: Record<string, SubscriptionPlan[]> = {
       price: 399,
       annualPrice: 3990,
       callsIncluded: 200,
-      stripePriceId: null,
-      stripeAnnualPriceId: null,
+      stripePriceId: 'price_1SpvyAFy93f5gRY3zltDlVZg',
+      stripeAnnualPriceId: 'price_1Spw0RFy93f5gRY3UP1qud82',
       features: [
         '200 calls per month',
         'Advanced custom workflows',
@@ -136,8 +117,8 @@ const plansByService: Record<string, SubscriptionPlan[]> = {
       price: 1499,
       annualPrice: 14990,
       callsIncluded: 600,
-      stripePriceId: null,
-      stripeAnnualPriceId: null,
+      stripePriceId: 'price_1Spvy6Fy93f5gRY3oODtPVk3',
+      stripeAnnualPriceId: 'price_1Spvy3Fy93f5gRY3j4UXBDMG',
       features: [
         '600 calls per month',
         'Complex workflow automation',
@@ -147,25 +128,6 @@ const plansByService: Record<string, SubscriptionPlan[]> = {
         'Full API access',
         'Dedicated success manager'
       ]
-    },
-    {
-      id: 'custom-agents-enterprise',
-      tier: 'enterprise',
-      name: 'Enterprise',
-      price: 0,
-      annualPrice: 0,
-      callsIncluded: 0,
-      stripePriceId: null,
-      stripeAnnualPriceId: null,
-      features: [
-        'Unlimited calls',
-        'Bespoke AI development',
-        'Dedicated infrastructure',
-        'Enterprise compliance',
-        'White-label solutions',
-        'Executive success manager'
-      ],
-      isEnterprise: true
     }
   ],
   outbound: [
@@ -174,12 +136,12 @@ const plansByService: Record<string, SubscriptionPlan[]> = {
       tier: 'starter',
       name: 'Outbound Campaigns Starter',
       price: 249,
-      annualPrice: 2689,
-      callsIncluded: 1000,
-      stripePriceId: 'price_1S18VWC4Buinh5QdbVzu84PA',
-      stripeAnnualPriceId: null,
+      annualPrice: 2490,
+      callsIncluded: 100,
+      stripePriceId: 'price_1SpvxyFy93f5gRY3pLB3KHaq',
+      stripeAnnualPriceId: 'price_1SpvxuFy93f5gRY3rVfw7Tra',
       features: [
-        '1,000 calls per month',
+        '100 calls per month',
         'Basic campaigns',
         'Lead upload',
         'Call scheduling',
@@ -191,12 +153,12 @@ const plansByService: Record<string, SubscriptionPlan[]> = {
       tier: 'basic', 
       name: 'Outbound Campaigns Basic',
       price: 799,
-      annualPrice: 8629,
-      callsIncluded: 3000,
-      stripePriceId: 'price_1S18XIC4Buinh5QdYdhycua1',
-      stripeAnnualPriceId: null,
+      annualPrice: 7990,
+      callsIncluded: 500,
+      stripePriceId: 'price_1SpvxrFy93f5gRY3gJfShoyH',
+      stripeAnnualPriceId: 'price_1SpvxmFy93f5gRY3PvcHhTCI',
       features: [
-        '3,000 calls per month',
+        '500 calls per month',
         'Advanced targeting',
         'A/B testing',
         'CRM integration',
@@ -210,37 +172,18 @@ const plansByService: Record<string, SubscriptionPlan[]> = {
       tier: 'professional',
       name: 'Outbound Campaigns Professional',
       price: 1599,
-      annualPrice: 17269,
-      callsIncluded: 8000,
-      stripePriceId: 'price_1S18YhC4Buinh5QdwNbQYjI3',
-      stripeAnnualPriceId: null,
+      annualPrice: 15990,
+      callsIncluded: 2000,
+      stripePriceId: 'price_1SpvxjFy93f5gRY32muqI1CR',
+      stripeAnnualPriceId: 'price_1SpvxaFy93f5gRY3JiseXCYL',
       features: [
-        '8,000 calls per month',
+        '2,000 calls per month',
         'Advanced AI personas',
         'Dynamic scripting',
         'Predictive analytics',
         'Multi-channel campaigns',
         'Priority support'
       ]
-    },
-    {
-      id: 'outbound-campaigns-enterprise',
-      tier: 'enterprise',
-      name: 'Outbound Campaigns Enterprise',
-      price: 0,
-      annualPrice: 0,
-      callsIncluded: 0,
-      stripePriceId: null,
-      stripeAnnualPriceId: null,
-      features: [
-        'Unlimited calls',
-        'Custom AI development',
-        'Dedicated infrastructure',
-        'Advanced compliance',
-        'White-label solution',
-        'Enterprise SLA'
-      ],
-      isEnterprise: true
     }
   ]
 };

@@ -51,17 +51,82 @@ class TelnyxMessagingService extends MessagingProvider {
         }
     }
 
+    async lookupMessagingProfileForNumber(phoneNumber) {
+        try {
+            if (!supabase) return null;
+            
+            const normalizedPhone = this._normalizePhoneNumber(phoneNumber);
+            if (!normalizedPhone) return null;
+
+            const { data: phoneData, error } = await supabase
+                .from('phone_numbers')
+                .select(`
+                    telnyx_messaging_profile_id,
+                    telnyx_messaging_profiles (
+                        profile_id,
+                        profile_name,
+                        status
+                    )
+                `)
+                .or(`phone_number.eq.${normalizedPhone},phone_number.eq.${phoneNumber}`)
+                .single();
+
+            if (error || !phoneData?.telnyx_messaging_profile_id) {
+                logDebug('TelnyxMessaging', 'No messaging profile found for number', { phoneNumber });
+                return null;
+            }
+
+            const profile = phoneData.telnyx_messaging_profiles;
+            if (profile && profile.status === 'approved') {
+                logDebug('TelnyxMessaging', 'Found messaging profile for number', { 
+                    phoneNumber, 
+                    profileId: profile.profile_id 
+                });
+                return profile;
+            }
+
+            return null;
+        } catch (err) {
+            logWarn('TelnyxMessaging', 'Error looking up messaging profile', { 
+                phoneNumber, 
+                error: err.message 
+            });
+            return null;
+        }
+    }
+
+    _normalizePhoneNumber(phone) {
+        if (!phone) return null;
+        const cleaned = phone.replace(/\D/g, '');
+        if (cleaned.length === 10) return `+1${cleaned}`;
+        if (cleaned.length === 11 && cleaned.startsWith('1')) return `+${cleaned}`;
+        if (phone.startsWith('+')) return phone;
+        return null;
+    }
+
     async sendSMS({ organizationId, toPhone, body, fromPhone, messagingProfileId }) {
         try {
             if (!this.client && !this.apiKey) {
                 throw new Error('Telnyx API key not configured');
             }
 
+            let resolvedMessagingProfileId = messagingProfileId;
+            if (fromPhone && !resolvedMessagingProfileId) {
+                const profile = await this.lookupMessagingProfileForNumber(fromPhone);
+                if (profile) {
+                    resolvedMessagingProfileId = profile.profile_id;
+                    logDebug('TelnyxMessaging', 'Auto-resolved messaging profile from fromPhone', {
+                        fromPhone,
+                        profileId: resolvedMessagingProfileId
+                    });
+                }
+            }
+
             logDebug('TelnyxMessaging', 'Sending SMS', {
                 organizationId,
                 toPhone,
                 bodyLength: body.length,
-                hasMessagingProfile: !!messagingProfileId
+                hasMessagingProfile: !!resolvedMessagingProfileId
             });
 
             const client = await this.getClientForOrganization(organizationId);
@@ -75,8 +140,8 @@ class TelnyxMessagingService extends MessagingProvider {
                 messageParams.from = fromPhone;
             }
 
-            if (messagingProfileId) {
-                messageParams.messaging_profile_id = messagingProfileId;
+            if (resolvedMessagingProfileId) {
+                messageParams.messaging_profile_id = resolvedMessagingProfileId;
             }
 
             const response = await client.messages.create(messageParams);

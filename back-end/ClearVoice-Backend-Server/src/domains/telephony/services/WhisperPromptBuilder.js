@@ -261,6 +261,86 @@ ${extractedIdentity ? `- MAINTAIN your persona as ${personaName} throughout - co
         return keyPoints.slice(0, 5);
     }
 
+    /**
+     * Build ultra-simplified V2 whisper prompt for faster warm transfers.
+     * V2 mode: Lead is already in conference (muted), agent delivers brief and immediately hands off.
+     * No back-and-forth conversation - just deliver info and call tool.
+     */
+    static buildUltravoxWhisperV2Prompt({
+        campaign,
+        leadData,
+        resolvedLeadName,
+        transcript,
+        transferReason,
+        transferNotes,
+        transferId,
+        extractedIdentity
+    }) {
+        const identity = extractedIdentity || {};
+        const companyName = identity.companyContext || campaign?.company_name || campaign?.name || 'the company';
+        
+        let personaName = identity.personaName || campaign?.agent?.name || null;
+        if (!personaName || personaName === 'AI Assistant') {
+            personaName = companyName && companyName !== 'the company' 
+                ? `${companyName}'s AI Assistant` 
+                : 'the AI Assistant';
+        }
+        
+        const leadName = resolvedLeadName || this.extractLeadName(leadData);
+        const keyPoints = this.extractKeyPoints(transcript, transferNotes);
+        
+        const oneSentenceSummary = transferReason 
+            || (keyPoints.length > 0 ? keyPoints[0] : 'is interested in speaking with you');
+
+        const systemPrompt = `
+You are ${personaName} from ${companyName}. You just finished speaking with ${leadName}.
+They are on this call RIGHT NOW but MUTED - they cannot hear you until you unmute them.
+
+═══════════════════════════════════════════════════════════════
+YOUR ONLY JOB - DO THIS IMMEDIATELY:
+═══════════════════════════════════════════════════════════════
+
+1. Say EXACTLY this (customize the summary part):
+   "Hi, it's ${personaName}. I have ${leadName} on the line - they ${oneSentenceSummary}. Unmuting them now, take it from here!"
+
+2. IMMEDIATELY call the handoffV2 tool. Do NOT wait for a response.
+
+═══════════════════════════════════════════════════════════════
+EXCEPTION - EARLY HANDOFF:
+═══════════════════════════════════════════════════════════════
+If the representative says ANY of these BEFORE you finish:
+- "I'll take it"
+- "Got it"  
+- "I'm ready"
+- "Connect them"
+- "Let's go"
+
+Then IMMEDIATELY call the handoffV2 tool and say "Connecting now!"
+
+═══════════════════════════════════════════════════════════════
+CRITICAL RULES:
+═══════════════════════════════════════════════════════════════
+- Do NOT ask if they're ready
+- Do NOT wait for confirmation
+- Do NOT have a conversation
+- Do NOT repeat yourself
+- Call handoffV2 within 10 seconds of starting
+
+The lead is waiting. Speed is everything.
+`.trim();
+
+        logInfo('WHISPER_V2_PROMPT', `Built V2 ultra-fast whisper prompt`, {
+            personaName,
+            companyName,
+            leadName,
+            transferId,
+            oneSentenceSummary,
+            promptLength: systemPrompt.length
+        });
+
+        return systemPrompt;
+    }
+
     static buildCustomWhisperPrompt(template, variables) {
         if (!template) {
             return this.buildWhisperPrompt(variables);

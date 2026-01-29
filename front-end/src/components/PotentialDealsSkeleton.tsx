@@ -57,7 +57,7 @@ function SkeletonDealCard({ index }: { index: number }) {
   return (
     <motion.div
       variants={itemVariants}
-      className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 overflow-hidden 
+      className="bg-white/50 dark:bg-slate-800/50 backdrop-blur-xl border border-slate-200/50 dark:border-slate-700/50 overflow-hidden 
                rounded-3xl shadow-[0_8px_24px_rgba(0,0,0,0.3)] relative"
     >
       {/* Shimmer effect */}
@@ -75,7 +75,7 @@ function SkeletonDealCard({ index }: { index: number }) {
             <motion.div 
               variants={pulseVariants}
               animate="animate"
-              className="w-12 h-12 bg-slate-600/50 rounded-xl flex items-center justify-center"
+              className="w-12 h-12 bg-slate-200 dark:bg-slate-600/50 rounded-xl flex items-center justify-center"
             >
               <Clock className="w-6 h-6 text-slate-400" />
             </motion.div>
@@ -85,21 +85,21 @@ function SkeletonDealCard({ index }: { index: number }) {
               <motion.div 
                 variants={pulseVariants}
                 animate="animate"
-                className="h-3 w-16 bg-slate-600/50 rounded mb-2"
+                className="h-3 w-16 bg-slate-200 dark:bg-slate-600/50 rounded mb-2"
               />
               
               {/* Lead name placeholder */}
               <motion.div 
                 variants={pulseVariants}
                 animate="animate"
-                className="h-5 w-32 bg-slate-600/50 rounded mb-1"
+                className="h-5 w-32 bg-slate-200 dark:bg-slate-600/50 rounded mb-1"
               />
               
               {/* Phone number placeholder */}
               <motion.div 
                 variants={pulseVariants}
                 animate="animate"
-                className="h-4 w-28 bg-slate-600/50 rounded"
+                className="h-4 w-28 bg-slate-200 dark:bg-slate-600/50 rounded"
               />
             </div>
           </div>
@@ -118,17 +118,17 @@ function SkeletonDealCard({ index }: { index: number }) {
                 variants={pulseVariants}
                 animate="animate"
                 className="inline-flex items-center gap-2 px-3 py-1 rounded-full mb-1
-                         bg-slate-600/30 border border-slate-500/30"
+                         bg-slate-200/70 dark:bg-slate-600/30 border border-slate-200/50 dark:border-slate-500/30"
               >
                 <Sparkles className="w-4 h-4 text-slate-400" />
-                <motion.div className="h-4 w-8 bg-slate-600/50 rounded" />
+                <motion.div className="h-4 w-8 bg-slate-200 dark:bg-slate-600/50 rounded" />
               </motion.div>
               
               {/* Duration placeholder */}
               <motion.div 
                 variants={pulseVariants}
                 animate="animate"
-                className="h-4 w-12 bg-slate-600/50 rounded mx-auto"
+                className="h-4 w-12 bg-slate-200 dark:bg-slate-600/50 rounded mx-auto"
               />
             </div>
             
@@ -136,7 +136,7 @@ function SkeletonDealCard({ index }: { index: number }) {
             <motion.div 
               variants={pulseVariants}
               animate="animate"
-              className="w-5 h-5 bg-slate-600/50 rounded"
+              className="w-5 h-5 bg-slate-200 dark:bg-slate-600/50 rounded"
             />
           </div>
         </div>
@@ -196,7 +196,7 @@ export function PotentialDealsSkeleton({ dealCount = 3 }: PotentialDealsSkeleton
             <motion.div 
               variants={pulseVariants}
               animate="animate"
-              className="w-12 h-12 bg-slate-600/50 rounded-2xl flex items-center justify-center"
+              className="w-12 h-12 bg-slate-200 dark:bg-slate-600/50 rounded-2xl flex items-center justify-center"
             >
               <Bot className="w-6 h-6 text-slate-400" />
             </motion.div>
@@ -204,12 +204,12 @@ export function PotentialDealsSkeleton({ dealCount = 3 }: PotentialDealsSkeleton
               <motion.div 
                 variants={pulseVariants}
                 animate="animate"
-                className="h-5 w-64 bg-slate-600/50 rounded mb-2"
+                className="h-5 w-64 bg-slate-200 dark:bg-slate-600/50 rounded mb-2"
               />
               <motion.div 
                 variants={pulseVariants}
                 animate="animate"
-                className="h-4 w-80 bg-slate-600/50 rounded"
+                className="h-4 w-80 bg-slate-200 dark:bg-slate-600/50 rounded"
               />
             </div>
           </div>
@@ -220,28 +220,28 @@ export function PotentialDealsSkeleton({ dealCount = 3 }: PotentialDealsSkeleton
           variants={itemVariants}
           className="max-w-2xl mx-auto mb-12"
         >
-          <div className="bg-slate-800/30 backdrop-blur-xl rounded-2xl border border-slate-700/50 shadow-xl">
+          <div className="bg-white/30 dark:bg-slate-800/30 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 shadow-xl">
             <div className="flex p-2">
               <motion.div
                 variants={pulseVariants}
                 animate="animate"
-                className="flex-1 px-6 py-4 rounded-xl bg-slate-600/30 border border-slate-500/30"
+                className="flex-1 px-6 py-4 rounded-xl bg-slate-200/70 dark:bg-slate-600/30 border border-slate-200/50 dark:border-slate-500/30"
               >
                 <div className="flex items-center justify-center gap-3">
                   <Bot className="w-5 h-5 text-slate-400" />
-                  <motion.div className="h-4 w-32 bg-slate-600/50 rounded" />
-                  <motion.div className="w-6 h-6 bg-slate-600/50 rounded-full" />
+                  <motion.div className="h-4 w-32 bg-slate-200 dark:bg-slate-600/50 rounded" />
+                  <motion.div className="w-6 h-6 bg-slate-200 dark:bg-slate-600/50 rounded-full" />
                 </div>
               </motion.div>
               <motion.div
                 variants={pulseVariants}
                 animate="animate"
-                className="flex-1 px-6 py-4 rounded-xl bg-slate-700/30 border border-slate-600/30 ml-2"
+                className="flex-1 px-6 py-4 rounded-xl bg-slate-100/50 dark:bg-slate-700/30 border border-slate-200/50 dark:border-slate-600/30 ml-2"
               >
                 <div className="flex items-center justify-center gap-3">
                   <User className="w-5 h-5 text-slate-400" />
-                  <motion.div className="h-4 w-36 bg-slate-600/50 rounded" />
-                  <motion.div className="w-6 h-6 bg-slate-600/50 rounded-full" />
+                  <motion.div className="h-4 w-36 bg-slate-200 dark:bg-slate-600/50 rounded" />
+                  <motion.div className="w-6 h-6 bg-slate-200 dark:bg-slate-600/50 rounded-full" />
                 </div>
               </motion.div>
             </div>
@@ -254,25 +254,25 @@ export function PotentialDealsSkeleton({ dealCount = 3 }: PotentialDealsSkeleton
             /* Empty state skeleton */
             <motion.div 
               variants={itemVariants}
-              className="text-center py-16 bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 
+              className="text-center py-16 bg-white/50 dark:bg-slate-800/50 backdrop-blur-xl border border-slate-200/50 dark:border-slate-700/50 
                        rounded-3xl shadow-[0_12px_40px_rgba(0,0,0,0.4)] overflow-hidden"
             >
               <motion.div 
                 variants={pulseVariants}
                 animate="animate"
-                className="w-20 h-20 bg-slate-600/50 rounded-2xl flex items-center justify-center mx-auto mb-6"
+                className="w-20 h-20 bg-slate-200 dark:bg-slate-600/50 rounded-2xl flex items-center justify-center mx-auto mb-6"
               >
                 <Bot className="w-10 h-10 text-slate-400" />
               </motion.div>
               <motion.div 
                 variants={pulseVariants}
                 animate="animate"
-                className="h-6 w-48 bg-slate-600/50 rounded mx-auto mb-2"
+                className="h-6 w-48 bg-slate-200 dark:bg-slate-600/50 rounded mx-auto mb-2"
               />
               <motion.div 
                 variants={pulseVariants}
                 animate="animate"
-                className="h-4 w-72 bg-slate-600/50 rounded mx-auto"
+                className="h-4 w-72 bg-slate-200 dark:bg-slate-600/50 rounded mx-auto"
               />
             </motion.div>
           ) : (

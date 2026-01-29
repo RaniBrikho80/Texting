@@ -574,7 +574,7 @@ router.put('/receptionists/:receptionistId/phone-book/entries/:entryId',
         userId: req.user.id
       });
 
-      const result = await phoneBookService.updateEntry(organizationId, entryId, updateData);
+      const result = await phoneBookService.updateEntry(entryId, updateData, organizationId);
 
       if (!result.success) {
         return res.status(404).json({

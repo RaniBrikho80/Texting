@@ -21,6 +21,7 @@ import {
   MessageCircle,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Filter,
   ArrowUpDown,
   Wrench,
@@ -43,6 +44,8 @@ import { normalizeAnalytics, DEFAULT_ANALYTICS } from "../models/analytics";
 import { CampaignSkeleton } from "./CampaignSkeleton";
 import { ConfigureAgentModal } from "./ConfigureAgentModal";
 import { CampaignTransferHistoryModal } from "./CampaignTransferHistoryModal";
+import { OutboundUpsellModal } from "./OutboundUpsellModal";
+import { planDetectionAPI } from "../services/planDetectionApi";
 import { io, Socket } from 'socket.io-client';
 
 interface Campaign {
@@ -84,7 +87,11 @@ interface CampaignStats {
   completion_percentage: number;
 }
 
-export function CampaignDashboard() {
+interface CampaignDashboardProps {
+  onCampaignStatusChange?: (hasOngoing: boolean) => void;
+}
+
+export function CampaignDashboard({ onCampaignStatusChange }: CampaignDashboardProps = {}) {
   const navigate = useNavigate();
   const { organization } = useOrganization();
   const { systemRole } = useAuth();
@@ -115,6 +122,8 @@ export function CampaignDashboard() {
   const [showRequirementsModal, setShowRequirementsModal] = useState(false);
   const [showBalanceErrorModal, setShowBalanceErrorModal] = useState(false);
   const [balanceErrorMessage, setBalanceErrorMessage] = useState<string>('');
+  const [showUpsellModal, setShowUpsellModal] = useState(false);
+  const [hasOutboundAccess, setHasOutboundAccess] = useState<boolean | null>(null);
   
   // Balance Requirements Check
   const [requirementsCheck, setRequirementsCheck] = useState<{
@@ -152,6 +161,7 @@ export function CampaignDashboard() {
   const [sortBy, setSortBy] = useState<"name" | "created_at" | "status">("created_at");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [selectedCampaign, setSelectedCampaign] = useState<Campaign | null>(null);
+  const [allCampaignsExpanded, setAllCampaignsExpanded] = useState(false);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
 
   // Check balance requirements
@@ -209,6 +219,35 @@ export function CampaignDashboard() {
     };
     
     checkRequirements();
+  }, [organization?.id]);
+
+  // Check if user has outbound campaign access
+  useEffect(() => {
+    const checkOutboundAccess = async () => {
+      if (!organization?.id) {
+        setHasOutboundAccess(false);
+        return;
+      }
+
+      try {
+        const planOverview = await planDetectionAPI.getPlanOverview(organization.id);
+        if (planOverview.success && planOverview.data) {
+          const { ui_configuration, active_services } = planOverview.data;
+          const hasEnterprise = ui_configuration.enterprise_features_enabled;
+          const hasOutboundService = active_services.some(
+            (s) => s.service_type === 'outbound' && s.status === 'active'
+          );
+          setHasOutboundAccess(hasEnterprise || hasOutboundService);
+        } else {
+          setHasOutboundAccess(false);
+        }
+      } catch (error) {
+        console.error('Error checking outbound access:', error);
+        setHasOutboundAccess(false);
+      }
+    };
+
+    checkOutboundAccess();
   }, [organization?.id]);
 
   // Socket.IO connection setup for real-time campaign updates
@@ -745,6 +784,15 @@ export function CampaignDashboard() {
 
   // Handle create campaign button click - check requirements first
   const handleCreateCampaignClick = () => {
+    // Block if still loading (null) or explicitly no access (false)
+    if (hasOutboundAccess !== true) {
+      // If still loading, don't show upsell yet - just block
+      if (hasOutboundAccess === null) {
+        return;
+      }
+      setShowUpsellModal(true);
+      return;
+    }
     if (!requirementsCheck.loading && !requirementsCheck.meetsAllRequirements) {
       setShowRequirementsModal(true);
     } else {
@@ -860,6 +908,20 @@ export function CampaignDashboard() {
     setCurrentPage(1);
   }, [searchTerm, statusFilter, dateFilter]);
 
+  // Check if there's any ongoing campaign (draft, active, or paused) - only 1 campaign allowed at a time
+  const hasOngoingCampaign = useMemo(() => {
+    return !!(activeCampaign || draftCampaign || campaigns.some(c => 
+      c.status === 'draft' || c.status === 'active' || c.status === 'paused'
+    ));
+  }, [activeCampaign, draftCampaign, campaigns]);
+
+  // Notify parent component when campaign status changes (only after initial load)
+  useEffect(() => {
+    if (!loading) {
+      onCampaignStatusChange?.(hasOngoingCampaign);
+    }
+  }, [hasOngoingCampaign, loading, onCampaignStatusChange]);
+
   const handleSort = (column: "name" | "created_at" | "status") => {
     if (sortBy === column) {
       setSortOrder(sortOrder === "asc" ? "desc" : "asc");
@@ -951,14 +1013,15 @@ export function CampaignDashboard() {
               onPowerDownComplete={handlePowerDownComplete}
             />
 
-            <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-3 w-full sm:w-auto justify-items-stretch">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 w-full sm:w-auto justify-items-stretch">
+              {/* Primary Actions - Unified Cyan Ghost Style */}
               <motion.button
                 onClick={() => setShowAnalyticsModal(true)}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white 
-                         bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors duration-150
-                         shadow-lg hover:shadow-xl"
+                whileHover={{ scale: 1.02, backgroundColor: 'rgba(6, 182, 212, 0.15)' }}
+                whileTap={{ scale: 0.98 }}
+                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-cyan-400 
+                         bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 hover:border-cyan-400/50
+                         rounded-lg transition-all duration-200 backdrop-blur-sm"
                 title="View campaign analytics and insights"
               >
                 <BarChart3 className="w-4 h-4" />
@@ -966,11 +1029,11 @@ export function CampaignDashboard() {
               </motion.button>
               <motion.button
                 onClick={() => setShowLeadsModal(true)}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white 
-                         bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-colors duration-150
-                         shadow-lg hover:shadow-xl"
+                whileHover={{ scale: 1.02, backgroundColor: 'rgba(6, 182, 212, 0.15)' }}
+                whileTap={{ scale: 0.98 }}
+                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-cyan-400 
+                         bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 hover:border-cyan-400/50
+                         rounded-lg transition-all duration-200 backdrop-blur-sm"
                 title="Manage campaign leads"
               >
                 <Users className="w-4 h-4" />
@@ -978,27 +1041,28 @@ export function CampaignDashboard() {
               </motion.button>
               <motion.button
                 onClick={() => setShowSettingsModal(true)}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white 
-                         bg-purple-600 hover:bg-purple-500 rounded-lg transition-colors duration-150
-                         shadow-lg hover:shadow-xl"
+                whileHover={{ scale: 1.02, backgroundColor: 'rgba(6, 182, 212, 0.15)' }}
+                whileTap={{ scale: 0.98 }}
+                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-cyan-400 
+                         bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 hover:border-cyan-400/50
+                         rounded-lg transition-all duration-200 backdrop-blur-sm"
                 title="Configure campaign settings"
               >
                 <Settings className="w-4 h-4" />
                 Settings
               </motion.button>
 
+              {/* Semantic Action Buttons */}
               {activeCampaign.status === "active" ? (
                 <motion.button
                   onClick={() =>
                     handlePauseClick(activeCampaign.id)
                   }
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white 
-                           bg-amber-600 hover:bg-amber-500 rounded-lg transition-colors duration-150
-                           shadow-lg hover:shadow-xl"
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-amber-400 
+                           bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 hover:border-amber-400/50
+                           rounded-lg transition-all duration-200 backdrop-blur-sm"
                   title="Pause campaign"
                 >
                   {actionLoading === "pause" ? (
@@ -1013,11 +1077,12 @@ export function CampaignDashboard() {
                   onClick={() =>
                     handleResumeClick(activeCampaign.id)
                   }
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white 
-                           bg-green-600 hover:bg-green-500 rounded-lg transition-colors duration-150
-                           shadow-lg hover:shadow-xl"
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-emerald-400 
+                           bg-gradient-to-r from-emerald-500/20 to-cyan-500/20 hover:from-emerald-500/30 hover:to-cyan-500/30
+                           border border-emerald-500/40 hover:border-emerald-400/60
+                           rounded-lg transition-all duration-200 backdrop-blur-sm shadow-lg shadow-emerald-500/10"
                   title="Resume campaign"
                   disabled={!!pendingResumeId}
                 >
@@ -1032,11 +1097,11 @@ export function CampaignDashboard() {
 
               <motion.button
                 onClick={() => handleStopCampaign(activeCampaign.id)}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white 
-                         bg-red-600 hover:bg-red-500 rounded-lg transition-colors duration-150
-                         shadow-lg hover:shadow-xl"
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-rose-400 
+                         bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 hover:border-rose-400/50
+                         rounded-lg transition-all duration-200 backdrop-blur-sm"
                 title="Stop campaign permanently"
               >
                 {actionLoading === "complete" ? (
@@ -1060,7 +1125,7 @@ export function CampaignDashboard() {
                       ? campaignProgress.totalCalls
                       : campaignStats?.calls_today || 0
                   }
-                  gradient="from-blue-400 to-indigo-400"
+                  gradient="from-cyan-400 to-blue-500"
                   icon={Phone}
                 />
                 <KpiCard
@@ -1070,7 +1135,7 @@ export function CampaignDashboard() {
                       ? campaignProgress.intentIdentified
                       : 0
                   }
-                  gradient="from-emerald-400 to-teal-400"
+                  gradient="from-cyan-500 to-teal-400"
                   icon={TrendingUp}
                 />
                 <KpiCard
@@ -1080,7 +1145,7 @@ export function CampaignDashboard() {
                       ? campaignProgress.transfersCompleted
                       : 0
                   }
-                  gradient="from-purple-400 to-indigo-400"
+                  gradient="from-blue-400 to-cyan-400"
                   icon={Target}
                   onClick={() => {
                     console.log('[CampaignDashboard] Transfers clicked. activeCampaign:', activeCampaign);
@@ -1097,7 +1162,7 @@ export function CampaignDashboard() {
                   }
                   suffix="s"
                   decimals={2}
-                  gradient="from-orange-400 to-red-400"
+                  gradient="from-indigo-400 to-cyan-400"
                   icon={Clock}
                 />
               </>
@@ -1105,10 +1170,10 @@ export function CampaignDashboard() {
               <>
                 {/* Skeleton loading states */}
                 {[
-                  { label: "Total Calls", gradient: "from-blue-400 to-indigo-400", icon: Phone },
-                  { label: "Intent Identified", gradient: "from-emerald-400 to-teal-400", icon: TrendingUp },
-                  { label: "Transfers", gradient: "from-purple-400 to-indigo-400", icon: Target },
-                  { label: "Avg Duration", gradient: "from-orange-400 to-red-400", icon: Clock }
+                  { label: "Total Calls", gradient: "from-cyan-400 to-blue-500", icon: Phone },
+                  { label: "Intent Identified", gradient: "from-cyan-500 to-teal-400", icon: TrendingUp },
+                  { label: "Transfers", gradient: "from-blue-400 to-cyan-400", icon: Target },
+                  { label: "Avg Duration", gradient: "from-indigo-400 to-cyan-400", icon: Clock }
                 ].map((card, index) => (
                   <motion.div
                     key={card.label}
@@ -1462,40 +1527,28 @@ export function CampaignDashboard() {
               </div>
             </div>
 
-            {/* CTA Button */}
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <div className="relative group">
+            {/* CTA Button - Only show if no ongoing campaign */}
+            {!hasOngoingCampaign && (
+              <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <motion.button
-                  onClick={() => !activeCampaign && setShowCreateModal(true)}
-                  disabled={!!activeCampaign}
-                  whileHover={!activeCampaign ? { scale: 1.05, y: -2 } : {}}
-                  whileTap={!activeCampaign ? { scale: 0.95 } : {}}
-                  className={`inline-flex items-center gap-3 px-8 py-4 rounded-2xl 
+                  onClick={handleCreateCampaignClick}
+                  whileHover={{ scale: 1.05, y: -2 }}
+                  whileTap={{ scale: 0.95 }}
+                  className="inline-flex items-center gap-3 px-8 py-4 rounded-2xl 
                            transition-all duration-200 shadow-lg
                            text-lg font-semibold border border-white/10
-                           ${activeCampaign 
-                             ? 'bg-slate-600/50 text-slate-400 cursor-not-allowed' 
-                             : 'bg-gradient-to-r from-emerald-500 to-blue-600 text-white hover:from-emerald-600 hover:to-blue-700 hover:shadow-xl'
-                           }`}
+                           bg-gradient-to-r from-emerald-500 to-blue-600 text-white hover:from-emerald-600 hover:to-blue-700 hover:shadow-xl"
                 >
                   <Plus className="w-6 h-6" />
                   Create New Campaign
                 </motion.button>
-                {activeCampaign && (
-                  <div className={`absolute -bottom-12 left-1/2 transform -translate-x-1/2 whitespace-nowrap
-                               opacity-0 group-hover:opacity-100 transition-opacity duration-200
-                               ${theme === 'dark' ? 'bg-slate-800 text-slate-200 border-slate-600' : 'bg-white text-gray-900 border-gray-300'} text-sm px-4 py-2 rounded-lg
-                               border shadow-xl pointer-events-none z-10`}>
-                    Stop current campaign to create a new one
-                  </div>
-                )}
               </div>
-            </div>
+            )}
           </div>
         </div>
       )}
 
-      {/* Enhanced All Campaigns Table */}
+      {/* Enhanced All Campaigns Table - Collapsible */}
       {campaigns.length > 0 && (
         <div
           className={`${theme === 'dark' ? 'bg-slate-800/50 border-slate-700/50' : 'bg-white/80 border-gray-200/70'} backdrop-blur-xl rounded-3xl border overflow-hidden
@@ -1503,8 +1556,11 @@ export function CampaignDashboard() {
                       hover:shadow-[0_16px_48px_rgba(0,0,0,0.5)]
                       transition-all duration-300`}
         >
-          <div className={`p-4 sm:p-6 md:p-8 border-b ${theme === 'dark' ? 'border-slate-600/50 bg-slate-800/30' : 'border-gray-200 bg-gray-50/50'} backdrop-blur-sm`}>
-            <div className="flex flex-col sm:flex-row items-start sm:items-center sm:justify-between gap-4 mb-4 sm:mb-6">
+          <div 
+            className={`p-4 sm:p-6 md:p-8 ${allCampaignsExpanded ? `border-b ${theme === 'dark' ? 'border-slate-600/50' : 'border-gray-200'}` : ''} ${theme === 'dark' ? 'bg-slate-800/30' : 'bg-gray-50/50'} backdrop-blur-sm cursor-pointer`}
+            onClick={() => setAllCampaignsExpanded(!allCampaignsExpanded)}
+          >
+            <div className="flex flex-col sm:flex-row items-start sm:items-center sm:justify-between gap-4">
               <div className="flex items-center gap-3 sm:gap-4">
                 <div
                   className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-purple-500/20 to-indigo-500/20 
@@ -1514,41 +1570,45 @@ export function CampaignDashboard() {
                   <BarChart3 className="w-5 h-5 sm:w-6 sm:h-6 text-purple-600" />
                 </div>
                 <div>
-                  <h3 className={`text-xl sm:text-2xl font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'} tracking-tight`}>
-                    All Campaigns
-                  </h3>
+                  <div className="flex items-center gap-2">
+                    <h3 className={`text-xl sm:text-2xl font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'} tracking-tight`}>
+                      All Campaigns
+                    </h3>
+                    <motion.div
+                      animate={{ rotate: allCampaignsExpanded ? 180 : 0 }}
+                      transition={{ duration: 0.2 }}
+                      className={`p-1 rounded-lg ${theme === 'dark' ? 'bg-slate-700/50 text-slate-300' : 'bg-gray-200 text-gray-600'}`}
+                    >
+                      <ChevronDown className="w-4 h-4 sm:w-5 sm:h-5" />
+                    </motion.div>
+                  </div>
                   <p className={`text-xs sm:text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-gray-600'} mt-0.5 leading-relaxed`}>
-                    Manage and monitor your campaign portfolio
+                    {allCampaignsExpanded ? 'Click to collapse' : 'Click to expand'}
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-2 sm:gap-4 w-full sm:w-auto">
-                <motion.button
-                  onClick={() => fetchCampaigns()}
-                  whileHover={{ scale: 1.1, rotate: 45 }}
-                  whileTap={{ scale: 0.95 }}
-                  className={`p-3 ${theme === 'dark' ? 'text-slate-400 hover:text-white hover:bg-slate-700/50 hover:border-slate-500/50' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100 hover:border-gray-300'} rounded-xl
-                           transition-all duration-200 shadow-sm hover:shadow-lg
-                           border border-transparent`}
-                >
-                  <RefreshCcw className="w-6 h-6" />
-                </motion.button>
-                <motion.button
-                  onClick={() => setShowCreateModal(true)}
-                  whileHover={{ scale: 1.05, y: -2 }}
-                  whileTap={{ scale: 0.95 }}
-                  className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 
-                           text-white rounded-xl hover:from-blue-700 hover:to-indigo-700
-                           transition-all duration-200 shadow-lg hover:shadow-xl
-                           font-semibold border border-white/10 hover:border-white/20"
-                >
-                  <Plus className="w-5 h-5 text-white" />
-                  New Campaign
-                </motion.button>
+                {/* Only show New Campaign button if no ongoing campaign */}
+                {!hasOngoingCampaign && (
+                  <motion.button
+                    onClick={(e) => { e.stopPropagation(); handleCreateCampaignClick(); }}
+                    whileHover={{ scale: 1.05, y: -2 }}
+                    whileTap={{ scale: 0.95 }}
+                    className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 
+                             text-white rounded-xl hover:from-blue-700 hover:to-indigo-700
+                             transition-all duration-200 shadow-lg hover:shadow-xl
+                             font-semibold border border-white/10 hover:border-white/20"
+                  >
+                    <Plus className="w-5 h-5 text-white" />
+                    New Campaign
+                  </motion.button>
+                )}
               </div>
             </div>
           </div>
 
+          {allCampaignsExpanded && (
+          <>
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
@@ -1754,6 +1814,8 @@ export function CampaignDashboard() {
               </div>
             </div>
           )}
+          </>
+          )}
         </div>
       )}
 
@@ -1784,6 +1846,12 @@ export function CampaignDashboard() {
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
         onSuccess={fetchCampaigns}
+      />
+
+      {/* Outbound Upsell Modal for non-enterprise users */}
+      <OutboundUpsellModal
+        isOpen={showUpsellModal}
+        onClose={() => setShowUpsellModal(false)}
       />
 
       {/* Requirements Not Met Modal */}

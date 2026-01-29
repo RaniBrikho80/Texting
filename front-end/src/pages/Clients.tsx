@@ -491,8 +491,8 @@ export function Clients() {
                   <UserCircle2 className="w-6 h-6 text-emerald-400" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-semibold text-white tracking-tight">Client Pipeline</h2>
-                  <p className="text-sm text-slate-400 mt-0.5 leading-relaxed">
+                  <h2 className="text-xl font-semibold text-theme-primary tracking-tight">Client Pipeline</h2>
+                  <p className="text-sm text-theme-secondary mt-0.5 leading-relaxed">
                     Manage your saved opportunities and track their progress
                   </p>
                 </div>
@@ -501,14 +501,14 @@ export function Clients() {
               <div className="flex items-center gap-3">
                 {/* Search */}
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-theme-secondary" />
                   <input
                     type="text"
                     placeholder="Search clients..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-64 pl-10 pr-4 py-2 bg-slate-800/50 border border-slate-700/50 rounded-xl
-                             text-white placeholder-slate-400 text-sm
+                    className="w-64 pl-10 pr-4 py-2 surface-card border border-theme rounded-xl
+                             text-theme-primary placeholder-slate-400 text-sm
                              focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50"
                   />
                 </div>
@@ -518,8 +518,8 @@ export function Clients() {
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={fetchClients}
-                  className="p-2 bg-slate-800/50 border border-slate-700/50 rounded-xl text-slate-400 
-                           hover:text-white hover:bg-slate-700/50 transition-colors"
+                  className="p-2 surface-card border border-theme rounded-xl text-theme-secondary 
+                           hover:text-theme-primary hover:opacity-80 transition-colors"
                   title="Refresh"
                 >
                   <RefreshCw className="w-5 h-5" />
@@ -548,24 +548,24 @@ export function Clients() {
             transition={{ delay: 0.1 }}
             className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8"
           >
-            <div className="bg-slate-800/30 backdrop-blur-xl rounded-2xl border border-slate-700/50 p-4">
-              <p className="text-sm text-slate-400 mb-1">Total Clients</p>
-              <p className="text-2xl font-bold text-white">{clients.filter(c => c.status === 'active').length}</p>
+            <div className="surface-card backdrop-blur-xl rounded-2xl border border-theme p-4">
+              <p className="text-sm text-theme-secondary mb-1">Total Clients</p>
+              <p className="text-2xl font-bold text-theme-primary">{clients.filter(c => c.status === 'active').length}</p>
             </div>
-            <div className="bg-slate-800/30 backdrop-blur-xl rounded-2xl border border-slate-700/50 p-4">
-              <p className="text-sm text-slate-400 mb-1">In Progress</p>
+            <div className="surface-card backdrop-blur-xl rounded-2xl border border-theme p-4">
+              <p className="text-sm text-theme-secondary mb-1">In Progress</p>
               <p className="text-2xl font-bold text-amber-300">
                 {clients.filter(c => c.status === 'active' && !['closed_won', 'closed_lost', 'on_hold'].includes(c.pipeline_stage)).length}
               </p>
             </div>
-            <div className="bg-slate-800/30 backdrop-blur-xl rounded-2xl border border-slate-700/50 p-4">
-              <p className="text-sm text-slate-400 mb-1">Closed Won</p>
+            <div className="surface-card backdrop-blur-xl rounded-2xl border border-theme p-4">
+              <p className="text-sm text-theme-secondary mb-1">Closed Won</p>
               <p className="text-2xl font-bold text-emerald-300">
                 {clients.filter(c => c.pipeline_stage === 'closed_won').length}
               </p>
             </div>
-            <div className="bg-slate-800/30 backdrop-blur-xl rounded-2xl border border-slate-700/50 p-4">
-              <p className="text-sm text-slate-400 mb-1">Pipeline Value</p>
+            <div className="surface-card backdrop-blur-xl rounded-2xl border border-theme p-4">
+              <p className="text-sm text-theme-secondary mb-1">Pipeline Value</p>
               <p className="text-2xl font-bold text-indigo-300">
                 {formatCurrency(
                   clients
@@ -595,13 +595,13 @@ export function Clients() {
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="text-center py-16 bg-slate-800/30 backdrop-blur-xl border border-slate-700/50 rounded-3xl"
+              className="text-center py-16 surface-card backdrop-blur-xl border border-theme rounded-3xl"
             >
-              <div className="w-20 h-20 mx-auto mb-6 bg-slate-700/50 border border-slate-600/50 rounded-2xl flex items-center justify-center">
-                <UserCircle2 className="w-10 h-10 text-slate-400" />
+              <div className="w-20 h-20 mx-auto mb-6 surface-muted border border-theme rounded-2xl flex items-center justify-center">
+                <UserCircle2 className="w-10 h-10 text-theme-secondary" />
               </div>
-              <h3 className="text-xl font-semibold text-white mb-2">No Clients Yet</h3>
-              <p className="text-slate-400 max-w-md mx-auto mb-6">
+              <h3 className="text-xl font-semibold text-theme-primary mb-2">No Clients Yet</h3>
+              <p className="text-theme-secondary max-w-md mx-auto mb-6">
                 Add clients manually or save AI-identified potential deals to your CRM pipeline.
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -618,8 +618,8 @@ export function Clients() {
                 </motion.button>
                 <Link
                   to="/potential-deals"
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-slate-700/50 border border-slate-600/50
-                           text-white font-semibold rounded-xl hover:bg-slate-700 transition-all"
+                  className="inline-flex items-center gap-2 px-6 py-3 surface-muted border border-theme
+                           text-theme-primary font-semibold rounded-xl hover:opacity-80 transition-all"
                 >
                   View Potential Deals
                   <ArrowRight className="w-4 h-4" />
@@ -641,24 +641,24 @@ export function Clients() {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: index * 0.05 }}
-                    className={`bg-slate-800/30 backdrop-blur-xl rounded-2xl border ${stage.borderColor} overflow-hidden`}
+                    className={`surface-card backdrop-blur-xl rounded-2xl border ${stage.borderColor} overflow-hidden`}
                   >
                     {/* Stage Header */}
                     <button
                       onClick={() => toggleStage(stage.id)}
-                      className="w-full px-6 py-4 flex items-center justify-between hover:bg-slate-700/30 transition-colors"
+                      className="w-full px-6 py-4 flex items-center justify-between hover:opacity-80 transition-colors"
                     >
                       <div className="flex items-center gap-3">
                         <div className={`w-3 h-3 rounded-full ${stage.bgColor} border ${stage.borderColor}`} />
                         <span className={`font-semibold ${stage.color}`}>{stage.name}</span>
-                        <span className="px-2 py-0.5 text-xs font-medium bg-slate-700/50 text-slate-300 rounded-full">
+                        <span className="px-2 py-0.5 text-xs font-medium surface-muted text-theme-secondary rounded-full">
                           {stageClients.length}
                         </span>
                       </div>
                       {isExpanded ? (
-                        <ChevronUp className="w-5 h-5 text-slate-400" />
+                        <ChevronUp className="w-5 h-5 text-theme-secondary" />
                       ) : (
-                        <ChevronDown className="w-5 h-5 text-slate-400" />
+                        <ChevronDown className="w-5 h-5 text-theme-secondary" />
                       )}
                     </button>
 
@@ -670,7 +670,7 @@ export function Clients() {
                           animate={{ height: 'auto', opacity: 1 }}
                           exit={{ height: 0, opacity: 0 }}
                           transition={{ duration: 0.2 }}
-                          className="border-t border-slate-700/50"
+                          className="border-t border-theme"
                         >
                           <div className="divide-y divide-slate-700/30">
                             {stageClients.map(client => (
@@ -681,8 +681,8 @@ export function Clients() {
                                 className="px-6 py-4 cursor-pointer flex items-center justify-between"
                               >
                                 <div className="flex items-center gap-4">
-                                  <div className="w-10 h-10 bg-slate-700/50 rounded-xl flex items-center justify-center">
-                                    <span className="text-lg font-semibold text-white">
+                                  <div className="w-10 h-10 surface-muted rounded-xl flex items-center justify-center">
+                                    <span className="text-lg font-semibold text-theme-primary">
                                       {client.client_name?.charAt(0).toUpperCase() || '?'}
                                     </span>
                                   </div>
@@ -755,17 +755,17 @@ export function Clients() {
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className="fixed right-0 top-0 h-full w-full max-w-lg bg-slate-900 border-l border-slate-700/50 z-50 overflow-y-auto"
+              className="fixed right-0 top-0 h-full w-full max-w-lg admin-surface border-l border-theme z-50 overflow-y-auto"
             >
               <div className="p-6">
                 {/* Panel Header */}
                 <div className="flex items-center justify-between mb-6">
-                  <h3 className="text-xl font-semibold text-white">Client Details</h3>
+                  <h3 className="text-xl font-semibold text-theme-primary">Client Details</h3>
                   <div className="flex items-center gap-2">
                     {!isEditing ? (
                       <button
                         onClick={startEditing}
-                        className="p-2 hover:bg-slate-800 rounded-lg transition-colors text-slate-400 hover:text-white"
+                        className="p-2 hover:opacity-80 rounded-lg transition-colors text-theme-secondary hover:text-theme-primary"
                         title="Edit client"
                       >
                         <Edit3 className="w-5 h-5" />
@@ -792,7 +792,7 @@ export function Clients() {
                     )}
                     <button
                       onClick={() => { setSelectedClient(null); cancelEditing(); }}
-                      className="p-2 hover:bg-slate-800 rounded-lg transition-colors"
+                      className="p-2 hover:opacity-80 rounded-lg transition-colors"
                     >
                       <X className="w-5 h-5 text-slate-400" />
                     </button>
@@ -826,7 +826,7 @@ export function Clients() {
                 <div className="space-y-6">
                   {/* Name and Stage */}
                   <div className="flex items-start gap-4">
-                    <div className="w-16 h-16 bg-slate-700/50 rounded-2xl flex items-center justify-center">
+                    <div className="w-16 h-16 surface-muted rounded-2xl flex items-center justify-center">
                       <span className="text-2xl font-bold text-white">
                         {(isEditing ? editForm.client_name : selectedClient.client_name)?.charAt(0).toUpperCase() || '?'}
                       </span>
@@ -837,11 +837,11 @@ export function Clients() {
                           type="text"
                           value={editForm.client_name || ''}
                           onChange={(e) => setEditForm(prev => ({ ...prev, client_name: e.target.value }))}
-                          className="w-full text-lg font-semibold text-white bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 focus:outline-none focus:border-indigo-500"
+                          className="w-full text-lg font-semibold text-theme-primary surface-card border border-theme rounded-lg px-3 py-1.5 focus:outline-none focus:border-indigo-500"
                           placeholder="Client name"
                         />
                       ) : (
-                        <h4 className="text-lg font-semibold text-white">{selectedClient.client_name}</h4>
+                        <h4 className="text-lg font-semibold text-theme-primary">{selectedClient.client_name}</h4>
                       )}
                       <div className="flex items-center gap-2 mt-2">
                         {(() => {
@@ -859,7 +859,7 @@ export function Clients() {
 
                   {/* Stage Selector */}
                   <div className="space-y-3">
-                    <h5 className="text-sm font-medium text-slate-400 uppercase tracking-wide">Move to Stage</h5>
+                    <h5 className="text-sm font-medium text-theme-secondary uppercase tracking-wide">Move to Stage</h5>
                     <div className="grid grid-cols-2 gap-2">
                       {PIPELINE_STAGES.map(stage => (
                         <button
@@ -869,7 +869,7 @@ export function Clients() {
                           className={`px-3 py-2 text-xs font-medium rounded-lg border transition-all ${
                             stage.id === selectedClient.pipeline_stage
                               ? `${stage.bgColor} ${stage.color} ${stage.borderColor} cursor-default`
-                              : 'bg-slate-800/50 text-slate-400 border-slate-700 hover:border-slate-500 hover:text-white'
+                              : 'surface-card text-theme-secondary border-theme hover:border-blue-500 hover:text-theme-primary'
                           } disabled:opacity-50`}
                         >
                           {stage.name}
@@ -880,7 +880,7 @@ export function Clients() {
 
                   {/* Contact Info */}
                   <div className="space-y-3">
-                    <h5 className="text-sm font-medium text-slate-400 uppercase tracking-wide">Contact Information</h5>
+                    <h5 className="text-sm font-medium text-theme-secondary uppercase tracking-wide">Contact Information</h5>
                     {isEditing ? (
                       <div className="space-y-3">
                         <div className="flex items-center gap-3">
@@ -889,7 +889,7 @@ export function Clients() {
                             type="tel"
                             value={editForm.phone || ''}
                             onChange={(e) => setEditForm(prev => ({ ...prev, phone: e.target.value }))}
-                            className="flex-1 text-white bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500"
+                            className="flex-1 text-theme-primary surface-card border border-theme rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500"
                             placeholder="Phone number"
                           />
                         </div>
@@ -899,7 +899,7 @@ export function Clients() {
                             type="email"
                             value={editForm.email || ''}
                             onChange={(e) => setEditForm(prev => ({ ...prev, email: e.target.value }))}
-                            className="flex-1 text-white bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500"
+                            className="flex-1 text-theme-primary surface-card border border-theme rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500"
                             placeholder="Email address"
                           />
                         </div>
@@ -910,7 +910,7 @@ export function Clients() {
                               type="text"
                               value={editForm.property_address || ''}
                               onChange={(e) => setEditForm(prev => ({ ...prev, property_address: e.target.value }))}
-                              className="w-full text-white bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500"
+                              className="w-full text-theme-primary surface-card border border-theme rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500"
                               placeholder="Street address"
                             />
                             <div className="grid grid-cols-3 gap-2">
@@ -918,21 +918,21 @@ export function Clients() {
                                 type="text"
                                 value={editForm.city || ''}
                                 onChange={(e) => setEditForm(prev => ({ ...prev, city: e.target.value }))}
-                                className="text-white bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500"
+                                className="text-theme-primary surface-card border border-theme rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500"
                                 placeholder="City"
                               />
                               <input
                                 type="text"
                                 value={editForm.state || ''}
                                 onChange={(e) => setEditForm(prev => ({ ...prev, state: e.target.value }))}
-                                className="text-white bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500"
+                                className="text-theme-primary surface-card border border-theme rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500"
                                 placeholder="State"
                               />
                               <input
                                 type="text"
                                 value={editForm.postal_code || ''}
                                 onChange={(e) => setEditForm(prev => ({ ...prev, postal_code: e.target.value }))}
-                                className="text-white bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500"
+                                className="text-theme-primary surface-card border border-theme rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500"
                                 placeholder="ZIP"
                               />
                             </div>
@@ -972,7 +972,7 @@ export function Clients() {
 
                   {/* Deal Info */}
                   <div className="space-y-3">
-                    <h5 className="text-sm font-medium text-slate-400 uppercase tracking-wide">Deal Information</h5>
+                    <h5 className="text-sm font-medium text-theme-secondary uppercase tracking-wide">Deal Information</h5>
                     {isEditing ? (
                       <div className="space-y-3">
                         <div className="flex items-center gap-3">
@@ -980,7 +980,7 @@ export function Clients() {
                           <select
                             value={editForm.deal_value || ''}
                             onChange={(e) => setEditForm(prev => ({ ...prev, deal_value: e.target.value }))}
-                            className="flex-1 text-white bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500"
+                            className="flex-1 text-theme-primary surface-card border border-theme rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500"
                           >
                             <option value="">Select deal value</option>
                             <option value="low">Low</option>
@@ -993,7 +993,7 @@ export function Clients() {
                           <select
                             value={editForm.urgency || ''}
                             onChange={(e) => setEditForm(prev => ({ ...prev, urgency: e.target.value }))}
-                            className="flex-1 text-white bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500"
+                            className="flex-1 text-theme-primary surface-card border border-theme rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500"
                           >
                             <option value="">Select urgency</option>
                             <option value="low">Low</option>
@@ -1026,7 +1026,7 @@ export function Clients() {
 
                   {/* AI Insights */}
                   <div className="space-y-3">
-                    <h5 className="text-sm font-medium text-slate-400 uppercase tracking-wide flex items-center gap-2">
+                    <h5 className="text-sm font-medium text-theme-secondary uppercase tracking-wide flex items-center gap-2">
                       <Sparkles className="w-4 h-4" />
                       AI Insights
                       {isEditing && (
@@ -1036,7 +1036,7 @@ export function Clients() {
                     {selectedClient.ai_confidence && (
                       <div className="flex items-center gap-2">
                         <span className="text-sm text-slate-400">Confidence:</span>
-                        <span className="text-white font-medium">{selectedClient.ai_confidence}%</span>
+                        <span className="text-theme-primary font-medium">{selectedClient.ai_confidence}%</span>
                       </div>
                     )}
                     
@@ -1121,7 +1121,7 @@ export function Clients() {
 
                   {/* Notes */}
                   <div className="space-y-2">
-                    <h5 className="text-sm font-medium text-slate-400 uppercase tracking-wide flex items-center gap-2">
+                    <h5 className="text-sm font-medium text-theme-secondary uppercase tracking-wide flex items-center gap-2">
                       <MessageSquare className="w-4 h-4" />
                       Notes
                     </h5>
@@ -1129,7 +1129,7 @@ export function Clients() {
                       <textarea
                         value={editForm.notes || ''}
                         onChange={(e) => setEditForm(prev => ({ ...prev, notes: e.target.value }))}
-                        className="w-full text-white bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500 min-h-[100px] resize-y"
+                        className="w-full text-theme-primary surface-card border border-theme rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500 min-h-[100px] resize-y"
                         placeholder="Add notes about this client..."
                       />
                     ) : (
@@ -1144,15 +1144,15 @@ export function Clients() {
                   {/* Call Transcript */}
                   {selectedClient.call_transcript && (
                     <div className="space-y-2">
-                      <h5 className="text-sm font-medium text-slate-400 uppercase tracking-wide">Call Transcript</h5>
-                      <div className="p-4 bg-slate-800/50 rounded-xl max-h-64 overflow-y-auto">
+                      <h5 className="text-sm font-medium text-theme-secondary uppercase tracking-wide">Call Transcript</h5>
+                      <div className="p-4 surface-card rounded-xl max-h-64 overflow-y-auto">
                         <p className="text-sm text-slate-300 whitespace-pre-wrap">{selectedClient.call_transcript}</p>
                       </div>
                     </div>
                   )}
 
                   {/* Metadata */}
-                  <div className="pt-4 border-t border-slate-700/50">
+                  <div className="pt-4 border-t border-theme">
                     <div className="grid grid-cols-2 gap-4 text-sm">
                       <div>
                         <span className="text-slate-400">Created</span>
@@ -1203,17 +1203,17 @@ export function Clients() {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-lg bg-slate-900/95 backdrop-blur-xl border border-slate-700/50 rounded-2xl shadow-2xl overflow-hidden"
+              className="relative w-full max-w-lg admin-surface backdrop-blur-xl border border-theme rounded-2xl shadow-2xl overflow-hidden"
             >
               {/* Modal Header */}
-              <div className="px-6 py-4 border-b border-slate-700/50 flex items-center justify-between">
+              <div className="px-6 py-4 border-b border-theme flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-emerald-500/20 border border-emerald-500/30 rounded-xl">
                     <UserPlus className="w-5 h-5 text-emerald-400" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-semibold text-white">Add New Client</h3>
-                    <p className="text-sm text-slate-400">Add a client manually to your pipeline</p>
+                    <h3 className="text-lg font-semibold text-theme-primary">Add New Client</h3>
+                    <p className="text-sm text-theme-secondary">Add a client manually to your pipeline</p>
                   </div>
                 </div>
                 <button
@@ -1221,7 +1221,7 @@ export function Clients() {
                     setShowAddClientModal(false);
                     resetAddClientForm();
                   }}
-                  className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/50 rounded-lg transition-colors"
+                  className="p-2 text-theme-secondary hover:text-theme-primary hover:opacity-80 rounded-lg transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1239,14 +1239,14 @@ export function Clients() {
 
                 {/* Client Name */}
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-1">
+                  <label className="block text-sm font-medium text-theme-secondary mb-1">
                     Client Name <span className="text-red-400">*</span>
                   </label>
                   <input
                     type="text"
                     value={addClientForm.client_name}
                     onChange={(e) => setAddClientForm(prev => ({ ...prev, client_name: e.target.value }))}
-                    className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg text-white 
+                    className="w-full px-4 py-2 surface-card border border-theme rounded-lg text-theme-primary 
                              placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50"
                     placeholder="John Smith"
                   />
@@ -1255,23 +1255,23 @@ export function Clients() {
                 {/* Contact Info */}
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-slate-300 mb-1">Phone</label>
+                    <label className="block text-sm font-medium text-theme-secondary mb-1">Phone</label>
                     <input
                       type="tel"
                       value={addClientForm.phone}
                       onChange={(e) => setAddClientForm(prev => ({ ...prev, phone: e.target.value }))}
-                      className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg text-white 
+                      className="w-full px-4 py-2 surface-card border border-theme rounded-lg text-theme-primary 
                                placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50"
                       placeholder="(555) 123-4567"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-slate-300 mb-1">Email</label>
+                    <label className="block text-sm font-medium text-theme-secondary mb-1">Email</label>
                     <input
                       type="email"
                       value={addClientForm.email}
                       onChange={(e) => setAddClientForm(prev => ({ ...prev, email: e.target.value }))}
-                      className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg text-white 
+                      className="w-full px-4 py-2 surface-card border border-theme rounded-lg text-theme-primary 
                                placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50"
                       placeholder="john@email.com"
                     />
@@ -1280,46 +1280,46 @@ export function Clients() {
 
                 {/* Address */}
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-1">Property Address</label>
+                  <label className="block text-sm font-medium text-theme-secondary mb-1">Property Address</label>
                   <input
                     type="text"
                     value={addClientForm.property_address}
                     onChange={(e) => setAddClientForm(prev => ({ ...prev, property_address: e.target.value }))}
-                    className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg text-white 
+                    className="w-full px-4 py-2 surface-card border border-theme rounded-lg text-theme-primary 
                              placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50"
                     placeholder="123 Main St"
                   />
                 </div>
                 <div className="grid grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-slate-300 mb-1">City</label>
+                    <label className="block text-sm font-medium text-theme-secondary mb-1">City</label>
                     <input
                       type="text"
                       value={addClientForm.city}
                       onChange={(e) => setAddClientForm(prev => ({ ...prev, city: e.target.value }))}
-                      className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg text-white 
+                      className="w-full px-4 py-2 surface-card border border-theme rounded-lg text-theme-primary 
                                placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50"
                       placeholder="City"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-slate-300 mb-1">State</label>
+                    <label className="block text-sm font-medium text-theme-secondary mb-1">State</label>
                     <input
                       type="text"
                       value={addClientForm.state}
                       onChange={(e) => setAddClientForm(prev => ({ ...prev, state: e.target.value }))}
-                      className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg text-white 
+                      className="w-full px-4 py-2 surface-card border border-theme rounded-lg text-theme-primary 
                                placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50"
                       placeholder="CA"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-slate-300 mb-1">Zip Code</label>
+                    <label className="block text-sm font-medium text-theme-secondary mb-1">Zip Code</label>
                     <input
                       type="text"
                       value={addClientForm.postal_code}
                       onChange={(e) => setAddClientForm(prev => ({ ...prev, postal_code: e.target.value }))}
-                      className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg text-white 
+                      className="w-full px-4 py-2 surface-card border border-theme rounded-lg text-theme-primary 
                                placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50"
                       placeholder="90210"
                     />
@@ -1328,11 +1328,11 @@ export function Clients() {
 
                 {/* Pipeline Stage */}
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-1">Pipeline Stage</label>
+                  <label className="block text-sm font-medium text-theme-secondary mb-1">Pipeline Stage</label>
                   <select
                     value={addClientForm.pipeline_stage}
                     onChange={(e) => setAddClientForm(prev => ({ ...prev, pipeline_stage: e.target.value }))}
-                    className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg text-white 
+                    className="w-full px-4 py-2 surface-card border border-theme rounded-lg text-theme-primary 
                              focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50"
                   >
                     {PIPELINE_STAGES.map(stage => (
@@ -1344,11 +1344,11 @@ export function Clients() {
                 {/* Deal Value & Urgency */}
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-slate-300 mb-1">Deal Value</label>
+                    <label className="block text-sm font-medium text-theme-secondary mb-1">Deal Value</label>
                     <select
                       value={addClientForm.deal_value}
                       onChange={(e) => setAddClientForm(prev => ({ ...prev, deal_value: e.target.value }))}
-                      className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg text-white 
+                      className="w-full px-4 py-2 surface-card border border-theme rounded-lg text-theme-primary 
                                focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50"
                     >
                       <option value="">Select...</option>
@@ -1358,11 +1358,11 @@ export function Clients() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-slate-300 mb-1">Urgency</label>
+                    <label className="block text-sm font-medium text-theme-secondary mb-1">Urgency</label>
                     <select
                       value={addClientForm.urgency}
                       onChange={(e) => setAddClientForm(prev => ({ ...prev, urgency: e.target.value }))}
-                      className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg text-white 
+                      className="w-full px-4 py-2 surface-card border border-theme rounded-lg text-theme-primary 
                                focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50"
                     >
                       <option value="low">Low</option>
@@ -1374,12 +1374,12 @@ export function Clients() {
 
                 {/* Notes */}
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-1">Notes</label>
+                  <label className="block text-sm font-medium text-theme-secondary mb-1">Notes</label>
                   <textarea
                     value={addClientForm.notes}
                     onChange={(e) => setAddClientForm(prev => ({ ...prev, notes: e.target.value }))}
                     rows={3}
-                    className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600/50 rounded-lg text-white 
+                    className="w-full px-4 py-2 surface-card border border-theme rounded-lg text-theme-primary 
                              placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 resize-none"
                     placeholder="Add any notes about this client..."
                   />
@@ -1387,13 +1387,13 @@ export function Clients() {
               </div>
 
               {/* Modal Footer */}
-              <div className="px-6 py-4 border-t border-slate-700/50 flex items-center justify-end gap-3">
+              <div className="px-6 py-4 border-t border-theme flex items-center justify-end gap-3">
                 <button
                   onClick={() => {
                     setShowAddClientModal(false);
                     resetAddClientForm();
                   }}
-                  className="px-4 py-2 text-slate-300 hover:text-white hover:bg-slate-700/50 rounded-lg transition-colors"
+                  className="px-4 py-2 text-theme-secondary hover:text-theme-primary hover:opacity-80 rounded-lg transition-colors"
                   disabled={isAddingClient}
                 >
                   Cancel
@@ -1404,7 +1404,7 @@ export function Clients() {
                   onClick={handleAddClient}
                   disabled={isAddingClient || !addClientForm.client_name.trim()}
                   className="flex items-center gap-2 px-6 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 
-                           text-white font-medium rounded-lg shadow-lg shadow-emerald-500/20
+                           text-theme-primary font-medium rounded-lg shadow-lg shadow-emerald-500/20
                            hover:shadow-emerald-500/40 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isAddingClient ? (

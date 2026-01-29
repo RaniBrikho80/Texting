@@ -1,0 +1,146 @@
+
+[RuntimeAssertions] ✓ Webhook configuration validated for development
+[RuntimeAssertions] No development organization found
+[RuntimeAssertions] ✅ All startup assertions passed
+[RuntimeAssertions] ⚠️ Warnings detected:
+  - Development organization not found - creating one is recommended
+
+[DevEnvironmentInit] Step 3: Checking Development Organization
+[DevEnvironmentInit] ✓ Development organization exists: lojiq Development Team
+
+[DevEnvironmentInit] Step 4: Installing Development Hooks
+[DevEnvironmentInit] ✓ Development hooks installed
+
+[DevEnvironmentInit] Step 5: Startup Summary
+
+============================================================
+DEVELOPMENT ENVIRONMENT SAFETY SYSTEM - STARTUP SUMMARY
+============================================================
+Environment: development
+Is Development: ✓
+Assertions Passed: ✓
+
+Active Warnings:
+  1. Development organization not found - creating one is recommended
+
+Development Restrictions Active:
+  - Max Concurrent Calls: 10
+  - Call Prefix: [DEV]
+  - Rate Limit: 20 calls/minute
+  - Recording Expiry: 7 days
+  - Allowed Hours: 9 - 20
+============================================================
+
+[DevEnvironmentInit] ✅ Development environment safety system initialized successfully
+================================================================================
+
+[EnvSafety] Environment safety initialization complete
+[Server] Twilio credentials status: {
+  accountSid: 'Present',
+  authToken: 'Present',
+  apiKey: 'Present',
+  apiSecret: 'Present',
+  twimlAppSid: 'Present',
+  maxConcurrentCalls: 15000
+}
+[Server] Starting BackgroundJobScheduler (non-blocking worker queue)...
+[BackgroundJobScheduler] Starting background job scheduler...
+[BackgroundJobScheduler] TwilioSyncWorker DISABLED (development mode - prevents credential errors)
+[BackgroundJobScheduler] Deal auto-archive DISABLED (development mode)
+[BackgroundJobScheduler] Scheduled a2p-status-poll every 5 minutes
+[BackgroundJobScheduler] Scheduled end-of-day-deals-summary every 15 minutes
+[BackgroundJobScheduler] Scheduled sla-monitoring every 10 minutes
+[BackgroundJobScheduler] Background job scheduler started
+[Server] ✅ BackgroundJobScheduler started successfully
+
+╔══════════════════════════════════════════════════════════════════╗
+║  🛡️  DEVELOPMENT MODE - OUTBOUND SERVICES DISABLED               ║
+║                                                                  ║
+║  The following background services are DISABLED:                 ║
+║  • AI Scheduler Processor (no scheduled calls)                   ║
+║  • Campaign Auto-Launch Service (no auto-starting campaigns)     ║
+║  • Drip Campaign Scheduler (no SMS drip campaigns)               ║
+║  • SMS Inactivity Monitor (no inactivity-triggered SMS)          ║
+║                                                                  ║
+║  ENABLED services (safe for dev):                                ║
+║  • BackgroundJobScheduler (non-blocking worker queue)            ║
+║  • DID Daily Reset Service (counter resets)                      ║
+║  • Billing Monitor Service (monitoring only)                     ║
+║  • Salesforce Retry Processor (data sync only)                   ║
+║                                                                  ║
+║  To enable all services, set APP_ENVIRONMENT=production          ║
+╚══════════════════════════════════════════════════════════════════╝
+
+[Server] ⏸️  AI Scheduler Processor SKIPPED (development mode)
+[Server] ✅ DID Daily Reset Service started successfully
+[Server] ⏸️  Campaign Auto-Launch Service SKIPPED (development mode)
+[BillingMonitor] 🚀 Starting billing monitor (balance checks every 5 minutes, DID billing daily)
+[2026-01-21T18:23:46.843Z] 🟠 IMPORTANT [OrgAlertService] No recipients configured and no Organization Admins found {
+  organizationId: '4ae83481-58bf-41bb-a4f6-407d50390cf6',
+  alertType: 'low_balance'
+}
+[2026-01-21T18:23:48.582Z] 🟠 IMPORTANT [OrgAlertService] No recipients configured and no Organization Admins found {
+  organizationId: 'aef9512e-e05d-4766-8168-b9a6418c216b',
+  alertType: 'low_balance'
+}
+[2026-01-21T18:23:49.910Z] 🟠 IMPORTANT [OrgAlertService] No recipients configured and no Organization Admins found {
+  organizationId: '0bc55423-1c53-4e1f-b2b9-a50f5a3562a3',
+  alertType: 'low_balance'
+}
+[2026-01-21T18:23:50.956Z] 🟠 IMPORTANT [OrgAlertService] No recipients configured and no Organization Admins found {
+  organizationId: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  alertType: 'low_balance'
+}
+[BillingMonitor] 📞 Starting phone number billing check
+[PhoneNumberBilling] 🔍 Starting daily billing check
+[PhoneNumberBilling] No phone numbers due for billing or retries
+[BillingMonitor] ✅ Phone number billing check complete
+[BillingMonitor] 📅 Next phone number billing check scheduled for 2026-01-22T02:00:00.000Z
+[BillingMonitor] ✅ Billing monitor started successfully
+[Server] ✅ Billing Monitor Service started successfully (checks every 5 minutes)
+[Server] ✅ Salesforce Retry Processor started successfully (checks every 5 minutes)
+[Server] ⏸️  Drip Campaign Scheduler SKIPPED (development mode)
+[Server] ⏸️  Message Queue Worker SKIPPED (development mode)
+[Server] ⏸️  SMS Inactivity Monitor SKIPPED (development mode)
+[Server] ✅ Warm Transfer Stuck Monitor started successfully (checks every 60 seconds for 5min stuck transfers)
+[Server] Background service initialization complete
+[BalanceRequirements] Org 160b38f8-8a96-4c17-bdc9-35a7c93cc1a1 has active receptionist subscription (starter), bypassing balance requirements
+[2026-01-21T18:24:04.587Z] 🟠 IMPORTANT [receptionist-routes] Error checking subscription for permission bypass ReferenceError: supabaseServiceRole is not defined
+    at file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/telephony/routes/receptionist-routes.js:209:65
+    at Layer.handle [as handle_request] (/home/runner/workspace/back-end/ClearVoice-Backend-Server/node_modules/express/lib/router/layer.js:95:5)
+    at next (/home/runner/workspace/back-end/ClearVoice-Backend-Server/node_modules/express/lib/router/route.js:149:13)
+    at checkReceptionistRequirements (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/telephony/middleware/checkReceptionistRequirements.js:60:32)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+[UserRolesService] Getting roles for user { userId: '4535cd7b-d48d-49d5-b7bc-0ef685a837dc' }
+[UserRolesService] Retrieved user roles {
+  userId: '4535cd7b-d48d-49d5-b7bc-0ef685a837dc',
+  roleCount: 1,
+  roles: [ 'user' ]
+}
+[UserRolesService] Getting roles for user { userId: '4535cd7b-d48d-49d5-b7bc-0ef685a837dc' }
+[UserRolesService] Retrieved user roles {
+  userId: '4535cd7b-d48d-49d5-b7bc-0ef685a837dc',
+  roleCount: 1,
+  roles: [ 'user' ]
+}
+[2026-01-21T18:24:05.519Z] 🟠 IMPORTANT [receptionist-routes] Permission denied for receptionist creation {
+  userId: '4535cd7b-d48d-49d5-b7bc-0ef685a837dc',
+  organizationId: '160b38f8-8a96-4c17-bdc9-35a7c93cc1a1',
+  requiredPermission: 'receptionist.create'
+}
+[2026-01-21T18:24:05.520Z] [RECEPTIONIST_ERROR] [PERMISSION_DENIED] Insufficient permissions {
+  operation: 'PERMISSION_DENIED',
+  error: 'Insufficient permissions',
+  stack: 'Error: Insufficient permissions\n' +
+    '    at file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/telephony/routes/receptionist-routes.js:264:55\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)',
+  timestamp: '2026-01-21T18:24:05.520Z',
+  userId: '4535cd7b-d48d-49d5-b7bc-0ef685a837dc',
+  organizationId: '160b38f8-8a96-4c17-bdc9-35a7c93cc1a1',
+  permission: 'receptionist.create'
+}
+[a2p-status-poll] Starting A2P status polling for all active registrations
+[a2p-status-poll] Found 2 active A2P registrations to poll
+[a2p-status-poll] Skipping org 1a59352d-e509-41c8-b683-144ebe66dff8 - recently polled
+[a2p-status-poll] Skipping org 81301372-0aa2-43ff-bdfe-3965f18883c8 - recently polled
+[a2p-status-poll] Completed: polled=0, updated=0, errors=0

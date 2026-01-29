@@ -301,6 +301,58 @@ export async function authenticateToken(req, res, next) {
 }
 
 /**
+ * Optional authentication middleware.
+ * Attempts to authenticate but does not require authentication.
+ * Useful for endpoints that can work with or without authentication (e.g., Ultravox webhooks).
+ * If a token is provided, it will be validated and req.user will be populated.
+ * If no token is provided or validation fails, the request continues without req.user.
+ */
+export async function optionalAuth(req, res, next) {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1];
+
+  if (!token) {
+    // No token provided - continue without authentication
+    return next();
+  }
+
+  try {
+    if (!supabase) {
+      // No database connection - continue without authentication
+      return next();
+    }
+
+    // Try to validate the token
+    const { data: { user }, error } = await supabase.auth.getUser(token);
+    
+    if (error || !user) {
+      // Token validation failed - continue without authentication
+      return next();
+    }
+
+    // Fetch user profile
+    const { data: userRecord, error: userError } = await supabase
+      .from('users')
+      .select('*')
+      .eq('id', user.id)
+      .single();
+
+    if (!userError && userRecord) {
+      req.user = {
+        id: user.id,
+        email: user.email,
+        ...userRecord
+      };
+    }
+
+    return next();
+  } catch (error) {
+    // Any error - continue without authentication
+    return next();
+  }
+}
+
+/**
  * Helper function to check if a system role has admin privileges
  * @param {string} systemRole - The system role to check
  * @param {string} level - The level of admin privileges needed ('master' or 'admin')

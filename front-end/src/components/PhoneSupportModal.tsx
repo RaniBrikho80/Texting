@@ -18,7 +18,7 @@ const PhoneSupportModal: React.FC<PhoneSupportModalProps> = ({ isOpen, onClose }
   const { user } = useAuth();
   const { currentOrganizationId: organizationId } = useOrganization();
 
-  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:6000';
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 
   const formatPhoneNumber = (value: string) => {
     const cleaned = value.replace(/\D/g, '');
@@ -117,7 +117,7 @@ const PhoneSupportModal: React.FC<PhoneSupportModalProps> = ({ isOpen, onClose }
             className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden border border-slate-700"
           >
             {/* Header */}
-            <div className="bg-gradient-to-r from-orange-500 to-amber-500 p-6 relative">
+            <div className="bg-gradient-to-r from-violet-600 to-purple-500 p-6 relative">
               <button
                 onClick={handleClose}
                 className="absolute top-4 right-4 text-white/80 hover:text-white transition-colors"
@@ -173,7 +173,7 @@ const PhoneSupportModal: React.FC<PhoneSupportModalProps> = ({ isOpen, onClose }
                         placeholder="(555) 123-4567"
                         disabled={status === 'loading'}
                         className="w-full pl-12 pr-4 py-3 bg-slate-800 border border-slate-600 rounded-lg 
-                                 text-white placeholder-slate-500 focus:ring-2 focus:ring-orange-500 
+                                 text-white placeholder-slate-500 focus:ring-2 focus:ring-violet-500 
                                  focus:border-transparent outline-none transition-all disabled:opacity-50"
                         maxLength={14}
                       />
@@ -195,8 +195,8 @@ const PhoneSupportModal: React.FC<PhoneSupportModalProps> = ({ isOpen, onClose }
                     <button
                       onClick={requestCall}
                       disabled={!isValidPhoneNumber() || status === 'loading'}
-                      className="w-full py-3 bg-gradient-to-r from-orange-500 to-amber-500 text-white 
-                               font-semibold rounded-lg hover:from-orange-600 hover:to-amber-600 
+                      className="w-full py-3 bg-gradient-to-r from-violet-600 to-purple-500 text-white 
+                               font-semibold rounded-lg hover:from-violet-700 hover:to-purple-600 
                                transition-all disabled:opacity-50 disabled:cursor-not-allowed
                                flex items-center justify-center gap-2"
                     >

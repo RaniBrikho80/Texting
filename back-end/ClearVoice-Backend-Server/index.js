@@ -82,6 +82,7 @@ import promotionalCodeRoutes from './src/domains/billing/routes/promotional-code
 import notificationRoutes from './src/domains/notifications/routes/notification-routes.js';
 import notificationPreferencesRoutes from './src/domains/notifications/routes/notification-preferences-routes.js';
 import broadcastRoutes from './src/domains/notifications/routes/broadcast-routes.js';
+import organizationNotificationSettingsRoutes from './src/domains/notifications/routes/organization-notification-settings-routes.js';
 import roleRoutes from './src/domains/organizations/routes/role-routes.js';
 import permissionRoutes from './src/domains/organizations/routes/permission-routes.js';
 import roleTemplateRoutes from './src/domains/organizations/routes/role-template-routes.js';
@@ -98,6 +99,7 @@ import voicemailTwiMLRoutes from './src/domains/telephony/routes/voicemail-twiml
 import timeBasedRoutingRoutes from './src/domains/telephony/routes/time-based-routing-routes.js';
 import callRecordingRoutes from './src/domains/telephony/routes/call-recording-routes.js';
 import callHistoryRoutes from './src/domains/telephony/routes/call-history-routes.js';
+import transferRecordingRoutes from './src/domains/telephony/routes/transfer-recording-routes.js';
 import phoneBookRoutes from './src/domains/telephony/routes/phone-book-routes.js';
 import vipNumbersRoutes from './src/domains/telephony/routes/vip-numbers.js';
 import zoomRoutes from './src/domains/telephony/routes/zoom-routes.js';
@@ -138,7 +140,9 @@ import {
   adminUsersRouter,
   campaignAgentsRouter,
   didManagementRouter,
-  promptEngineerShiftsRouter
+  promptEngineerShiftsRouter,
+  promptEngineerWorkspaceRouter,
+  callTransferMetricsRouter
 } from './src/domains/admin/index.js';
 import transferEventLogsRouter from './src/domains/admin/routes/transfer-event-logs-routes.js';
 import receptionistWorkflowRoutes from './src/domains/admin/routes/receptionist-workflow-routes.js';
@@ -155,6 +159,9 @@ import vicidialRoutes from './src/domains/integrations/routes/vicidial-routes.js
 import gohighlevelRoutes from './src/domains/integrations/routes/gohighlevel-routes.js';
 import emailIntakeRoutes from './src/domains/integrations/routes/email-intake-routes.js';
 import emailIntakeToolRoutes from './src/domains/integrations/routes/email-intake-tool-routes.js';
+import salesAgentToolRoutes from './src/domains/sales-agent/routes/sales-agent-tool-routes.js';
+import salesAgentAdminRoutes from './src/domains/sales-agent/routes/sales-agent-admin-routes.js';
+import utilityToolRoutes from './src/domains/utilities/routes/utility-tool-routes.js';
 import campaignTransfersRoutes from './src/domains/campaigns/routes/campaign-transfers-routes.js';
 import legalRoutes from './src/domains/legal/routes/legal-routes.js';
 import { requireTermsAcceptance } from './src/domains/legal/middleware/legalGateMiddleware.js';
@@ -359,6 +366,7 @@ const organizationIdMiddleware = async (req, res, next) => {
         '/api/v1/admin/users',       // Master admin user management
         '/api/v1/admin/dids',        // Master admin DID (phone number) management - works across all organizations
         '/api/v1/admin/receptionist-workflow', // Prompt engineer receptionist workflow - works across all organizations
+        '/api/v1/admin/prompt-engineer-workspace', // Prompt engineer workspace - works across all organizations for agent factory
         '/api/v1/master/prompts',    // Master admin prompt management
         '/api/v1/master/reporting/system-summary', // Master admin system-wide reporting
         '/api/v1/master-admin',      // Master admin live campaign stats and monitoring
@@ -378,7 +386,12 @@ const organizationIdMiddleware = async (req, res, next) => {
         '/api/v1/integrations/vicidial',   // Vicidial integration routes - org ID from query param, internal access verification
         '/api/v1/integrations/gohighlevel', // GoHighLevel integration routes - org ID from query param, internal access verification
         '/api/v1/legal',                   // Legal document routes - T&C acceptance before org selection, uses user ID only
-        '/api/v1/webhooks/warm-transfer'   // Warm transfer webhooks from Twilio - org ID derived from transfer record, uses Twilio signature verification
+        '/api/v1/webhooks/warm-transfer',  // Warm transfer webhooks from Twilio - org ID derived from transfer record, uses Twilio signature verification
+        '/api/v1/promotional-codes',        // Promotional code validation - public endpoint for checkout, no org context needed
+        '/api/v1/staff-notifications/test-email', // Master admin test email functionality - org ID derived from request body
+        '/api/v1/support/phone-support/twiml', // Twilio phone support TwiML webhook - org ID passed in query params
+        '/api/v1/support/phone-support/status', // Twilio phone support status callback - org ID derived from call session
+        '/api/v1/support/phone-support/tools' // Phone support AI tool endpoints - validated via Ultravox call ID lookup in middleware
     ];
 
     // Check if the current request path starts with any of the noHeaderRequiredRoutes
@@ -1089,10 +1102,15 @@ async function getOrganizationIdForWebhook(req, callSidFromPath = null) {
 import autodialerRoutes from './src/domains/campaigns/routes/autodialer-routes.js';
 import campaignRoutes from './src/domains/campaigns/routes/campaign-routes.js';
 import campaignIntakeRoutes from './src/domains/campaigns/routes/campaign-intake-routes.js';
+import agentIntakeRoutes from './src/domains/agents/routes/agent-intake-routes.js';
+import intakeSummaryRoutes from './src/domains/agents/routes/intake-summary-routes.js';
 import aiAgentsRouter from './src/domains/agents/services/ai-agents.js';
+import promptAnalysisRoutes from './src/domains/agents/routes/prompt-analysis-routes.js';
 import voiceRoutes from './src/routes/voice-routes.js';
+import extensionRoutes from './src/routes/extension-routes.js';
 import aiSchedulerRouter from './src/domains/telephony/routes/ai-scheduler-routes.js';
 import calendarIntegrationRouter from './src/domains/telephony/routes/calendar-integration-routes.js';
+import appointmentRoutes from './src/domains/telephony/routes/appointment-routes.js';
 import documentCollectionRouter from './src/domains/document-collection/routes/document-request-routes.js';
 import organizationPromptsRouter from './src/domains/organizations/routes/organization-prompts.js';
 
@@ -1131,12 +1149,18 @@ app.use('/api/v1/autodialer', authenticateToken, requireTermsAcceptance, autodia
 app.use('/api/v1/campaigns', authenticateToken, requireTermsAcceptance, campaignRoutes); // Campaign management routes with T&C enforcement
 app.use('/api/v1/campaigns', authenticateToken, campaignTransfersRoutes); // Campaign transfer history routes
 app.use('/api/v1/campaign-intake', campaignIntakeRoutes); // AI Campaign Intake Chatbot
+app.use('/api/v1/agents/intake', agentIntakeRoutes); // AI Agent Intake Chatbot (Receptionist & Custom Agents)
+app.use('/api/v1/admin/intake-summary', authenticateToken, intakeSummaryRoutes); // AI Consultation Summary for Prompt Engineers
+app.use('/api/v1/agents', authenticateToken, promptAnalysisRoutes); // Prompt conflict analysis for agents
 app.use('/api/v1/ai-agents', aiAgentsRouter); // No auth middleware - /incoming endpoint is a Twilio webhook
 app.use('/api/v1', voiceRoutes); // Voice library routes
+app.use('/api/v1/extensions', authenticateToken, extensionRoutes); // Softphone extension routes
 app.use('/api/v1/ai-scheduler', aiSchedulerRouter);
 app.use('/api/v1/calendar-integration', calendarIntegrationRouter);
+app.use('/api/v1/appointments', appointmentRoutes); // Unified appointments system (inbound + outbound + manual)
 app.use('/api/v1/document-collection', documentCollectionRouter);
 app.use('/api/v1/salesforce/tools', salesforceToolRoutes); // Salesforce Ultravox tool endpoints (no auth - called by Ultravox)
+app.use('/api/v1/utilities/tools', utilityToolRoutes); // Utility Ultravox tool endpoints (no auth - called by Ultravox)
 
 // User management routes (must be before more general /api/v1 routes)
 app.use('/api/v1/users', authenticateToken, (req, res, next) => {
@@ -1265,6 +1289,8 @@ app.use('/api/v1/admin/receptionist-workflow', authenticateToken, receptionistWo
 app.use('/api/v1/admin/tools', authenticateToken, toolsRouter);
 app.use('/api/v1/admin/dids', authenticateToken, didManagementRouter);
 app.use('/api/v1/admin/prompt-engineer-shifts', authenticateToken, promptEngineerShiftsRouter);
+app.use('/api/v1/admin/prompt-engineer-workspace', promptEngineerWorkspaceRouter);
+app.use('/api/v1/admin/call-transfer-metrics', callTransferMetricsRouter);
 app.use('/api/v1/campaign-agents', authenticateToken, campaignAgentsRouter);
 app.use('/api/v1/salesforce/admin', authenticateToken, salesforceAdminRoutes); // Salesforce admin management routes
 app.use('/api/v1/salesforce', salesforceIntakeRoutes); // Salesforce intake webhook (no auth - called by Ultravox)
@@ -1272,6 +1298,8 @@ app.use('/api/v1/integrations/vicidial', authenticateToken, vicidialRoutes); // 
 app.use('/api/v1/integrations/gohighlevel', authenticateToken, gohighlevelRoutes); // GoHighLevel integration routes
 app.use('/api/v1/email-intake', authenticateToken, emailIntakeRoutes); // Email intake configuration routes
 app.use('/api/v1/email-intake/tools', emailIntakeToolRoutes); // Email intake tool webhook (Ultravox - no auth)
+app.use('/api/v1/sales-agent/tools', salesAgentToolRoutes); // Sales agent tool webhooks (Ultravox - no auth for tool calls)
+app.use('/api/v1/sales-agent', authenticateToken, salesAgentAdminRoutes); // Sales agent admin routes (with auth - internal staff only)
 
 // Add reporting routes
 app.use('/api/v1/master/reporting', authenticateToken, reportingRouter); // Master Admin reporting
@@ -1312,6 +1340,9 @@ app.use('/api/v1/notifications', authenticateToken, notificationRoutes);
 
 // Add notification preferences routes (user settings for SMS/email delivery)
 app.use('/api/v1/notifications/preferences', authenticateToken, notificationPreferencesRoutes);
+
+// Add organization notification settings routes (admin panel alert configuration)
+app.use('/api/v1/notifications/organization-settings', authenticateToken, organizationNotificationSettingsRoutes);
 
 // Add broadcast message routes (Master Admin only)
 app.use('/api/v1/admin/broadcast', authenticateToken, broadcastRoutes);
@@ -1396,6 +1427,9 @@ app.use('/api/v1/telephony/recordings', callRecordingRoutes);
 
 // Add call history management routes (requires authentication)
 app.use('/api/v1/telephony/call-history', callHistoryRoutes);
+
+// Add transfer recording routes (webhook endpoint - no auth, plus authenticated getter)
+app.use('/api/v1/telephony', transferRecordingRoutes);
 
 // Add phone book management routes (requires authentication)
 app.use('/api/v1/telephony', authenticateToken, phoneBookRoutes);
@@ -4411,7 +4445,9 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                 
                 // WARM TRANSFER CHECK: If transfer mode is phone and campaign has warm_transfer_enabled
                 // Use warm transfer flow instead of blind transfer
+                // V2 is faster with lead in conference (muted) during briefing
                 let useWarmTransfer = false;
+                let useWarmTransferV2 = false;
                 let warmTransferCampaignId = null;
                 let warmTransferLeadData = null;
                 
@@ -4518,10 +4554,10 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                         }
                         
                         if (callRecordForWarm?.campaign_id) {
-                            // Check if campaign has warm_transfer_enabled
+                            // Check if campaign has warm_transfer_enabled or warm_transfer_v2_enabled
                             const { data: warmCampaign, error: warmCampaignError } = await supabaseServiceRole
                                 .from('campaigns')
-                                .select('warm_transfer_enabled, name')
+                                .select('warm_transfer_enabled, warm_transfer_v2_enabled, name')
                                 .eq('id', callRecordForWarm.campaign_id)
                                 .eq('organization_id', organization_id)
                                 .single();
@@ -4531,11 +4567,36 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                                 campaignId: callRecordForWarm.campaign_id,
                                 campaignName: warmCampaign?.name,
                                 warm_transfer_enabled: warmCampaign?.warm_transfer_enabled,
-                                columnExists: warmCampaign && 'warm_transfer_enabled' in warmCampaign,
+                                warm_transfer_v2_enabled: warmCampaign?.warm_transfer_v2_enabled,
                                 queryError: warmCampaignError?.message || null
                             });
                             
-                            if (warmCampaign?.warm_transfer_enabled === true) {
+                            // V2 takes priority if enabled
+                            if (warmCampaign?.warm_transfer_v2_enabled === true) {
+                                useWarmTransfer = true;
+                                useWarmTransferV2 = true;
+                                warmTransferCampaignId = callRecordForWarm.campaign_id;
+                                
+                                // Get lead data for V2 as well
+                                if (callRecordForWarm.lead_id) {
+                                    const { data: leadRecordV2 } = await supabaseServiceRole
+                                        .from('leads')
+                                        .select('id, full_name, phone_number, email_address')
+                                        .eq('id', callRecordForWarm.lead_id)
+                                        .single();
+                                    if (leadRecordV2) {
+                                        warmTransferLeadData = leadRecordV2;
+                                    }
+                                }
+                                
+                                console.log('🔥 WARM TRANSFER V2: Campaign has V2 warm transfer enabled', {
+                                    campaignId: warmTransferCampaignId,
+                                    callId,
+                                    transferNumber,
+                                    hasLeadData: !!warmTransferLeadData,
+                                    leadName: warmTransferLeadData?.full_name || 'NO LEAD DATA'
+                                });
+                            } else if (warmCampaign?.warm_transfer_enabled === true) {
                                 useWarmTransfer = true;
                                 warmTransferCampaignId = callRecordForWarm.campaign_id;
                                 
@@ -4591,8 +4652,9 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                 let transferResult;
                 
                 if (useWarmTransfer && warmTransferCampaignId) {
-                    // Use warm transfer orchestrator
-                    console.log('🔥 WARM TRANSFER: Initiating warm transfer flow');
+                    // Use warm transfer orchestrator (V1 or V2)
+                    const transferVersion = useWarmTransferV2 ? 'V2' : 'V1';
+                    console.log(`🔥 WARM TRANSFER: Initiating ${transferVersion} warm transfer flow`);
                     
                     try {
                         // Get Twilio call SID (may need to map from Ultravox ID)
@@ -4614,18 +4676,32 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                             }
                         }
                         
-                        const warmResult = await warmTransferOrchestrator.initiateWarmTransfer({
-                            callSid: twilioCallSid,
-                            ultravoxCallId: validUuidPattern.test(callId) ? callId : null,
-                            organizationId: organization_id,
-                            campaignId: warmTransferCampaignId,
-                            leadData: warmTransferLeadData,
-                            transferNumber: transferNumber,
-                            transferReason: reason,
-                            transferNotes: transferNotes,
-                            conversationSummary: conversationSummary,
-                            aiProvidedLeadName: leadName
-                        });
+                        // Choose V2 or V1 based on campaign setting
+                        const warmResult = useWarmTransferV2 
+                            ? await warmTransferOrchestrator.initiateWarmTransferV2({
+                                callSid: twilioCallSid,
+                                ultravoxCallId: validUuidPattern.test(callId) ? callId : null,
+                                organizationId: organization_id,
+                                campaignId: warmTransferCampaignId,
+                                leadData: warmTransferLeadData,
+                                transferNumber: transferNumber,
+                                transferReason: reason,
+                                transferNotes: transferNotes,
+                                conversationSummary: conversationSummary,
+                                aiProvidedLeadName: leadName
+                            })
+                            : await warmTransferOrchestrator.initiateWarmTransfer({
+                                callSid: twilioCallSid,
+                                ultravoxCallId: validUuidPattern.test(callId) ? callId : null,
+                                organizationId: organization_id,
+                                campaignId: warmTransferCampaignId,
+                                leadData: warmTransferLeadData,
+                                transferNumber: transferNumber,
+                                transferReason: reason,
+                                transferNotes: transferNotes,
+                                conversationSummary: conversationSummary,
+                                aiProvidedLeadName: leadName
+                            });
                         
                         if (warmResult.useBlindTransfer) {
                             // Warm transfer not enabled or failed, fall back to blind transfer
@@ -8089,10 +8165,9 @@ app.post('/api/v1/do-not-call', async (req, res) => {
     if (isUltravoxRequest) {
       // Search through all active calls to find the one with matching Ultravox callId
       for (const [callSid, callData] of callTracker.activeCalls.entries()) {
-        console.log(`Checking call ${callSid} for ultravoxCallId: ${callData.ultravoxCallId}`);
         if (callData.ultravoxCallId === callId) {
           foundCall = callData;
-          console.log(`Found matching call: ${callSid} with ultravoxCallId: ${callId}`);
+          console.log(`[DNC] Found matching call: ${callSid} with ultravoxCallId: ${callId}`);
           break;
         }
       }
@@ -8724,10 +8799,15 @@ app.get('/api/v1/potential_deals', authenticateToken, async (req, res) => {
             .select('*', { count: 'exact' })
             .eq('organization_id', organization_id);
 
-        // By default, exclude archived deals (archived_at IS NOT NULL means archived)
-        // Unless explicitly requesting archived deals via include_archived=true
+        // Filter by archived status:
+        // - include_archived=false (default): Show only non-archived deals (archived_at IS NULL)
+        // - include_archived=true: Show only archived deals (archived_at IS NOT NULL)
         const { include_archived = false } = req.query;
-        if (!include_archived || include_archived === 'false') {
+        if (include_archived === 'true' || include_archived === true) {
+            // Show ONLY archived deals
+            query = query.not('archived_at', 'is', null);
+        } else {
+            // Show ONLY non-archived deals (default)
             query = query.is('archived_at', null);
         }
 

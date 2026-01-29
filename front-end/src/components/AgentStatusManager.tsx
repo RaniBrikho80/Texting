@@ -2,7 +2,6 @@ import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { Phone } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { useOrganization } from '../lib/context';
-import { supabase } from '../lib/supabase';
 import { AgentHeartbeat } from './AgentHeartbeat'; 
 
 interface AgentStatusManagerProps {
@@ -145,23 +144,27 @@ export function AgentStatusManager({
         console.log('[Status] Starting registration sequence');
         
         let extensionData = null;
-        let extensionError = null;
         
         try {
-          const result = await supabase
-            .from('softphone_extensions')
-            .select('*')
-            .eq('user_email', user.email)
-            .limit(1);
+          const extensionResponse = await fetchWithRetry(`${import.meta.env.VITE_API_BASE_URL}/api/v1/extensions/my-extension`, {
+            method: 'GET'
+          });
           
-          extensionData = result.data?.[0] || null;
-          extensionError = result.error;
+          if (!extensionResponse.ok) {
+            if (extensionResponse.status === 404) {
+              console.log('[Status] No extension found for user:', user.email);
+              throw new Error('No extension found for this user');
+            }
+            throw new Error('Failed to fetch extension data');
+          }
+          
+          const result = await extensionResponse.json();
+          extensionData = result.data || null;
         } catch (error) {
-          console.error('[Status] Supabase query failed:', error);
+          console.error('[Status] Extension API query failed:', error);
           throw new Error('Failed to query extension data');
         }
 
-        if (extensionError) throw extensionError;
         if (!extensionData?.extension) {
           console.log('[Status] No extension found for user:', user.email);
           throw new Error('No extension found for this user');
@@ -328,17 +331,25 @@ export function AgentStatusManager({
     }
 
     const now = new Date();
+    const token = localStorage.getItem('jwt_token');
     try {
-      // Update Supabase first
-      const { error } = await supabase
-        .from('softphone_extensions')
-        .update({
-          status,
-          last_seen: now.toISOString()
+      // Update extension status via backend API (secure)
+      const extensionStatusResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/extensions/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Organization-ID': organization?.id || '',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          status: status === 'online' ? 'available' : 'offline'
         })
-        .eq('user_email', user.email);
+      });
 
-      if (error) throw error;
+      if (!extensionStatusResponse.ok) {
+        const errorData = await extensionStatusResponse.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to update extension status');
+      }
       
       // Update backend device status
       const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/device-status`, {

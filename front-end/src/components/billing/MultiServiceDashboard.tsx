@@ -19,6 +19,7 @@ export function MultiServiceDashboard() {
   const {
     planOverview,
     loading,
+    error,
     refetch
   } = usePlanDetection(organization?.id || '');
 
@@ -262,7 +263,7 @@ export function MultiServiceDashboard() {
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.3, duration: 0.4 }}
-                  className="text-xl sm:text-2xl lg:text-4xl font-bold mb-1 sm:mb-2 leading-tight"
+                  className="text-2xl sm:text-3xl lg:text-5xl font-bold leading-tight"
                   style={{
                     background: `linear-gradient(135deg, 
                       #ffffff 0%, 
@@ -276,18 +277,8 @@ export function MultiServiceDashboard() {
                     backgroundClip: 'text'
                   }}
                 >
-                  Multi-Service Billing
+                  Billing
                 </motion.h1>
-                <motion.p 
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.4, duration: 0.4 }}
-                  className="text-sm sm:text-base lg:text-lg text-blue-100/80 font-light leading-relaxed truncate"
-                >
-                  <span className="hidden sm:inline">{organization.name} • </span>
-                  <span className="sm:hidden">{organization.name}</span>
-                  <span className="hidden lg:inline"> • Comprehensive service management</span>
-                </motion.p>
               </div>
             </div>
             
@@ -318,7 +309,7 @@ export function MultiServiceDashboard() {
                 whileHover={{ scale: 1.05, y: -2 }}
                 whileTap={{ scale: 0.95 }}
                 className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 lg:px-6 py-1.5 sm:py-2 lg:py-3 billing-muted 
-                         hover:billing-skeleton text-slate-300 hover:text-white 
+                         hover:billing-skeleton text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white 
                          border admin-border hover:admin-border 
                          rounded-lg sm:rounded-xl transition-all duration-200 shadow-md sm:shadow-lg hover:shadow-xl
                          disabled:opacity-50 font-medium text-sm sm:text-base"
@@ -376,7 +367,6 @@ export function MultiServiceDashboard() {
             {activeTab === 'receptionist' && (
               <ReceptionistDashboard 
                 organizationId={organization.id}
-                planOverview={planOverview}
               />
             )}
             {activeTab === 'outbound' && (

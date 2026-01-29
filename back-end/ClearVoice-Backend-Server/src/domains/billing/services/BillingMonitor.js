@@ -1,8 +1,10 @@
 import { createClient } from '@supabase/supabase-js';
 import { BillingService } from './BillingService.js';
 import PhoneNumberBillingService from '../../telephony/services/PhoneNumberBillingService.js';
+import CPSBillingService from './CPSBillingService.js';
 import { billingLog } from '../../../shared/logging-config.js';
 import { smsDeliveryService } from '../../notifications/services/SMSDeliveryService.js';
+import { organizationAlertService } from '../../notifications/services/OrganizationAlertService.js';
 
 /**
  * BillingMonitor - Background service for automatic billing
@@ -27,12 +29,19 @@ class BillingMonitor {
         
         this.billingService = new BillingService();
         this.phoneNumberBillingService = new PhoneNumberBillingService();
+        this.cpsBillingService = new CPSBillingService();
         this.isRunning = false;
         this.monitorInterval = null;
         this.phoneNumberBillingInterval = null;
+        this.cpsBillingInterval = null;
         this.CHECK_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
         this.PHONE_BILLING_CHECK_MS = 24 * 60 * 60 * 1000; // 24 hours
         this.lastPhoneBillingCheck = null;
+        this.lastCpsBillingCheck = null;
+        
+        // Per-org cooldown tracking to prevent spam logging
+        this.orgCheckCooldowns = new Map(); // organizationId -> lastLoggedAt timestamp
+        this.ORG_LOG_COOLDOWN_MS = 15 * 60 * 1000; // 15-minute cooldown per org for logging
     }
 
     /**
@@ -50,6 +59,7 @@ class BillingMonitor {
         // Run initial checks immediately
         await this.checkAllOrganizations();
         await this.checkPhoneNumberBilling();
+        await this.checkCpsBilling();
 
         // Schedule recurring balance checks (every 5 minutes)
         this.monitorInterval = setInterval(async () => {
@@ -58,6 +68,9 @@ class BillingMonitor {
 
         // Schedule phone number billing checks (daily at 2 AM)
         this.schedulePhoneNumberBilling();
+        
+        // Schedule CPS billing checks (monthly on the 1st at 3 AM)
+        this.scheduleCpsBilling();
 
         console.log('[BillingMonitor] ✅ Billing monitor started successfully');
     }
@@ -109,6 +122,73 @@ class BillingMonitor {
     }
 
     /**
+     * Schedule monthly CPS billing checks
+     * Runs on the 1st of each month at 3 AM server time
+     */
+    scheduleCpsBilling() {
+        const scheduleNextCheck = () => {
+            const now = new Date();
+            const next1stAt3AM = new Date(now);
+            
+            // Set to 3 AM on the 1st of month
+            next1stAt3AM.setDate(1);
+            next1stAt3AM.setHours(3, 0, 0, 0);
+            
+            // If we're past the 1st at 3 AM this month, schedule for next month
+            if (next1stAt3AM <= now) {
+                next1stAt3AM.setMonth(next1stAt3AM.getMonth() + 1);
+            }
+            
+            const msUntilNext = next1stAt3AM.getTime() - now.getTime();
+            
+            console.log(`[BillingMonitor] 📅 Next CPS billing check scheduled for ${next1stAt3AM.toISOString()}`);
+            
+            this.cpsBillingInterval = setTimeout(async () => {
+                await this.processCpsBilling();
+                scheduleNextCheck(); // Schedule the next check after this one completes
+            }, msUntilNext);
+        };
+        
+        scheduleNextCheck();
+    }
+
+    /**
+     * Check if CPS billing should run (only on the 1st of each month)
+     * Called on startup to process any missed billing
+     */
+    async checkCpsBilling() {
+        try {
+            const today = new Date();
+            
+            // Only run if it's the 1st of the month
+            if (today.getDate() !== 1) {
+                console.log('[BillingMonitor] ⏸️ CPS billing skipped - not the 1st of month');
+                return;
+            }
+            
+            await this.processCpsBilling();
+        } catch (error) {
+            console.error('[BillingMonitor] ❌ Error in CPS billing check:', error);
+        }
+    }
+
+    /**
+     * Process monthly CPS billing for all organizations
+     */
+    async processCpsBilling() {
+        try {
+            console.log('[BillingMonitor] ⚡ Starting monthly CPS billing');
+            this.lastCpsBillingCheck = new Date();
+            
+            await this.cpsBillingService.processMonthlyBilling();
+            
+            console.log('[BillingMonitor] ✅ Monthly CPS billing complete');
+        } catch (error) {
+            console.error('[BillingMonitor] ❌ Error in CPS billing:', error);
+        }
+    }
+
+    /**
      * Stop the billing monitor
      */
     stop() {
@@ -127,6 +207,11 @@ class BillingMonitor {
         if (this.phoneNumberBillingInterval) {
             clearTimeout(this.phoneNumberBillingInterval);
             this.phoneNumberBillingInterval = null;
+        }
+
+        if (this.cpsBillingInterval) {
+            clearTimeout(this.cpsBillingInterval);
+            this.cpsBillingInterval = null;
         }
 
         this.isRunning = false;
@@ -187,6 +272,15 @@ class BillingMonitor {
                 healthy: organizations.length - organizationsBelowThreshold.length
             });
 
+            // Check all organizations for low balance alerts (independent of auto-billing)
+            for (const org of organizations) {
+                try {
+                    await organizationAlertService.checkLowBalanceAlert(org.id, org.balance || 0);
+                } catch (alertError) {
+                    console.warn('[BillingMonitor] Failed to check low balance alert:', alertError.message);
+                }
+            }
+
             if (organizationsBelowThreshold.length === 0) {
                 billingLog('✅ BillingMonitor: All organizations have healthy balances');
                 return;
@@ -205,20 +299,36 @@ class BillingMonitor {
     }
 
     /**
+     * Check if we should log for this org (cooldown-based spam prevention)
+     */
+    _shouldLogForOrg(orgId) {
+        const lastLogged = this.orgCheckCooldowns.get(orgId);
+        const now = Date.now();
+        if (!lastLogged || (now - lastLogged) >= this.ORG_LOG_COOLDOWN_MS) {
+            this.orgCheckCooldowns.set(orgId, now);
+            return true;
+        }
+        return false;
+    }
+
+    /**
      * Process a single organization for billing
      */
     async processOrganization(org) {
         try {
             const balanceDollars = org.balance || 0;
             const thresholdDollars = org.billing_threshold || 10;
+            const shouldLog = this._shouldLogForOrg(org.id);
 
-            billingLog('💳 Processing organization for auto-billing', {
-                organizationId: org.id,
-                organizationName: org.name,
-                currentBalance: balanceDollars,
-                threshold: thresholdDollars,
-                retryCount: org.payment_retry_count || 0
-            });
+            if (shouldLog) {
+                billingLog('💳 Processing organization for auto-billing', {
+                    organizationId: org.id,
+                    organizationName: org.name,
+                    currentBalance: balanceDollars,
+                    threshold: thresholdDollars,
+                    retryCount: org.payment_retry_count || 0
+                });
+            }
 
             // Check if there's a pending retry scheduled
             const { data: pendingAttempt } = await this.supabase
@@ -233,11 +343,13 @@ class BillingMonitor {
                 .single();
 
             if (pendingAttempt) {
-                billingLog('⏳ Retry scheduled for later', {
-                    organizationId: org.id,
-                    nextRetryAt: pendingAttempt.next_retry_at,
-                    attemptNumber: pendingAttempt.attempt_number
-                });
+                if (shouldLog) {
+                    billingLog('⏳ Retry scheduled for later', {
+                        organizationId: org.id,
+                        nextRetryAt: pendingAttempt.next_retry_at,
+                        attemptNumber: pendingAttempt.attempt_number
+                    });
+                }
                 return;
             }
 
@@ -287,6 +399,27 @@ class BillingMonitor {
                     });
                 } catch (smsError) {
                     console.warn('[BillingMonitor] Failed to send SMS notification:', smsError.message);
+                }
+
+                // Send organization alert for card charge failure
+                try {
+                    // Check if the error is due to missing payment method
+                    const isMissingPaymentMethod = chargeResult.error?.toLowerCase().includes('no default payment method') ||
+                        chargeResult.error?.toLowerCase().includes('no payment method');
+                    
+                    if (isMissingPaymentMethod) {
+                        await organizationAlertService.sendAlert(org.id, 'card_data_missing', {
+                            message: 'No valid payment method on file. Please update your billing information to continue using our services.'
+                        });
+                    } else {
+                        await organizationAlertService.sendAlert(org.id, 'card_charge_failed', {
+                            amount: chargeResult.attemptedAmount || 0,
+                            reason: chargeResult.error || 'Payment declined',
+                            errorCode: chargeResult.errorCode
+                        });
+                    }
+                } catch (alertError) {
+                    console.warn('[BillingMonitor] Failed to send billing alert:', alertError.message);
                 }
 
                 // Handle retry logic

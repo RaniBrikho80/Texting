@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Volume2, Check, ChevronDown, User, Sparkles } from 'lucide-react';
+import { Check, ChevronDown, User } from 'lucide-react';
 import { fetchWithAuth } from '../lib/fetchWithAuth';
 
 interface Voice {
@@ -32,6 +33,9 @@ export function VoiceSelect({ value, onChange, className = '', disabled = false 
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [dropdownPosition, setDropdownPosition] = useState<{ top: number; left: number; width: number } | null>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   const selectedVoiceId = value?.voice_id;
   const selectedVoiceName = value?.voice_name;
@@ -98,6 +102,64 @@ export function VoiceSelect({ value, onChange, className = '', disabled = false 
     setIsOpen(false);
   };
 
+  const calculateDropdownPosition = (useActualHeight = false) => {
+    if (!buttonRef.current) return null;
+    
+    const rect = buttonRef.current.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    
+    // Use actual measured height if available, otherwise estimate
+    const actualHeight = useActualHeight && dropdownRef.current 
+      ? dropdownRef.current.getBoundingClientRect().height 
+      : null;
+    const dropdownHeight = actualHeight || Math.min(voices.length * 100, 384);
+    
+    const openUpward = spaceBelow < dropdownHeight && spaceAbove > spaceBelow;
+    
+    let top = openUpward ? rect.top - dropdownHeight - 8 : rect.bottom + 8;
+    let left = rect.left;
+    
+    // Clamp to viewport boundaries
+    const minPadding = 8;
+    top = Math.max(minPadding, Math.min(top, window.innerHeight - dropdownHeight - minPadding));
+    left = Math.max(minPadding, Math.min(left, window.innerWidth - rect.width - minPadding));
+    
+    return { top, left, width: rect.width };
+  };
+
+  const handleToggleDropdown = () => {
+    if (disabled) return;
+    
+    if (!isOpen) {
+      setDropdownPosition(calculateDropdownPosition(false));
+    }
+    setIsOpen(!isOpen);
+  };
+
+  // Update position on scroll/resize when open, and immediately after render
+  useEffect(() => {
+    if (!isOpen) return;
+    
+    const updatePosition = () => {
+      const newPosition = calculateDropdownPosition(true);
+      if (newPosition) {
+        setDropdownPosition(newPosition);
+      }
+    };
+    
+    // Immediate update after render to use actual dimensions
+    requestAnimationFrame(updatePosition);
+    
+    window.addEventListener('scroll', updatePosition, true);
+    window.addEventListener('resize', updatePosition);
+    
+    return () => {
+      window.removeEventListener('scroll', updatePosition, true);
+      window.removeEventListener('resize', updatePosition);
+    };
+  }, [isOpen, voices.length]);
+
   if (loading) {
     return (
       <div className={`bg-slate-800/50 rounded-xl border border-slate-700/50 p-4 ${className}`}>
@@ -116,8 +178,9 @@ export function VoiceSelect({ value, onChange, className = '', disabled = false 
     <div className={`relative ${className}`}>
       {/* Selected Voice Display */}
       <button
+        ref={buttonRef}
         type="button"
-        onClick={() => !disabled && setIsOpen(!isOpen)}
+        onClick={handleToggleDropdown}
         disabled={disabled}
         className={`w-full bg-slate-800/50 hover:bg-slate-800/70 rounded-xl border border-slate-700/50 
                    p-4 transition-all duration-200 text-left group
@@ -165,87 +228,93 @@ export function VoiceSelect({ value, onChange, className = '', disabled = false 
         </div>
       </button>
 
-      {/* Dropdown Menu */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.2 }}
-            className="absolute z-50 w-full mt-2 bg-slate-800 border border-slate-700 rounded-xl 
-                     shadow-2xl overflow-hidden"
-          >
-            <div className="max-h-96 overflow-y-auto">
-              {voices.map((voice) => {
-                const isSelected = selectedVoice?.id === voice.id;
-                
-                return (
-                  <button
-                    key={voice.id}
-                    type="button"
-                    onClick={() => handleSelect(voice)}
-                    className={`w-full p-4 flex items-start gap-3 transition-colors duration-150
-                               hover:bg-slate-700/50 text-left group
-                               ${isSelected ? 'bg-[#6B4EFF]/10' : ''}`}
-                  >
-                    {/* Voice Avatar */}
-                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0
-                                   bg-gradient-to-br ${voice.gender === 'male' 
-                                     ? 'from-blue-500 to-indigo-600' 
-                                     : 'from-pink-500 to-rose-600'}
-                                   ${isSelected ? 'ring-2 ring-[#6B4EFF]' : ''}`}>
-                      <User className="w-5 h-5 text-white" />
-                    </div>
-
-                    {/* Voice Details */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className={`font-medium truncate ${isSelected ? 'text-[#6B4EFF]' : 'text-white'}`}>
-                          {voice.name}
-                        </span>
-                        <span className="text-xs text-slate-400">
-                          {voice.gender === 'male' ? '👨' : '👩'} Age {voice.age}
-                        </span>
-                        {isSelected && <Check className="w-4 h-4 text-[#6B4EFF] ml-auto flex-shrink-0" />}
+      {/* Dropdown Menu - Rendered via Portal */}
+      {isOpen && dropdownPosition && createPortal(
+        <>
+          {/* Click Outside Handler */}
+          <div
+            className="fixed inset-0 z-[9998]"
+            onClick={() => setIsOpen(false)}
+          />
+          <AnimatePresence>
+            <motion.div
+              ref={dropdownRef}
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2 }}
+              className="fixed z-[9999] bg-slate-800 border border-slate-700 rounded-xl shadow-2xl overflow-hidden"
+              style={{
+                top: dropdownPosition.top,
+                left: dropdownPosition.left,
+                width: dropdownPosition.width,
+                maxHeight: '384px'
+              }}
+            >
+              <div className="max-h-96 overflow-y-auto">
+                {voices.map((voice) => {
+                  const isSelected = selectedVoice?.id === voice.id;
+                  
+                  return (
+                    <button
+                      key={voice.id}
+                      type="button"
+                      onClick={() => handleSelect(voice)}
+                      className={`w-full p-4 flex items-start gap-3 transition-colors duration-150
+                                 hover:bg-slate-700/50 text-left group
+                                 ${isSelected ? 'bg-[#6B4EFF]/10' : ''}`}
+                    >
+                      {/* Voice Avatar */}
+                      <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0
+                                     bg-gradient-to-br ${voice.gender === 'male' 
+                                       ? 'from-blue-500 to-indigo-600' 
+                                       : 'from-pink-500 to-rose-600'}
+                                     ${isSelected ? 'ring-2 ring-[#6B4EFF]' : ''}`}>
+                        <User className="w-5 h-5 text-white" />
                       </div>
-                      
-                      <p className="text-xs text-slate-400 mb-2 line-clamp-2">{voice.description}</p>
-                      
-                      {/* Personality Traits */}
-                      {voice.personality_traits?.traits && voice.personality_traits.traits.length > 0 && (
-                        <div className="flex flex-wrap gap-1">
-                          {voice.personality_traits.traits.slice(0, 3).map((trait, i) => (
-                            <span
-                              key={i}
-                              className="px-2 py-0.5 bg-slate-700/50 rounded text-xs text-slate-300"
-                            >
-                              {trait}
-                            </span>
-                          ))}
+
+                      {/* Voice Details */}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className={`font-medium truncate ${isSelected ? 'text-[#6B4EFF]' : 'text-white'}`}>
+                            {voice.name}
+                          </span>
+                          <span className="text-xs text-slate-400">
+                            {voice.gender === 'male' ? '👨' : '👩'} Age {voice.age}
+                          </span>
+                          {isSelected && <Check className="w-4 h-4 text-[#6B4EFF] ml-auto flex-shrink-0" />}
                         </div>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            {error && (
-              <div className="p-3 bg-red-900/20 border-t border-red-800/30 text-xs text-red-400">
-                {error}
+                        
+                        <p className="text-xs text-slate-400 mb-2 line-clamp-2">{voice.description}</p>
+                        
+                        {/* Personality Traits */}
+                        {voice.personality_traits?.traits && voice.personality_traits.traits.length > 0 && (
+                          <div className="flex flex-wrap gap-1">
+                            {voice.personality_traits.traits.slice(0, 3).map((trait, i) => (
+                              <span
+                                key={i}
+                                className="px-2 py-0.5 bg-slate-700/50 rounded text-xs text-slate-300"
+                              >
+                                {trait}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
 
-      {/* Click Outside Handler */}
-      {isOpen && (
-        <div
-          className="fixed inset-0 z-40"
-          onClick={() => setIsOpen(false)}
-        />
+              {error && (
+                <div className="p-3 bg-red-900/20 border-t border-red-800/30 text-xs text-red-400">
+                  {error}
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </>,
+        document.body
       )}
     </div>
   );

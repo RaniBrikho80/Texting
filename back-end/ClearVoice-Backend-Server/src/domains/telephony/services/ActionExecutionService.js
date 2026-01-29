@@ -1182,23 +1182,35 @@ class ActionExecutionService {
 
   /**
    * Evaluate business hours condition
+   * Uses receptionist_operation_hours (grid format) if available, falls back to business_hours (legacy)
    * @private
    */
   async _evaluateBusinessHoursCondition(condition, callContext) {
     try {
-      // Get business hours from receptionist config
+      // Get operation hours from receptionist config (prefer new grid format)
       const { data: receptionistData } = await this.supabase
         .from('receptionist_configs')
-        .select('business_hours, timezone')
+        .select('receptionist_operation_hours, business_hours, timezone')
         .eq('id', callContext.receptionistConfigId)
         .single();
 
+      const timezone = receptionistData?.timezone || 'America/New_York';
+      
+      // Use grid-based receptionist_operation_hours if available
+      if (receptionistData?.receptionist_operation_hours) {
+        const isOpen = this._isWithinOperationHoursGrid(
+          receptionistData.receptionist_operation_hours,
+          timezone
+        );
+        return condition.operator === 'open' ? isOpen : !isOpen;
+      }
+
+      // Fallback to legacy business_hours format
       if (!receptionistData?.business_hours) {
         return false;
       }
 
       const businessHours = receptionistData.business_hours;
-      const timezone = receptionistData.timezone || 'America/New_York';
       
       const now = new Date();
       const dayOfWeek = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][now.getDay()];
@@ -1224,6 +1236,53 @@ class ActionExecutionService {
         organizationId: callContext.organizationId
       });
       return false;
+    }
+  }
+
+  /**
+   * Check if current time falls within operation hours grid
+   * Grid format: 7 days x 32 half-hour slots (7am-11pm)
+   * @private
+   */
+  _isWithinOperationHoursGrid(operationHoursGrid, timezone) {
+    try {
+      if (!operationHoursGrid || !Array.isArray(operationHoursGrid)) {
+        return true; // Default to always available if not configured
+      }
+
+      // Get current time in organization's timezone
+      const now = new Date();
+      const orgTime = new Date(now.toLocaleString('en-US', { timeZone: timezone }));
+      const dayIndex = orgTime.getDay(); // 0 = Sunday
+      const hours = orgTime.getHours();
+      const minutes = orgTime.getMinutes();
+
+      // Grid covers 7am-11pm (16 hours = 32 half-hour slots)
+      // Slot 0 = 7:00-7:30am, Slot 31 = 10:30-11:00pm
+      const gridStartHour = 7;
+      const gridEndHour = 23;
+
+      // Check if current time is outside grid range
+      if (hours < gridStartHour || hours >= gridEndHour) {
+        // Outside grid hours, check for overnight settings or default to closed
+        return false;
+      }
+
+      // Calculate slot index within day (0-31 for 7am-11pm)
+      const slotIndex = (hours - gridStartHour) * 2 + (minutes >= 30 ? 1 : 0);
+
+      // Get day's grid data
+      const dayGrid = operationHoursGrid[dayIndex];
+      if (!dayGrid || !Array.isArray(dayGrid)) {
+        return false;
+      }
+
+      // Check if slot is active
+      return dayGrid[slotIndex] === true;
+
+    } catch (error) {
+      debugLog('Error checking operation hours grid', { error: error.message });
+      return true; // Default to available on error
     }
   }
 

@@ -1,0 +1,399 @@
+030-9036-ab1071ed9533 lacks permission "reporting:read" in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+requirePermission: User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission 'reporting:read' in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+[TwilioSyncWorker] Sync completed in 27345ms - 50 orgs synced, 1 blacklisted
+[BillingService] ⚠️ Insufficient balance for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: $-0.68 < $0.18, attempting auto-recharge...
+🔑 Stripe initialized in LIVE mode
+[StripeService] Checking auto-recharge for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde, minimum needed: $0.17600000000000002
+[StripeService] Auto-recharge not enabled for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ℹ️ Auto-recharge not available for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde (not enabled or no payment method)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 26384ms - 50 orgs synced, 1 blacklisted
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[PermissionService] DENIED (cached): User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission "reporting:read" in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+requirePermission: User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission 'reporting:read' in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+[TwilioSyncWorker] Sync completed in 26161ms - 50 orgs synced, 1 blacklisted
+[BillingService] ⚠️ Insufficient balance for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: $-0.68 < $0.18, attempting auto-recharge...
+🔑 Stripe initialized in LIVE mode
+[StripeService] Checking auto-recharge for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde, minimum needed: $0.17600000000000002
+[StripeService] Auto-recharge not enabled for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ℹ️ Auto-recharge not available for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde (not enabled or no payment method)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 25905ms - 50 orgs synced, 1 blacklisted
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[PermissionService] DENIED (cached): User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission "reporting:read" in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+requirePermission: User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission 'reporting:read' in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+[TwilioSyncWorker] Sync completed in 26985ms - 50 orgs synced, 1 blacklisted
+[a2p-status-poll] Starting A2P status polling for all active registrations
+[a2p-status-poll] Found 2 active A2P registrations to poll
+[A2P_POLL] Trust Product fetched: {
+  sid: 'BUee8f4223aeaca71bf8f0b31858984929',
+  status: 'draft',
+  failureReason: undefined,
+  friendlyName: 'lojiq - Internal - A2P Messaging'
+}
+[A2P_POLL] Detected inconsistency: Trust Product in draft but overall_status is brand_submitted. Attempting repair...
+[A2P_POLL] Current trust product assignments: [
+  {
+    sid: 'BV1f84e66bd9f4fc1e1254e5aafd4ca838',
+    objectSid: 'BU1584b885234f07050861cca840ffc621'
+  }
+]
+[A2P_POLL] Creating A2P Messaging Profile EndUser with full business data
+[A2P_POLL] A2P Profile attributes: {
+  company_type: 'private',
+  brand_name: 'Lojiq AI LLC',
+  business_registration_number: '39-4630426',
+  website: 'https://lojiq.ai',
+  business_identity: 'reseller',
+  first_name: 'Admin',
+  last_name: 'User',
+  email: 'admin@example.com',
+  phone_number: '+15555551234',
+  job_title: 'Owner',
+  business_street: '123 Main St',
+  business_city: 'San Francisco',
+  business_state: 'CA',
+  business_postal_code: '94105',
+  business_country: 'US',
+  business_regions_of_operation: 'US'
+}
+[A2P_POLL] Failed to create A2P EndUser: Attribute(s) (website, business_regions_of_operation, last_name, brand_name, business_city, business_registration_number, business_postal_code, business_country, business_identity, phone_number, first_name, job_title, email, business_street, business_state) not mapped to object (us_a2p_messaging_profile_information).
+[A2P_POLL] Draft Trust Product evaluation result: {
+  evaluationSid: 'EL208c65f723d330ac47c40acadf526ce9',
+  status: 'noncompliant',
+  results: [
+    {
+      error_code: null,
+      failure_reason: null,
+      fields: [Array],
+      friendly_name: 'Secondary Customer Profile Bundle Proof',
+      object_type: 'secondary_customer_profile_type_business',
+      passed: true,
+      requirement_friendly_name: 'Customer Profile',
+      requirement_name: 'customer_profile'
+    },
+    {
+      error_code: 22214,
+      failure_reason: 'US A2P Messaging Profile Business Information is missing',
+      fields: [Array],
+      friendly_name: 'US A2P Messaging Profile General Business Information',
+      object_type: 'us_a2p_messaging_profile_information',
+      passed: false,
+      requirement_friendly_name: 'US A2P Messaging Profile Information',
+      requirement_name: 'us_a2p_messaging_profile_information'
+    }
+  ]
+}
+[A2P_POLL] Repair failed: Evaluation not compliant {
+  status: 'noncompliant',
+  results: [
+    {
+      error_code: null,
+      failure_reason: null,
+      fields: [Array],
+      friendly_name: 'Secondary Customer Profile Bundle Proof',
+      object_type: 'secondary_customer_profile_type_business',
+      passed: true,
+      requirement_friendly_name: 'Customer Profile',
+      requirement_name: 'customer_profile'
+    },
+    {
+      error_code: 22214,
+      failure_reason: 'US A2P Messaging Profile Business Information is missing',
+      fields: [Array],
+      friendly_name: 'US A2P Messaging Profile General Business Information',
+      object_type: 'us_a2p_messaging_profile_information',
+      passed: false,
+      requirement_friendly_name: 'US A2P Messaging Profile Information',
+      requirement_name: 'us_a2p_messaging_profile_information'
+    }
+  ]
+}
+[2026-01-19T02:45:21.393Z] 🟠 IMPORTANT [A2PRegistration] Failed to fetch customer profile {
+  error: 'The requested resource /v1/CustomerProfiles/BU4b635afc0a9fdaa0e878a69b55b9dba2 was not found'
+}
+[2026-01-19T02:45:21.440Z] 🟠 IMPORTANT [A2PRegistration] Failed to fetch trust product {
+  error: 'The requested resource /v1/TrustProducts/BUafe483696e8746edc131b01235e63de5 was not found'
+}
+[a2p-status-poll] Completed: polled=2, updated=2, errors=0
+[BillingService] ⚠️ Insufficient balance for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: $-0.68 < $0.18, attempting auto-recharge...
+🔑 Stripe initialized in LIVE mode
+[StripeService] Checking auto-recharge for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde, minimum needed: $0.17600000000000002
+[StripeService] Auto-recharge not enabled for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ℹ️ Auto-recharge not available for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde (not enabled or no payment method)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 26874ms - 50 orgs synced, 1 blacklisted
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[PermissionService] DENIED (cached): User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission "reporting:read" in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+requirePermission: User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission 'reporting:read' in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+[TwilioSyncWorker] Sync completed in 26334ms - 50 orgs synced, 0 blacklisted
+[BillingService] ⚠️ Insufficient balance for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: $-0.68 < $0.18, attempting auto-recharge...
+🔑 Stripe initialized in LIVE mode
+[StripeService] Checking auto-recharge for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde, minimum needed: $0.17600000000000002
+[StripeService] Auto-recharge not enabled for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ℹ️ Auto-recharge not available for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde (not enabled or no payment method)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 26535ms - 50 orgs synced, 0 blacklisted
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[PermissionService] DENIED (cached): User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission "reporting:read" in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+requirePermission: User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission 'reporting:read' in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+[TwilioSyncWorker] Blacklisting "First Class Cannabis" - Twilio credentials invalid or expired (after 3 failures)
+[TwilioSyncWorker] Sync completed in 26575ms - 50 orgs synced, 1 blacklisted
+[BillingService] ⚠️ Insufficient balance for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: $-0.68 < $0.18, attempting auto-recharge...
+🔑 Stripe initialized in LIVE mode
+[StripeService] Checking auto-recharge for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde, minimum needed: $0.17600000000000002
+[StripeService] Auto-recharge not enabled for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ℹ️ Auto-recharge not available for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde (not enabled or no payment method)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 26132ms - 50 orgs synced, 1 blacklisted
+Missing X-Organization-ID header for required route: GET /api/v1/staff-notifications
+Missing X-Organization-ID header for required route: GET /api/v1/staff-notifications
+Missing X-Organization-ID header for required route: GET /api/v1/staff-notifications
+Missing X-Organization-ID header for required route: GET /api/v1/staff-notifications
+[GET /organizations/me] Request received. req.user: {
+  id: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+  aud: 'authenticated',
+  role: 'authenticated',
+  email: 'zoomvoice@clearvoice.ai',
+  email_confirmed_at: '2025-02-14T18:12:49.581845Z',
+  phone: '',
+  confirmed_at: '2025-02-14T18:12:49.581845Z',
+  last_sign_in_at: '2026-01-19T02:47:53.162992Z',
+  app_metadata: { provider: 'email', providers: [ 'email' ] },
+  user_metadata: { email_verified: true },
+  identities: [
+    {
+      identity_id: '408ba628-2356-4abd-a350-427bd3fb5d42',
+      id: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+      user_id: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+      identity_data: [Object],
+      provider: 'email',
+      last_sign_in_at: '2025-02-14T18:12:49.564315Z',
+      created_at: '2025-02-14T18:12:49.564377Z',
+      updated_at: '2025-02-14T18:12:49.564377Z',
+      email: 'zoomvoice@clearvoice.ai'
+    }
+  ],
+  created_at: '2025-02-14T18:12:49.526611Z',
+  updated_at: '2026-01-19T02:47:53.165381Z',
+  is_anonymous: false,
+  organization_id: null,
+  system_role: 'master_admin',
+  system_roles: [ 'master_admin' ]
+}
+[GET /organizations/me] userRole: master_admin
+[GET /organizations/me] userId: 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[GET /organizations/me] Master admin branch: Fetching all organizations.
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[PermissionService] DENIED: User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission "reporting:read" in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+requirePermission: User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission 'reporting:read' in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+[TwilioSyncWorker] Sync completed in 25781ms - 50 orgs synced, 1 blacklisted
+[BillingService] ⚠️ Insufficient balance for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: $-0.68 < $0.18, attempting auto-recharge...
+🔑 Stripe initialized in LIVE mode
+[StripeService] Checking auto-recharge for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde, minimum needed: $0.17600000000000002
+[StripeService] Auto-recharge not enabled for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ℹ️ Auto-recharge not available for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde (not enabled or no payment method)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 25160ms - 50 orgs synced, 1 blacklisted
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[PermissionService] DENIED (cached): User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission "reporting:read" in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+requirePermission: User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission 'reporting:read' in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+[TwilioSyncWorker] Sync completed in 26240ms - 50 orgs synced, 1 blacklisted
+[BillingService] ⚠️ Insufficient balance for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: $-0.68 < $0.18, attempting auto-recharge...
+🔑 Stripe initialized in LIVE mode
+[StripeService] Checking auto-recharge for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde, minimum needed: $0.17600000000000002
+[StripeService] Auto-recharge not enabled for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ℹ️ Auto-recharge not available for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde (not enabled or no payment method)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 23402ms - 50 orgs synced, 1 blacklisted
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[PermissionService] DENIED (cached): User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission "reporting:read" in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+requirePermission: User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission 'reporting:read' in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+[TwilioSyncWorker] Sync completed in 24048ms - 50 orgs synced, 1 blacklisted
+[a2p-status-poll] Starting A2P status polling for all active registrations
+[a2p-status-poll] Found 2 active A2P registrations to poll
+[a2p-status-poll] Skipping org 1a59352d-e509-41c8-b683-144ebe66dff8 - recently polled
+[a2p-status-poll] Skipping org 81301372-0aa2-43ff-bdfe-3965f18883c8 - recently polled
+[a2p-status-poll] Completed: polled=0, updated=0, errors=0
+[BillingService] ⚠️ Insufficient balance for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: $-0.68 < $0.18, attempting auto-recharge...
+🔑 Stripe initialized in LIVE mode
+[StripeService] Checking auto-recharge for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde, minimum needed: $0.17600000000000002
+[StripeService] Auto-recharge not enabled for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ℹ️ Auto-recharge not available for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde (not enabled or no payment method)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+Decryption failed: TypeError: Invalid authentication tag length: 32
+    at Decipheriv.setAuthTag (node:internal/crypto/cipher:220:22)
+    at decrypt (file:///app/src/shared/encryption.js:52:14)
+    at getTwilioClientForOrganization (file:///app/src/domains/telephony/services/dids.js:63:38)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async TwilioSyncWorker.syncOrganizationNumbersBatched (file:///app/src/shared/workers/TwilioSyncWorker.js:193:30)
+    at async Promise.allSettled (index 1)
+    at async TwilioSyncWorker.performSync (file:///app/src/shared/workers/TwilioSyncWorker.js:102:33)
+    at async Immediate.<anonymous> (file:///app/src/shared/workers/BackgroundJobScheduler.js:109:36) {
+  code: 'ERR_CRYPTO_INVALID_AUTH_TAG'
+}
+[TwilioSyncWorker] Sync completed in 27589ms - 50 orgs synced, 1 blacklisted
+Decryption failed: TypeError: Invalid authentication tag length: 32
+    at Decipheriv.setAuthTag (node:internal/crypto/cipher:220:22)
+    at decrypt (file:///app/src/shared/encryption.js:52:14)
+    at getTwilioClientForOrganization (file:///app/src/domains/telephony/services/dids.js:63:38)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async TwilioSyncWorker.syncOrganizationNumbersBatched (file:///app/src/shared/workers/TwilioSyncWorker.js:193:30)
+    at async Promise.allSettled (index 2)
+    at async TwilioSyncWorker.performSync (file:///app/src/shared/workers/TwilioSyncWorker.js:102:33)
+    at async Immediate.<anonymous> (file:///app/src/shared/workers/BackgroundJobScheduler.js:109:36) {
+  code: 'ERR_CRYPTO_INVALID_AUTH_TAG'
+}
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[PermissionService] DENIED (cached): User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission "reporting:read" in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+requirePermission: User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission 'reporting:read' in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+[TwilioSyncWorker] Sync completed in 23422ms - 50 orgs synced, 1 blacklisted
+[BillingService] ⚠️ Insufficient balance for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: $-0.68 < $0.18, attempting auto-recharge...
+🔑 Stripe initialized in LIVE mode
+[StripeService] Checking auto-recharge for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde, minimum needed: $0.17600000000000002
+[StripeService] Auto-recharge not enabled for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ℹ️ Auto-recharge not available for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde (not enabled or no payment method)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+Decryption failed: TypeError: Invalid authentication tag length: 32
+    at Decipheriv.setAuthTag (node:internal/crypto/cipher:220:22)
+    at decrypt (file:///app/src/shared/encryption.js:52:14)
+    at getTwilioClientForOrganization (file:///app/src/domains/telephony/services/dids.js:63:38)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async TwilioSyncWorker.syncOrganizationNumbersBatched (file:///app/src/shared/workers/TwilioSyncWorker.js:193:30)
+    at async Promise.allSettled (index 1)
+    at async TwilioSyncWorker.performSync (file:///app/src/shared/workers/TwilioSyncWorker.js:102:33)
+    at async Immediate.<anonymous> (file:///app/src/shared/workers/BackgroundJobScheduler.js:109:36) {
+  code: 'ERR_CRYPTO_INVALID_AUTH_TAG'
+}
+[TwilioSyncWorker] Blacklisting "Mega Mortgage (test org)" - Twilio credentials invalid or expired (after 3 failures)
+[TwilioSyncWorker] Sync completed in 26594ms - 50 orgs synced, 2 blacklisted
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[PermissionService] DENIED (cached): User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission "reporting:read" in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+requirePermission: User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission 'reporting:read' in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+[TwilioSyncWorker] Sync completed in 25628ms - 50 orgs synced, 2 blacklisted
+[BillingService] ⚠️ Insufficient balance for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: $-0.68 < $0.18, attempting auto-recharge...
+🔑 Stripe initialized in LIVE mode
+[StripeService] Checking auto-recharge for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde, minimum needed: $0.17600000000000002
+[StripeService] Auto-recharge not enabled for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ℹ️ Auto-recharge not available for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde (not enabled or no payment method)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 27662ms - 50 orgs synced, 1 blacklisted
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[PermissionService] DENIED (cached): User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission "reporting:read" in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+requirePermission: User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission 'reporting:read' in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+[TwilioSyncWorker] Sync completed in 25431ms - 50 orgs synced, 1 blacklisted
+[TwilioSyncWorker] Blacklisting "First Class Cannabis" - Twilio credentials invalid or expired (after 3 failures)
+[BillingService] ⚠️ Insufficient balance for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: $-0.68 < $0.18, attempting auto-recharge...
+🔑 Stripe initialized in LIVE mode
+[StripeService] Checking auto-recharge for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde, minimum needed: $0.17600000000000002
+[StripeService] Auto-recharge not enabled for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ℹ️ Auto-recharge not available for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde (not enabled or no payment method)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 21706ms - 50 orgs synced, 2 blacklisted
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[PermissionService] DENIED: User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission "reporting:read" in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+requirePermission: User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission 'reporting:read' in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+[TwilioSyncWorker] Sync completed in 26887ms - 50 orgs synced, 2 blacklisted
+[BillingService] ⚠️ Insufficient balance for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: $-0.68 < $0.18, attempting auto-recharge...
+🔑 Stripe initialized in LIVE mode
+[StripeService] Checking auto-recharge for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde, minimum needed: $0.17600000000000002
+[StripeService] Auto-recharge not enabled for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ℹ️ Auto-recharge not available for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde (not enabled or no payment method)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 30946ms - 50 orgs synced, 2 blacklisted
+[PermissionService] DENIED (cached): User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission "reporting:read" in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+requirePermission: User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission 'reporting:read' in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[a2p-status-poll] Starting A2P status polling for all active registrations
+[a2p-status-poll] Found 2 active A2P registrations to poll
+[a2p-status-poll] Skipping org 1a59352d-e509-41c8-b683-144ebe66dff8 - recently polled
+[a2p-status-poll] Skipping org 81301372-0aa2-43ff-bdfe-3965f18883c8 - recently polled
+[a2p-status-poll] Completed: polled=0, updated=0, errors=0
+[TwilioSyncWorker] Sync completed in 25261ms - 50 orgs synced, 2 blacklisted
+[BillingService] ⚠️ Insufficient balance for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: $-0.68 < $0.18, attempting auto-recharge...
+🔑 Stripe initialized in LIVE mode
+[StripeService] Checking auto-recharge for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde, minimum needed: $0.17600000000000002
+[StripeService] Auto-recharge not enabled for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ℹ️ Auto-recharge not available for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde (not enabled or no payment method)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 24536ms - 50 orgs synced, 2 blacklisted
+[PermissionService] DENIED (cached): User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission "reporting:read" in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+requirePermission: User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission 'reporting:read' in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 24370ms - 50 orgs synced, 2 blacklisted
+[BillingService] ⚠️ Insufficient balance for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: $-0.68 < $0.18, attempting auto-recharge...
+🔑 Stripe initialized in LIVE mode
+[StripeService] Checking auto-recharge for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde, minimum needed: $0.17600000000000002
+[StripeService] Auto-recharge not enabled for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ℹ️ Auto-recharge not available for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde (not enabled or no payment method)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 25786ms - 50 orgs synced, 2 blacklisted
+Decryption failed: TypeError: Invalid authentication tag length: 32
+    at Decipheriv.setAuthTag (node:internal/crypto/cipher:220:22)
+    at decrypt (file:///app/src/shared/encryption.js:52:14)
+    at getTwilioClientForOrganization (file:///app/src/domains/telephony/services/dids.js:63:38)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async TwilioSyncWorker.syncOrganizationNumbersBatched (file:///app/src/shared/workers/TwilioSyncWorker.js:193:30)
+    at async Promise.allSettled (index 2)
+    at async TwilioSyncWorker.performSync (file:///app/src/shared/workers/TwilioSyncWorker.js:102:33)
+    at async Immediate.<anonymous> (file:///app/src/shared/workers/BackgroundJobScheduler.js:109:36) {
+  code: 'ERR_CRYPTO_INVALID_AUTH_TAG'
+}
+[PermissionService] DENIED (cached): User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission "reporting:read" in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+requirePermission: User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission 'reporting:read' in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 22105ms - 50 orgs synced, 1 blacklisted
+[BillingService] ⚠️ Insufficient balance for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: $-0.68 < $0.18, attempting auto-recharge...
+🔑 Stripe initialized in LIVE mode
+[StripeService] Checking auto-recharge for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde, minimum needed: $0.17600000000000002
+[StripeService] Auto-recharge not enabled for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ℹ️ Auto-recharge not available for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde (not enabled or no payment method)
+Decryption failed: TypeError: Invalid authentication tag length: 32
+    at Decipheriv.setAuthTag (node:internal/crypto/cipher:220:22)
+    at decrypt (file:///app/src/shared/encryption.js:52:14)
+    at getTwilioClientForOrganization (file:///app/src/domains/telephony/services/dids.js:63:38)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async TwilioSyncWorker.syncOrganizationNumbersBatched (file:///app/src/shared/workers/TwilioSyncWorker.js:193:30)
+    at async Promise.allSettled (index 1)
+    at async TwilioSyncWorker.performSync (file:///app/src/shared/workers/TwilioSyncWorker.js:102:33)
+    at async Immediate.<anonymous> (file:///app/src/shared/workers/BackgroundJobScheduler.js:109:36) {
+  code: 'ERR_CRYPTO_INVALID_AUTH_TAG'
+}
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 25490ms - 50 orgs synced, 1 blacklisted
+[PermissionService] DENIED (cached): User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission "reporting:read" in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+requirePermission: User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission 'reporting:read' in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+Decryption failed: TypeError: Invalid authentication tag length: 32
+    at Decipheriv.setAuthTag (node:internal/crypto/cipher:220:22)
+    at decrypt (file:///app/src/shared/encryption.js:52:14)
+    at getTwilioClientForOrganization (file:///app/src/domains/telephony/services/dids.js:63:38)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async TwilioSyncWorker.syncOrganizationNumbersBatched (file:///app/src/shared/workers/TwilioSyncWorker.js:193:30)
+    at async Promise.allSettled (index 1)
+    at async TwilioSyncWorker.performSync (file:///app/src/shared/workers/TwilioSyncWorker.js:102:33)
+    at async Immediate.<anonymous> (file:///app/src/shared/workers/BackgroundJobScheduler.js:109:36) {
+  code: 'ERR_CRYPTO_INVALID_AUTH_TAG'
+}
+[TwilioSyncWorker] Blacklisting "Mega Mortgage (test org)" - Twilio credentials invalid or expired (after 3 failures)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 26624ms - 50 orgs synced, 2 blacklisted
+[BillingService] ⚠️ Insufficient balance for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: $-0.68 < $0.18, attempting auto-recharge...
+🔑 Stripe initialized in LIVE mode
+[StripeService] Checking auto-recharge for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde, minimum needed: $0.17600000000000002
+[StripeService] Auto-recharge not enabled for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ℹ️ Auto-recharge not available for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde (not enabled or no payment method)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 31712ms - 50 orgs synced, 1 blacklisted
+[PermissionService] DENIED (cached): User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission "reporting:read" in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+requirePermission: User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission 'reporting:read' in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+[BillingService] ⚠️ Insufficient balance for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: $-0.68 < $0.18, attempting auto-recharge...
+🔑 Stripe initialized in LIVE mode
+[StripeService] Checking auto-recharge for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde, minimum needed: $0.17600000000000002
+[StripeService] Auto-recharge not enabled for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ℹ️ Auto-recharge not available for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde (not enabled or no payment method)
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[TwilioSyncWorker] Sync completed in 27867ms - 50 orgs synced, 1 blacklisted
+[BackgroundJobScheduler] Skipping twilio-sync - already running
+[PermissionService] DENIED: User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission "reporting:read" in organization 7e4567b3-ab05-46f6-ac60-67a4c2

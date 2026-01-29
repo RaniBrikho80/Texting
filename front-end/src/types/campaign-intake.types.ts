@@ -19,6 +19,7 @@ export interface ExtractedInfo {
 export interface IntakeData {
   complete: boolean;
   suggestedTitle: string;
+  agentName?: string;
   summary: string;
   extractedInfo: ExtractedInfo;
 }

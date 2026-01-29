@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { 
   billingAPIClient, 
   UsageDashboardResponse, 
@@ -7,9 +7,7 @@ import {
   CallHistoryResponse,
   UsageAnalyticsResponse,
   ValidationStatsResponse,
-  AvailablePlansResponse,
-  generateMockUsageData,
-  generateMockPlanInfo
+  AvailablePlansResponse
 } from '../services/billingApi';
 
 interface UseBillingDataReturn {
@@ -87,9 +85,7 @@ export function useBillingData(organizationId: string): UseBillingDataReturn {
       setUsageData(response.data);
     } catch (err) {
       console.error('Error fetching usage data:', err);
-      setError(prev => ({ ...prev, usage: 'Failed to load usage data. Using demo data.' }));
-      // Fallback to mock data
-      setUsageData(generateMockUsageData(organizationId).data);
+      setError(prev => ({ ...prev, usage: 'Failed to load usage data. Click refresh to retry.' }));
     } finally {
       setLoading(prev => ({ ...prev, usage: false }));
     }
@@ -125,9 +121,7 @@ export function useBillingData(organizationId: string): UseBillingDataReturn {
       setPlanInfo(response.data);
     } catch (err) {
       console.error('Error fetching plan info:', err);
-      setError(prev => ({ ...prev, plan: 'Failed to load plan information. Using demo data.' }));
-      // Fallback to mock data
-      setPlanInfo(generateMockPlanInfo(organizationId).data);
+      setError(prev => ({ ...prev, plan: 'Failed to load plan information. Click refresh to retry.' }));
     } finally {
       setLoading(prev => ({ ...prev, plan: false }));
     }
@@ -231,12 +225,66 @@ export function useBillingData(organizationId: string): UseBillingDataReturn {
     await fetchQuotaStatus();
   }, [fetchQuotaStatus]);
 
+  // Refs for managing auto-retry state
+  const retryCountRef = useRef(0);
+  const isRefreshingRef = useRef(false);
+  const retryTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  
+  // Derived critical error state
+  const hasCriticalError = !!(error.usage || error.plan || error.quota);
+
   // Initial data fetch
   useEffect(() => {
-    if (organizationId) {
-      refreshAll();
+    if (!organizationId) return;
+    
+    // Reset retry count on new organization
+    retryCountRef.current = 0;
+    
+    // Set in-flight flag during initial fetch to prevent premature retries
+    const fetchData = async () => {
+      isRefreshingRef.current = true;
+      await refreshAll();
+      isRefreshingRef.current = false;
+    };
+    fetchData();
+    
+    return () => {
+      if (retryTimeoutRef.current) {
+        clearTimeout(retryTimeoutRef.current);
+        retryTimeoutRef.current = null;
+      }
+    };
+  }, [organizationId]);
+  
+  // Auto-retry effect - triggers based on error state changes
+  useEffect(() => {
+    const maxRetries = 3;
+    const retryDelay = 3000;
+    
+    // Only retry if there's a critical error and we haven't exceeded max retries
+    if (!hasCriticalError || retryCountRef.current >= maxRetries || isRefreshingRef.current) {
+      return;
     }
-  }, [organizationId, refreshAll]);
+    
+    // Schedule a retry
+    retryTimeoutRef.current = setTimeout(async () => {
+      if (isRefreshingRef.current) return; // Guard against concurrent refreshes
+      
+      retryCountRef.current++;
+      console.log(`[useBillingData] Auto-retry ${retryCountRef.current}/${maxRetries}`);
+      
+      isRefreshingRef.current = true;
+      await refreshAll();
+      isRefreshingRef.current = false;
+    }, retryDelay);
+    
+    return () => {
+      if (retryTimeoutRef.current) {
+        clearTimeout(retryTimeoutRef.current);
+        retryTimeoutRef.current = null;
+      }
+    };
+  }, [hasCriticalError, refreshAll]);
 
   return {
     usageData,

@@ -7,6 +7,7 @@ import crypto from 'crypto';
 import { analyzeTranscriptWithAI } from '../../analytics/services/ai-transcript-analyzer.js';
 import activeCallsSocketEmitter from '../services/ActiveCallsSocketEmitter.js';
 import SalesforceRecordingAttachmentService from '../../integrations/services/SalesforceRecordingAttachmentService.js';
+import { organizationAlertService } from '../../notifications/services/OrganizationAlertService.js';
 
 const supabase = createClient(
     process.env.SUPABASE_URL,
@@ -269,18 +270,53 @@ export async function handleUltravoxCallCompletion(req, res) {
                 );
             }
         } else if (!isEnterprise) {
-            // For non-enterprise, update subscription usage
+            // For non-enterprise (subscription-based), update quota in organization_receptionist_quotas
             logInfo('UltravoxWebhook', `Processing subscription usage for organization ${organizationId}`);
             
-            // Update organization call quota usage
-            const { error: quotaError } = await supabase.rpc('increment_organization_usage', {
+            // Update organization quota using the existing update_quota_usage RPC function
+            // This increments legitimate_calls_used and total_calls_processed in organization_receptionist_quotas
+            const { data: quotaResult, error: quotaError } = await supabase.rpc('update_quota_usage', {
                 p_organization_id: organizationId,
-                p_service_type: serviceType,
-                p_increment_amount: 1
+                p_is_legitimate: isLegitimate,
+                p_overage_charge_cents: 0 // Overage calculated separately when needed
             });
 
             if (quotaError) {
                 logError('UltravoxWebhook', `Failed to update quota usage: ${quotaError.message}`);
+            } else {
+                logInfo('UltravoxWebhook', `Updated quota for organization ${organizationId}: isLegitimate=${isLegitimate}`, {
+                    quotaResult
+                });
+            }
+            
+            // Also update the calls_used_this_period counter on organization_subscriptions for display
+            // This keeps the subscription record in sync with actual usage
+            if (isLegitimate) {
+                // First get current value, then increment (Supabase doesn't support inline increment)
+                const { data: currentSub } = await supabase
+                    .from('organization_subscriptions')
+                    .select('id, calls_used_this_period')
+                    .eq('organization_id', organizationId)
+                    .eq('status', 'active')
+                    .single();
+                
+                if (currentSub) {
+                    const newCount = (currentSub.calls_used_this_period || 0) + 1;
+                    const { error: subUpdateError } = await supabase
+                        .from('organization_subscriptions')
+                        .update({
+                            calls_used_this_period: newCount,
+                            updated_at: new Date().toISOString()
+                        })
+                        .eq('id', currentSub.id);
+                    
+                    if (subUpdateError) {
+                        // Log but don't fail - the quota table is authoritative
+                        logWarn('UltravoxWebhook', `Could not update subscription calls_used_this_period: ${subUpdateError.message}`);
+                    } else {
+                        logDebug('UltravoxWebhook', `Updated calls_used_this_period to ${newCount} for subscription ${currentSub.id}`);
+                    }
+                }
             }
         }
 
@@ -619,6 +655,20 @@ export async function handleUltravoxCallCompletion(req, res) {
                             } else {
                                 logInfo('UltravoxWebhook', `✅ Set intent_identified=true for call ${ultravoxCallId} (Meta-AI deal detection)`);
                             }
+                            
+                            // === TRIGGER POTENTIAL DEAL ALERT ===
+                            try {
+                                await organizationAlertService.sendAlert(organizationId, 'potential_deal', {
+                                    leadName: leadName,
+                                    campaignName: campaign?.name || 'Unknown Campaign',
+                                    phoneNumber: leadPhoneNumber,
+                                    dealValue: dealAnalysis.dealValue || 'medium',
+                                    confidence: dealAnalysis.confidence || 50,
+                                    dealId: insertedDeal.id
+                                });
+                            } catch (alertError) {
+                                logWarn('UltravoxWebhook', `Failed to send potential deal alert: ${alertError.message}`);
+                            }
                         }
                     } else {
                         // Log at INFO level so we can see why deals are being rejected
@@ -642,82 +692,159 @@ export async function handleUltravoxCallCompletion(req, res) {
             });
         }
         
+        // === CAMPAIGN MILESTONE PROGRESS ALERTS ===
+        // Check if campaign has crossed any milestone thresholds and send alerts
+        if (campaignId) {
+            try {
+                // Get campaign stats to calculate progress
+                const { data: campaignData } = await supabase
+                    .from('campaigns')
+                    .select('name, total_leads, last_milestone_progress')
+                    .eq('id', campaignId)
+                    .single();
+                
+                if (campaignData && campaignData.total_leads > 0) {
+                    // Count leads with at least one attempt
+                    const { count: contactedLeads } = await supabase
+                        .from('leads')
+                        .select('id', { count: 'exact', head: true })
+                        .eq('campaign_id', campaignId)
+                        .gt('campaign_attempts', 0);
+                    
+                    const currentProgress = Math.round((contactedLeads / campaignData.total_leads) * 100);
+                    const previousProgress = campaignData.last_milestone_progress || 0;
+                    
+                    // Check for milestone crossings
+                    if (currentProgress > previousProgress) {
+                        await organizationAlertService.checkCampaignMilestoneAlert(
+                            organizationId,
+                            campaignId,
+                            campaignData.name || 'Untitled Campaign',
+                            previousProgress,
+                            currentProgress
+                        );
+                        
+                        // Update campaign's last milestone progress
+                        await supabase
+                            .from('campaigns')
+                            .update({ last_milestone_progress: currentProgress })
+                            .eq('id', campaignId);
+                    }
+                }
+            } catch (progressError) {
+                logWarn('UltravoxWebhook', `Failed to check campaign milestone alert: ${progressError.message}`);
+            }
+        }
+        
         // === UNIVERSAL CONVERSATION MEMORY EXTRACTION ===
         // Extract conversation insights for all agent types
         if (fullTranscript && fullTranscript.length > 0) {
             try {
-                const { ConversationMemoryExtractor } = await import('../../document-collection/services/conversation-memory-extractor.js');
+                const { ConversationMemoryService } = await import('../../document-collection/services/conversation-memory-service.js');
                 
-                // Get call type and agent details from metadata
-                const callType = metadata?.call_type || 'unknown';
-                const agentId = metadata?.campaign_id || metadata?.receptionist_id || metadata?.document_request_id;
-                const phoneNumber = metadata?.phone_number || phone_number;
-                const contactName = metadata?.contact_name || metadata?.lead_name;
+                // Determine call type and agent details
+                const callerPhone = phone_number || metadata?.phone_number || existingCall.from_number;
+                const contactName = metadata?.contact_name || metadata?.lead_name || null;
+                // Use called_number with fallback to existingCall.to_number for reliable receptionist lookup
+                const receivingNumber = called_number || existingCall.to_number;
                 
-                if (callType && agentId && phoneNumber) {
-                    // Extract conversation insights using AI
+                // === RECEPTIONIST CALL MEMORY ===
+                // For non-campaign calls (receptionist/inbound), check context_memory_enabled
+                if (!isCampaignCall && callerPhone && receivingNumber) {
+                    logDebug('UltravoxWebhook', `Looking up receptionist config for receiving number: ${receivingNumber}`);
+                    
+                    // Look up the phone number to find the associated receptionist config
+                    const { data: phoneNumberRecord } = await supabase
+                        .from('phone_numbers')
+                        .select('id')
+                        .eq('phone_number', receivingNumber)
+                        .single();
+                    
+                    if (phoneNumberRecord) {
+                        // Find the receptionist config for this phone number
+                        const { data: receptionistConfig } = await supabase
+                            .from('receptionist_configs')
+                            .select('id, agent_id, receptionist_name, context_memory_enabled')
+                            .eq('phone_number_id', phoneNumberRecord.id)
+                            .single();
+                        
+                        if (receptionistConfig?.context_memory_enabled) {
+                            logInfo('UltravoxWebhook', `🧠 Context memory ENABLED for receptionist ${receptionistConfig.receptionist_name}, extracting memory...`);
+                            
+                            // Use extractAndStore which handles AI extraction + storage properly
+                            await ConversationMemoryService.extractAndStore({
+                                organizationId,
+                                agentType: 'receptionist',
+                                agentId: receptionistConfig.agent_id || receptionistConfig.id,
+                                agentName: receptionistConfig.receptionist_name,
+                                contactPhone: callerPhone,
+                                contactName: contactName,
+                                callId: ultravoxCallId,
+                                twilioCallSid: twilioCallSid,
+                                callDuration: durationSeconds,
+                                callStatus: 'completed',
+                                transcript: fullTranscript
+                            });
+                            
+                            logInfo('UltravoxWebhook', `✅ Extracted and stored conversation memory for receptionist call ${ultravoxCallId}`);
+                        } else {
+                            logDebug('UltravoxWebhook', `Context memory disabled for receptionist ${receptionistConfig?.receptionist_name || 'unknown'}, skipping memory extraction`);
+                        }
+                    }
+                }
+                
+                // === CAMPAIGN CALL MEMORY (DISABLED) ===
+                // Memory storage for outbound campaign calls is disabled.
+                // Outbound campaigns are typically high-volume, one-time interactions where 
+                // storing memories adds unnecessary data without meaningful benefit.
+                // Memory storage remains enabled for inbound calls (receptionists, custom agents)
+                // where building relationship context across repeat interactions is valuable.
+                // else if (isCampaignCall && callerPhone) { ... }
+                
+                // === DOCUMENT COLLECTION CALL MEMORY ===
+                const callType = metadata?.call_type;
+                if (callType === 'document_collection' && metadata?.document_request_id) {
+                    const { ConversationMemoryExtractor } = await import('../../document-collection/services/conversation-memory-extractor.js');
+                    
+                    // Extract insights for document request updates
                     const insights = await ConversationMemoryExtractor.extractConversationInsights(
                         fullTranscript,
-                        callType,
+                        'document_collection',
                         organizationId
                     );
                     
-                    // Store in universal memory system
-                    const { ConversationMemoryService } = await import('../../document-collection/services/conversation-memory-service.js');
-                    await ConversationMemoryService.storeConversationMemory({
-                        organizationId,
-                        agentType: callType,
-                        agentId: agentId,
-                        agentName: metadata?.agent_name || metadata?.campaign_name || metadata?.receptionist_name,
-                        contactPhoneNumber: phoneNumber,
-                        contactName: contactName,
-                        callId: ultravoxCallId,
-                        twilioCallSid: twilioCallSid,
-                        callDurationSeconds: durationSeconds,
-                        callStatus: 'completed',
-                        fullTranscript: fullTranscript,
-                        insights: insights
-                    });
+                    // First get current count
+                    const { data: currentDoc } = await supabase
+                        .from('document_requests')
+                        .select('conversation_count')
+                        .eq('id', metadata.document_request_id)
+                        .single();
                     
-                    logInfo('UltravoxWebhook', `✅ Extracted and stored conversation memory for ${callType} call ${ultravoxCallId}`);
+                    const { error: docUpdateError } = await supabase
+                        .from('document_requests')
+                        .update({
+                            conversation_count: (currentDoc?.conversation_count || 0) + 1,
+                            trust_level: insights.trustLevel,
+                            last_conversation_summary: insights.conversationSummary,
+                            last_ultravox_call_id: ultravoxCallId
+                        })
+                        .eq('id', metadata.document_request_id);
                     
-                    // Update document request if this is a document collection call
-                    if (callType === 'document_collection' && metadata?.document_request_id) {
-                        // First get current count
-                        const { data: currentDoc } = await supabase
-                            .from('document_requests')
-                            .select('conversation_count')
-                            .eq('id', metadata.document_request_id)
-                            .single();
-                        
-                        const { error: docUpdateError } = await supabase
-                            .from('document_requests')
-                            .update({
-                                conversation_count: (currentDoc?.conversation_count || 0) + 1,
-                                trust_level: insights.trustLevel,
-                                last_conversation_summary: insights.conversationSummary,
-                                last_ultravox_call_id: ultravoxCallId
-                            })
-                            .eq('id', metadata.document_request_id);
-                        
-                        if (docUpdateError) {
-                            logError('UltravoxWebhook', `Failed to update document request: ${docUpdateError.message}`);
-                        } else {
-                            // Schedule smart follow-up based on conversation insights
-                            try {
-                                const { SmartFollowupScheduler } = await import('../../document-collection/services/smart-followup-scheduler.js');
-                                const nextAction = await SmartFollowupScheduler.scheduleNextFollowup(
-                                    metadata.document_request_id,
-                                    insights
-                                );
-                                logInfo('UltravoxWebhook', `📅 Scheduled next followup: ${nextAction.reason} - ${nextAction.nextAttemptAt}`);
-                            } catch (schedulerError) {
-                                logError('UltravoxWebhook', `Failed to schedule followup: ${schedulerError.message}`);
-                            }
+                    if (docUpdateError) {
+                        logError('UltravoxWebhook', `Failed to update document request: ${docUpdateError.message}`);
+                    } else {
+                        // Schedule smart follow-up based on conversation insights
+                        try {
+                            const { SmartFollowupScheduler } = await import('../../document-collection/services/smart-followup-scheduler.js');
+                            const nextAction = await SmartFollowupScheduler.scheduleNextFollowup(
+                                metadata.document_request_id,
+                                insights
+                            );
+                            logInfo('UltravoxWebhook', `📅 Scheduled next followup: ${nextAction.reason} - ${nextAction.nextAttemptAt}`);
+                        } catch (schedulerError) {
+                            logError('UltravoxWebhook', `Failed to schedule followup: ${schedulerError.message}`);
                         }
                     }
-                } else {
-                    logWarn('UltravoxWebhook', `Skipping memory extraction - missing required metadata: callType=${callType}, agentId=${agentId}, phoneNumber=${phoneNumber}`);
                 }
             } catch (memoryError) {
                 logError('UltravoxWebhook', `Failed to extract conversation memory: ${memoryError.message}`);

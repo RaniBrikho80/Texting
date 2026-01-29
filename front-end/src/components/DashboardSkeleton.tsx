@@ -61,8 +61,8 @@ const SkeletonKPITile = ({ icon: Icon, color, delay = 0 }: {
   <motion.div
     variants={itemVariants}
     transition={{ delay }}
-    className="bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 
-             p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.1),_0_4px_16px_rgba(0,0,0,0.3)]
+    className="bg-white/50 dark:bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-200/50 dark:border-slate-700/50 
+             p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.1),_0_4px_16px_rgba(0,0,0,0.1)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1),_0_4px_16px_rgba(0,0,0,0.3)]
              relative overflow-hidden"
   >
     {/* Shimmer Effect */}
@@ -88,7 +88,7 @@ const SkeletonKPITile = ({ icon: Icon, color, delay = 0 }: {
           <motion.div 
             variants={pulseVariants}
             animate="animate"
-            className="h-3 w-20 bg-slate-600/50 rounded"
+            className="h-3 w-20 bg-slate-200 dark:bg-slate-600/50 rounded"
           />
         </div>
         
@@ -96,7 +96,7 @@ const SkeletonKPITile = ({ icon: Icon, color, delay = 0 }: {
           <motion.div 
             variants={pulseVariants}
             animate="animate"
-            className="h-8 w-16 bg-slate-600/70 rounded mb-1"
+            className="h-8 w-16 bg-slate-200 dark:bg-slate-600/70 rounded mb-1"
           />
         </div>
       </div>
@@ -120,8 +120,8 @@ const SkeletonCard = ({
   <motion.div
     variants={itemVariants}
     transition={{ delay }}
-    className={`bg-slate-800/30 backdrop-blur-xl rounded-xl border border-slate-700/50 
-               shadow-[inset_0_1px_0_rgba(255,255,255,0.1),_0_8px_32px_rgba(0,0,0,0.3)]
+    className={`bg-white/30 dark:bg-slate-800/30 backdrop-blur-xl rounded-xl border border-slate-200/50 dark:border-slate-700/50 
+               shadow-[inset_0_1px_0_rgba(255,255,255,0.1),_0_8px_32px_rgba(0,0,0,0.1)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1),_0_8px_32px_rgba(0,0,0,0.3)]
                overflow-hidden relative ${height}`}
   >
     {/* Ambient glow effect */}
@@ -129,7 +129,7 @@ const SkeletonCard = ({
                   opacity-50 group-hover:opacity-100 transition-opacity duration-300" />
     
     {/* Header */}
-    <div className="relative z-10 p-6 border-b border-slate-600/30">
+    <div className="relative z-10 p-6 border-b border-slate-200/50 dark:border-slate-600/30">
       <div className="flex items-start justify-between">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-3 mb-2">
@@ -140,22 +140,22 @@ const SkeletonCard = ({
             <motion.div 
               variants={pulseVariants}
               animate="animate"
-              className="h-4 w-32 bg-slate-600/50 rounded"
+              className="h-4 w-32 bg-slate-200 dark:bg-slate-200 dark:bg-slate-600/50 rounded"
             />
           </div>
           <motion.div 
             variants={pulseVariants}
             animate="animate"
-            className="h-3 w-24 bg-slate-700/40 rounded"
+            className="h-3 w-24 bg-slate-200/70 dark:bg-slate-700/40 rounded"
           />
         </div>
         
         <motion.div 
           variants={pulseVariants}
           animate="animate"
-          className="p-2 bg-slate-700/50 rounded-lg"
+          className="p-2 bg-slate-200 dark:bg-slate-700/50 rounded-lg"
         >
-          <div className="w-4 h-4 bg-slate-600/50 rounded" />
+          <div className="w-4 h-4 bg-slate-200 dark:bg-slate-600/50 rounded" />
         </motion.div>
       </div>
     </div>
@@ -167,23 +167,23 @@ const SkeletonCard = ({
           <motion.div 
             variants={pulseVariants}
             animate="animate"
-            className="h-6 bg-slate-600/50 rounded-lg w-3/4"
+            className="h-6 bg-slate-200 dark:bg-slate-600/50 rounded-lg w-3/4"
           />
           <div className="space-y-3">
             <motion.div 
               variants={pulseVariants}
               animate="animate"
-              className="h-4 bg-slate-700/40 rounded w-full"
+              className="h-4 bg-slate-200/70 dark:bg-slate-700/40 rounded w-full"
             />
             <motion.div 
               variants={pulseVariants}
               animate="animate"
-              className="h-4 bg-slate-700/40 rounded w-5/6"
+              className="h-4 bg-slate-200/70 dark:bg-slate-700/40 rounded w-5/6"
             />
             <motion.div 
               variants={pulseVariants}
               animate="animate"
-              className="h-4 bg-slate-700/40 rounded w-2/3"
+              className="h-4 bg-slate-200/70 dark:bg-slate-700/40 rounded w-2/3"
             />
           </div>
         </div>
@@ -280,33 +280,33 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
       {/* Sidebar Skeleton - Hidden on mobile, shown on desktop */}
       <motion.div 
         variants={itemVariants}
-        className="hidden lg:block fixed top-0 left-0 bottom-0 w-80 z-50 bg-slate-800/50 backdrop-blur-xl 
-                   border-r border-slate-700/50 shadow-[0_8px_32px_rgba(0,0,0,0.3)]"
+        className="hidden lg:block fixed top-0 left-0 bottom-0 w-80 z-50 bg-white/80 dark:bg-slate-800/50 backdrop-blur-xl 
+                   border-r border-slate-200/50 dark:border-slate-700/50 shadow-[0_8px_32px_rgba(0,0,0,0.1)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.3)]"
       >
         {/* Sidebar Header */}
-        <div className="p-6 border-b border-slate-600/50 bg-slate-800/30">
+        <div className="p-6 border-b border-slate-200/50 dark:border-slate-600/50 bg-slate-50/50 dark:bg-slate-800/30">
           <motion.div 
             variants={pulseVariants}
             animate="animate"
-            className="h-20 w-auto bg-slate-600/50 rounded-lg mb-4"
+            className="h-20 w-auto bg-slate-200 dark:bg-slate-600/50 rounded-lg mb-4"
           />
           
-          <div className="bg-slate-700/30 rounded-xl p-3 border border-slate-600/50">
+          <div className="bg-slate-100/50 dark:bg-slate-700/30 rounded-xl p-3 border border-slate-200/50 dark:border-slate-600/50">
             <div className="text-center space-y-2">
               <motion.div 
                 variants={pulseVariants}
                 animate="animate"
-                className="h-8 w-8 bg-slate-600/50 rounded-lg mx-auto"
+                className="h-8 w-8 bg-slate-200 dark:bg-slate-600/50 rounded-lg mx-auto"
               />
               <motion.div 
                 variants={pulseVariants}
                 animate="animate"
-                className="h-4 w-24 bg-slate-600/50 rounded mx-auto"
+                className="h-4 w-24 bg-slate-200 dark:bg-slate-600/50 rounded mx-auto"
               />
               <motion.div 
                 variants={pulseVariants}
                 animate="animate"
-                className="h-3 w-20 bg-slate-600/50 rounded mx-auto"
+                className="h-3 w-20 bg-slate-200 dark:bg-slate-600/50 rounded mx-auto"
               />
             </div>
           </div>
@@ -319,24 +319,24 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
               key={i}
               variants={itemVariants}
               transition={{ delay: i * 0.05 }}
-              className="flex items-center gap-4 px-6 py-3 rounded-xl bg-slate-700/30 
-                       border border-slate-600/30 relative overflow-hidden"
+              className="flex items-center gap-4 px-6 py-3 rounded-xl bg-slate-100/50 dark:bg-slate-700/30 
+                       border border-slate-200/50 dark:border-slate-600/30 relative overflow-hidden"
             >
               <motion.div 
                 variants={pulseVariants}
                 animate="animate"
-                className="w-9 h-9 bg-slate-600/50 rounded-lg"
+                className="w-9 h-9 bg-slate-200 dark:bg-slate-600/50 rounded-lg"
               />
               <div className="flex-1 space-y-1">
                 <motion.div 
                   variants={pulseVariants}
                   animate="animate"
-                  className="h-4 bg-slate-600/50 rounded w-3/4"
+                  className="h-4 bg-slate-200 dark:bg-slate-600/50 rounded w-3/4"
                 />
                 <motion.div 
                   variants={pulseVariants}
                   animate="animate"
-                  className="h-3 bg-slate-700/40 rounded w-1/2"
+                  className="h-3 bg-slate-200/70 dark:bg-slate-700/40 rounded w-1/2"
                 />
               </div>
             </motion.div>
@@ -344,13 +344,13 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
         </div>
 
         {/* Footer Actions */}
-        <div className="absolute bottom-0 left-0 right-0 p-3 border-t border-slate-600/50 bg-slate-800/30 space-y-2">
+        <div className="absolute bottom-0 left-0 right-0 p-3 border-t border-slate-200/50 dark:border-slate-600/50 bg-slate-50/50 dark:bg-slate-800/30 space-y-2">
           {Array.from({ length: 2 }).map((_, i) => (
             <motion.div
               key={i}
               variants={pulseVariants}
               animate="animate"
-              className="h-11 bg-slate-700/50 rounded-xl border border-slate-600/50"
+              className="h-11 bg-slate-200 dark:bg-slate-700/50 rounded-xl border border-slate-200/50 dark:border-slate-600/50"
             />
           ))}
         </div>
@@ -375,7 +375,7 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
             <motion.div 
               variants={pulseVariants}
               animate="animate"
-              className="h-9 sm:h-10 w-28 sm:w-32 bg-slate-700/50 rounded-lg sm:rounded-xl border border-slate-600/50"
+              className="h-9 sm:h-10 w-28 sm:w-32 bg-slate-200 dark:bg-slate-700/50 rounded-lg sm:rounded-xl border border-slate-200/50 dark:border-slate-600/50"
             />
           </div>
         </motion.div>
@@ -404,7 +404,7 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
                   <motion.div
                     variants={pulseVariants}
                     animate="animate"
-                    className="w-24 h-24 rounded-full bg-slate-600/50 border-4 border-slate-700/50"
+                    className="w-24 h-24 rounded-full bg-slate-200 dark:bg-slate-600/50 border-4 border-slate-700/50"
                   />
                   <div className="absolute inset-0 flex items-center justify-center">
                     <motion.div 
@@ -412,8 +412,8 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
                       animate="animate"
                       className="text-center"
                     >
-                      <div className="h-6 w-8 bg-slate-600/70 rounded mx-auto mb-1" />
-                      <div className="h-3 w-12 bg-slate-700/50 rounded" />
+                      <div className="h-6 w-8 bg-slate-200 dark:bg-slate-600/70 rounded mx-auto mb-1" />
+                      <div className="h-3 w-12 bg-slate-200 dark:bg-slate-700/50 rounded" />
                     </motion.div>
                   </div>
                 </div>
@@ -426,18 +426,18 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
                       <motion.div 
                         variants={pulseVariants}
                         animate="animate"
-                        className="w-4 h-4 bg-slate-600/50 rounded"
+                        className="w-4 h-4 bg-slate-200 dark:bg-slate-600/50 rounded"
                       />
                       <motion.div 
                         variants={pulseVariants}
                         animate="animate"
-                        className="h-3 w-12 bg-slate-700/40 rounded"
+                        className="h-3 w-12 bg-slate-200/70 dark:bg-slate-700/40 rounded"
                       />
                     </div>
                     <motion.div 
                       variants={pulseVariants}
                       animate="animate"
-                      className="h-6 w-8 bg-slate-600/70 rounded mx-auto mb-1"
+                      className="h-6 w-8 bg-slate-200 dark:bg-slate-600/70 rounded mx-auto mb-1"
                     />
                   </div>
                 ))}
@@ -452,17 +452,17 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
                 <motion.div 
                   variants={pulseVariants}
                   animate="animate"
-                  className="w-12 h-12 bg-slate-600/50 rounded-xl mx-auto mb-4"
+                  className="w-12 h-12 bg-slate-200 dark:bg-slate-600/50 rounded-xl mx-auto mb-4"
                 />
                 <motion.div 
                   variants={pulseVariants}
                   animate="animate"
-                  className="h-5 w-40 bg-slate-600/50 rounded mx-auto mb-2"
+                  className="h-5 w-40 bg-slate-200 dark:bg-slate-600/50 rounded mx-auto mb-2"
                 />
                 <motion.div 
                   variants={pulseVariants}
                   animate="animate"
-                  className="h-4 w-32 bg-slate-700/40 rounded mx-auto mb-4"
+                  className="h-4 w-32 bg-slate-200/70 dark:bg-slate-700/40 rounded mx-auto mb-4"
                 />
                 <motion.div 
                   variants={pulseVariants}
@@ -482,30 +482,30 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
                     key={i}
                     variants={itemVariants}
                     transition={{ delay: 0.1 * i + 0.7 }}
-                    className="p-3 rounded-lg bg-slate-700/30 border border-slate-600/30"
+                    className="p-3 rounded-lg bg-slate-100/50 dark:bg-slate-700/30 border border-slate-200/50 dark:border-slate-600/30"
                   >
                     <div className="flex items-center gap-3">
                       <motion.div 
                         variants={pulseVariants}
                         animate="animate"
-                        className="w-8 h-8 bg-slate-600/50 rounded-lg"
+                        className="w-8 h-8 bg-slate-200 dark:bg-slate-600/50 rounded-lg"
                       />
                       <div className="flex-1 space-y-2">
                         <motion.div 
                           variants={pulseVariants}
                           animate="animate"
-                          className="h-4 bg-slate-600/50 rounded w-3/4"
+                          className="h-4 bg-slate-200 dark:bg-slate-600/50 rounded w-3/4"
                         />
                         <motion.div 
                           variants={pulseVariants}
                           animate="animate"
-                          className="h-3 bg-slate-700/40 rounded w-1/2"
+                          className="h-3 bg-slate-200/70 dark:bg-slate-700/40 rounded w-1/2"
                         />
                       </div>
                       <motion.div 
                         variants={pulseVariants}
                         animate="animate"
-                        className="w-16 h-6 bg-slate-600/50 rounded-full"
+                        className="w-16 h-6 bg-slate-200 dark:bg-slate-600/50 rounded-full"
                       />
                     </div>
                   </motion.div>
@@ -529,35 +529,35 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
                     key={i}
                     variants={itemVariants}
                     transition={{ delay: 0.1 * i + 0.9 }}
-                    className="p-4 rounded-lg border bg-slate-700/30 border-slate-600/50"
+                    className="p-4 rounded-lg border bg-slate-100/50 dark:bg-slate-700/30 border-slate-200/50 dark:border-slate-600/50"
                   >
                     <div className="flex items-start gap-3">
                       <motion.div 
                         variants={pulseVariants}
                         animate="animate"
-                        className="w-8 h-8 bg-slate-600/50 rounded-lg flex-shrink-0"
+                        className="w-8 h-8 bg-slate-200 dark:bg-slate-600/50 rounded-lg flex-shrink-0"
                       />
                       <div className="min-w-0 flex-1 space-y-2">
                         <motion.div 
                           variants={pulseVariants}
                           animate="animate"
-                          className="h-4 bg-slate-600/50 rounded w-3/4"
+                          className="h-4 bg-slate-200 dark:bg-slate-600/50 rounded w-3/4"
                         />
                         <motion.div 
                           variants={pulseVariants}
                           animate="animate"
-                          className="h-3 bg-slate-700/40 rounded w-full"
+                          className="h-3 bg-slate-200/70 dark:bg-slate-700/40 rounded w-full"
                         />
                         <div className="flex items-center gap-2 mt-3">
                           <motion.div 
                             variants={pulseVariants}
                             animate="animate"
-                            className="h-3 w-16 bg-slate-700/40 rounded"
+                            className="h-3 w-16 bg-slate-200/70 dark:bg-slate-700/40 rounded"
                           />
                           <motion.div 
                             variants={pulseVariants}
                             animate="animate"
-                            className="h-5 w-12 bg-slate-600/50 rounded-full"
+                            className="h-5 w-12 bg-slate-200 dark:bg-slate-600/50 rounded-full"
                           />
                         </div>
                       </div>
@@ -581,13 +581,13 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
                       animate="animate"
                       className={`flex-1 p-3 rounded-lg border transition-all duration-200
                                ${i === 0 
-                                 ? 'bg-slate-700/50 border-slate-500/50' 
+                                 ? 'bg-slate-200 dark:bg-slate-700/50 border-slate-500/50' 
                                  : 'bg-slate-800/30 border-slate-700/30'
                                }`}
                     >
                       <div className="text-center space-y-2">
-                        <div className="h-3 bg-slate-600/50 rounded w-8 mx-auto" />
-                        <div className="h-5 bg-slate-600/70 rounded w-12 mx-auto" />
+                        <div className="h-3 bg-slate-200 dark:bg-slate-600/50 rounded w-8 mx-auto" />
+                        <div className="h-5 bg-slate-200 dark:bg-slate-600/70 rounded w-12 mx-auto" />
                       </div>
                     </motion.div>
                   ))}
@@ -598,7 +598,7 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
                   <motion.div 
                     variants={pulseVariants}
                     animate="animate"
-                    className="absolute inset-0 bg-slate-600/50 rounded-lg"
+                    className="absolute inset-0 bg-slate-200 dark:bg-slate-600/50 rounded-lg"
                   />
                   
                   {/* Simulated chart line */}
@@ -618,18 +618,18 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
                 </div>
                 
                 {/* Summary Stats */}
-                <div className="grid grid-cols-3 gap-4 pt-2 border-t border-slate-600/30">
+                <div className="grid grid-cols-3 gap-4 pt-2 border-t border-slate-200/50 dark:border-slate-600/30">
                   {Array.from({ length: 3 }).map((_, i) => (
                     <div key={i} className="text-center">
                       <motion.div 
                         variants={pulseVariants}
                         animate="animate"
-                        className="h-3 w-12 bg-slate-700/40 rounded mx-auto mb-1"
+                        className="h-3 w-12 bg-slate-200/70 dark:bg-slate-700/40 rounded mx-auto mb-1"
                       />
                       <motion.div 
                         variants={pulseVariants}
                         animate="animate"
-                        className="h-4 w-8 bg-slate-600/50 rounded mx-auto"
+                        className="h-4 w-8 bg-slate-200 dark:bg-slate-600/50 rounded mx-auto"
                       />
                     </div>
                   ))}
@@ -649,13 +649,13 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
             <motion.div 
               variants={pulseVariants}
               animate="animate"
-              className="h-8 w-48 bg-slate-600/50 rounded-lg"
+              className="h-8 w-48 bg-slate-200 dark:bg-slate-600/50 rounded-lg"
             />
             
             <motion.div 
               variants={pulseVariants}
               animate="animate"
-              className="h-11 w-32 bg-slate-700/50 rounded-xl border border-slate-600/50"
+              className="h-11 w-32 bg-slate-200 dark:bg-slate-700/50 rounded-xl border border-slate-200/50 dark:border-slate-600/50"
             />
           </div>
 
@@ -668,22 +668,22 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
                   <motion.div 
                     variants={pulseVariants}
                     animate="animate"
-                    className="h-10 bg-slate-600/50 rounded-lg"
+                    className="h-10 bg-slate-200 dark:bg-slate-600/50 rounded-lg"
                   />
                   
-                  <div className="mt-6 pt-4 border-t border-slate-600/50">
+                  <div className="mt-6 pt-4 border-t border-slate-200/50 dark:border-slate-600/50">
                     <div className="grid grid-cols-1 gap-3">
                       {Array.from({ length: 2 }).map((_, i) => (
                         <div key={i}>
                           <motion.div 
                             variants={pulseVariants}
                             animate="animate"
-                            className="h-3 w-16 bg-slate-700/40 rounded mb-2"
+                            className="h-3 w-16 bg-slate-200/70 dark:bg-slate-700/40 rounded mb-2"
                           />
                           <motion.div 
                             variants={pulseVariants}
                             animate="animate"
-                            className="h-8 bg-slate-700/50 rounded-lg border border-slate-600/50"
+                            className="h-8 bg-slate-200 dark:bg-slate-700/50 rounded-lg border border-slate-200/50 dark:border-slate-600/50"
                           />
                         </div>
                       ))}
@@ -700,28 +700,28 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
                   <motion.div 
                     variants={pulseVariants}
                     animate="animate"
-                    className="w-16 h-16 bg-slate-600/50 rounded-2xl mx-auto mb-4"
+                    className="w-16 h-16 bg-slate-200 dark:bg-slate-600/50 rounded-2xl mx-auto mb-4"
                   />
                   <motion.div 
                     variants={pulseVariants}
                     animate="animate"
-                    className="h-5 w-32 bg-slate-600/50 rounded mx-auto mb-2"
+                    className="h-5 w-32 bg-slate-200 dark:bg-slate-600/50 rounded mx-auto mb-2"
                   />
                   <motion.div 
                     variants={pulseVariants}
                     animate="animate"
-                    className="h-4 w-40 bg-slate-700/40 rounded mx-auto"
+                    className="h-4 w-40 bg-slate-200/70 dark:bg-slate-700/40 rounded mx-auto"
                   />
                 </div>
                 
                 {/* Action buttons */}
-                <div className="flex items-center gap-2 pt-4 border-t border-slate-600/50">
+                <div className="flex items-center gap-2 pt-4 border-t border-slate-200/50 dark:border-slate-600/50">
                   {Array.from({ length: 3 }).map((_, i) => (
                     <motion.div 
                       key={i}
                       variants={pulseVariants}
                       animate="animate"
-                      className="flex-1 h-8 bg-slate-700/50 rounded-lg border border-slate-600/50"
+                      className="flex-1 h-8 bg-slate-200 dark:bg-slate-700/50 rounded-lg border border-slate-200/50 dark:border-slate-600/50"
                     />
                   ))}
                 </div>
@@ -737,30 +737,30 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
                       key={i}
                       variants={itemVariants}
                       transition={{ delay: 0.1 * i + 1.4 }}
-                      className="bg-slate-700/30 rounded-lg border border-slate-600/30 p-4"
+                      className="bg-slate-100/50 dark:bg-slate-700/30 rounded-lg border border-slate-200/50 dark:border-slate-600/30 p-4"
                     >
                       <div className="flex items-center gap-3">
                         <motion.div 
                           variants={pulseVariants}
                           animate="animate"
-                          className="w-10 h-10 bg-slate-600/50 rounded-lg"
+                          className="w-10 h-10 bg-slate-200 dark:bg-slate-600/50 rounded-lg"
                         />
                         <div className="flex-1 space-y-2">
                           <motion.div 
                             variants={pulseVariants}
                             animate="animate"
-                            className="h-4 bg-slate-600/50 rounded w-3/4"
+                            className="h-4 bg-slate-200 dark:bg-slate-600/50 rounded w-3/4"
                           />
                           <motion.div 
                             variants={pulseVariants}
                             animate="animate"
-                            className="h-3 bg-slate-700/40 rounded w-1/2"
+                            className="h-3 bg-slate-200/70 dark:bg-slate-700/40 rounded w-1/2"
                           />
                         </div>
                         <motion.div 
                           variants={pulseVariants}
                           animate="animate"
-                          className="w-16 h-6 bg-slate-600/50 rounded"
+                          className="w-16 h-6 bg-slate-200 dark:bg-slate-600/50 rounded"
                         />
                       </div>
                     </motion.div>
@@ -775,7 +775,7 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
         <motion.div
           variants={itemVariants}
           transition={{ delay: 1.5 }}
-          className="fixed bottom-8 right-8 bg-slate-800/90 backdrop-blur-xl border border-slate-700/50 
+          className="fixed bottom-8 right-8 bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl border border-slate-200/50 dark:border-slate-700/50 
                    rounded-2xl p-6 shadow-[0_8px_32px_rgba(0,0,0,0.4)]"
         >
           <div className="flex items-center gap-4">
@@ -788,12 +788,12 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
               <motion.div 
                 variants={pulseVariants}
                 animate="animate"
-                className="h-4 w-32 bg-slate-600/50 rounded mb-1"
+                className="h-4 w-32 bg-slate-200 dark:bg-slate-600/50 rounded mb-1"
               />
               <motion.div 
                 variants={pulseVariants}
                 animate="animate"
-                className="h-3 w-24 bg-slate-700/40 rounded"
+                className="h-3 w-24 bg-slate-200/70 dark:bg-slate-700/40 rounded"
               />
             </div>
           </div>

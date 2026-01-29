@@ -8,8 +8,11 @@ import { ManualDialModal } from "../components/ManualDialModal";
 import { CreateCampaignModal } from "../components/CreateCampaignModal";
 import ActiveCallsDisplay from "../components/ActiveCallsDisplay";
 import { ActiveCallsDetailedViewModal } from "../components/ActiveCallsDetailedViewModal";
+import { OutboundUpsellModal } from "../components/OutboundUpsellModal";
 import { useOrganization } from "../lib/context";
 import { useTheme } from "../contexts/ThemeContext";
+import { preloadVoiceVideos } from "../utils/videoPreloader";
+import { planDetectionAPI } from "../services/planDetectionApi";
 
 export function OutboundCallingPage() {
   const { theme } = useTheme();
@@ -23,6 +26,10 @@ export function OutboundCallingPage() {
   const [campaignsSuspended, setCampaignsSuspended] = useState(false);
   const [loadingSuspensionStatus, setLoadingSuspensionStatus] = useState(true);
   const [showRequirementsModal, setShowRequirementsModal] = useState(false);
+  const [hasOngoingCampaign, setHasOngoingCampaign] = useState(true); // Default to true to hide button until we know
+  const [campaignStatusLoaded, setCampaignStatusLoaded] = useState(false); // Track when we've received campaign status
+  const [showUpsellModal, setShowUpsellModal] = useState(false);
+  const [hasOutboundAccess, setHasOutboundAccess] = useState<boolean | null>(null);
   
   // Balance Requirements Check
   const [requirementsCheck, setRequirementsCheck] = useState<{
@@ -105,6 +112,35 @@ export function OutboundCallingPage() {
     checkRequirements();
   }, [organization?.id]);
 
+  // Check if user has outbound campaign access
+  useEffect(() => {
+    const checkOutboundAccess = async () => {
+      if (!organization?.id) {
+        setHasOutboundAccess(false);
+        return;
+      }
+
+      try {
+        const planOverview = await planDetectionAPI.getPlanOverview(organization.id);
+        if (planOverview.success && planOverview.data) {
+          const { ui_configuration, active_services } = planOverview.data;
+          const hasEnterprise = ui_configuration.enterprise_features_enabled;
+          const hasOutboundService = active_services.some(
+            (s) => s.service_type === 'outbound' && s.status === 'active'
+          );
+          setHasOutboundAccess(hasEnterprise || hasOutboundService);
+        } else {
+          setHasOutboundAccess(false);
+        }
+      } catch (error) {
+        console.error('Error checking outbound access:', error);
+        setHasOutboundAccess(false);
+      }
+    };
+
+    checkOutboundAccess();
+  }, [organization?.id]);
+
   // Check campaign suspension status
   useEffect(() => {
     const checkSuspensionStatus = async () => {
@@ -136,6 +172,16 @@ export function OutboundCallingPage() {
 
     checkSuspensionStatus();
   }, [organization?.id]);
+
+  useEffect(() => {
+    preloadVoiceVideos();
+  }, []);
+
+  // Callback to receive campaign status from CampaignDashboard (single source of truth)
+  const handleCampaignStatusChange = useCallback((hasOngoing: boolean) => {
+    setHasOngoingCampaign(hasOngoing);
+    setCampaignStatusLoaded(true); // Mark that we've received the campaign status
+  }, []);
 
   // Animation variants
   const pageVariants = {
@@ -240,12 +286,24 @@ export function OutboundCallingPage() {
 
   // Handle create campaign button click
   const handleCreateCampaignClick = useCallback(() => {
+    // First check if user has outbound access (enterprise or outbound subscription)
+    // Block if still loading (null) or explicitly no access (false)
+    if (hasOutboundAccess !== true) {
+      // If still loading, don't show upsell yet - just block
+      if (hasOutboundAccess === null) {
+        return;
+      }
+      setShowUpsellModal(true);
+      return;
+    }
+    
+    // Then check balance requirements
     if (!requirementsCheck.loading && !requirementsCheck.meetsAllRequirements) {
       setShowRequirementsModal(true);
     } else {
       setShowCreateCampaignModal(true);
     }
-  }, [requirementsCheck.loading, requirementsCheck.meetsAllRequirements]);
+  }, [hasOutboundAccess, requirementsCheck.loading, requirementsCheck.meetsAllRequirements]);
 
   // Memoize particles to prevent re-randomization on every render
   const particles = useMemo(() => 
@@ -266,12 +324,15 @@ export function OutboundCallingPage() {
       exit="exit"
       className="min-h-screen relative overflow-hidden"
       style={{
-        background: `
-          radial-gradient(ellipse at 30% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
-          linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%),
-          radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
-          radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.1) 0%, transparent 50%)
-        `,
+        background: theme === 'dark'
+          ? `radial-gradient(ellipse at 30% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+             linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%),
+             radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
+             radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.1) 0%, transparent 50%)`
+          : `radial-gradient(ellipse at 30% 20%, rgba(99, 102, 241, 0.08) 0%, transparent 50%),
+             linear-gradient(135deg, #F5F0EA 0%, #EAE1D8 25%, #E5DBD1 50%, #EAE1D8 75%, #F5F0EA 100%),
+             radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.06) 0%, transparent 50%),
+             radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.06) 0%, transparent 50%)`,
       }}
     >
       {/* Floating particles background */}
@@ -279,7 +340,7 @@ export function OutboundCallingPage() {
         {particles.map((particle) => (
           <motion.div
             key={particle.id}
-            className="absolute w-1 h-1 bg-white/10 rounded-full"
+            className={`absolute w-1 h-1 rounded-full ${theme === 'dark' ? 'bg-white/10' : 'bg-indigo-500/15'}`}
             style={{
               left: `${particle.left}%`,
               top: `${particle.top}%`,
@@ -320,11 +381,9 @@ export function OutboundCallingPage() {
                     stiffness: 200,
                     damping: 15,
                   }}
-                  className="w-12 h-12 bg-slate-700/50 
-                           rounded-2xl flex items-center justify-center 
-                           shadow-lg
-                           hover:shadow-xl
-                           transition-all duration-300"
+                  className={`w-12 h-12 rounded-2xl flex items-center justify-center 
+                           shadow-lg hover:shadow-xl transition-all duration-300
+                           ${theme === 'dark' ? 'bg-slate-700/50' : 'bg-slate-200/70'}`}
                 >
                   <img
                     src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/images/megaphone%20(2).png"
@@ -338,7 +397,7 @@ export function OutboundCallingPage() {
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.3, duration: 0.4 }}
-                    className={`text-3xl font-bold leading-tight ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}
+                    className="text-3xl font-bold leading-tight text-theme-primary"
                   >
                     Outbound Campaigns
                   </motion.h1>
@@ -346,28 +405,30 @@ export function OutboundCallingPage() {
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.4, duration: 0.4 }}
-                    className={`mt-1 ${theme === 'dark' ? 'text-white/70' : 'text-gray-600'}`}
+                    className="mt-1 text-theme-secondary"
                   >
                     AI-powered campaign management & dialing
                   </motion.p>
                 </div>
               </div>
 
-              {/* New Campaign Button */}
-              <motion.button
-                onClick={handleCreateCampaignClick}
-                className="inline-flex items-center gap-3 px-6 py-3.5
-                         bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700
-                         text-white font-semibold rounded-2xl
-                         shadow-lg hover:shadow-xl
-                         transition-all duration-200
-                         focus:outline-none focus:ring-2 focus:ring-emerald-500/50
-                         border border-white/10 cursor-pointer"
-                title="Create a new campaign"
-              >
-                <Plus className="w-5 h-5" />
-                New Campaign
-              </motion.button>
+              {/* New Campaign Button - Only show after status loaded and no ongoing campaign */}
+              {campaignStatusLoaded && !hasOngoingCampaign && (
+                <motion.button
+                  onClick={handleCreateCampaignClick}
+                  className="inline-flex items-center gap-3 px-6 py-3.5
+                           bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700
+                           text-white font-semibold rounded-2xl
+                           shadow-lg hover:shadow-xl
+                           transition-all duration-200
+                           focus:outline-none focus:ring-2 focus:ring-emerald-500/50
+                           border border-white/10 cursor-pointer"
+                  title="Create a new campaign"
+                >
+                  <Plus className="w-5 h-5" />
+                  New Campaign
+                </motion.button>
+              )}
             </motion.div>
 
             {/* Suspended Campaigns Banner */}
@@ -459,7 +520,7 @@ export function OutboundCallingPage() {
 
             {/* Campaign Dashboard */}
             <div className="mt-3 md:mt-4">
-              <CampaignDashboard />
+              <CampaignDashboard onCampaignStatusChange={handleCampaignStatusChange} />
             </div>
 
             {/* Manual Dial Section - Hidden */}
@@ -629,6 +690,12 @@ export function OutboundCallingPage() {
             </motion.div>
           </div>
         )}
+
+        {/* Outbound Upsell Modal for non-enterprise users */}
+        <OutboundUpsellModal
+          isOpen={showUpsellModal}
+          onClose={() => setShowUpsellModal(false)}
+        />
       </DashboardLayout>
     </motion.div>
   );

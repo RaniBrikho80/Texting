@@ -184,7 +184,7 @@ export default class AgentGuardrailsEngine {
   static async aiPromptInjectionDetection(message) {
     try {
       const response = await openai.chat.completions.create({
-        model: 'google/gemini-2.0-flash-exp:free',
+        model: 'google/gemini-3-flash-preview',
         messages: [
           {
             role: 'system',

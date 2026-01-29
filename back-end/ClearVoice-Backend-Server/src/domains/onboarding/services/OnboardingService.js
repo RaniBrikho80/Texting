@@ -3,7 +3,7 @@ import OrganizationService from '../../organizations/services/OrganizationServic
 import OrganizationAdminService from '../../organizations/services/OrganizationAdminService.js';
 import IndustryTemplateService from '../../organizations/services/IndustryTemplateService.js';
 import RBACService from '../../organizations/services/RBACService.js';
-import EmailService from '../../notifications/services/EmailService.js';
+import emailService from '../../notifications/services/EmailService.js';
 import SubscriptionService from '../../billing/services/SubscriptionService.js';
 import BusinessIntelligenceService from '../../organizations/services/BusinessIntelligenceService.js';
 import { provisionVoicemailNumber } from '../../telephony/services/dids.js';
@@ -37,7 +37,7 @@ class OnboardingService {
         this.organizationAdminService = new OrganizationAdminService();
         this.industryTemplateService = new IndustryTemplateService();
         this.rbacService = new RBACService();
-        this.emailService = new EmailService();
+        this.emailService = emailService;
         this.subscriptionService = SubscriptionService;
         this.businessIntelligenceService = new BusinessIntelligenceService();
         this.legalOnboardingService = new LegalOnboardingService();
@@ -451,6 +451,7 @@ class OnboardingService {
                     referral_source,
                     marketing_consent = false,
                     sales_follow_up_consent = false,
+                    sms_consent = false,
                     acquisition_campaign,
                     utm_source,
                     utm_medium,
@@ -468,6 +469,7 @@ class OnboardingService {
                         referral_source,
                         marketing_consent,
                         sales_follow_up_consent,
+                        sms_consent,
                         acquisition_campaign,
                         utm_source,
                         utm_medium,
@@ -666,12 +668,82 @@ class OnboardingService {
                 })
                 .eq('id', userId);
 
-            // Mark organization setup as completed and submit for approval
+            // Determine organization status based on billing model
+            // Self-service subscription customers (billing_model === 'subscription') are auto-approved
+            // Enterprise/non-subscription customers require manual approval (status: 'pending_approval')
+            let finalStatus = 'pending_approval';
+            let isSubscriptionOrg = false;
+            
+            // Fetch the organization's billing model to determine if auto-approval applies
+            const { data: orgBillingData, error: billingQueryError } = await this.supabase
+                .from('organizations')
+                .select('billing_model')
+                .eq('id', organization.id)
+                .single();
+            
+            if (billingQueryError) {
+                logWarn('OnboardingService', 'Failed to fetch billing model, checking fallback', {
+                    organizationId: organization.id,
+                    error: billingQueryError.message
+                });
+            }
+            
+            // Primary check: billing_model === 'subscription'
+            if (orgBillingData?.billing_model === 'subscription') {
+                isSubscriptionOrg = true;
+            } else if (!orgBillingData?.billing_model || orgBillingData.billing_model === null) {
+                // Fallback: Check if org has active subscription records when billing_model is not set
+                // This handles legacy orgs or edge cases where billing_model wasn't populated
+                try {
+                    const { data: subscriptionRecords, error: subError } = await this.supabase
+                        .from('organization_subscriptions')
+                        .select('id, status')
+                        .eq('organization_id', organization.id)
+                        .in('status', ['active', 'trialing'])
+                        .limit(1);
+                    
+                    if (subError) {
+                        logWarn('OnboardingService', 'Fallback subscription query failed', {
+                            organizationId: organization.id,
+                            error: subError.message
+                        });
+                    } else if (subscriptionRecords && subscriptionRecords.length > 0) {
+                        isSubscriptionOrg = true;
+                        logInfo('OnboardingService', 'Detected subscription via fallback check', {
+                            organizationId: organization.id,
+                            subscriptionRecordId: subscriptionRecords[0].id,
+                            subscriptionStatus: subscriptionRecords[0].status
+                        });
+                    }
+                } catch (fallbackError) {
+                    logWarn('OnboardingService', 'Fallback subscription check failed with exception', {
+                        organizationId: organization.id,
+                        error: fallbackError.message
+                    });
+                }
+            }
+            
+            if (isSubscriptionOrg) {
+                finalStatus = 'active';
+                logInfo('OnboardingService', 'Auto-approving subscription customer organization', {
+                    organizationId: organization.id,
+                    billingModel: orgBillingData?.billing_model,
+                    reason: 'Subscription org detected - no manual approval required'
+                });
+            } else {
+                logInfo('OnboardingService', 'Requiring manual approval for non-subscription organization', {
+                    organizationId: organization.id,
+                    billingModel: orgBillingData?.billing_model || 'not_set',
+                    reason: 'Enterprise or unknown billing model - requires manual review'
+                });
+            }
+
+            // Mark organization setup as completed with appropriate status
             await this.supabase
                 .from('organizations')
                 .update({
                     setup_completed: true,
-                    status: 'pending_approval',  // Change status from pending_setup to pending_approval
+                    status: finalStatus,
                     approval_submitted_at: new Date().toISOString()
                 })
                 .eq('id', organization.id);
@@ -1397,13 +1469,18 @@ class OnboardingService {
 
     /**
      * Complete organization setup after successful payment
+     * @param {string} userId - User ID
+     * @param {Object} organizationData - Organization data
+     * @param {string} subscriptionId - Subscription ID
+     * @param {Object} userData - Optional user personal data (first_name, last_name)
      */
-    async completeOrganizationSetup(userId, organizationData, subscriptionId) {
+    async completeOrganizationSetup(userId, organizationData, subscriptionId, userData = null) {
         try {
             logInfo('OnboardingService', 'Completing organization setup', {
                 userId,
                 organizationData,
-                subscriptionId
+                subscriptionId,
+                hasUserData: !!userData
             });
 
             // Validate user exists and has paid subscription
@@ -1421,16 +1498,89 @@ class OnboardingService {
                 throw new Error('User account is not active');
             }
 
-            // Verify subscription exists and is active
-            const userSubscriptions = await this.subscriptionService.getUserSubscriptions(userId, 'active');
-            const subscription = userSubscriptions.find(sub => sub.id === subscriptionId);
+            // Update user personal info if provided (first_name, last_name)
+            if (userData && (userData.first_name || userData.last_name)) {
+                const fullName = [userData.first_name, userData.last_name].filter(Boolean).join(' ');
+                const userUpdateData = {
+                    updated_at: new Date().toISOString()
+                };
+                
+                if (fullName) {
+                    userUpdateData.full_name = fullName;
+                }
+                
+                const { error: userUpdateError } = await this.supabase
+                    .from('users')
+                    .update(userUpdateData)
+                    .eq('id', userId);
+                
+                if (userUpdateError) {
+                    logWarn('OnboardingService', 'Failed to update user personal info', {
+                        userId,
+                        error: userUpdateError.message
+                    });
+                    // Don't fail the entire process if user update fails
+                } else {
+                    logInfo('OnboardingService', 'Updated user personal info', {
+                        userId,
+                        fullName
+                    });
+                }
+            }
+
+            // Verify subscription exists and is active or trialing (trial promo codes create trialing subscriptions)
+            let userSubscriptions = await this.subscriptionService.getUserSubscriptions(userId, 'active');
+            let subscription = userSubscriptions.find(sub => sub.id === subscriptionId);
+            
+            // If not found in active, check for trialing subscriptions (free trial promo codes)
+            if (!subscription) {
+                const trialingSubscriptions = await this.subscriptionService.getUserSubscriptions(userId, 'trialing');
+                subscription = trialingSubscriptions.find(sub => sub.id === subscriptionId);
+            }
+            
+            // If still not found, check organization_subscriptions directly
+            // (subscriptions created via promo code flow are stored directly in organization_subscriptions)
+            if (!subscription) {
+                const { data: orgSubscription, error: orgSubError } = await this.supabase
+                    .from('organization_subscriptions')
+                    .select('id, status, metadata, organization_id')
+                    .eq('id', subscriptionId)
+                    .in('status', ['active', 'trialing'])
+                    .single();
+                
+                if (orgSubscription) {
+                    logInfo('OnboardingService', 'Found subscription in organization_subscriptions', {
+                        subscriptionId,
+                        status: orgSubscription.status,
+                        organizationId: orgSubscription.organization_id
+                    });
+                    subscription = orgSubscription;
+                }
+            }
             
             if (!subscription) {
                 throw new Error('Active subscription not found. Please complete payment first.');
             }
 
             // Validate required organization data
-            const { name, type, industry, description } = organizationData;
+            const { 
+                name, 
+                type, 
+                industry, 
+                description,
+                // Marketing/consent data
+                marketing_consent = false,
+                sales_follow_up_consent = false,
+                sms_consent = false,
+                referral_source,
+                utm_source,
+                utm_medium,
+                utm_campaign,
+                utm_term,
+                utm_content,
+                // Customer profile data
+                customer_profile = {}
+            } = organizationData;
             if (!name || !type) {
                 throw new Error('Organization name and type are required');
             }
@@ -1444,6 +1594,7 @@ class OnboardingService {
                         id,
                         name,
                         status,
+                        setup_completed,
                         industry_template_id
                     )
                 `)
@@ -1455,13 +1606,86 @@ class OnboardingService {
             if (existingRoles && existingRoles.length > 0) {
                 const existingOrg = existingRoles[0].organizations;
                 
-                // If organization is already active/completed, don't allow creating another
-                if (existingOrg.status === 'active') {
+                // If organization is already active AND setup is completed, don't allow creating another
+                // But if active with setup_completed=false, this means subscription was created but wizard not finished
+                if (existingOrg.status === 'active' && existingOrg.setup_completed === true) {
                     throw new Error('User is already part of an active organization');
                 }
                 
-                // If organization is pending setup, update it to pending approval
-                if (existingOrg.status === 'pending_setup') {
+                // If organization is active but setup not completed, this can happen for subscription orgs
+                // Subscription orgs are set to 'active' immediately, but wizard hasn't finished yet
+                if (existingOrg.status === 'active' && existingOrg.setup_completed !== true) {
+                    // Check if this is a subscription organization - they should stay active
+                    const { data: orgBillingData } = await this.supabase
+                        .from('organizations')
+                        .select('billing_model')
+                        .eq('id', existingOrg.id)
+                        .single();
+                    
+                    const isSubscriptionOrg = orgBillingData?.billing_model === 'subscription';
+                    
+                    if (isSubscriptionOrg) {
+                        logInfo('OnboardingService', 'Subscription org completing wizard - keeping active status', {
+                            userId,
+                            organizationId: existingOrg.id,
+                            currentStatus: existingOrg.status,
+                            billingModel: orgBillingData?.billing_model
+                        });
+                        
+                        // Keep the organization active since it's a subscription customer
+                        const { data: updatedOrg, error: updateError } = await this.supabase
+                            .from('organizations')
+                            .update({
+                                name,
+                                organization_type: type,
+                                industry,
+                                description,
+                                status: 'active', // Keep active for subscription customers
+                                setup_completed: true,
+                                updated_at: new Date().toISOString()
+                            })
+                            .eq('id', existingOrg.id)
+                            .select()
+                            .single();
+
+                        if (updateError || !updatedOrg) {
+                            throw new Error('Failed to update existing organization');
+                        }
+
+                        organization = updatedOrg;
+                    } else {
+                        logWarn('OnboardingService', 'UNEXPECTED: Found active non-subscription organization with incomplete setup - transitioning to pending_approval', {
+                            userId,
+                            organizationId: existingOrg.id,
+                            currentStatus: existingOrg.status,
+                            setupCompleted: existingOrg.setup_completed,
+                            billingModel: orgBillingData?.billing_model,
+                            action: 'Transitioning to pending_approval for admin review'
+                        });
+
+                        // Update the existing organization and transition to pending_approval (not keeping active)
+                        const { data: updatedOrg, error: updateError } = await this.supabase
+                            .from('organizations')
+                            .update({
+                                name,
+                                organization_type: type,
+                                industry,
+                                description,
+                                status: 'pending_approval', // Transition to pending_approval for admin review
+                                setup_completed: true,
+                                updated_at: new Date().toISOString()
+                            })
+                            .eq('id', existingOrg.id)
+                            .select()
+                            .single();
+
+                        if (updateError || !updatedOrg) {
+                            throw new Error('Failed to update existing organization');
+                        }
+
+                        organization = updatedOrg;
+                    }
+                } else if (existingOrg.status === 'pending_setup') {
                     logInfo('OnboardingService', 'Updating existing organization from pending_setup to pending_approval', {
                         userId,
                         organizationId: existingOrg.id,
@@ -1477,6 +1701,7 @@ class OnboardingService {
                             industry,
                             description,
                             status: 'pending_approval', // Move to pending approval for admin review
+                            setup_completed: true,
                             updated_at: new Date().toISOString()
                         })
                         .eq('id', existingOrg.id)
@@ -1505,6 +1730,7 @@ class OnboardingService {
                             industry,
                             description,
                             status: 'pending_approval', // Keep pending approval status
+                            setup_completed: true,
                             updated_at: new Date().toISOString()
                         })
                         .eq('id', existingOrg.id)
@@ -1520,16 +1746,44 @@ class OnboardingService {
                     throw new Error('User is already part of an organization');
                 }
             } else {
-                // Create new organization only if user has none
+                // No existing user_roles found - this is unexpected if subscriptionId was provided
+                // because SubscriptionService should have created the org and user_roles
+                logWarn('OnboardingService', 'UNEXPECTED: No user_roles found during organization setup', {
+                    userId,
+                    subscriptionId,
+                    hasSubscription: !!subscription,
+                    action: 'Checking if subscription org exists before creating new one'
+                });
+
+                // Check if there's an organization linked to this subscription that we should use
+                if (subscription && subscription.organization_id) {
+                    logError('OnboardingService', 'CRITICAL: Subscription has org but user has no role - possible role insertion failure', {
+                        userId,
+                        subscriptionId,
+                        subscriptionOrgId: subscription.organization_id
+                    });
+                    throw new Error('Organization setup failed: User role not found for subscription organization. Please contact support.');
+                }
+
+                // Legacy fallback: Create new organization with pending_approval status (NOT active)
+                // Since wizard is being completed, go directly to pending_approval for admin review
+                // This should rarely happen - only for edge cases without subscriptions
+                logWarn('OnboardingService', 'Creating new organization via fallback path with pending_approval status', {
+                    userId,
+                    subscriptionId,
+                    reason: 'No existing organization or subscription organization found'
+                });
+
                 organization = await this.organizationService.createOrganization({
                     name,
                     type,
                     industry,
                     description,
                     created_by: userId,
-                    status: 'active',
-                    owner_user_id: userId, // Set the creator as owner
-                    industry_template_id: null // Will be set after template application
+                    status: 'pending_approval', // Wizard complete, requires admin approval (never active)
+                    setup_completed: true,
+                    owner_user_id: userId,
+                    industry_template_id: null
                 });
             }
 
@@ -1591,6 +1845,105 @@ class OnboardingService {
                     onboarding_completed_at: new Date().toISOString()
                 })
                 .eq('id', userId);
+
+            // Save marketing profile with consent data (including SMS consent for 10DLC compliance)
+            const hasMarketingData = marketing_consent || sales_follow_up_consent || sms_consent || 
+                                     referral_source || utm_source || utm_medium || utm_campaign;
+            
+            if (hasMarketingData) {
+                try {
+                    // Check if marketing profile already exists
+                    const { data: existingProfile } = await this.supabase
+                        .from('organization_marketing_profiles')
+                        .select('id')
+                        .eq('organization_id', organization.id)
+                        .single();
+
+                    if (existingProfile) {
+                        // Update existing profile
+                        await this.supabase
+                            .from('organization_marketing_profiles')
+                            .update({
+                                marketing_consent,
+                                sales_follow_up_consent,
+                                sms_consent,
+                                referral_source,
+                                utm_source,
+                                utm_medium,
+                                utm_campaign,
+                                utm_term,
+                                utm_content,
+                                updated_at: new Date().toISOString()
+                            })
+                            .eq('id', existingProfile.id);
+                    } else {
+                        // Insert new profile
+                        await this.supabase
+                            .from('organization_marketing_profiles')
+                            .insert({
+                                organization_id: organization.id,
+                                marketing_consent,
+                                sales_follow_up_consent,
+                                sms_consent,
+                                referral_source,
+                                utm_source,
+                                utm_medium,
+                                utm_campaign,
+                                utm_term,
+                                utm_content
+                            });
+                    }
+                    
+                    logInfo('OnboardingService', 'Saved marketing/consent profile', {
+                        organizationId: organization.id,
+                        smsConsent: sms_consent,
+                        marketingConsent: marketing_consent
+                    });
+                } catch (marketingError) {
+                    logWarn('OnboardingService', 'Failed to save marketing profile', {
+                        organizationId: organization.id,
+                        error: marketingError.message
+                    });
+                    // Don't fail the entire process if marketing profile fails
+                }
+            }
+
+            // Save customer profile data if provided
+            if (Object.keys(customer_profile).length > 0) {
+                try {
+                    const { data: existingCustomerProfile } = await this.supabase
+                        .from('organization_customer_profiles')
+                        .select('id')
+                        .eq('organization_id', organization.id)
+                        .single();
+
+                    if (existingCustomerProfile) {
+                        await this.supabase
+                            .from('organization_customer_profiles')
+                            .update({
+                                ...customer_profile,
+                                updated_at: new Date().toISOString()
+                            })
+                            .eq('id', existingCustomerProfile.id);
+                    } else {
+                        await this.supabase
+                            .from('organization_customer_profiles')
+                            .insert({
+                                organization_id: organization.id,
+                                ...customer_profile
+                            });
+                    }
+                    
+                    logInfo('OnboardingService', 'Saved customer profile', {
+                        organizationId: organization.id
+                    });
+                } catch (customerError) {
+                    logWarn('OnboardingService', 'Failed to save customer profile', {
+                        organizationId: organization.id,
+                        error: customerError.message
+                    });
+                }
+            }
 
             // Log the onboarding completion event
             await this.rbacService.logSystemUserAction(

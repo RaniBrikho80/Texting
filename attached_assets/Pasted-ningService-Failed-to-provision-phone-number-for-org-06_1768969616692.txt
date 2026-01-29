@@ -1,0 +1,271 @@
+ningService] Failed to provision phone number for org 06684465-f06e-4c79-be1a-44fd6ee193d7
+[TwilioProvisioningService] Creating balance record for org 06684465-f06e-4c79-be1a-44fd6ee193d7
+[TwilioProvisioningService] Failed to create balance record: {
+  code: 'PGRST204',
+  details: null,
+  hint: null,
+  message: "Could not find the 'billing_model' column of 'organization_balances' in the schema cache"
+}
+[TwilioProvisioningService] Full provisioning complete for org 06684465-f06e-4c79-be1a-44fd6ee193d7: { twilioSuccess: true, phoneNumber: 'none', balanceCreated: false }
+[2026-01-21T04:22:51.286Z] 🟠 IMPORTANT [SubscriptionService] CRITICAL: Failed to find admin role {
+  error: 'Cannot coerce the result to a single JSON object',
+  userId: 'e3f9181c-b000-4d63-aa9c-ca4bedafb629',
+  organizationId: '06684465-f06e-4c79-be1a-44fd6ee193d7'
+}
+[PromotionalCodeService] Code validated successfully: FREEMONTH
+[PromotionalCodeService] Code redeemed successfully: FREEMONTH by user e3f9181c-b000-4d63-aa9c-ca4bedafb629
+🔔 Applying raw body parser for Stripe webhook
+🔔 WEBHOOK RECEIVED: {
+  hasSignature: true,
+  bodySize: 6164,
+  headers: [
+    'host',
+    'user-agent',
+    'content-length',
+    'accept',
+    'cache-control',
+    'content-type',
+    'stripe-signature',
+    'x-forwarded-for',
+    'x-forwarded-host',
+    'x-forwarded-proto',
+    'accept-encoding'
+  ]
+}
+✅ WEBHOOK EVENT: invoice.created evt_1SrswRFy93f5gRY3K0U1GqyP
+🔔 Applying raw body parser for Stripe webhook
+🔔 WEBHOOK RECEIVED: {
+  hasSignature: true,
+  bodySize: 6166,
+  headers: [
+    'host',
+    'user-agent',
+    'content-length',
+    'accept',
+    'cache-control',
+    'content-type',
+    'stripe-signature',
+    'x-forwarded-for',
+    'x-forwarded-host',
+    'x-forwarded-proto',
+    'accept-encoding'
+  ]
+}
+✅ WEBHOOK EVENT: invoice.finalized evt_1SrswRFy93f5gRY3Y6DAfJM8
+🔔 Applying raw body parser for Stripe webhook
+🔔 WEBHOOK RECEIVED: {
+  hasSignature: true,
+  bodySize: 6161,
+  headers: [
+    'host',
+    'user-agent',
+    'content-length',
+    'accept',
+    'cache-control',
+    'content-type',
+    'stripe-signature',
+    'x-forwarded-for',
+    'x-forwarded-host',
+    'x-forwarded-proto',
+    'accept-encoding'
+  ]
+}
+✅ WEBHOOK EVENT: invoice.paid evt_1SrswRFy93f5gRY3JLrbY96Y
+💳 INVOICE PAID WEBHOOK - Subscription Renewal
+💳 Paid Invoice: {
+  id: 'in_1SrswPFy93f5gRY3b7xJutka',
+  subscriptionId: undefined,
+  amountPaid: 0,
+  billingReason: 'subscription_create'
+}
+requirePermission: User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission 'reporting:read' in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+[TwilioSyncWorker] Sync completed in 25201ms - 52 orgs synced, 1 blacklisted
+[2026-01-21T04:23:53.306Z] 🟠 IMPORTANT [OnboardingService] UNEXPECTED: No user_roles found during organization setup {
+  userId: 'e3f9181c-b000-4d63-aa9c-ca4bedafb629',
+  subscriptionId: 'ed6c3e94-7f1b-48fc-90fd-7bb3ec297bf0',
+  hasSubscription: true,
+  action: 'Checking if subscription org exists before creating new one'
+}
+[2026-01-21T04:23:53.307Z] 🟠 IMPORTANT [OnboardingService] CRITICAL: Subscription has org but user has no role - possible role insertion failure {
+  userId: 'e3f9181c-b000-4d63-aa9c-ca4bedafb629',
+  subscriptionId: 'ed6c3e94-7f1b-48fc-90fd-7bb3ec297bf0',
+  subscriptionOrgId: '06684465-f06e-4c79-be1a-44fd6ee193d7'
+}
+[2026-01-21T04:23:53.307Z] 🟠 IMPORTANT [OnboardingService] Error completing organization setup {
+  userId: 'e3f9181c-b000-4d63-aa9c-ca4bedafb629',
+  organizationData: {
+    name: 'Test Mortgage Org12',
+    type: 'small_business',
+    industry: 'Mortgage Company',
+    company_size: '1-10',
+    website_url: 'jfaofsaoja.com',
+    target_market: '',
+    customer_profile: {
+      primary_contact_phone: '(586) 873-4576',
+      primary_contact_title: 'CTO',
+      expected_monthly_call_volume: '10000+',
+      primary_use_cases: [Array],
+      has_existing_phone_system: false
+    },
+    marketing_consent: false,
+    sales_follow_up_consent: false,
+    referral_source: 'partner'
+  },
+  subscriptionId: 'ed6c3e94-7f1b-48fc-90fd-7bb3ec297bf0',
+  error: 'Organization setup failed: User role not found for subscription organization. Please contact support.'
+}
+RBAC Audit Log: {
+  "timestamp": "2026-01-21T04:23:53.307Z",
+  "organization_id": null,
+  "user_id": "e3f9181c-b000-4d63-aa9c-ca4bedafb629",
+  "action": "organization_setup_failed",
+  "resource_type": "organization",
+  "resource_id": null,
+  "details": {
+    "error": "Organization setup failed: User role not found for subscription organization. Please contact support.",
+    "organization_data": {
+      "name": "Test Mortgage Org12",
+      "type": "small_business",
+      "industry": "Mortgage Company",
+      "company_size": "1-10",
+      "website_url": "jfaofsaoja.com",
+      "target_market": "",
+      "customer_profile": {
+        "primary_contact_phone": "(586) 873-4576",
+        "primary_contact_title": "CTO",
+        "expected_monthly_call_volume": "10000+",
+        "primary_use_cases": [
+          "sales"
+        ],
+        "has_existing_phone_system": false
+      },
+      "marketing_consent": false,
+      "sales_follow_up_consent": false,
+      "referral_source": "partner"
+    },
+    "subscription_id": "ed6c3e94-7f1b-48fc-90fd-7bb3ec297bf0"
+  },
+  "status": "success",
+  "error_message": null
+}
+[2026-01-21T04:23:53.307Z] 🟠 IMPORTANT [onboarding-routes] Error completing organization setup {
+  userId: 'e3f9181c-b000-4d63-aa9c-ca4bedafb629',
+  subscriptionId: 'ed6c3e94-7f1b-48fc-90fd-7bb3ec297bf0',
+  error: 'Organization setup failed: User role not found for subscription organization. Please contact support.'
+}
+requirePermission: User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission 'reporting:read' in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+[BackgroundJobScheduler] Checking SLA breaches (2-hour SLA)...
+[a2p-status-poll] Starting A2P status polling for all active registrations
+[2026-01-21T04:24:13.573Z] 🟠 IMPORTANT [PromptEngineerShiftService] Error checking working hours: Cannot read properties of undefined (reading 'includes')
+[a2p-status-poll] Found 2 active A2P registrations to poll
+[a2p-status-poll] Skipping org 1a59352d-e509-41c8-b683-144ebe66dff8 - recently polled
+[a2p-status-poll] Skipping org 81301372-0aa2-43ff-bdfe-3965f18883c8 - recently polled
+[a2p-status-poll] Completed: polled=0, updated=0, errors=0
+[SLAMonitor] Error fetching receptionists: column receptionist_configs.name does not exist
+[SLAMonitor] Error fetching custom_agents: column ai_agents.id does not exist
+[SLAMonitor] Found 17 pending items (0 snoozed), 17 breached (2h+)
+[SLAMonitor] Using in-memory dedup (table may not exist)
+[SLAMonitor] Skipping alert for org 80b98dcb-ec22-434e-9c1c-591af92970d2 - recently alerted
+[SLAMonitor] Skipping alert for org 256fca45-7655-4a7c-8ea8-1516aa6dea19 - recently alerted
+[SLAMonitor] Skipping alert for org 0bc55423-1c53-4e1f-b2b9-a50f5a3562a3 - recently alerted
+[SLAMonitor] Skipping alert for org 1a59352d-e509-41c8-b683-144ebe66dff8 - recently alerted
+[SLAMonitor] Skipping alert for org 3fa73a6b-d5ba-4b34-b8fe-d0ae872635be - recently alerted
+[SLAMonitor] Skipping alert for org dd7eea2e-4413-4751-961e-f11fcc904900 - recently alerted
+[SLAMonitor] Skipping alert for org 4f4a6528-0f56-43ff-a8d4-d9b517237e5d - recently alerted
+[SLAMonitor] Skipping alert for org 56e0644b-380b-47b1-b7dc-b06c735760fe - recently alerted
+[SLAMonitor] Skipping alert for org d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b - recently alerted
+[SLAMonitor] Sent 0 SMS alerts
+[2026-01-21T04:24:18.769Z] 🟠 IMPORTANT [OrgAlertService] No recipients configured and no Organization Admins found {
+  organizationId: '4ae83481-58bf-41bb-a4f6-407d50390cf6',
+  alertType: 'low_balance'
+}
+[2026-01-21T04:24:19.250Z] 🟠 IMPORTANT [OrgAlertService] No recipients configured and no Organization Admins found {
+  organizationId: 'aef9512e-e05d-4766-8168-b9a6418c216b',
+  alertType: 'low_balance'
+}
+[2026-01-21T04:24:19.652Z] 🟠 IMPORTANT [OrgAlertService] No recipients configured and no Organization Admins found {
+  organizationId: '0bc55423-1c53-4e1f-b2b9-a50f5a3562a3',
+  alertType: 'low_balance'
+}
+[2026-01-21T04:24:19.984Z] 🟠 IMPORTANT [OrgAlertService] No recipients configured and no Organization Admins found {
+  organizationId: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  alertType: 'low_balance'
+}
+[TwilioSyncWorker] Sync completed in 24915ms - 52 orgs synced, 1 blacklisted
+requirePermission: User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission 'reporting:read' in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+[TwilioSyncWorker] Sync completed in 26863ms - 52 orgs synced, 1 blacklisted
+requirePermission: User ebcd3732-d4c8-4030-9036-ab1071ed9533 lacks permission 'reporting:read' in organization 7e4567b3-ab05-46f6-ac60-67a4c282b44c
+[2026-01-21T04:26:33.360Z] 🟠 IMPORTANT [OnboardingService] UNEXPECTED: No user_roles found during organization setup {
+  userId: 'e3f9181c-b000-4d63-aa9c-ca4bedafb629',
+  subscriptionId: 'ed6c3e94-7f1b-48fc-90fd-7bb3ec297bf0',
+  hasSubscription: true,
+  action: 'Checking if subscription org exists before creating new one'
+}
+[2026-01-21T04:26:33.360Z] 🟠 IMPORTANT [OnboardingService] CRITICAL: Subscription has org but user has no role - possible role insertion failure {
+  userId: 'e3f9181c-b000-4d63-aa9c-ca4bedafb629',
+  subscriptionId: 'ed6c3e94-7f1b-48fc-90fd-7bb3ec297bf0',
+  subscriptionOrgId: '06684465-f06e-4c79-be1a-44fd6ee193d7'
+}
+[2026-01-21T04:26:33.361Z] 🟠 IMPORTANT [OnboardingService] Error completing organization setup {
+  userId: 'e3f9181c-b000-4d63-aa9c-ca4bedafb629',
+  organizationData: {
+    name: 'Test Mortgage Org12',
+    type: 'small_business',
+    industry: 'Mortgage Company',
+    company_size: '1-10',
+    website_url: 'jfaofsaoja.com',
+    target_market: '',
+    customer_profile: {
+      primary_contact_phone: '(586) 873-4576',
+      primary_contact_title: 'CTO',
+      expected_monthly_call_volume: '10000+',
+      primary_use_cases: [Array],
+      has_existing_phone_system: false
+    },
+    marketing_consent: false,
+    sales_follow_up_consent: false,
+    referral_source: 'partner'
+  },
+  subscriptionId: 'ed6c3e94-7f1b-48fc-90fd-7bb3ec297bf0',
+  error: 'Organization setup failed: User role not found for subscription organization. Please contact support.'
+}
+RBAC Audit Log: {
+  "timestamp": "2026-01-21T04:26:33.361Z",
+  "organization_id": null,
+  "user_id": "e3f9181c-b000-4d63-aa9c-ca4bedafb629",
+  "action": "organization_setup_failed",
+  "resource_type": "organization",
+  "resource_id": null,
+  "details": {
+    "error": "Organization setup failed: User role not found for subscription organization. Please contact support.",
+    "organization_data": {
+      "name": "Test Mortgage Org12",
+      "type": "small_business",
+      "industry": "Mortgage Company",
+      "company_size": "1-10",
+      "website_url": "jfaofsaoja.com",
+      "target_market": "",
+      "customer_profile": {
+        "primary_contact_phone": "(586) 873-4576",
+        "primary_contact_title": "CTO",
+        "expected_monthly_call_volume": "10000+",
+        "primary_use_cases": [
+          "sales"
+        ],
+        "has_existing_phone_system": false
+      },
+      "marketing_consent": false,
+      "sales_follow_up_consent": false,
+      "referral_source": "partner"
+    },
+    "subscription_id": "ed6c3e94-7f1b-48fc-90fd-7bb3ec297bf0"
+  },
+  "status": "success",
+  "error_message": null
+}
+[2026-01-21T04:26:33.361Z] 🟠 IMPORTANT [onboarding-routes] Error completing organization setup {
+  userId: 'e3f9181c-b000-4d63-aa9c-ca4bedafb629',
+  subscriptionId: 'ed6c3e94-7f1b-48fc-90fd-7bb3ec297bf0',
+  error: 'Organization setup failed: User role not found for subscription organization. Please contact support.'
+}
+[TwilioSyncWorker] Sync completed in 26793ms - 52 orgs synced, 0 blacklisted

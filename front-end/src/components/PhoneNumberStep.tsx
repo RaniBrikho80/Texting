@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Phone, Check, Loader2, AlertCircle, User, Mic, Settings, CheckCircle2 } from 'lucide-react';
+import { Phone, Check, Loader2, AlertCircle, User, Mic, Settings, CheckCircle2, Plus } from 'lucide-react';
+import { SearchNumbersModal } from './SearchNumbersModal';
 
 interface CreateReceptionistData {
   name: string;
@@ -20,6 +21,7 @@ interface CreateReceptionistData {
   };
   useIndustryDefaults: boolean;
   selectedPhoneNumber?: string;
+  selectedPhoneId?: string;
 }
 
 interface Voice {
@@ -43,6 +45,7 @@ interface PhoneNumber {
   type: 'local' | 'toll_free';
   monthly_cost: number;
   status: 'available' | 'assigned';
+  friendly_name?: string;
 }
 
 interface PhoneNumberStepProps {
@@ -50,17 +53,57 @@ interface PhoneNumberStepProps {
   onChange: (updates: Partial<CreateReceptionistData>) => void;
   voices: Voice[];
   organizationId: string;
+  billingModel?: 'subscription' | 'enterprise';
 }
 
-export function PhoneNumberStep({ formData, onChange, voices, organizationId }: PhoneNumberStepProps) {
+export function PhoneNumberStep({ formData, onChange, voices, organizationId, billingModel }: PhoneNumberStepProps) {
   const [phoneNumbers, setPhoneNumbers] = useState<PhoneNumber[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedPhoneId, setSelectedPhoneId] = useState<string | null>(null);
+  const [showSearchModal, setShowSearchModal] = useState(false);
 
   useEffect(() => {
     fetchPhoneNumbers();
   }, [organizationId]);
+
+  const handlePurchaseNumber = async (phoneNumbers: string[], paymentToken?: string) => {
+    try {
+      const token = localStorage.getItem('jwt_token');
+      console.log('Purchasing numbers:', phoneNumbers, 'paymentToken:', paymentToken ? 'present' : 'none');
+      
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/dids/purchase-bulk`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-Organization-ID': organizationId
+        },
+        body: JSON.stringify({ 
+          organization_id: organizationId,
+          phone_numbers: phoneNumbers,
+          payment_token: paymentToken
+        })
+      });
+
+      const responseData = await response.json();
+      
+      if (!response.ok) {
+        throw new Error(responseData.error || 'Failed to purchase phone numbers');
+      }
+
+      return responseData;
+    } catch (error: any) {
+      console.error('Error purchasing numbers:', error);
+      throw error;
+    }
+  };
+
+  const handlePurchaseComplete = () => {
+    fetchPhoneNumbers();
+    setShowSearchModal(false);
+  };
 
   const fetchPhoneNumbers = async () => {
     try {
@@ -165,34 +208,34 @@ export function PhoneNumberStep({ formData, onChange, voices, organizationId }: 
       variants={containerVariants}
       initial="hidden"
       animate="visible"
-      className="space-y-8"
+      className="space-y-4 sm:space-y-8"
     >
       {/* Header */}
-      <motion.div variants={itemVariants} className="text-center space-y-4">
-        <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-indigo-600 
-                     rounded-2xl flex items-center justify-center mx-auto shadow-lg">
-          <Phone className="w-8 h-8 text-white" />
+      <motion.div variants={itemVariants} className="text-center space-y-2 sm:space-y-4">
+        <div className="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-blue-500 to-indigo-600 
+                     rounded-xl sm:rounded-2xl flex items-center justify-center mx-auto shadow-lg">
+          <Phone className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
         </div>
         <div>
-          <h2 className="text-2xl font-bold text-white mb-2">
+          <h2 className="text-xl sm:text-2xl font-bold text-white mb-1 sm:mb-2">
             Phone Number & Summary
           </h2>
-          <p className="text-blue-100/80 max-w-2xl mx-auto leading-relaxed font-light">
-            Choose a phone number for your receptionist and review your configuration.
+          <p className="text-sm sm:text-base text-blue-100/80 max-w-2xl mx-auto leading-relaxed font-light px-2">
+            Choose a phone number and review your configuration.
           </p>
         </div>
       </motion.div>
 
       {/* Phone Number Selection */}
       <motion.div variants={itemVariants}>
-        <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 
+        <div className="bg-slate-800/50 backdrop-blur-xl rounded-xl sm:rounded-2xl p-4 sm:p-6 border border-slate-700/50 
                       shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 
-                         rounded-xl flex items-center justify-center shadow-sm">
-              <Phone className="w-5 h-5 text-white" />
+          <div className="flex items-center gap-2 sm:gap-3 mb-4 sm:mb-6">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-indigo-500 to-purple-600 
+                         rounded-lg sm:rounded-xl flex items-center justify-center shadow-sm">
+              <Phone className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
             </div>
-            <h3 className="text-lg font-bold text-white">Select Phone Number</h3>
+            <h3 className="text-base sm:text-lg font-bold text-white">Select Phone Number</h3>
           </div>
 
           {loading ? (
@@ -205,12 +248,26 @@ export function PhoneNumberStep({ formData, onChange, voices, organizationId }: 
               <p className="text-sm">{error}</p>
             </div>
           ) : phoneNumbers.length === 0 ? (
-            <div className="text-center py-8">
-              <Phone className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-              <p className="text-slate-300">No phone numbers available</p>
-              <p className="text-sm text-slate-400 mt-2">
-                Purchase phone numbers in the DID Management section first
+            <div className="text-center py-10">
+              <div className="w-16 h-16 bg-gradient-to-br from-indigo-500/20 to-purple-500/20 
+                           rounded-2xl flex items-center justify-center mx-auto mb-4 border border-indigo-400/30">
+                <Phone className="w-8 h-8 text-indigo-400" />
+              </div>
+              <p className="text-lg font-semibold text-white mb-2">No phone numbers available</p>
+              <p className="text-sm text-slate-400 mb-6 max-w-md mx-auto">
+                Your receptionist needs a phone number to receive calls. Get one now to continue.
               </p>
+              <motion.button
+                onClick={() => setShowSearchModal(true)}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-500 to-purple-600 
+                         text-white font-semibold rounded-xl shadow-lg hover:shadow-indigo-500/25 
+                         transition-all duration-200"
+              >
+                <Plus className="w-5 h-5" />
+                Get Phone Number
+              </motion.button>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -390,6 +447,16 @@ export function PhoneNumberStep({ formData, onChange, voices, organizationId }: 
           </div>
         </motion.div>
       )}
+
+      {/* Search Numbers Modal */}
+      <SearchNumbersModal
+        isOpen={showSearchModal}
+        organizationId={organizationId}
+        onClose={() => setShowSearchModal(false)}
+        onPurchase={handlePurchaseNumber}
+        onPurchaseComplete={handlePurchaseComplete}
+        billingModel={billingModel}
+      />
     </motion.div>
   );
 }

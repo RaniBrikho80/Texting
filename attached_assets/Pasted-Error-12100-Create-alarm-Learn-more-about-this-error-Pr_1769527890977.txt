@@ -1,0 +1,218 @@
+Error - 12100
+Create alarm
+Learn more about this error
+Properties
+Debug event SID
+
+NOe0a2ace467feeb3823b51279d9f6e0a4
+
+Service SID
+
+--
+
+Resource SID
+
+CAc6afc7eec51f16660e35ea3a626dc2ed
+
+Timestamp
+
+3:28pm UTC 2026-Jan-27
+
+Message
+
+Document parse failure
+
+Error Description
+Possible Solutions
+Possible Causes
+Request Inspector
+URL
+
+Product
+
+Programmable Voice
+
+Timestamp
+
+2026-01-27 15:28:21
+
+HTTP status
+
+200
+
+Get
+
+Expand All
+
+Replay request
+
+Clear
+Request
+URL
+Parameters
+
+Show raw data
+Called
+
++15868734576
+
+ToState
+
+MI
+
+CallerCountry
+
+US
+
+Direction
+
+outbound-api
+
+CallerState
+
+MI
+
+ToZip
+
+48088
+
+CallSid
+
+CAc6afc7eec51f16660e35ea3a626dc2ed
+
+To
+
++15868734576
+
+CallerZip
+
+ToCountry
+
+US
+
+CalledZip
+
+48088
+
+ApiVersion
+
+2010-04-01
+
+MachineDetectionDuration
+
+2707
+
+CalledCity
+
+WARREN
+
+CallStatus
+
+in-progress
+
+From
+
++15864001646
+
+AccountSid
+
+AC721449200f5114d0e2f1ae3060f64483
+
+CalledCountry
+
+US
+
+CallerCity
+
+ToCity
+
+WARREN
+
+FromCountry
+
+US
+
+Caller
+
++15864001646
+
+FromCity
+
+CalledState
+
+MI
+
+FromZip
+
+AnsweredBy
+
+unknown
+
+FromState
+
+MI
+
+Message text
+
+Show raw data
+Msg
+
+Document parse failure
+
+line
+
+6
+
+parserMessage
+
+The reference to entity "version" must end with the ';' delimiter.
+
+ErrorCode
+
+12100
+
+cols
+
+173
+
+LogLevel
+
+ERROR
+
+url
+
+Response
+Headers
+Content-Length
+
+789
+
+Date
+
+Tue, 27 Jan 2026 15:28:21 GMT
+
+Content-Type
+
+application/xml
+
+Body
+
+Show raw data
+
+Copy response body
+
+                <Response>
+                    <Dial>
+                        <Conference 
+                            waitUrl="http://twimlets.com/holdmusic?Bucket=com.twilio.music.classical"
+                            statusCallback="https://clearaivoice.com/api/v1/webhooks/warm-transfer/conference-status?transferId=08d82e44-0e53-4e9d-b7be-d05140609f66&version=2"
+                            statusCallbackEvent="start end join leave"
+                            beep="false"
+                            muted="true"
+                            startConferenceOnEnter="true"
+                            endConferenceOnExit="false">
+                            warm-v2-878f7c7f
+                        </Conference>
+                    </Dial>
+                </Response>
+            

@@ -11,6 +11,7 @@ export { default as AdminCampaignService } from './services/AdminCampaignService
 export { default as AdminUserService } from './services/AdminUserService.js';
 export { default as DIDManagementService } from './services/DIDManagementService.js';
 export { default as PromptEngineerShiftService } from './services/PromptEngineerShiftService.js';
+export { default as PromptEngineerWorkspaceService } from './services/PromptEngineerWorkspaceService.js';
 
 // Routes
 export { default as adminSystemRouter } from './routes/system-routes.js';
@@ -23,3 +24,5 @@ export { default as adminUsersRouter } from './routes/users-routes.js';
 export { default as campaignAgentsRouter } from './routes/campaign-agents-routes.js';
 export { default as didManagementRouter } from './routes/did-management-routes.js';
 export { default as promptEngineerShiftsRouter } from './routes/prompt-engineer-shifts-routes.js';
+export { default as promptEngineerWorkspaceRouter } from './routes/prompt-engineer-workspace-routes.js';
+export { default as callTransferMetricsRouter } from './routes/call-transfer-metrics-routes.js';

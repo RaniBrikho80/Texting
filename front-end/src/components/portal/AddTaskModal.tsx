@@ -164,14 +164,14 @@ export function AddTaskModal({ isOpen, onClose, onAddTask, leads, onSuccess }: A
           initial="hidden"
           animate="visible"
           exit="exit"
-          className="bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-700/50
+          className="bg-white dark:bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-theme
                    w-full max-w-md shadow-[0_32px_80px_rgba(0,0,0,0.4)]"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Enhanced Header */}
           <motion.div 
             variants={formFieldVariants}
-            className="p-6 border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm"
+            className="p-6 border-b border-theme bg-gray-50 dark:bg-slate-800/30 backdrop-blur-sm"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -180,8 +180,8 @@ export function AddTaskModal({ isOpen, onClose, onAddTask, leads, onSuccess }: A
                   <Calendar className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-bold text-white">Add New Task</h2>
-                  <p className="text-sm text-slate-400">Create a task for your pipeline</p>
+                  <h2 className="text-xl font-bold text-theme-primary">Add New Task</h2>
+                  <p className="text-sm text-theme-secondary">Create a task for your pipeline</p>
                 </div>
               </div>
               <motion.button
@@ -195,14 +195,14 @@ export function AddTaskModal({ isOpen, onClose, onAddTask, leads, onSuccess }: A
             </div>
           </motion.div>
 
-          <form onSubmit={handleSubmit} className="p-6 space-y-4 bg-slate-800/20">
+          <form onSubmit={handleSubmit} className="p-6 space-y-4 bg-white dark:bg-slate-800/20">
             <motion.div 
               variants={formFieldVariants}
               className="space-y-4"
             >
               {/* Title */}
               <div>
-                <label htmlFor="title" className="block text-sm font-medium text-slate-300 mb-1">
+                <label htmlFor="title" className="block text-sm font-medium text-theme-secondary mb-1">
                   Title <span className="text-red-400">*</span>
                 </label>
                 <input
@@ -211,8 +211,8 @@ export function AddTaskModal({ isOpen, onClose, onAddTask, leads, onSuccess }: A
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-400/20 focus:border-purple-400 ${
-                    errors.title ? 'border-red-400/50 bg-red-500/10' : 'border-slate-600/50'
-                  } bg-slate-700/50 text-white placeholder-slate-400 backdrop-blur-sm`}
+                    errors.title ? 'border-red-400/50 bg-red-500/10' : 'border-theme'
+                  } bg-white dark:bg-slate-700/50 text-theme-primary placeholder-slate-400 backdrop-blur-sm`}
                   placeholder="Enter task title..."
                   maxLength={60}
                   autoFocus
@@ -220,20 +220,20 @@ export function AddTaskModal({ isOpen, onClose, onAddTask, leads, onSuccess }: A
                 {errors.title && (
                   <p className="mt-1 text-sm text-red-400">{errors.title}</p>
                 )}
-                <p className="mt-1 text-xs text-slate-400">{title.length}/60 characters</p>
+                <p className="mt-1 text-xs text-theme-tertiary">{title.length}/60 characters</p>
               </div>
 
               {/* Description */}
               <div>
-                <label htmlFor="description" className="block text-sm font-medium text-slate-300 mb-1">
+                <label htmlFor="description" className="block text-sm font-medium text-theme-secondary mb-1">
                   Description
                 </label>
                 <textarea
                   id="description"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-600/50 rounded-lg focus:ring-2 focus:ring-purple-400/20 focus:border-purple-400
-                           bg-slate-700/50 text-white placeholder-slate-400 backdrop-blur-sm resize-none"
+                  className="w-full px-3 py-2 border border-theme rounded-lg focus:ring-2 focus:ring-purple-400/20 focus:border-purple-400
+                           bg-white dark:bg-slate-700/50 text-theme-primary placeholder-slate-400 backdrop-blur-sm resize-none"
                   placeholder="Add a description..."
                   rows={description.split('\n').length > 4 ? 4 : Math.max(1, description.split('\n').length)}
                   style={{ minHeight: '38px', maxHeight: '96px' }}
@@ -242,7 +242,7 @@ export function AddTaskModal({ isOpen, onClose, onAddTask, leads, onSuccess }: A
 
               {/* Due Date & Time */}
               <div>
-                <label htmlFor="dueDate" className="block text-sm font-medium text-slate-300 mb-1">
+                <label htmlFor="dueDate" className="block text-sm font-medium text-theme-secondary mb-1">
                   Due Date & Time <span className="text-red-400">*</span>
                 </label>
                 <input
@@ -251,8 +251,8 @@ export function AddTaskModal({ isOpen, onClose, onAddTask, leads, onSuccess }: A
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
                   className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-purple-400/20 focus:border-purple-400 ${
-                    errors.dueDate ? 'border-red-400/50 bg-red-500/10' : 'border-slate-600/50'
-                  } bg-slate-700/50 text-white backdrop-blur-sm`}
+                    errors.dueDate ? 'border-red-400/50 bg-red-500/10' : 'border-theme'
+                  } bg-white dark:bg-slate-700/50 text-theme-primary backdrop-blur-sm`}
                 />
                 {errors.dueDate && (
                   <p className="mt-1 text-sm text-red-400">{errors.dueDate}</p>
@@ -261,7 +261,7 @@ export function AddTaskModal({ isOpen, onClose, onAddTask, leads, onSuccess }: A
 
               {/* Priority */}
               <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">Priority</label>
+                <label className="block text-sm font-medium text-theme-secondary mb-2">Priority</label>
                 <div className="flex gap-4">
                   {priorityOptions.map((option) => (
                     <label key={option.value} className="flex items-center gap-2 cursor-pointer">
@@ -283,15 +283,15 @@ export function AddTaskModal({ isOpen, onClose, onAddTask, leads, onSuccess }: A
 
               {/* Task Type */}
               <div>
-                <label htmlFor="taskType" className="block text-sm font-medium text-slate-300 mb-1">
+                <label htmlFor="taskType" className="block text-sm font-medium text-theme-secondary mb-1">
                   Type
                 </label>
                 <select
                   id="taskType"
                   value={taskType}
                   onChange={(e) => setTaskType(e.target.value as any)}
-                  className="w-full px-3 py-2 border border-slate-600/50 rounded-lg focus:ring-2 focus:ring-purple-400/20 focus:border-purple-400
-                           bg-slate-700/50 text-white backdrop-blur-sm"
+                  className="w-full px-3 py-2 border border-theme rounded-lg focus:ring-2 focus:ring-purple-400/20 focus:border-purple-400
+                           bg-white dark:bg-slate-700/50 text-theme-primary backdrop-blur-sm"
                 >
                   {taskTypes.map((type) => (
                     <option key={type.value} value={type.value} className="bg-slate-700">
@@ -303,15 +303,15 @@ export function AddTaskModal({ isOpen, onClose, onAddTask, leads, onSuccess }: A
 
               {/* Assignee */}
               <div>
-                <label htmlFor="assignee" className="block text-sm font-medium text-slate-300 mb-1">
+                <label htmlFor="assignee" className="block text-sm font-medium text-theme-secondary mb-1">
                   Assignee
                 </label>
                 <select
                   id="assignee"
                   value={assigneeId}
                   onChange={(e) => setAssigneeId(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-600/50 rounded-lg focus:ring-2 focus:ring-purple-400/20 focus:border-purple-400
-                           bg-slate-700/50 text-white backdrop-blur-sm"
+                  className="w-full px-3 py-2 border border-theme rounded-lg focus:ring-2 focus:ring-purple-400/20 focus:border-purple-400
+                           bg-white dark:bg-slate-700/50 text-theme-primary backdrop-blur-sm"
                 >
                   {mockUsers.map((user) => (
                     <option key={user.id} value={user.id} className="bg-slate-700">
@@ -323,26 +323,26 @@ export function AddTaskModal({ isOpen, onClose, onAddTask, leads, onSuccess }: A
 
               {/* Lead Link */}
               <div>
-                <label htmlFor="leadId" className="block text-sm font-medium text-slate-300 mb-1">
+                <label htmlFor="leadId" className="block text-sm font-medium text-theme-secondary mb-1">
                   Link to Lead (Optional)
                 </label>
                 <select
                   id="leadId"
                   value={leadId}
                   onChange={(e) => setLeadId(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-600/50 rounded-lg focus:ring-2 focus:ring-purple-400/20 focus:border-purple-400
-                           bg-slate-700/50 text-white backdrop-blur-sm"
+                  className="w-full px-3 py-2 border border-theme rounded-lg focus:ring-2 focus:ring-purple-400/20 focus:border-purple-400
+                           bg-white dark:bg-slate-700/50 text-theme-primary backdrop-blur-sm"
                 >
-                  <option value="" className="bg-slate-700">No lead linked</option>
+                  <option value="" className="bg-white dark:bg-slate-700">No lead linked</option>
                   {leads.map((lead) => (
-                    <option key={lead.id} value={lead.id} className="bg-slate-700">
+                    <option key={lead.id} value={lead.id} className="bg-white dark:bg-slate-700">
                       {lead.organizationName} - {lead.stage}
                     </option>
                   ))}
                 </select>
                 {selectedLead && (
                   <div className="mt-2 p-2 bg-purple-500/20 rounded-lg border border-purple-400/50">
-                    <p className="text-sm text-purple-300">
+                    <p className="text-sm text-purple-700 dark:text-purple-300">
                       <CheckCircle2 className="w-4 h-4 inline mr-1" />
                       Task will appear on '{selectedLead.organizationName}' lead
                     </p>
@@ -357,9 +357,8 @@ export function AddTaskModal({ isOpen, onClose, onAddTask, leads, onSuccess }: A
                   onClick={handleClose}
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  className="px-4 py-2 text-slate-300 bg-slate-700/50 hover:bg-slate-600/50 
-                           border border-slate-600/50 hover:border-slate-500/50 
-                           rounded-lg transition-all duration-200 font-medium"
+                  className="px-4 py-2 text-theme-secondary bg-gray-100 dark:bg-slate-700/50 hover:bg-gray-200 dark:hover:bg-slate-600/50 
+                           border border-theme rounded-lg transition-all duration-200 font-medium"
                 >
                   Cancel
                 </motion.button>

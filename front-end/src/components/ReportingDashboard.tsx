@@ -338,12 +338,13 @@ export function ReportingDashboard() {
                   </Pie>
                   <Tooltip 
                     formatter={(value, name) => [value, name]}
-                    labelStyle={{ color: '#334155' }}
+                    contentStyle={{ backgroundColor: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: '8px' }}
+                    labelStyle={{ color: 'var(--text-primary)' }}
                   />
                   <Legend 
                     verticalAlign="bottom" 
                     height={36}
-                    wrapperStyle={{ color: '#64748b' }}
+                    wrapperStyle={{ color: 'var(--text-secondary)' }}
                   />
                 </PieChart>
               </ResponsiveContainer>
@@ -369,16 +370,17 @@ export function ReportingDashboard() {
             {analyticsData?.dailyActivity?.length ? (
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={analyticsData.dailyActivity}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-slate-200 dark:stroke-slate-700" stroke="currentColor" />
                   <XAxis 
                     dataKey="displayDate" 
-                    stroke="#9CA3AF"
+                    className="text-slate-600 dark:text-slate-400"
+                    stroke="currentColor"
                     fontSize={12}
                   />
-                  <YAxis stroke="#9CA3AF" fontSize={12} />
+                  <YAxis className="text-slate-600 dark:text-slate-400" stroke="currentColor" fontSize={12} />
                   <Tooltip 
-                    contentStyle={{ backgroundColor: '#1F2937', border: '1px solid #374151', borderRadius: '8px' }}
-                    labelStyle={{ color: '#E5E7EB' }}
+                    contentStyle={{ backgroundColor: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: '8px' }}
+                    labelStyle={{ color: 'var(--text-primary)' }}
                     labelFormatter={(label) => label}
                   />
                   <Legend />
@@ -437,13 +439,13 @@ export function ReportingDashboard() {
 
       {/* Error Display */}
       {error && (
-        <div className="flex items-center gap-3 p-4 bg-red-900/20 border border-red-800/50
-                        text-red-300 rounded-xl">
+        <div className="flex items-center gap-3 p-4 bg-red-100 dark:bg-red-900/20 border border-red-300 dark:border-red-800/50
+                        text-red-700 dark:text-red-300 rounded-xl">
           <AlertCircle className="w-5 h-5 flex-shrink-0" />
           <p className="text-sm">{error}</p>
           <button
             onClick={handleRefresh}
-            className="ml-auto px-4 py-2 bg-red-900/30 hover:bg-red-900/40 text-red-200 
+            className="ml-auto px-4 py-2 bg-red-200 dark:bg-red-900/30 hover:bg-red-300 dark:hover:bg-red-900/40 text-red-800 dark:text-red-200 
                      rounded-lg transition-colors text-sm"
           >
             Retry

@@ -58,8 +58,8 @@ function SkeletonTableRow({ index }: { index: number }) {
     <motion.tr
       variants={itemVariants}
       transition={{ delay: index * 0.05 }}
-      className="bg-slate-800/30 backdrop-blur-xl border-b border-slate-700/30 
-               hover:bg-slate-700/30 transition-all duration-300 relative overflow-hidden"
+      className="bg-white/30 dark:bg-slate-800/30 backdrop-blur-xl border-b border-slate-200/50 dark:border-slate-700/30 
+               hover:bg-slate-100/50 dark:bg-slate-700/30 transition-all duration-300 relative overflow-hidden"
     >
       {/* Shimmer effect */}
       <td colSpan={6} className="absolute inset-0 pointer-events-none">
@@ -77,14 +77,14 @@ function SkeletonTableRow({ index }: { index: number }) {
           <motion.div 
             variants={pulseVariants}
             animate="animate"
-            className="w-12 h-12 rounded-xl bg-slate-600/50 flex items-center justify-center"
+            className="w-12 h-12 rounded-xl bg-slate-200 dark:bg-slate-600/50 flex items-center justify-center"
           >
             <Phone className="w-6 h-6 text-slate-400" />
           </motion.div>
           <motion.div 
             variants={pulseVariants}
             animate="animate"
-            className="h-5 w-32 bg-slate-600/50 rounded"
+            className="h-5 w-32 bg-slate-200 dark:bg-slate-600/50 rounded"
           />
         </div>
       </td>
@@ -96,7 +96,7 @@ function SkeletonTableRow({ index }: { index: number }) {
           <motion.div 
             variants={pulseVariants}
             animate="animate"
-            className="h-4 w-12 bg-slate-600/50 rounded"
+            className="h-4 w-12 bg-slate-200 dark:bg-slate-600/50 rounded"
           />
         </div>
       </td>
@@ -106,9 +106,9 @@ function SkeletonTableRow({ index }: { index: number }) {
         <motion.div 
           variants={pulseVariants}
           animate="animate"
-          className="inline-flex items-center px-3 py-1.5 rounded-full bg-slate-600/50 border border-slate-500/50"
+          className="inline-flex items-center px-3 py-1.5 rounded-full bg-slate-200 dark:bg-slate-600/50 border border-slate-500/50"
         >
-          <div className="w-16 h-4 bg-slate-700/40 rounded" />
+          <div className="w-16 h-4 bg-slate-200/70 dark:bg-slate-700/40 rounded" />
         </motion.div>
       </td>
       
@@ -119,7 +119,7 @@ function SkeletonTableRow({ index }: { index: number }) {
           <motion.div 
             variants={pulseVariants}
             animate="animate"
-            className="h-4 w-16 bg-slate-600/50 rounded"
+            className="h-4 w-16 bg-slate-200 dark:bg-slate-600/50 rounded"
           />
         </div>
       </td>
@@ -129,9 +129,9 @@ function SkeletonTableRow({ index }: { index: number }) {
         <motion.div 
           variants={pulseVariants}
           animate="animate"
-          className="inline-flex items-center px-3 py-1.5 rounded-full bg-slate-600/50 border border-slate-500/50"
+          className="inline-flex items-center px-3 py-1.5 rounded-full bg-slate-200 dark:bg-slate-600/50 border border-slate-500/50"
         >
-          <div className="w-16 h-4 bg-slate-700/40 rounded" />
+          <div className="w-16 h-4 bg-slate-200/70 dark:bg-slate-700/40 rounded" />
         </motion.div>
       </td>
       
@@ -140,7 +140,7 @@ function SkeletonTableRow({ index }: { index: number }) {
         <motion.div 
           variants={pulseVariants}
           animate="animate"
-          className="w-8 h-8 bg-slate-600/50 rounded-lg"
+          className="w-8 h-8 bg-slate-200 dark:bg-slate-600/50 rounded-lg"
         />
       </td>
     </motion.tr>
@@ -158,7 +158,7 @@ export default function PhoneNumbersSkeleton({ className = "", rowCount = 6 }: P
       {/* Header Skeleton */}
       <motion.div 
         variants={itemVariants}
-        className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl p-8
+        className="bg-white/50 dark:bg-slate-800/50 backdrop-blur-xl border border-slate-200/50 dark:border-slate-700/50 rounded-3xl p-8
                  shadow-[0_12px_40px_rgba(0,0,0,0.4)] relative overflow-hidden"
       >
         {/* Header shimmer effect */}
@@ -182,7 +182,7 @@ export default function PhoneNumbersSkeleton({ className = "", rowCount = 6 }: P
               <motion.div 
                 variants={pulseVariants}
                 animate="animate"
-                className="h-8 w-48 bg-slate-600/50 rounded mb-2"
+                className="h-8 w-48 bg-slate-200 dark:bg-slate-600/50 rounded mb-2"
               />
             </div>
           </div>
@@ -197,7 +197,7 @@ export default function PhoneNumbersSkeleton({ className = "", rowCount = 6 }: P
             <motion.div 
               variants={pulseVariants}
               animate="animate"
-              className="h-11 w-32 bg-slate-700/50 rounded-xl border border-slate-600/50"
+              className="h-11 w-32 bg-slate-200 dark:bg-slate-700/50 rounded-xl border border-slate-200/50 dark:border-slate-600/50"
             />
           </div>
         </div>
@@ -210,7 +210,7 @@ export default function PhoneNumbersSkeleton({ className = "", rowCount = 6 }: P
               variants={itemVariants}
               transition={{ delay: i * 0.1 }}
               className="bg-gradient-to-br from-slate-700/30 to-slate-800/30 backdrop-blur-sm 
-                       rounded-2xl p-6 border border-slate-600/50 relative overflow-hidden"
+                       rounded-2xl p-6 border border-slate-200/50 dark:border-slate-600/50 relative overflow-hidden"
             >
               <motion.div
                 variants={shimmerVariants}
@@ -223,24 +223,24 @@ export default function PhoneNumbersSkeleton({ className = "", rowCount = 6 }: P
                   <motion.div 
                     variants={pulseVariants}
                     animate="animate"
-                    className="w-12 h-12 bg-slate-600/50 rounded-xl"
+                    className="w-12 h-12 bg-slate-200 dark:bg-slate-600/50 rounded-xl"
                   />
                   <motion.div 
                     variants={pulseVariants}
                     animate="animate"
-                    className="h-4 w-32 bg-slate-600/50 rounded"
+                    className="h-4 w-32 bg-slate-200 dark:bg-slate-600/50 rounded"
                   />
                   <TrendingUp className="w-4 h-4 text-slate-400 ml-auto" />
                 </div>
                 <motion.div 
                   variants={pulseVariants}
                   animate="animate"
-                  className="h-10 w-20 bg-slate-600/50 rounded mb-2"
+                  className="h-10 w-20 bg-slate-200 dark:bg-slate-600/50 rounded mb-2"
                 />
                 <motion.div 
                   variants={pulseVariants}
                   animate="animate"
-                  className="h-4 w-32 bg-slate-700/40 rounded"
+                  className="h-4 w-32 bg-slate-200/70 dark:bg-slate-700/40 rounded"
                 />
               </div>
             </motion.div>
@@ -251,7 +251,7 @@ export default function PhoneNumbersSkeleton({ className = "", rowCount = 6 }: P
       {/* Search and Filters Skeleton */}
       <motion.div 
         variants={itemVariants}
-        className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6
+        className="bg-white/50 dark:bg-slate-800/50 backdrop-blur-xl border border-slate-200/50 dark:border-slate-700/50 rounded-2xl p-6
                  shadow-[0_8px_24px_rgba(0,0,0,0.3)] relative overflow-hidden"
       >
         <motion.div
@@ -266,14 +266,14 @@ export default function PhoneNumbersSkeleton({ className = "", rowCount = 6 }: P
             <motion.div 
               variants={pulseVariants}
               animate="animate"
-              className="h-11 w-full bg-slate-700/50 rounded-xl border border-slate-600/50"
+              className="h-11 w-full bg-slate-200 dark:bg-slate-700/50 rounded-xl border border-slate-200/50 dark:border-slate-600/50"
             />
           </div>
           
           <motion.div
             variants={pulseVariants}
             animate="animate"
-            className="h-10 w-24 bg-slate-700/50 rounded-lg border border-slate-600/50 
+            className="h-10 w-24 bg-slate-200 dark:bg-slate-700/50 rounded-lg border border-slate-200/50 dark:border-slate-600/50 
                      flex items-center justify-center gap-2"
           >
             <Filter className="w-4 h-4 text-slate-400" />
@@ -284,7 +284,7 @@ export default function PhoneNumbersSkeleton({ className = "", rowCount = 6 }: P
       {/* Table Skeleton */}
       <motion.div 
         variants={itemVariants}
-        className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl overflow-hidden
+        className="bg-white/50 dark:bg-slate-800/50 backdrop-blur-xl border border-slate-200/50 dark:border-slate-700/50 rounded-3xl overflow-hidden
                  shadow-[0_8px_24px_rgba(0,0,0,0.3)] relative"
       >
         {/* Table shimmer effect */}
@@ -296,7 +296,7 @@ export default function PhoneNumbersSkeleton({ className = "", rowCount = 6 }: P
         
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-slate-700/30 border-b border-slate-600/50">
+            <thead className="bg-slate-100/50 dark:bg-slate-700/30 border-b border-slate-200/50 dark:border-slate-600/50">
               <tr>
                 {[
                   { icon: Phone, width: 'w-24', label: 'Phone Number' },
@@ -314,7 +314,7 @@ export default function PhoneNumbersSkeleton({ className = "", rowCount = 6 }: P
                         <motion.div 
                           variants={pulseVariants}
                           animate="animate"
-                          className={`h-4 bg-slate-600/50 rounded ${header.width}`}
+                          className={`h-4 bg-slate-200 dark:bg-slate-600/50 rounded ${header.width}`}
                         />
                       </div>
                     </th>
@@ -323,7 +323,7 @@ export default function PhoneNumbersSkeleton({ className = "", rowCount = 6 }: P
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-slate-600/30">
+            <tbody className="divide-y divide-slate-200/50 dark:divide-slate-600/30">
               {Array.from({ length: rowCount }).map((_, index) => (
                 <SkeletonTableRow key={index} index={index} />
               ))}

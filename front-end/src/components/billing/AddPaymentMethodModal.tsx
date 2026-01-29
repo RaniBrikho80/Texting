@@ -127,7 +127,7 @@ const PaymentMethodForm: React.FC<{
 
               {/* Card Element */}
               <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">
+                <label className="block text-sm font-medium text-slate-600 dark:text-slate-300 mb-2">
                   Card Information
                 </label>
                 <div className="p-3 billing-surface border admin-border rounded-lg">
@@ -176,7 +176,7 @@ const PaymentMethodForm: React.FC<{
                   type="button"
                   onClick={onClose}
                   disabled={isProcessing}
-                  className="flex-1 py-2.5 billing-muted hover:billing-skeleton text-slate-300 
+                  className="flex-1 py-2.5 billing-muted hover:billing-skeleton text-slate-600 dark:text-slate-300 
                            rounded-lg font-medium transition-colors disabled:opacity-50"
                 >
                   Cancel

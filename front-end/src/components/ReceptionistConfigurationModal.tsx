@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Settings, Save, Loader2, AlertCircle, CheckCircle2, Phone, User, Mic, Route, Zap, Star, Bot, Trash2, Users, BookOpen, Edit2, Mail } from 'lucide-react';
+import { X, Settings, Save, Loader2, AlertCircle, CheckCircle2, Phone, User, Mic, Route, Zap, Star, Bot, Trash2, Users, BookOpen, Edit2, Mail, Clock } from 'lucide-react';
 import { useOrganization } from '../lib/context';
 import VIPNumbersManager from './VIPNumbersManager';
 import { PhoneBookModal } from './PhoneBookModal';
@@ -9,6 +9,8 @@ import { VoiceSelectionModal } from './voice/VoiceSelectionModal';
 import type { Voice as VoiceSelectionVoice } from './voice/VoiceCard';
 import { getVoiceAsset } from '../config/voiceAssets';
 import { EmailIntakeTab } from './EmailIntakeTab';
+import { HoursScheduleTab } from './HoursScheduleTab';
+import type { BehaviorMode } from './TimeGridSelector';
 
 interface Voice {
   id: string;
@@ -22,6 +24,16 @@ interface Voice {
     traits: string[];
   };
   is_active: boolean;
+}
+
+interface ReceptionistConfigSummary {
+  id: string;
+  agent_id: string;
+  receptionist_name: string;
+  business_name: string;
+  industry_type?: string;
+  formality_level?: number;
+  voice_id?: string;
 }
 
 interface ReceptionistConfig {
@@ -38,8 +50,17 @@ interface ReceptionistConfig {
   calls_today: number;
   avg_duration: number;
   total_calls: number;
-  business_hours?: object;
+  business_hours?: { [key: string]: { open?: string; close?: string; closed: boolean } };
+  business_hours_grid?: boolean[][];
+  receptionist_operation_hours?: boolean[][];
+  behavior_schedule?: BehaviorMode[][];
+  after_hours_action?: string;
+  after_hours_message?: string;
+  after_hours_transfer_number?: string;
+  timezone?: string;
   voice?: Voice;
+  receptionist_config_summary?: ReceptionistConfigSummary;
+  context_memory_enabled?: boolean;
 }
 
 interface ReceptionistConfigurationModalProps {
@@ -64,11 +85,11 @@ export function ReceptionistConfigurationModal({
   const [name, setName] = useState(receptionist.name);
   const [status, setStatus] = useState(receptionist.status);
   const [voicemailEnabled, setVoicemailEnabled] = useState(true);
-  const [contextMemoryEnabled, setContextMemoryEnabled] = useState(true);
+  const [contextMemoryEnabled, setContextMemoryEnabled] = useState(receptionist.context_memory_enabled ?? false);
   const [transferTimeout, setTransferTimeout] = useState(30);
   const [smartRoutingEnabled, setSmartRoutingEnabled] = useState(true);
   const [callRecordingEnabled, setCallRecordingEnabled] = useState(true);
-  const [activeTab, setActiveTab] = useState<'general' | 'features' | 'routing' | 'vip' | 'voicemail' | 'email-intake'>('general');
+  const [activeTab, setActiveTab] = useState<'general' | 'features' | 'routing' | 'hours' | 'vip' | 'voicemail' | 'email-intake'>('general');
   const [showPhoneBookModal, setShowPhoneBookModal] = useState(false);
   const [phoneBookData, setPhoneBookData] = useState<{ totalEntries: number; categories: number; entries: any[] } | null>(null);
   const [showVoiceLibrary, setShowVoiceLibrary] = useState(false);
@@ -78,6 +99,7 @@ export function ReceptionistConfigurationModal({
     if (isOpen && receptionist) {
       setName(receptionist.name);
       setStatus(receptionist.status);
+      setContextMemoryEnabled(receptionist.context_memory_enabled ?? false);
       setSuccess(false);
       setError(null);
     }
@@ -272,6 +294,56 @@ export function ReceptionistConfigurationModal({
     }
   };
 
+  const handleHoursSave = async (hoursData: {
+    businessHours: { [key: string]: { open?: string; close?: string; closed: boolean } };
+    businessHoursGrid: boolean[][];
+    operationHoursGrid: boolean[][];
+    behaviorSchedule: string[][];
+    afterHoursAction?: string;
+    afterHoursMessage?: string;
+    afterHoursTransferNumber?: string;
+  }) => {
+    try {
+      const token = localStorage.getItem('jwt_token');
+      if (!token || !organization?.id) {
+        throw new Error('Authentication required');
+      }
+
+      const response = await fetch(
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/telephony/receptionists/${receptionist.receptionist_config_summary?.id || receptionist.id}`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'X-Organization-ID': organization.id,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            business_hours: hoursData.businessHours,
+            business_hours_grid: hoursData.businessHoursGrid,
+            receptionist_operation_hours: hoursData.operationHoursGrid,
+            behavior_schedule: hoursData.behaviorSchedule,
+            after_hours_action: hoursData.afterHoursAction,
+            after_hours_message: hoursData.afterHoursMessage,
+            after_hours_transfer_number: hoursData.afterHoursTransferNumber
+          })
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to update hours');
+      }
+
+      setSuccess(true);
+      setTimeout(() => setSuccess(false), 2000);
+    } catch (error) {
+      console.error('Error updating hours:', error);
+      setError(error instanceof Error ? error.message : 'Failed to update hours');
+      throw error;
+    }
+  };
+
   const handleVoiceChange = async (voice: VoiceSelectionVoice) => {
     try {
       const token = localStorage.getItem('jwt_token');
@@ -314,6 +386,7 @@ export function ReceptionistConfigurationModal({
     { id: 'general', label: 'General', icon: User },
     { id: 'features', label: 'Features', icon: Star },
     { id: 'routing', label: 'Routing', icon: Route },
+    { id: 'hours', label: 'Hours', icon: Clock },
     { id: 'vip', label: 'VIP Numbers', icon: Users },
     { id: 'email-intake', label: 'Email Intake', icon: Mail }
   ];
@@ -652,21 +725,50 @@ export function ReceptionistConfigurationModal({
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div className="space-y-4">
-                        <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50 opacity-60">
+                        <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
                           <div className="flex-1">
-                            <div className="flex items-center gap-2">
-                              <label className="text-sm font-medium text-slate-300">Context Memory</label>
-                              <span className="px-2 py-0.5 text-xs font-semibold text-amber-400 bg-amber-500/20 border border-amber-400/30 rounded-full">
-                                Coming Soon
-                              </span>
-                            </div>
-                            <p className="text-xs text-slate-400 mt-1">Remember conversation context throughout calls</p>
+                            <label className="text-sm font-medium text-slate-300">Context Memory</label>
+                            <p className="text-xs text-slate-400 mt-1">Remember caller details across conversations</p>
                           </div>
                           <input
                             type="checkbox"
-                            checked={false}
-                            disabled={true}
-                            className="w-4 h-4 text-slate-600 bg-slate-700 border-slate-600 rounded cursor-not-allowed"
+                            checked={contextMemoryEnabled}
+                            onChange={async (e) => {
+                              const enabled = e.target.checked;
+                              const previousValue = contextMemoryEnabled;
+                              setContextMemoryEnabled(enabled);
+                              
+                              const token = localStorage.getItem('jwt_token');
+                              if (!token || !organization?.id) {
+                                setError('Authentication required');
+                                setContextMemoryEnabled(previousValue);
+                                return;
+                              }
+                              
+                              try {
+                                const response = await fetch(
+                                  `${import.meta.env.VITE_API_BASE_URL}/api/v1/telephony/receptionists/${receptionist.receptionist_config_summary?.id || receptionist.id}`,
+                                  {
+                                    method: 'PATCH',
+                                    headers: {
+                                      'Authorization': `Bearer ${token}`,
+                                      'X-Organization-ID': organization.id,
+                                      'Content-Type': 'application/json'
+                                    },
+                                    body: JSON.stringify({ context_memory_enabled: enabled })
+                                  }
+                                );
+                                
+                                if (!response.ok) {
+                                  throw new Error('Failed to save setting');
+                                }
+                              } catch (error) {
+                                console.error('Failed to update context memory setting:', error);
+                                setError('Failed to update context memory setting');
+                                setContextMemoryEnabled(previousValue);
+                              }
+                            }}
+                            className="w-4 h-4 text-cyan-600 bg-slate-600 border-slate-500 rounded focus:ring-cyan-500"
                           />
                         </div>
 
@@ -795,11 +897,27 @@ export function ReceptionistConfigurationModal({
                 </div>
               )}
 
+              {activeTab === 'hours' && (
+                <HoursScheduleTab
+                  agentId={receptionist.id}
+                  organizationId={organization?.id || ''}
+                  businessHours={receptionist.business_hours}
+                  businessHoursGrid={receptionist.business_hours_grid}
+                  operationHoursGrid={receptionist.receptionist_operation_hours}
+                  behaviorSchedule={receptionist.behavior_schedule}
+                  afterHoursAction={receptionist.after_hours_action}
+                  afterHoursMessage={receptionist.after_hours_message}
+                  afterHoursTransferNumber={receptionist.after_hours_transfer_number}
+                  timezone={receptionist.timezone}
+                  onSave={handleHoursSave}
+                />
+              )}
+
               {activeTab === 'vip' && (
                 <div>
                   <VIPNumbersManager 
                     organizationId={organization?.id || ''}
-                    receptionistConfigId={receptionist.id}
+                    receptionistConfigId={receptionist.receptionist_config_summary?.id || ''}
                   />
                 </div>
               )}

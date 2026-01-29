@@ -5,6 +5,7 @@ import { BillingService } from '../../billing/services/BillingService.js';
 import { removeCampaignFromQueue } from './autodialer.js';
 import { getTwilioClientForOrganization } from '../../telephony/services/dids.js';
 import { validatePhoneNumberOrThrow } from '../../../../utils/phoneValidation.js';
+import { organizationAlertService } from '../../notifications/services/OrganizationAlertService.js';
 
 /**
  * Campaign Service - Main business logic for campaign management
@@ -179,12 +180,14 @@ class CampaignService {
                 transfer_mode: campaignData.transfer_mode || 'softphone',
                 transfer_phone_number: campaignData.transfer_phone_number || campaignData.transfer_number || null,
                 warm_transfer_enabled: campaignData.warm_transfer_enabled === true,
+                warm_transfer_v2_enabled: campaignData.warm_transfer_v2_enabled === true,
                 caller_id_mode: campaignData.caller_id_mode || 'lojiq_number',
                 scheduled_launch_date: campaignData.scheduled_launch_date || null,
                 auto_start_enabled: campaignData.auto_start_enabled || false,
                 voice_config: campaignData.voice_config || (libraryAgent ? libraryAgent.voice_config : null),
                 created_by: userId,
-                dial_rate: validatedDialRate
+                dial_rate: validatedDialRate,
+                intake_session_id: campaignData.intake_session_id || null
             };
 
             // If using library agent, set campaign to ready-for-testing state
@@ -661,6 +664,16 @@ class CampaignService {
 
             const campaign = await this.updateCampaign(organizationId, campaignId, updates);
             
+            // Send campaign started alert
+            try {
+                await organizationAlertService.sendAlert(organizationId, 'campaign_started', {
+                    campaignId,
+                    campaignName: campaign.name || 'Untitled Campaign'
+                });
+            } catch (alertError) {
+                logWarn('CampaignService', `Failed to send campaign started alert: ${alertError.message}`);
+            }
+            
             logInfo('CampaignService', `Campaign launched successfully: ${campaignId}`);
             return campaign;
         } catch (error) {
@@ -755,6 +768,17 @@ class CampaignService {
             } catch (queueError) {
                 logError('CampaignService', `Error clearing autodialer queue for campaign ${campaignId}:`, queueError);
                 // Don't fail the completion if queue cleanup fails
+            }
+            
+            // Send campaign completed alert
+            try {
+                await organizationAlertService.sendAlert(organizationId, 'campaign_completed', {
+                    campaignId,
+                    campaignName: campaign.name || 'Untitled Campaign',
+                    totalCalls: campaign.total_calls || 0
+                });
+            } catch (alertError) {
+                logWarn('CampaignService', `Failed to send campaign completed alert: ${alertError.message}`);
             }
             
             logInfo('CampaignService', `Campaign completed successfully: ${campaignId}`);
@@ -1025,24 +1049,10 @@ class CampaignService {
             const cached = this.progressCache.get(cacheKey);
             
             if (cached && (Date.now() - cached.timestamp) < this.progressCacheExpiry) {
-                // Using cached progress - no need to log this frequently
                 return cached.data;
             }
 
-            // Get total leads count
-            const { data: totalLeadsData, error: totalError, count: totalLeadsCount } = await this.supabase
-                .from('leads')
-                .select('id', { count: 'exact' })
-                .eq('organization_id', organizationId)
-                .eq('campaign_id', campaignId);
-
-            if (totalError) {
-                throw new Error(`Failed to get total leads count: ${totalError.message}`);
-            }
-
-            const totalLeads = totalLeadsCount || 0;
-
-            // Get campaign max_attempts setting
+            // Get campaign max_attempts first (needed for completed leads query)
             const { data: campaignData } = await this.supabase
                 .from('campaigns')
                 .select('max_attempts')
@@ -1052,184 +1062,125 @@ class CampaignService {
             
             const maxAttempts = campaignData?.max_attempts || 3;
 
-            // Get leads that are TRULY complete (no more attempts will be made)
-            // A lead is complete when:
-            // 1. Status = 'contacted' (successfully reached) OR
-            // 2. Status = 'do_not_call' (blocked from calling) OR
-            // 3. Status indicates terminal error (error_no_did, error_call_limit_exceeded) OR
-            // 4. campaign_attempts >= max_attempts (exhausted all retries)
-            const { count: completedLeadsCount, error: completedError } = await this.supabase
-                .from('leads')
-                .select('id', { count: 'exact' })
-                .eq('organization_id', organizationId)
-                .eq('campaign_id', campaignId)
-                .or(`status.eq.contacted,status.eq.do_not_call,status.eq.error_no_did,status.eq.error_call_limit_exceeded,campaign_attempts.gte.${maxAttempts}`);
-
-            if (completedError) {
-                throw new Error(`Failed to get completed leads count: ${completedError.message}`);
-            }
-
-            const leadsCompleted = completedLeadsCount || 0;
-
-            // Get attempted leads count (leads with at least one call attempt - for "in progress" tracking)
-            const { count: attemptedLeadsCount, error: attemptedError } = await this.supabase
-                .from('leads')
-                .select('id', { count: 'exact' })
-                .eq('organization_id', organizationId)
-                .eq('campaign_id', campaignId)
-                .gt('campaign_attempts', 0);
-
-            if (attemptedError) {
-                throw new Error(`Failed to get attempted leads count: ${attemptedError.message}`);
-            }
-
-            const leadsAttempted = attemptedLeadsCount || 0;
-            // Leads in progress = attempted but not yet complete (clamp to 0 in case leads marked done before any attempt)
-            const leadsInProgress = Math.max(0, leadsAttempted - leadsCompleted);
-            // Leads remaining = total - completed (those still needing work)
-            const leadsRemaining = Math.max(0, totalLeads - leadsCompleted);
-            // Progress bar shows percentage of COMPLETED leads (not just attempted)
-            const completionPercentage = totalLeads > 0 ? (leadsCompleted / totalLeads) * 100 : 0;
-
-            // Get call count first - use direct campaign_id filter instead of expensive join
-            const { data: callCountData, error: callCountError, count: totalCallsCount } = await this.supabase
-                .from('calls')
-                .select('id', { count: 'exact' })
-                .eq('organization_id', organizationId)
-                .eq('campaign_id', campaignId);
-
-            if (callCountError) {
-                throw new Error(`Failed to get calls count: ${callCountError.message}`);
-            }
-
-            const totalCalls = totalCallsCount || 0;
-
-            // Get call duration data (with pagination if needed)
-            let totalCallDuration = 0;
-            if (totalCalls > 0) {
-                const BATCH_SIZE = 1000;
-                let offset = 0;
-                let hasMore = true;
-
-                while (hasMore) {
-                    const { data: callsBatch, error: callsBatchError } = await this.supabase
-                        .from('calls')
-                        .select('duration')
-                        .eq('organization_id', organizationId)
-                        .eq('campaign_id', campaignId)
-                        .range(offset, offset + BATCH_SIZE - 1);
-
-                    if (callsBatchError) {
-                        throw new Error(`Failed to get calls duration batch: ${callsBatchError.message}`);
-                    }
-
-                    if (callsBatch && callsBatch.length > 0) {
-                        totalCallDuration += callsBatch.reduce((sum, call) => sum + (call.duration || 0), 0);
-                        offset += BATCH_SIZE;
+            // Run ALL queries in parallel for maximum performance
+            const [
+                totalLeadsResult,
+                completedLeadsResult,
+                attemptedLeadsResult,
+                callAggregatesResult
+            ] = await Promise.all([
+                // Query 1: Total leads count (use head: true for efficiency)
+                this.supabase
+                    .from('leads')
+                    .select('*', { count: 'exact', head: true })
+                    .eq('organization_id', organizationId)
+                    .eq('campaign_id', campaignId),
+                
+                // Query 2: Completed leads count
+                this.supabase
+                    .from('leads')
+                    .select('*', { count: 'exact', head: true })
+                    .eq('organization_id', organizationId)
+                    .eq('campaign_id', campaignId)
+                    .or(`status.eq.contacted,status.eq.do_not_call,status.eq.error_no_did,status.eq.error_call_limit_exceeded,campaign_attempts.gte.${maxAttempts}`),
+                
+                // Query 3: Attempted leads count
+                this.supabase
+                    .from('leads')
+                    .select('*', { count: 'exact', head: true })
+                    .eq('organization_id', organizationId)
+                    .eq('campaign_id', campaignId)
+                    .gt('campaign_attempts', 0),
+                
+                // Query 4: Call aggregates via RPC (with fallback)
+                this.supabase.rpc('get_campaign_progress_aggregates', {
+                    p_organization_id: organizationId,
+                    p_campaign_id: campaignId
+                }).then(async ({ data, error }) => {
+                    if (error) {
+                        // RPC not available - use simpler fallback (just counts, no duration)
+                        logWarn('CampaignService', `RPC not available for progress aggregates, using fallback: ${error.message}`);
                         
-                        if (callsBatch.length < BATCH_SIZE) {
-                            hasMore = false;
-                        }
-                    } else {
-                        hasMore = false;
-                    }
-                }
-            }
-
-            const averageCallDuration = totalCalls > 0 ? totalCallDuration / totalCalls : 0;
-
-            // Get intent identified count (NEW KPI)
-            const { count: intentIdentifiedCount, error: intentError } = await this.supabase
-                .from('calls')
-                .select('id', { count: 'exact' })
-                .eq('organization_id', organizationId)
-                .eq('campaign_id', campaignId)
-                .eq('intent_identified', true);
-
-            if (intentError) {
-                logWarn('CampaignService', `Failed to get intent count: ${intentError.message}`);
-            }
-
-            const intentIdentified = intentIdentifiedCount || 0;
-
-            // Get transfers completed count (NEW KPI)
-            // Note: call_transfers doesn't have campaign_id, so we need to join through calls table
-            let transfersCompleted = 0;
-            try {
-                // Get all call_sids for this campaign with pagination to handle large campaigns
-                const BATCH_SIZE = 1000;
-                let offset = 0;
-                let hasMore = true;
-                const allCallSids = [];
-
-                while (hasMore) {
-                    const { data: campaignCalls, error: callsError } = await this.supabase
-                        .from('calls')
-                        .select('call_sid')
-                        .eq('organization_id', organizationId)
-                        .eq('campaign_id', campaignId)
-                        .not('call_sid', 'is', null)
-                        .range(offset, offset + BATCH_SIZE - 1);
-
-                    if (callsError) {
-                        throw callsError;
-                    }
-
-                    if (campaignCalls && campaignCalls.length > 0) {
-                        allCallSids.push(...campaignCalls.map(c => c.call_sid));
-                        offset += BATCH_SIZE;
+                        // Run fallback queries in parallel
+                        const [callCountRes, intentRes, transferRes] = await Promise.all([
+                            this.supabase
+                                .from('calls')
+                                .select('*', { count: 'exact', head: true })
+                                .eq('organization_id', organizationId)
+                                .eq('campaign_id', campaignId),
+                            this.supabase
+                                .from('calls')
+                                .select('*', { count: 'exact', head: true })
+                                .eq('organization_id', organizationId)
+                                .eq('campaign_id', campaignId)
+                                .eq('intent_identified', true),
+                            this.supabase
+                                .from('call_transfers')
+                                .select('*', { count: 'exact', head: true })
+                                .eq('organization_id', organizationId)
+                                .eq('campaign_id', campaignId)
+                        ]);
                         
-                        if (campaignCalls.length < BATCH_SIZE) {
-                            hasMore = false;
-                        }
-                    } else {
-                        hasMore = false;
-                    }
-                }
-
-                if (allCallSids.length > 0) {
-                    // Query call_transfers in chunks to avoid hitting query size limits
-                    // Note: Supabase .in() filter has a limit of ~400-500 items
-                    const CHUNK_SIZE = 300;
-                    let totalTransfers = 0;
-
-                    for (let i = 0; i < allCallSids.length; i += CHUNK_SIZE) {
-                        const chunk = allCallSids.slice(i, i + CHUNK_SIZE);
-                        
-                        const { count: chunkCount, error: transfersError } = await this.supabase
-                            .from('call_transfers')
-                            .select('id', { count: 'exact' })
+                        // Get avg duration from a sample (limit 500 for speed)
+                        const { data: sampleCalls } = await this.supabase
+                            .from('calls')
+                            .select('duration')
                             .eq('organization_id', organizationId)
-                            .in('call_sid', chunk); // Count all transfer attempts regardless of status
-
-                        if (transfersError) {
-                            throw transfersError;
-                        }
-
-                        totalTransfers += chunkCount || 0;
+                            .eq('campaign_id', campaignId)
+                            .gt('duration', 0)
+                            .order('created_at', { ascending: false })
+                            .limit(500);
+                        
+                        const totalDuration = (sampleCalls || []).reduce((sum, c) => sum + (c.duration || 0), 0);
+                        const avgDuration = sampleCalls?.length > 0 ? totalDuration / sampleCalls.length : 0;
+                        
+                        return {
+                            total_calls: callCountRes.count || 0,
+                            total_duration: 0, // Not calculated in fallback
+                            avg_duration: avgDuration,
+                            intent_identified: intentRes.count || 0,
+                            transfers_completed: transferRes.count || 0
+                        };
                     }
+                    return data;
+                }).catch(async (err) => {
+                    logWarn('CampaignService', `RPC call failed, using minimal fallback: ${err.message}`);
+                    return { total_calls: 0, total_duration: 0, avg_duration: 0, intent_identified: 0, transfers_completed: 0 };
+                })
+            ]);
 
-                    transfersCompleted = totalTransfers;
-                }
-            } catch (error) {
-                logWarn('CampaignService', `Failed to get transfers count: ${error.message}`);
-            }
+            // Extract results
+            const totalLeads = totalLeadsResult.count || 0;
+            const leadsCompleted = completedLeadsResult.count || 0;
+            const leadsAttempted = attemptedLeadsResult.count || 0;
+            
+            // Extract call aggregates
+            const callAggregates = callAggregatesResult || {};
+            const totalCalls = callAggregates.total_calls || 0;
+            const averageCallDuration = callAggregates.avg_duration || 0;
+            const intentIdentified = callAggregates.intent_identified || 0;
+            const transfersCompleted = callAggregates.transfers_completed || 0;
+
+            // Calculate derived metrics
+            const leadsInProgress = Math.max(0, leadsAttempted - leadsCompleted);
+            const leadsRemaining = Math.max(0, totalLeads - leadsCompleted);
+            const completionPercentage = totalLeads > 0 ? (leadsCompleted / totalLeads) * 100 : 0;
 
             const result = {
                 totalLeads,
-                leadsCompleted, // Truly finished leads (contacted, DNC, exhausted attempts)
-                leadsInProgress, // Leads currently being retried
-                leadsAttempted, // Total leads that have been called at least once
-                leadsRemaining, // Leads still to process (totalLeads - leadsCompleted)
-                completionPercentage: Math.round(completionPercentage * 100) / 100, // Based on leadsCompleted
-                maxAttempts, // Campaign's retry limit for context
+                leadsCompleted,
+                leadsInProgress,
+                leadsAttempted,
+                leadsRemaining,
+                completionPercentage: Math.round(completionPercentage * 100) / 100,
+                maxAttempts,
                 totalCalls,
                 averageCallDuration: Math.round(averageCallDuration * 100) / 100,
-                intentIdentified, // NEW KPI: Calls where AI detected intent to visit/do business
-                transfersCompleted // NEW KPI: Successful transfers
+                intentIdentified,
+                transfersCompleted
             };
 
-            // Cache the result for performance
+            // Cache the result
             this.progressCache.set(cacheKey, {
                 data: result,
                 timestamp: Date.now()

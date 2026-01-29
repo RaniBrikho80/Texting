@@ -100,9 +100,9 @@ export function AgentLibrary() {
   });
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+    <div className="min-h-screen admin-surface">
       {/* Header */}
-      <div className="bg-white border-b border-gray-200 shadow-sm">
+      <div className="surface-card border-b admin-border shadow-sm">
         <div className="max-w-7xl mx-auto px-6 py-8">
           <div className="flex items-center justify-between">
             <div>
@@ -111,8 +111,8 @@ export function AgentLibrary() {
                   <Bot className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <h1 className="text-3xl font-bold text-gray-900">Agent Library</h1>
-                  <p className="text-sm text-gray-600 mt-0.5">
+                  <h1 className="text-3xl font-bold text-theme-primary">Agent Library</h1>
+                  <p className="text-sm text-theme-secondary mt-0.5">
                     {agents.length} proven campaign {agents.length === 1 ? 'agent' : 'agents'} ready to use
                   </p>
                 </div>
@@ -138,13 +138,13 @@ export function AgentLibrary() {
           {/* Search and Filters */}
           <div className="mt-6 flex items-center gap-4">
             <div className="flex-1 relative">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-theme-tertiary" />
               <input
                 type="text"
                 placeholder="Search agents by name, description, or tags..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                className="w-full pl-12 pr-4 py-3 border admin-border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent surface-card text-theme-primary placeholder:text-theme-tertiary"
               />
             </div>
             
@@ -153,7 +153,7 @@ export function AgentLibrary() {
               className={`px-6 py-3 border rounded-lg font-medium transition-colors flex items-center gap-2 ${
                 showFilters 
                   ? 'bg-indigo-50 border-indigo-300 text-indigo-700' 
-                  : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'
+                  : 'surface-card admin-border text-theme-secondary hover:opacity-80'
               }`}
             >
               <Filter className="w-5 h-5" />
@@ -173,9 +173,9 @@ export function AgentLibrary() {
                 exit={{ opacity: 0, height: 0 }}
                 className="overflow-hidden"
               >
-                <div className="mt-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                <div className="mt-4 p-4 surface-muted rounded-lg border admin-border">
                   <div className="flex items-center justify-between mb-3">
-                    <h3 className="font-medium text-gray-900">Filter by Success Metric</h3>
+                    <h3 className="font-medium text-theme-primary">Filter by Success Metric</h3>
                     {selectedKpiFilter !== 'all' && (
                       <button
                         onClick={() => setSelectedKpiFilter('all')}
@@ -194,7 +194,7 @@ export function AgentLibrary() {
                         className={`px-4 py-2 rounded-lg font-medium text-sm transition-colors flex items-center gap-2 ${
                           selectedKpiFilter === option.value
                             ? 'bg-indigo-600 text-white shadow-md'
-                            : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200'
+                            : 'surface-card text-theme-secondary hover:opacity-80 border admin-border'
                         }`}
                       >
                         <span>{option.icon}</span>
@@ -217,17 +217,17 @@ export function AgentLibrary() {
           </div>
         ) : filteredAgents.length === 0 ? (
           <div className="text-center py-20">
-            <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <div className="w-20 h-20 surface-muted rounded-full flex items-center justify-center mx-auto mb-4">
               {searchQuery || selectedKpiFilter !== 'all' ? (
-                <AlertCircle className="w-10 h-10 text-gray-400" />
+                <AlertCircle className="w-10 h-10 text-theme-tertiary" />
               ) : (
-                <Bot className="w-10 h-10 text-gray-400" />
+                <Bot className="w-10 h-10 text-theme-tertiary" />
               )}
             </div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">
+            <h3 className="text-xl font-semibold text-theme-primary mb-2">
               {searchQuery || selectedKpiFilter !== 'all' ? 'No agents found' : 'No agents yet'}
             </h3>
-            <p className="text-gray-600 mb-6 max-w-md mx-auto">
+            <p className="text-theme-secondary mb-6 max-w-md mx-auto">
               {searchQuery || selectedKpiFilter !== 'all' 
                 ? 'Try adjusting your search or filters to find agents'
                 : 'Agents are created when campaigns are approved by prompt engineers. Create and approve your first campaign to populate the library.'
@@ -248,7 +248,7 @@ export function AgentLibrary() {
         ) : (
           <>
             <div className="flex items-center justify-between mb-6">
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-theme-secondary">
                 Showing {filteredAgents.length} of {agents.length} {agents.length === 1 ? 'agent' : 'agents'}
               </p>
             </div>
@@ -273,9 +273,9 @@ export function AgentLibrary() {
                       e.stopPropagation();
                       setEditingAgent(agent);
                     }}
-                    className="absolute top-4 right-4 p-2 bg-white border border-gray-200 rounded-lg shadow-sm opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-50"
+                    className="absolute top-4 right-4 p-2 surface-card border admin-border rounded-lg shadow-sm opacity-0 group-hover:opacity-100 transition-opacity hover:opacity-80"
                   >
-                    <svg className="w-4 h-4 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg className="w-4 h-4 text-theme-secondary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                     </svg>
                   </button>

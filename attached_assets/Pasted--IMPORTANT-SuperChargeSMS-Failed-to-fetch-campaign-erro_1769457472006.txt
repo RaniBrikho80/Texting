@@ -1,0 +1,606 @@
+ IMPORTANT [SuperChargeSMS] Failed to fetch campaign {
+  error: 'column campaigns.sms_ai_instructions does not exist',
+  campaignId: 'd59fdcfd-c6a8-4c29-996c-569fee7e65d3'
+}
+[AMD] Campaign call CAf7940be58d8020103fe38766ccab3945 should have existing record - this may indicate a race condition
+[AMD] Voicemail call record processing completed for CAf7940be58d8020103fe38766ccab3945
+[Campaign AMD] Voicemail - updating lead dcdf3cf9-bee9-440c-b16c-f5a4c5fc839f status for retry eligibility
+[AMD] Campaign call CA111085cbaabe622d3e27cc87ae97e80b should have existing record - this may indicate a race condition
+[AMD] Voicemail call record processing completed for CA111085cbaabe622d3e27cc87ae97e80b
+[Campaign AMD] Voicemail - updating lead bc957757-90e3-460c-8bcb-ad27fd50622a status for retry eligibility
+[Campaign AMD] Lead status updated to voicemail for retry eligibility - lead bc957757-90e3-460c-8bcb-ad27fd50622a
+[Campaign AMD] Lead status updated to voicemail for retry eligibility - lead dcdf3cf9-bee9-440c-b16c-f5a4c5fc839f
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 3af6f5c5-3779-4a15-8048-a8c889c41672
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+🔍 AMD Webhook: Query result for temp_id 3af6f5c5-3779-4a15-8048-a8c889c41672: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  created_at: '2026-01-26T19:56:15.969601+00:00',
+  expires_at: '2026-01-26T20:26:15.936+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '+12486713983',
+  caller_id_mode: 'customer_number'
+}
+Updated lead 9bf8d88e-9ec0-4566-be3a-054395bb2f32 status to 'contacted'
+🔒 AMD RACE FIX: Using transfer settings from calls table (primary source): {
+  callSid: 'CA6dc9fd252a84f888d45b11c6ab9c84fe',
+  transfer_mode: 'phone',
+  transfer_number: '+12486713983',
+  caller_id_mode: 'customer_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '3af6f5c5-3779-4a15-8048-a8c889c41672',
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '+12486713983',
+  caller_id_mode: 'customer_number',
+  age_seconds: 34
+}
+[2026-01-26T19:56:50.553Z] 🟠 IMPORTANT [UnifiedConcurrencyManager] [SLOW QUERY] _getActiveCounts took 692ms
+✅ AMD Webhook: Campaign "Cookie/HomeOwner Data 1/22" is active - proceeding with AMD result
+✅ AMD Webhook: Keeping temp_call_details record 3af6f5c5-3779-4a15-8048-a8c889c41672 for billing webhook
+Voicemail detected for call CA6dc9fd252a84f888d45b11c6ab9c84fe - playing message and hanging up
+[AMD] Voicemail detected for campaign call CA6dc9fd252a84f888d45b11c6ab9c84fe
+[AMD] Campaign call CA6dc9fd252a84f888d45b11c6ab9c84fe should have existing record - this may indicate a race condition
+[AMD] Voicemail call record processing completed for CA6dc9fd252a84f888d45b11c6ab9c84fe
+[Campaign AMD] Voicemail - updating lead c6668407-d91e-4342-afd1-6e2e13a5e384 status for retry eligibility
+[Campaign AMD] Lead status updated to voicemail for retry eligibility - lead c6668407-d91e-4342-afd1-6e2e13a5e384
+Skipping call tracker update for terminal state 'no-answer' to avoid race condition
+Updated lead 24e400c6-1169-4fb5-b760-76dba2061bc9 status to 'no_answer'
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+🔍 AMD Webhook: Querying temp_call_details for temp_id: a4894546-7a1e-4b64-84b7-2e6121ec7515
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+🔍 AMD Webhook: Query result for temp_id a4894546-7a1e-4b64-84b7-2e6121ec7515: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  created_at: '2026-01-26T19:56:18.940044+00:00',
+  expires_at: '2026-01-26T20:26:18.894+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292',
+  caller_id_mode: 'customer_number'
+}
+Updated lead adb86dac-4a2b-4e35-b54f-b2e259dd7fa4 status to 'contacted'
+[TwilioWebhook] ✅ AMD/Voicemail billing complete: 7s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CA159cb17246677ec0884de54bac8437ac, 7s, $0.0400
+Updated lead 1b74bd33-bca7-4b64-b027-c9aaeeccdb28 status to 'contacted'
+🔒 AMD RACE FIX: Using transfer settings from calls table (primary source): {
+  callSid: 'CA63a90016dd383ab72a602cec3ddc2010',
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292',
+  caller_id_mode: 'customer_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: 'a4894546-7a1e-4b64-84b7-2e6121ec7515',
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292',
+  caller_id_mode: 'customer_number',
+  age_seconds: 32
+}
+✅ AMD Webhook: Campaign "triggers 1/22" is active - proceeding with AMD result
+✅ AMD Webhook: Keeping temp_call_details record a4894546-7a1e-4b64-84b7-2e6121ec7515 for billing webhook
+Human detected for call CA63a90016dd383ab72a602cec3ddc2010 - creating Ultravox call and connecting
+
+=== Creating Ultravox Call (Human Detected) ===
+[Retry] Attempt 1/2 for createUltravoxCall {
+  operation: 'createUltravoxCall',
+  callSid: 'CA63a90016dd383ab72a602cec3ddc2010',
+  tempId: 'a4894546-7a1e-4b64-84b7-2e6121ec7515',
+  organizationId: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  callType: 'campaign',
+  attempt: 1,
+  timestamp: '2026-01-26T19:56:51.095Z'
+}
+[Campaign Analysis] Analysis complete for call CAd2127ecc9a48b9b32aee601eda187820: FAILURE (100%)
+[Campaign Analysis] Stored results for call CAd2127ecc9a48b9b32aee601eda187820: FAILURE (100%)
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 44748620-c231-4125-a03f-bda71fc5bc2c
+✅ Ultravox call created for human: 817d3d06-e2f1-4e5b-81a7-65007a35db7b
+Using Ultravox joinUrl: wss://voice.ultravox.ai/calls/817d3d06-e2f1-4e5b-81a7-65007a35db7b/telephony
+🔍 AMD Webhook: Query result for temp_id 44748620-c231-4125-a03f-bda71fc5bc2c: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  created_at: '2026-01-26T19:56:25.863453+00:00',
+  expires_at: '2026-01-26T20:26:25.833+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292',
+  caller_id_mode: 'customer_number'
+}
+✅ AMD Webhook: Updated temp_call_details a4894546-7a1e-4b64-84b7-2e6121ec7515 with ultravox_call_id 817d3d06-e2f1-4e5b-81a7-65007a35db7b
+[AMD] Human detected - updating existing call record for campaign call CA63a90016dd383ab72a602cec3ddc2010
+[AMD] 🔍 Campaign call - checking for record by temp_id first: a4894546-7a1e-4b64-84b7-2e6121ec7515
+🔒 AMD RACE FIX: Using transfer settings from calls table (primary source): {
+  callSid: 'CA16d950c434f4de43db5b926541328753',
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292',
+  caller_id_mode: 'customer_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '44748620-c231-4125-a03f-bda71fc5bc2c',
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292',
+  caller_id_mode: 'customer_number',
+  age_seconds: 25
+}
+[Campaign Analysis] Transcript fetched for call CA4b17467c0c737b18f7686a4c1280ad44: 2 messages, 151 characters
+[TwilioWebhook] ✅ AMD/Voicemail billing complete: 9s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CAbea34394ac8d8221df6e7f1effac25be, 9s, $0.0400
+[AMD] ✅ Found call record by temp_id: {
+  id: 2837374,
+  temp_id: 'a4894546-7a1e-4b64-84b7-2e6121ec7515',
+  call_sid: 'CA63a90016dd383ab72a602cec3ddc2010',
+  amd_pending: false
+}
+[AMD] Updating existing call record id=2837374 for CA63a90016dd383ab72a602cec3ddc2010 (amd_pending: false)
+[AMD] ✅ Copying transfer_mode from temp_call_details: phone
+[AMD] ✅ Copying transfer_number from temp_call_details: +12482304292
+[AMD] ✅ Copying caller_id_mode from temp_call_details: customer_number
+[AMD] 🔍 DIAGNOSTIC: About to update database with ultravox_call_id: {
+  recordId: 2837374,
+  callSid: 'CA63a90016dd383ab72a602cec3ddc2010',
+  ultravoxCallId: '817d3d06-e2f1-4e5b-81a7-65007a35db7b',
+  organizationId: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  updateData: {
+    answered_by: 'human',
+    machine_detection_duration: '3298',
+    ultravox_call_id: '817d3d06-e2f1-4e5b-81a7-65007a35db7b',
+    status: 'in-progress',
+    amd_pending: false,
+    call_connected: true,
+    call_outcome: 'human_answered',
+    human_answer_timestamp: '2026-01-26T19:56:51.538Z',
+    transfer_mode: 'phone',
+    transfer_number: '+12482304292',
+    caller_id_mode: 'customer_number'
+  },
+  timestamp: '2026-01-26T19:56:51.538Z'
+}
+✅ AMD Webhook: Campaign "triggers 1/22" is active - proceeding with AMD result
+✅ AMD Webhook: Keeping temp_call_details record 44748620-c231-4125-a03f-bda71fc5bc2c for billing webhook
+Human detected for call CA16d950c434f4de43db5b926541328753 - creating Ultravox call and connecting
+[AMD] ✅ Database update successful for record id=2837374: {
+  updatedRows: 1,
+  ultravox_call_id: '817d3d06-e2f1-4e5b-81a7-65007a35db7b',
+  call_sid: 'CA63a90016dd383ab72a602cec3ddc2010'
+}
+[AMD] Checking mapping conditions: {
+  ultravoxCallId: '817d3d06-e2f1-4e5b-81a7-65007a35db7b',
+  hasCallTracker: true,
+  hasUltravoxToTwilioMap: true,
+  timestamp: '2026-01-26T19:56:51.575Z'
+}
+[AMD] Adding Ultravox-to-Twilio mapping for campaign call: {
+  ultravoxCallId: '817d3d06-e2f1-4e5b-81a7-65007a35db7b',
+  twilioCallSid: 'CA63a90016dd383ab72a602cec3ddc2010',
+  timestamp: '2026-01-26T19:56:51.575Z'
+}
+[AMD] ✅ Mapping added successfully. Total mappings: 132
+[AMD] 🔥 CRITICAL FIX: Adding call to callTracker.activeCalls for ultravox_call_id: 817d3d06-e2f1-4e5b-81a7-65007a35db7b
+[AMD] ✅ Call added to activeCalls. Total active calls: 37
+[AMD] 🔍 Call object structure: {
+  ultravoxCallId: '817d3d06-e2f1-4e5b-81a7-65007a35db7b',
+  callSid: 'CA63a90016dd383ab72a602cec3ddc2010',
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  campaign_id: 'a709bef2-b6db-49a9-bddd-a9ee0a433326',
+  has_leadData: true,
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292'
+}
+[AMD] Call record processing completed successfully for CA63a90016dd383ab72a602cec3ddc2010
+[Campaign AMD] Campaign attempt already recorded during call initiation for lead 9e680463-ec73-41c0-8976-1c3ccce89556
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+[TwilioWebhook] ✅ AMD/Voicemail billing complete: 9s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CA502b04df43afaf5645747bef3045dc43, 9s, $0.0400
+
+=== Creating Ultravox Call (Human Detected) ===
+[Retry] Attempt 1/2 for createUltravoxCall {
+  operation: 'createUltravoxCall',
+  callSid: 'CA16d950c434f4de43db5b926541328753',
+  tempId: '44748620-c231-4125-a03f-bda71fc5bc2c',
+  organizationId: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  callType: 'campaign',
+  attempt: 1,
+  timestamp: '2026-01-26T19:56:51.597Z'
+}
+Updated lead 34045330-a068-4faa-98ce-7f9c9e9fd3d0 status to 'contacted'
+[Campaign Analysis] Successfully completed analysis and updated analytics for call CAd2127ecc9a48b9b32aee601eda187820
+Stream status updated successfully in Supabase: {
+  callSid: 'CA63a90016dd383ab72a602cec3ddc2010',
+  streamSid: 'MZ171971c27afffa07e1f72c63c3f33dc7',
+  status: 'stream-started',
+  timestamp: '2026-01-26T19:56:51.828Z'
+}
+[2026-01-26T19:56:51.936Z] 🟠 IMPORTANT [WARM_TRANSFER_V2] ⚠️ V2 fallback triggered - handoffV2 not called within timeout { transferId: '5669a541-44a2-4369-bb36-34486ba8c3f8' }
+🔍 CONNECT-ACTION: Transfer mode check: {
+  callSid: 'CAfa507cd60114a1278762047777bc87f0',
+  transfer_mode: 'phone',
+  transfer_number: '+12486713983',
+  transfer_status: 'NOT SET',
+  call_status: 'in-progress',
+  answered_by: 'human',
+  has_ultravox_call_id: true,
+  ai_transfer_requested: false,
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  timestamp: '2026-01-26T19:56:51.974Z'
+}
+💻 AI RECONNECTION PATH (Softphone/Regular AI): {
+  callSid: 'CAfa507cd60114a1278762047777bc87f0',
+  transfer_mode: 'phone',
+  has_ultravox_call_id: true,
+  note: 'Looking for Ultravox joinUrl to reconnect stream'
+}
+Stream status updated successfully in Supabase: {
+  callSid: 'CAfa507cd60114a1278762047777bc87f0',
+  streamSid: 'MZfca8894cf2f5e5c51a3b9b125a614202',
+  status: 'stream-stopped',
+  timestamp: '2026-01-26T19:56:52.036Z'
+}
+✅ Ultravox call created for human: d1e8b894-becc-4125-83ec-77b587cb7930
+Using Ultravox joinUrl: wss://voice.ultravox.ai/calls/d1e8b894-becc-4125-83ec-77b587cb7930/telephony
+✅ AMD Webhook: Updated temp_call_details 44748620-c231-4125-a03f-bda71fc5bc2c with ultravox_call_id d1e8b894-becc-4125-83ec-77b587cb7930
+[AMD] Human detected - updating existing call record for campaign call CA16d950c434f4de43db5b926541328753
+[AMD] 🔍 Campaign call - checking for record by temp_id first: 44748620-c231-4125-a03f-bda71fc5bc2c
+[2026-01-26T19:56:52.157Z] 🟠 IMPORTANT [WARM_TRANSFER_V2] Error executing V2 handoff: Conference warm-v2-001ed5d0 not found {
+  transferId: '5669a541-44a2-4369-bb36-34486ba8c3f8',
+  error: 'Error: Conference warm-v2-001ed5d0 not found\n' +
+    '    at WarmTransferOrchestrator.executeHandoffV2 (file:///app/src/domains/telephony/services/WarmTransferOrchestrator.js:2156:23)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n' +
+    '    at async Timeout.<anonymous> (file:///app/src/domains/telephony/services/WarmTransferOrchestrator.js:2300:17)'
+}
+[2026-01-26T19:56:52.158Z] 🟠 IMPORTANT [WARM_TRANSFER_V2] Error in V2 fallback timer: Conference warm-v2-001ed5d0 not found {
+  transferId: '5669a541-44a2-4369-bb36-34486ba8c3f8',
+  error: 'Error: Conference warm-v2-001ed5d0 not found\n' +
+    '    at WarmTransferOrchestrator.executeHandoffV2 (file:///app/src/domains/telephony/services/WarmTransferOrchestrator.js:2156:23)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n' +
+    '    at async Timeout.<anonymous> (file:///app/src/domains/telephony/services/WarmTransferOrchestrator.js:2300:17)'
+}
+[AMD] ✅ Found call record by temp_id: {
+  id: 2837409,
+  temp_id: '44748620-c231-4125-a03f-bda71fc5bc2c',
+  call_sid: 'CA16d950c434f4de43db5b926541328753',
+  amd_pending: false
+}
+[AMD] Updating existing call record id=2837409 for CA16d950c434f4de43db5b926541328753 (amd_pending: false)
+[AMD] ✅ Copying transfer_mode from temp_call_details: phone
+[AMD] ✅ Copying transfer_number from temp_call_details: +12482304292
+[AMD] ✅ Copying caller_id_mode from temp_call_details: customer_number
+[AMD] 🔍 DIAGNOSTIC: About to update database with ultravox_call_id: {
+  recordId: 2837409,
+  callSid: 'CA16d950c434f4de43db5b926541328753',
+  ultravoxCallId: 'd1e8b894-becc-4125-83ec-77b587cb7930',
+  organizationId: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  updateData: {
+    answered_by: 'human',
+    machine_detection_duration: '3795',
+    ultravox_call_id: 'd1e8b894-becc-4125-83ec-77b587cb7930',
+    status: 'in-progress',
+    amd_pending: false,
+    call_connected: true,
+    call_outcome: 'human_answered',
+    human_answer_timestamp: '2026-01-26T19:56:52.187Z',
+    transfer_mode: 'phone',
+    transfer_number: '+12482304292',
+    caller_id_mode: 'customer_number'
+  },
+  timestamp: '2026-01-26T19:56:52.187Z'
+}
+[AMD] ✅ Database update successful for record id=2837409: {
+  updatedRows: 1,
+  ultravox_call_id: 'd1e8b894-becc-4125-83ec-77b587cb7930',
+  call_sid: 'CA16d950c434f4de43db5b926541328753'
+}
+[AMD] Checking mapping conditions: {
+  ultravoxCallId: 'd1e8b894-becc-4125-83ec-77b587cb7930',
+  hasCallTracker: true,
+  hasUltravoxToTwilioMap: true,
+  timestamp: '2026-01-26T19:56:52.219Z'
+}
+[AMD] Adding Ultravox-to-Twilio mapping for campaign call: {
+  ultravoxCallId: 'd1e8b894-becc-4125-83ec-77b587cb7930',
+  twilioCallSid: 'CA16d950c434f4de43db5b926541328753',
+  timestamp: '2026-01-26T19:56:52.219Z'
+}
+[AMD] ✅ Mapping added successfully. Total mappings: 133
+[AMD] 🔥 CRITICAL FIX: Adding call to callTracker.activeCalls for ultravox_call_id: d1e8b894-becc-4125-83ec-77b587cb7930
+[AMD] ✅ Call added to activeCalls. Total active calls: 38
+[AMD] 🔍 Call object structure: {
+  ultravoxCallId: 'd1e8b894-becc-4125-83ec-77b587cb7930',
+  callSid: 'CA16d950c434f4de43db5b926541328753',
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  campaign_id: 'a709bef2-b6db-49a9-bddd-a9ee0a433326',
+  has_leadData: true,
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292'
+}
+[AMD] Call record processing completed successfully for CA16d950c434f4de43db5b926541328753
+[Campaign AMD] Campaign attempt already recorded during call initiation for lead a0ce721a-318c-44af-9f56-79e7033b4fca
+[TwilioWebhook] ✅ AMD/Voicemail billing complete: 9s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CAce610e26908bfbe741a901e1634d3a83, 9s, $0.0400
+Stream status updated successfully in Supabase: {
+  callSid: 'CA16d950c434f4de43db5b926541328753',
+  streamSid: 'MZ0aacc20c3234244b16b21813ec5ea1ec',
+  status: 'stream-started',
+  timestamp: '2026-01-26T19:56:52.388Z'
+}
+[Campaign Analysis] Analysis complete for call CA5c0f6164ba5ccba275eedad65293c46a: SUCCESS (90%)
+[Campaign Analysis] Stored results for call CA5c0f6164ba5ccba275eedad65293c46a: SUCCESS (90%)
+[Campaign Analysis] Analysis complete for call CA4b17467c0c737b18f7686a4c1280ad44: FAILURE (100%)
+Skipping call tracker update for terminal state 'no-answer' to avoid race condition
+[Campaign Analysis] Stored results for call CA4b17467c0c737b18f7686a4c1280ad44: FAILURE (100%)
+[Campaign Analysis] Successfully completed analysis and updated analytics for call CA5c0f6164ba5ccba275eedad65293c46a
+Updated lead 650d6156-fc2c-4dd4-bd24-104ae65dfa09 status to 'no_answer'
+[Campaign Analysis] Successfully completed analysis and updated analytics for call CA4b17467c0c737b18f7686a4c1280ad44
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+Updated lead 61a1ac29-5b75-4ceb-8cc7-6aa430f661c1 status to 'contacted'
+Updated lead 8f93bccf-7443-4327-8b8c-b00a511f01ef status to 'contacted'
+[TwilioWebhook] ✅ AMD/Voicemail billing complete: 8s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CAea28dba0b0a3d36b7516796f97bdcd5b, 8s, $0.0400
+[TwilioWebhook] ✅ AMD/Voicemail billing complete: 9s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CAc71c1866c7941fa38cb4e7c529002ec0, 9s, $0.0400
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+Updated lead 7d43fc43-c9d9-4763-b2ea-38f30310b0e3 status to 'contacted'
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 5651ad44-bd48-4c22-b006-cdcf8c62e836
+🔍 AMD Webhook: Query result for temp_id 5651ad44-bd48-4c22-b006-cdcf8c62e836: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  created_at: '2026-01-26T19:56:24.2524+00:00',
+  expires_at: '2026-01-26T20:26:24.185+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '+12486713983',
+  caller_id_mode: 'lojiq_number'
+}
+🔒 AMD RACE FIX: Using transfer settings from calls table (primary source): {
+  callSid: 'CA3c5c9f697fbeac316ae167d5c430cdc8',
+  transfer_mode: 'softphone',
+  transfer_number: null,
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '5651ad44-bd48-4c22-b006-cdcf8c62e836',
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'softphone',
+  transfer_number: null,
+  caller_id_mode: 'lojiq_number',
+  age_seconds: 30
+}
+✅ AMD Webhook: Campaign "Cookie/HomeOwner Data 1/22" is active - proceeding with AMD result
+✅ AMD Webhook: Keeping temp_call_details record 5651ad44-bd48-4c22-b006-cdcf8c62e836 for billing webhook
+Voicemail detected for call CA3c5c9f697fbeac316ae167d5c430cdc8 - playing message and hanging up
+[AMD] Voicemail detected for campaign call CA3c5c9f697fbeac316ae167d5c430cdc8
+[AMD] Campaign call CA3c5c9f697fbeac316ae167d5c430cdc8 should have existing record - this may indicate a race condition
+[AMD] Voicemail call record processing completed for CA3c5c9f697fbeac316ae167d5c430cdc8
+[Campaign AMD] Voicemail - updating lead b41c30db-ac6a-484a-8d67-8640efdeee87 status for retry eligibility
+[Campaign AMD] Lead status updated to voicemail for retry eligibility - lead b41c30db-ac6a-484a-8d67-8640efdeee87
+Skipping call tracker update for terminal state 'no-answer' to avoid race condition
+Updated lead 330aeece-2caa-441e-bd8a-97f2353308c2 status to 'no_answer'
+[TwilioWebhook] ✅ AMD/Voicemail billing complete: 1s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CA334bc6cc7847708211043438f51cc70c, 1s, $0.0400
+[TwiMLHandler] Received inbound call request {
+  CallSid: 'CA4d49f88d48bd4268bd6ea324f682d237',
+  Direction: 'inbound',
+  To: '+17409232636',
+  From: '+17402389970',
+  timestamp: '2026-01-26T19:56:54.919Z'
+}
+[TwiMLHandler] Inbound call detected, delegating to /ai-agents/incoming
+[TwiMLHandler] Redirecting inbound call to: https://clearaivoice.com/api/v1/ai-agents/incoming
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+No specific AI agent found for +17409232636 in org 39f2c6df-be0a-4bd3-af25-0ea3683bafde. Attempting fallback. Error: undefined
+No fallback CUSTOMER_SERVICE agent found for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde. Error: undefined
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 6e2723e5-e941-448c-a444-48b8defd4dc4
+🔍 AMD Webhook: Query result for temp_id 6e2723e5-e941-448c-a444-48b8defd4dc4: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  created_at: '2026-01-26T19:56:47.493781+00:00',
+  expires_at: '2026-01-26T20:26:47.433+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '+12486713983',
+  caller_id_mode: 'lojiq_number'
+}
+Updated lead 30c7a537-d220-4f01-b4ec-789e51f76f8f status to 'contacted'
+[Campaign Analysis] Triggering analysis for campaign call CAfa507cd60114a1278762047777bc87f0
+[Campaign Analysis] Starting analysis for call CAfa507cd60114a1278762047777bc87f0, campaign d59fdcfd-c6a8-4c29-996c-569fee7e65d3 (attempt 1/4)
+🔒 AMD RACE FIX: Using transfer settings from calls table (primary source): {
+  callSid: 'CA4a50f272846ef8dacceec2e41d925fbb',
+  transfer_mode: 'softphone',
+  transfer_number: null,
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '6e2723e5-e941-448c-a444-48b8defd4dc4',
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'softphone',
+  transfer_number: null,
+  caller_id_mode: 'lojiq_number',
+  age_seconds: 7
+}
+✅ AMD Webhook: Campaign "Cookie/HomeOwner Data 1/22" is active - proceeding with AMD result
+✅ AMD Webhook: Keeping temp_call_details record 6e2723e5-e941-448c-a444-48b8defd4dc4 for billing webhook
+Voicemail detected for call CA4a50f272846ef8dacceec2e41d925fbb - playing message and hanging up
+[AMD] Voicemail detected for campaign call CA4a50f272846ef8dacceec2e41d925fbb
+[AMD] Campaign call CA4a50f272846ef8dacceec2e41d925fbb should have existing record - this may indicate a race condition
+[AMD] Voicemail call record processing completed for CA4a50f272846ef8dacceec2e41d925fbb
+[Campaign AMD] Voicemail - updating lead e3c55d6c-23f9-4e7a-877f-655f3ea09fca status for retry eligibility
+[Campaign AMD] Lead status updated to voicemail for retry eligibility - lead e3c55d6c-23f9-4e7a-877f-655f3ea09fca
+[2026-01-26T19:56:55.760Z] 🟠 IMPORTANT [SuperChargeSMS] Failed to fetch campaign {
+  error: 'column campaigns.sms_ai_instructions does not exist',
+  campaignId: 'd59fdcfd-c6a8-4c29-996c-569fee7e65d3'
+}
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+Skipping call tracker update for terminal state 'no-answer' to avoid race condition
+Updated lead dcdf3cf9-bee9-440c-b16c-f5a4c5fc839f status to 'contacted'
+Updated lead bc957757-90e3-460c-8bcb-ad27fd50622a status to 'contacted'
+Updated lead 6fb207bc-7ef5-4a7a-9da2-993e7accb7fa status to 'no_answer'
+🔍 CONNECT-ACTION: Transfer mode check: {
+  callSid: 'CA0aa4f1c0e9fd751fd1a20224b1e4c739',
+  transfer_mode: 'softphone',
+  transfer_number: 'NOT SET',
+  transfer_status: 'NOT SET',
+  call_status: 'in-progress',
+  answered_by: 'unknown',
+  has_ultravox_call_id: true,
+  ai_transfer_requested: false,
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  timestamp: '2026-01-26T19:56:56.675Z'
+}
+💻 AI RECONNECTION PATH (Softphone/Regular AI): {
+  callSid: 'CA0aa4f1c0e9fd751fd1a20224b1e4c739',
+  transfer_mode: 'softphone',
+  has_ultravox_call_id: true,
+  note: 'Looking for Ultravox joinUrl to reconnect stream'
+}
+Stream status updated successfully in Supabase: {
+  callSid: 'CA0aa4f1c0e9fd751fd1a20224b1e4c739',
+  streamSid: 'MZ586e2b4f72752de5ae21f59bdd24c5f9',
+  status: 'stream-stopped',
+  timestamp: '2026-01-26T19:56:56.754Z'
+}
+Skipping call tracker update for terminal state 'no-answer' to avoid race condition
+🔍 AMD Webhook: Querying temp_call_details for temp_id: c1c78faf-7d83-4a08-83fc-9721951556fd
+🔍 AMD Webhook: Query result for temp_id c1c78faf-7d83-4a08-83fc-9721951556fd: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  created_at: '2026-01-26T19:56:25.492737+00:00',
+  expires_at: '2026-01-26T20:26:25.38+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '+12486713983',
+  caller_id_mode: 'lojiq_number'
+}
+Updated lead 7e5e14b2-fce5-4b59-9930-f8f0c0d173b5 status to 'no_answer'
+🔒 AMD RACE FIX: Using transfer settings from calls table (primary source): {
+  callSid: 'CA3726cfdc7ec06ee0cffbec6463f3e231',
+  transfer_mode: 'softphone',
+  transfer_number: null,
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: 'c1c78faf-7d83-4a08-83fc-9721951556fd',
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'softphone',
+  transfer_number: null,
+  caller_id_mode: 'lojiq_number',
+  age_seconds: 31
+}
+✅ AMD Webhook: Campaign "Cookie/HomeOwner Data 1/22" is active - proceeding with AMD result
+✅ AMD Webhook: Keeping temp_call_details record c1c78faf-7d83-4a08-83fc-9721951556fd for billing webhook
+Voicemail detected for call CA3726cfdc7ec06ee0cffbec6463f3e231 - playing message and hanging up
+[AMD] Voicemail detected for campaign call CA3726cfdc7ec06ee0cffbec6463f3e231
+[AMD] Campaign call CA3726cfdc7ec06ee0cffbec6463f3e231 should have existing record - this may indicate a race condition
+[AMD] Voicemail call record processing completed for CA3726cfdc7ec06ee0cffbec6463f3e231
+[Campaign AMD] Voicemail - updating lead fcc43b8c-5c38-465b-8c9e-e1e2bebe9e6b status for retry eligibility
+[Campaign AMD] Lead status updated to voicemail for retry eligibility - lead fcc43b8c-5c38-465b-8c9e-e1e2bebe9e6b
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+[TwilioWebhook] ✅ AMD/Voicemail billing complete: 10s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CAf7940be58d8020103fe38766ccab3945, 10s, $0.0400
+[TwilioWebhook] ✅ AMD/Voicemail billing complete: 9s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CA111085cbaabe622d3e27cc87ae97e80b, 9s, $0.0400
+Updated lead c6668407-d91e-4342-afd1-6e2e13a5e384 status to 'contacted'
+[TwilioWebhook] ✅ AMD/Voicemail billing complete: 9s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CA6dc9fd252a84f888d45b11c6ab9c84fe, 9s, $0.0400
+🔍 AMD Webhook: Querying temp_call_details for temp_id: db88f74b-ae56-4e1e-822a-5f23a235e756
+🔍 AMD Webhook: Query result for temp_id db88f74b-ae56-4e1e-822a-5f23a235e756: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',

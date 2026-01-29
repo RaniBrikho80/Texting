@@ -13,7 +13,7 @@ const openai = new OpenAI({
 class TextingBrainService {
     constructor() {
         this.openai = openai;
-        this.model = 'google/gemini-2.0-flash-exp';
+        this.model = 'google/gemini-3-flash-preview';
     }
 
     async generateOutboundSMS({

@@ -7,6 +7,7 @@ import {
   sendNewMessageNotification
 } from '../services/notification-service.js';
 import staffNotificationService from '../../notifications/services/StaffNotificationService.js';
+import AISupportChatService from '../services/AISupportChatService.js';
 
 const router = express.Router();
 
@@ -123,7 +124,38 @@ router.post('/tickets', authenticateToken, async (req, res) => {
       priority: ticket.priority
     }).catch(err => console.error('[SupportRoutes] Staff notification error:', err));
 
+    // Send AI welcome message and initial response (non-blocking after res.json)
     res.json({ ticket });
+
+    // Generate AI response after sending the response
+    setImmediate(async () => {
+      try {
+        // Get all messages for context (just the initial message)
+        const { data: allMessages } = await supabaseServiceRole
+          .from('support_messages')
+          .select('*')
+          .eq('ticket_id', ticket.id)
+          .order('created_at', { ascending: true });
+
+        if (allMessages && allMessages.length > 0) {
+          const aiResponse = await AISupportChatService.generateResponse(
+            ticket.id,
+            allMessages,
+            orgData?.name || 'lojiq AI'
+          );
+
+          // Save AI message
+          const aiMessageData = await AISupportChatService.saveAIMessage(ticket.id, aiResponse.message);
+
+          // Emit AI message via socket
+          if (aiMessageData && global.io) {
+            global.io.to(`ticket:${ticket.id}`).emit('support:new_message', aiMessageData);
+          }
+        }
+      } catch (aiError) {
+        console.error('[SupportRoutes] AI initial response error:', aiError);
+      }
+    });
   } catch (error) {
     console.error('[SupportRoutes] Error in POST /tickets:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -497,6 +529,49 @@ router.get('/tickets/active', authenticateToken, async (req, res) => {
     res.json({ ticket: ticket || null });
   } catch (error) {
     console.error('[SupportRoutes] Error in GET /tickets/active:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Get user's ticket history (for ticket history panel)
+router.get('/tickets/history', authenticateToken, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const organizationId = req.headers['x-organization-id'];
+
+    if (!organizationId) {
+      return res.status(400).json({ error: 'Organization ID is required' });
+    }
+
+    // Validate organization membership
+    const { data: membership, error: membershipError } = await supabaseServiceRole
+      .from('organization_users')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('organization_id', organizationId)
+      .single();
+
+    if (membershipError || !membership) {
+      return res.status(403).json({ error: 'Not a member of this organization' });
+    }
+
+    // Get all tickets for this user in this organization
+    const { data: tickets, error } = await supabaseServiceRole
+      .from('support_tickets')
+      .select('id, subject, status, category, priority, created_at, closed_at, ai_handled, ai_summary')
+      .eq('user_id', userId)
+      .eq('organization_id', organizationId)
+      .order('created_at', { ascending: false })
+      .limit(50);
+
+    if (error) {
+      console.error('[SupportRoutes] Error fetching ticket history:', error);
+      return res.status(500).json({ error: 'Failed to fetch ticket history' });
+    }
+
+    res.json({ tickets: tickets || [] });
+  } catch (error) {
+    console.error('[SupportRoutes] Error in GET /tickets/history:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -917,7 +992,69 @@ router.post('/tickets/:ticketId/messages', authenticateToken, async (req, res) =
         .catch(err => console.error('[SupportRoutes] Message notification error:', err));
     }
 
+    // Return response immediately so user isn't blocked by AI latency
     res.json({ message: messageData });
+
+    // Generate AI response for user messages (truly non-blocking via setImmediate)
+    if (senderType === 'user') {
+      console.log('[SupportRoutes] Starting AI response generation for ticket:', ticketId);
+      setImmediate(async () => {
+        try {
+          console.log('[SupportRoutes] AI setImmediate executing for ticket:', ticketId);
+          // Get all messages for context
+          const { data: allMessages } = await supabaseServiceRole
+            .from('support_messages')
+            .select('*')
+            .eq('ticket_id', ticketId)
+            .order('created_at', { ascending: true });
+
+          // Get organization name for personalization
+          const { data: orgData } = await supabaseServiceRole
+            .from('organizations')
+            .select('name')
+            .eq('id', organizationId)
+            .single();
+
+          console.log('[SupportRoutes] Calling AISupportChatService.generateResponse for ticket:', ticketId);
+          const aiResponse = await AISupportChatService.generateResponse(
+            ticketId,
+            allMessages || [],
+            orgData?.name || 'lojiq AI'
+          );
+          console.log('[SupportRoutes] AI response received:', aiResponse?.message?.substring(0, 50) + '...');
+
+          // Save AI message
+          const aiMessageData = await AISupportChatService.saveAIMessage(ticketId, aiResponse.message);
+          console.log('[SupportRoutes] AI message saved:', aiMessageData?.id);
+
+          // Emit AI message via socket (use supportIO namespace for /support connected clients)
+          const socketIO = global.supportIO || global.io;
+          if (aiMessageData && socketIO) {
+            console.log('[SupportRoutes] Emitting support:new_message to ticket room:', `ticket:${ticketId}`, 'using supportIO:', !!global.supportIO);
+            socketIO.to(`ticket:${ticketId}`).emit('support:new_message', aiMessageData);
+            console.log('[SupportRoutes] Socket emit completed');
+          } else {
+            console.log('[SupportRoutes] Socket emit skipped - aiMessageData:', !!aiMessageData, 'socketIO:', !!socketIO);
+          }
+
+          // If AI determined a ticket should be created/updated with summary
+          if (aiResponse.shouldCreateTicket && aiResponse.ticketData) {
+            await AISupportChatService.updateTicketWithAISummary(ticketId, aiResponse.ticketData);
+            
+            // Notify staff that this ticket needs human review
+            if (global.io) {
+              global.io.to(`org:${organizationId}`).emit('support:needs_human_review', {
+                ticketId,
+                summary: aiResponse.ticketData.summary
+              });
+            }
+          }
+        } catch (aiError) {
+          console.error('[SupportRoutes] AI response error (non-fatal):', aiError);
+          // Don't fail - AI failures are logged but don't affect user experience
+        }
+      });
+    }
   } catch (error) {
     console.error('[SupportRoutes] Error in POST /tickets/:ticketId/messages:', error);
     res.status(500).json({ error: 'Internal server error' });

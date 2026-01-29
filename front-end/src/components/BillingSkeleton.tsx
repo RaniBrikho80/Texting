@@ -63,7 +63,7 @@ export function BillingSkeleton({ className = '' }: BillingSkeletonProps) {
       {/* Header */}
       <motion.div
         variants={itemVariants}
-        className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl p-6 sm:p-8
+        className="bg-white/50 dark:bg-slate-800/50 backdrop-blur-xl border border-slate-200/50 dark:border-slate-700/50 rounded-3xl p-6 sm:p-8
                    shadow-[0_12px_40px_rgba(0,0,0,0.4)] relative overflow-hidden"
       >
         <motion.div
@@ -87,12 +87,12 @@ export function BillingSkeleton({ className = '' }: BillingSkeletonProps) {
               <motion.div 
                 variants={pulseVariants}
                 animate="animate"
-                className="h-8 w-48 bg-slate-600/50 rounded"
+                className="h-8 w-48 bg-slate-200 dark:bg-slate-600/50 rounded"
               />
               <motion.div 
                 variants={pulseVariants}
                 animate="animate"
-                className="h-4 w-64 bg-slate-700/40 rounded"
+                className="h-4 w-64 bg-slate-200/70 dark:bg-slate-700/40 rounded"
               />
             </div>
           </div>
@@ -110,7 +110,7 @@ export function BillingSkeleton({ className = '' }: BillingSkeletonProps) {
             key={index}
             variants={itemVariants}
             transition={{ delay: index * 0.1 }}
-            className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6
+            className="bg-white/50 dark:bg-slate-800/50 backdrop-blur-xl border border-slate-200/50 dark:border-slate-700/50 rounded-2xl p-6
                      shadow-lg relative overflow-hidden"
           >
             <motion.div
@@ -132,12 +132,12 @@ export function BillingSkeleton({ className = '' }: BillingSkeletonProps) {
             <motion.div 
               variants={pulseVariants}
               animate="animate"
-              className="h-8 w-24 bg-slate-600/50 rounded mb-2"
+              className="h-8 w-24 bg-slate-200 dark:bg-slate-600/50 rounded mb-2"
             />
             <motion.div 
               variants={pulseVariants}
               animate="animate"
-              className="h-4 w-32 bg-slate-700/40 rounded"
+              className="h-4 w-32 bg-slate-200/70 dark:bg-slate-700/40 rounded"
             />
           </motion.div>
         ))}
@@ -146,7 +146,7 @@ export function BillingSkeleton({ className = '' }: BillingSkeletonProps) {
       {/* Main Content Area */}
       <motion.div
         variants={itemVariants}
-        className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl p-6 sm:p-8
+        className="bg-white/50 dark:bg-slate-800/50 backdrop-blur-xl border border-slate-200/50 dark:border-slate-700/50 rounded-3xl p-6 sm:p-8
                    shadow-lg relative overflow-hidden"
       >
         <motion.div
@@ -158,18 +158,18 @@ export function BillingSkeleton({ className = '' }: BillingSkeletonProps) {
         
         <div className="space-y-4">
           {[1, 2, 3, 4].map((_, index) => (
-            <div key={index} className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl">
+            <div key={index} className="flex items-center justify-between p-4 bg-slate-100/50 dark:bg-slate-700/30 rounded-xl">
               <div className="flex items-center gap-4 flex-1">
                 <motion.div 
                   variants={pulseVariants}
                   animate="animate"
-                  className="h-5 w-32 bg-slate-600/50 rounded"
+                  className="h-5 w-32 bg-slate-200 dark:bg-slate-600/50 rounded"
                 />
               </div>
               <motion.div 
                 variants={pulseVariants}
                 animate="animate"
-                className="h-5 w-20 bg-slate-600/50 rounded"
+                className="h-5 w-20 bg-slate-200 dark:bg-slate-600/50 rounded"
               />
             </div>
           ))}

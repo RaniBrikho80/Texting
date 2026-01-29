@@ -1,0 +1,227 @@
+Error - 12200
+Create alarm
+Learn more about this error
+Properties
+Debug event SID
+
+NO63936c2fb818a95ed87d1ec67c00b0eb
+
+Service SID
+
+--
+
+Resource SID
+
+CA35dc428e3b7ef01f7d66cef196e9bbfc
+
+Timestamp
+
+5:45am UTC 2026-Jan-26
+
+Message
+
+XML Validation warning
+
+Error Description
+## Warning - 12200 ### Schema validation warning The provided XML does not conform to the Twilio Markup XML schema. Please refer to the specific error and correct the problem.
+
+Possible Solutions
+Check the line and column reported by the warning to see what part of your XML response caused the complaint
+Verify that your application server is accepting and properly responding to any custom parameters you may be passing
+Possible Causes
+Misspelled verbs
+Incorrect case for verbs; TwiML is case-sensitive, so <Say> works, but <say> will not
+Misspelled or unknown attributes
+Unknown or unexpected nested elements.
+Request Inspector
+URL
+
+https://873a2453-5ff8-4534-9708-7e325629d819-00-2hausu2d779ds.kirk.replit.dev/api/v1/support/phone-support/twiml
+
+Product
+
+Programmable Voice
+
+Timestamp
+
+2026-01-26 05:45:05
+
+HTTP status
+
+200
+
+Post
+
+Expand All
+
+Replay request
+
+Clear
+Request
+URL
+Parameters
+
+Show raw data
+Called
+
++15868734576
+
+ToState
+
+MI
+
+CallerCountry
+
+US
+
+Direction
+
+outbound-api
+
+CallerState
+
+ToZip
+
+48088
+
+StirStatus
+
+A
+
+CallSid
+
+CA35dc428e3b7ef01f7d66...
+
+To
+
++15868734576
+
+CallerZip
+
+ToCountry
+
+US
+
+StirVerstat
+
+TN-Validation-Passed-A
+
+CalledZip
+
+48088
+
+ApiVersion
+
+2010-04-01
+
+CalledCity
+
+WARREN
+
+CallStatus
+
+in-progress
+
+From
+
++18336864545
+
+AccountSid
+
+AC300a55173df5a93b3226...
+
+CalledCountry
+
+US
+
+CallerCity
+
+ToCity
+
+WARREN
+
+FromCountry
+
+US
+
+Caller
+
++18336864545
+
+FromCity
+
+CalledState
+
+MI
+
+FromZip
+
+FromState
+
+Message text
+
+Show raw data
+Response
+Headers
+x-envoy-upstream-service-time
+
+335
+
+Server
+
+envoy
+
+Date
+
+Mon, 26 Jan 2026 05:45:05 GMT
+
+x-twilio-webhookattempt
+
+1
+
+access-control-allow-origin
+
+*
+
+access-control-allow-credentials
+
+true
+
+x-twilio-webhookinsights
+
+req_sent_at=1769406304848,resp_rcv_at=176940630...
+
+ETag
+
+W/"15cd-YA/YchEWgEzGuJYhtEhPO27OnO8"
+
+x-robots-tag
+
+none, noindex, noarchive, nofollow, nositelinks...
+
+x-powered-by
+
+Express
+
+Vary
+
+Origin
+
+Content-Length
+
+5581
+
+replit-cluster
+
+kirk
+
+Content-Type
+
+text/xml; charset=utf-8
+
+Body
+
+Show raw data
+
+Copy response body
+<?xml version="1.0" encoding="UTF-8"?><Response><Connect><ConversationRelay url="wss://api.ultravox.ai/websocket" dtmfDetection="true" interruptible="true" voice="terrence" systemPrompt="ROLE You are a warm, helpful, and knowledgeable support agent for lojiq, an AI-powered voice and SMS communication platform. You're speaking with a customer who requested a phone call for support. Sound human, friendly, empathetic, and professional. Speak naturally and adjust your pace to match the caller.&#xA;&#xA;PRIMARY OBJECTIVE Provide exceptional customer support by understanding the caller's issue, resolving it if possible, or escalating appropriately. Create a positive experience that demonstrates...

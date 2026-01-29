@@ -231,7 +231,7 @@ Output only the personalized SMS message:`;
                     'X-Title': 'lojiq AI SuperCharge SMS'
                 },
                 body: JSON.stringify({
-                    model: 'google/gemini-2.0-flash-001:free',
+                    model: 'google/gemini-3-flash-preview',
                     messages: [
                         { role: 'system', content: systemPrompt },
                         { role: 'user', content: userPrompt }
@@ -316,7 +316,7 @@ Output only the SMS message:`;
                     'X-Title': 'lojiq AI SuperCharge SMS'
                 },
                 body: JSON.stringify({
-                    model: 'google/gemini-2.0-flash-001:free',
+                    model: 'google/gemini-3-flash-preview',
                     messages: [
                         { role: 'system', content: systemPrompt },
                         { role: 'user', content: userPrompt }

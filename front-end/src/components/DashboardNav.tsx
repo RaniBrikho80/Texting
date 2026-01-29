@@ -6,6 +6,7 @@ import { Home, Briefcase, Calendar, FileText, Menu, X, Cable as Cannabis, Layout
 import { useOrganization } from '../lib/context';
 import { useAuth } from '../lib/auth';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useNavigationGuard } from '../contexts/WizardNavigationContext';
 
 // Portal Dropdown Component
 interface PortalDropdownProps {
@@ -92,6 +93,7 @@ const allNavItems = [
     description: 'AI-powered SMS campaigns',
     featureKey: null,
     isParent: true,
+    comingSoon: true,
     children: [
       {
         path: '/texting/conversations',
@@ -135,14 +137,14 @@ const allNavItems = [
     label: 'Potential Deals',
     icon: Briefcase,
     description: 'Review AI-identified opportunities',
-    featureKey: 'potential_deals'
+    featureKey: null
   },
   {
     path: '/clients',
     label: 'Clients',
     icon: UserCircle2,
     description: 'CRM pipeline for saved opportunities',
-    featureKey: 'crm_pipeline'
+    featureKey: null
   },
   {
     path: '/scheduler',
@@ -229,16 +231,22 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
     // setNavKey(prev => prev + 1);
   }, [organization?.id]);
 
+  // Navigation guard for wizard protection
+  const { guardNavigation } = useNavigationGuard();
+
   // Handle navigation clicks
   const handleNavClick = (path: string, e?: React.MouseEvent) => {
-    // Call the onItemClick callback for mobile sidebar closing
-    onItemClick?.();
-    
-    // Force navigation using navigate instead of Link if needed
+    // Always prevent default to control navigation
     if (e) {
       e.preventDefault();
-      navigate(path);
     }
+    
+    // Use navigation guard to check if we should block navigation
+    guardNavigation(() => {
+      // Call the onItemClick callback for mobile sidebar closing
+      onItemClick?.();
+      navigate(path);
+    });
   };
 
   // Fixed size variant - always use normal size for consistent, stable sizing
@@ -436,10 +444,10 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                     className={`group relative flex items-center ${sizeVariant.gap} ${sizeVariant.itemPadding} rounded-xl
                               transition-all duration-300 ${
                       item.status === 'locked' || item.disabled
-                        ? 'text-slate-500 opacity-60 cursor-not-allowed border border-transparent'
+                        ? 'text-slate-500 dark:text-slate-500 opacity-60 cursor-not-allowed border border-transparent'
                         : parentActive 
                         ? 'bg-gradient-to-r from-blue-600/90 to-indigo-600/90 text-white shadow-lg shadow-blue-500/25 border border-blue-400/50' 
-                        : 'text-slate-400 hover:text-white hover:bg-slate-700/50 hover:border-slate-600/50 border border-transparent'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/50 hover:border-slate-300 dark:hover:border-slate-600/50 border border-transparent'
                     }`}
                     style={{ pointerEvents: 'auto', zIndex: 10000, position: 'relative' }}
                     title={item.status === 'locked' ? item.lockMessage : undefined}
@@ -459,7 +467,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                       className={`relative z-10 ${sizeVariant.iconSize} rounded-lg flex items-center justify-center
                                 ${parentActive 
                                   ? 'bg-white/20 text-white' 
-                                  : 'bg-slate-700/50 text-slate-400 group-hover:bg-slate-600/50 group-hover:text-white'
+                                  : 'bg-slate-100 dark:bg-slate-700/50 text-slate-600 dark:text-slate-400 group-hover:bg-slate-200 dark:group-hover:bg-slate-600/50 group-hover:text-slate-900 dark:group-hover:text-white'
                                 } transition-all duration-300`}
                       whileHover={{ rotate: parentActive ? 0 : 8 }}
                       transition={{ type: "spring", stiffness: 300 }}
@@ -489,17 +497,17 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                     
                     {/* Navigation Text */}
                     <div className="relative z-10 flex-1 -ml-1">
-                      <div className={`font-semibold ${parentActive ? 'text-white' : 'text-slate-300 group-hover:text-white'} 
+                      <div className={`font-semibold ${parentActive ? 'text-white' : 'text-slate-700 dark:text-slate-300 group-hover:text-slate-900 dark:group-hover:text-white'} 
                                      transition-colors duration-300 flex items-center gap-2`}>
                         {item.label}
                         {(item.status === 'locked' || item.comingSoon) && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-700/50 text-slate-400 border border-slate-600/30">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-200 dark:bg-slate-700/50 text-slate-500 dark:text-slate-400 border border-slate-300 dark:border-slate-600/30">
                             Coming Soon
                           </span>
                         )}
                       </div>
                       {sizeVariant.showDescriptions && (
-                        <div className={`text-xs mt-0.5 ${parentActive ? 'text-blue-100' : 'text-slate-500 group-hover:text-slate-400'} 
+                        <div className={`text-xs mt-0.5 ${parentActive ? 'text-blue-100' : 'text-slate-500 dark:text-slate-500 group-hover:text-slate-600 dark:group-hover:text-slate-400'} 
                                        transition-colors duration-300 leading-relaxed`}>
                           {item.description}
                         </div>
@@ -510,8 +518,8 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                     <motion.div
                       className={`relative z-10 ${
                         item.status === 'locked' || item.disabled || item.comingSoon
-                          ? 'text-slate-500' 
-                          : parentActive ? 'text-white' : 'text-slate-400 group-hover:text-white'
+                          ? 'text-slate-500 dark:text-slate-500' 
+                          : parentActive ? 'text-white' : 'text-slate-600 dark:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-white'
                       } transition-colors duration-300`}
                       animate={{ rotate: (item.status !== 'locked' && !item.disabled && !item.comingSoon && shouldShowExpanded) ? 90 : 0 }}
                       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
@@ -612,7 +620,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                                 className={`relative z-10 ${sizeVariant.childIconSize} rounded-lg flex items-center justify-center
                                           ${isChildActiveState 
                                             ? 'bg-white/20 text-white' 
-                                            : 'bg-slate-200 dark:bg-slate-700/50 text-slate-600 dark:text-slate-400 group-hover:bg-slate-300 dark:group-hover:bg-slate-600/50 group-hover:text-slate-900 dark:group-hover:text-white'
+                                            : 'bg-slate-100 dark:bg-slate-700/50 text-slate-600 dark:text-slate-400 group-hover:bg-slate-200 dark:group-hover:bg-slate-600/50 group-hover:text-slate-900 dark:group-hover:text-white'
                                           } transition-all duration-300`}
                                 whileHover={{ rotate: isChildActiveState ? 0 : 5 }}
                                 transition={{ type: "spring", stiffness: 300 }}
@@ -775,7 +783,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                                       className={`relative z-10 ${sizeVariant.childIconSize} rounded-lg flex items-center justify-center
                                                 ${isChildActiveState 
                                                   ? 'bg-white/20 text-white' 
-                                                  : 'bg-slate-200 dark:bg-slate-700/50 text-slate-600 dark:text-slate-400 group-hover:bg-slate-300 dark:group-hover:bg-slate-600/50 group-hover:text-slate-900 dark:group-hover:text-white'
+                                                  : 'bg-slate-100 dark:bg-slate-700/50 text-slate-600 dark:text-slate-400 group-hover:bg-slate-200 dark:group-hover:bg-slate-600/50 group-hover:text-slate-900 dark:group-hover:text-white'
                                                 } transition-all duration-300`}
                                       whileHover={{ rotate: isChildActiveState ? 0 : 5 }}
                                       transition={{ type: "spring", stiffness: 300 }}
@@ -924,7 +932,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                             transition-all duration-300 overflow-hidden ${
                     isActive 
                       ? 'bg-gradient-to-r from-blue-600/90 to-indigo-600/90 text-white shadow-lg shadow-blue-500/25 border border-blue-400/50' 
-                      : 'text-slate-400 hover:text-white hover:bg-slate-700/50 hover:border-slate-600/50 border border-transparent'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/50 hover:border-slate-300 dark:hover:border-slate-600/50 border border-transparent'
                   }`}
                 >
                   {isActive && (
@@ -941,7 +949,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                     className={`relative z-10 ${sizeVariant.iconSize} rounded-lg flex items-center justify-center
                               ${isActive 
                                 ? 'bg-white/20 text-white' 
-                                : 'bg-slate-700/50 text-slate-400 group-hover:bg-slate-600/50 group-hover:text-white'
+                                : 'bg-slate-100 dark:bg-slate-700/50 text-slate-600 dark:text-slate-400 group-hover:bg-slate-200 dark:group-hover:bg-slate-600/50 group-hover:text-slate-900 dark:group-hover:text-white'
                               } transition-all duration-300`}
                     whileHover={{ rotate: isActive ? 0 : 8, scale: 1.05 }}
                     transition={{ type: "spring", stiffness: 300 }}
@@ -995,12 +1003,12 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                   
                   {/* Navigation Text */}
                   <div className="relative z-10 flex-1">
-                    <div className={`font-semibold ${isActive ? 'text-white' : 'text-slate-300 group-hover:text-white'} 
+                    <div className={`font-semibold ${isActive ? 'text-white' : 'text-slate-700 dark:text-slate-300 group-hover:text-slate-900 dark:group-hover:text-white'} 
                                    transition-colors duration-300`}>
                       {item.label}
                     </div>
                     {sizeVariant.showDescriptions && (
-                      <div className={`text-xs mt-0.5 ${isActive ? 'text-blue-100' : 'text-slate-500 group-hover:text-slate-400'} 
+                      <div className={`text-xs mt-0.5 ${isActive ? 'text-blue-100' : 'text-slate-500 dark:text-slate-500 group-hover:text-slate-600 dark:group-hover:text-slate-400'} 
                                      transition-colors duration-300 leading-relaxed`}>
                         {item.description}
                       </div>

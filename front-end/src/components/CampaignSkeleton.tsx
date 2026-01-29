@@ -42,12 +42,12 @@ const CampaignTableRowSkeleton = ({ delay = 0 }: { delay?: number }) => (
         <motion.div
           variants={pulseVariants}
           animate="animate"
-          className="h-6 w-48 bg-slate-600/70 rounded-lg"
+          className="h-6 w-48 bg-slate-200 dark:bg-slate-600/70 rounded-lg"
         />
         <motion.div
           variants={pulseVariants}
           animate="animate"
-          className="h-4 w-64 bg-slate-700/50 rounded"
+          className="h-4 w-64 bg-slate-200 dark:bg-slate-700/50 rounded"
         />
       </div>
     </td>
@@ -63,7 +63,7 @@ const CampaignTableRowSkeleton = ({ delay = 0 }: { delay?: number }) => (
       <motion.div
         variants={pulseVariants}
         animate="animate"
-        className="h-8 w-24 bg-slate-600/60 rounded-full relative"
+        className="h-8 w-24 bg-slate-200 dark:bg-slate-600/60 rounded-full relative"
       />
     </td>
 
@@ -78,7 +78,7 @@ const CampaignTableRowSkeleton = ({ delay = 0 }: { delay?: number }) => (
       <motion.div
         variants={pulseVariants}
         animate="animate"
-        className="h-5 w-32 bg-slate-700/50 rounded relative"
+        className="h-5 w-32 bg-slate-200 dark:bg-slate-700/50 rounded relative"
       />
     </td>
 
@@ -96,7 +96,7 @@ const CampaignTableRowSkeleton = ({ delay = 0 }: { delay?: number }) => (
             key={i}
             variants={pulseVariants}
             animate="animate"
-            className="h-9 w-9 bg-slate-700/50 rounded-lg"
+            className="h-9 w-9 bg-slate-200 dark:bg-slate-700/50 rounded-lg"
           />
         ))}
       </div>
@@ -119,7 +119,7 @@ export function CampaignSkeleton() {
             key={i}
             variants={pulseVariants}
             animate="animate"
-            className="bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 p-6 
+            className="bg-white/50 dark:bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 p-6 
                      shadow-[0_8px_32px_rgba(0,0,0,0.3)] relative overflow-hidden"
           >
             <motion.div
@@ -133,12 +133,12 @@ export function CampaignSkeleton() {
               <motion.div
                 variants={pulseVariants}
                 animate="animate"
-                className="h-4 w-24 bg-slate-600/50 rounded"
+                className="h-4 w-24 bg-slate-200 dark:bg-slate-600/50 rounded"
               />
               <motion.div
                 variants={pulseVariants}
                 animate="animate"
-                className="h-10 w-20 bg-slate-600/70 rounded-lg"
+                className="h-10 w-20 bg-slate-200 dark:bg-slate-600/70 rounded-lg"
               />
             </div>
           </motion.div>
@@ -150,7 +150,7 @@ export function CampaignSkeleton() {
         <motion.div
           variants={pulseVariants}
           animate="animate"
-          className="h-8 w-48 bg-slate-700/50 rounded-lg"
+          className="h-8 w-48 bg-slate-200 dark:bg-slate-700/50 rounded-lg"
         />
         <motion.div
           variants={pulseVariants}
@@ -160,43 +160,43 @@ export function CampaignSkeleton() {
       </div>
 
       {/* Table Skeleton */}
-      <div className="bg-slate-800/40 backdrop-blur-xl rounded-2xl border border-slate-700/50 
+      <div className="bg-white/60 dark:bg-slate-800/40 backdrop-blur-xl rounded-2xl border border-slate-200/50 dark:border-slate-700/50 
                     shadow-[0_8px_32px_rgba(0,0,0,0.3)] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="bg-gradient-to-r from-slate-700/40 to-slate-600/40 border-b border-slate-500/50">
+              <tr className="bg-gradient-to-r from-slate-100/60 to-slate-200/60 dark:from-slate-700/40 dark:to-slate-600/40 border-b border-slate-200/50 dark:border-slate-500/50">
                 <th className="px-8 py-6 text-left">
                   <motion.div
                     variants={pulseVariants}
                     animate="animate"
-                    className="h-4 w-24 bg-slate-600/50 rounded"
+                    className="h-4 w-24 bg-slate-200 dark:bg-slate-600/50 rounded"
                   />
                 </th>
                 <th className="px-8 py-6 text-left">
                   <motion.div
                     variants={pulseVariants}
                     animate="animate"
-                    className="h-4 w-16 bg-slate-600/50 rounded"
+                    className="h-4 w-16 bg-slate-200 dark:bg-slate-600/50 rounded"
                   />
                 </th>
                 <th className="px-8 py-6 text-left">
                   <motion.div
                     variants={pulseVariants}
                     animate="animate"
-                    className="h-4 w-20 bg-slate-600/50 rounded"
+                    className="h-4 w-20 bg-slate-200 dark:bg-slate-600/50 rounded"
                   />
                 </th>
                 <th className="px-8 py-6 text-left">
                   <motion.div
                     variants={pulseVariants}
                     animate="animate"
-                    className="h-4 w-16 bg-slate-600/50 rounded"
+                    className="h-4 w-16 bg-slate-200 dark:bg-slate-600/50 rounded"
                   />
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-600/30">
+            <tbody className="divide-y divide-slate-200/50 dark:divide-slate-600/30">
               <CampaignTableRowSkeleton delay={0} />
               <CampaignTableRowSkeleton delay={0.1} />
               <CampaignTableRowSkeleton delay={0.2} />

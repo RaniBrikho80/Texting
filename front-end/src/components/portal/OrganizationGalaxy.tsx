@@ -168,18 +168,18 @@ export function OrganizationGalaxy({
   return (
     <div className="space-y-6">
       {/* Galaxy Controls */}
-      <div className="flex items-center justify-between p-6 bg-gradient-to-r from-slate-800/50 to-slate-700/50 
-                    backdrop-blur-xl rounded-2xl border border-slate-700/50">
+      <div className="flex items-center justify-between p-6 surface-card 
+                    backdrop-blur-xl rounded-2xl border border-theme">
         <div className="flex items-center gap-4">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-theme-tertiary" />
             <input
               type="text"
               placeholder="Search organizations across the galaxy..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 pr-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl 
-                       text-white placeholder-slate-400 focus:border-cyan-400 focus:outline-none
+              className="pl-10 pr-4 py-3 bg-white dark:bg-slate-700/50 border border-theme rounded-xl 
+                       text-theme-primary placeholder-slate-400 focus:border-cyan-400 focus:outline-none
                        transition-all duration-300 w-80"
             />
           </div>
@@ -187,12 +187,12 @@ export function OrganizationGalaxy({
           <select
             value={filterType}
             onChange={(e) => setFilterType(e.target.value)}
-            className="px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl 
-                     text-white focus:border-cyan-400 focus:outline-none
+            className="px-4 py-3 bg-white dark:bg-slate-700/50 border border-theme rounded-xl 
+                     text-theme-primary focus:border-cyan-400 focus:outline-none
                      transition-all duration-300"
           >
             {organizationTypes.map(type => (
-              <option key={type} value={type} className="bg-slate-700">
+              <option key={type} value={type} className="bg-white dark:bg-slate-700">
                 {type === 'all' ? 'All Types' : type.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
               </option>
             ))}
@@ -200,7 +200,7 @@ export function OrganizationGalaxy({
         </div>
         
         <div className="flex items-center gap-3">
-          <div className="text-slate-300 text-sm">
+          <div className="text-theme-secondary text-sm">
             {filteredOrganizations.length} organization{filteredOrganizations.length !== 1 ? 's' : ''} discovered
           </div>
           <div className="w-3 h-3 bg-green-400 rounded-full animate-pulse shadow-lg shadow-green-400/50" />
@@ -481,31 +481,31 @@ export function OrganizationGalaxy({
 
         {/* Galaxy Info Panel */}
         <div className="absolute bottom-6 left-6 right-6">
-          <div className="bg-slate-800/90 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6">
+          <div className="bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl border border-theme rounded-2xl p-6">
             <div className="grid grid-cols-4 gap-6">
               <div className="text-center">
-                <div className="text-2xl font-bold text-white mb-1">
+                <div className="text-2xl font-bold text-theme-primary mb-1">
                   {organizations.length}
                 </div>
-                <div className="text-slate-400 text-sm">Total Organizations</div>
+                <div className="text-theme-secondary text-sm">Total Organizations</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-green-400 mb-1">
+                <div className="text-2xl font-bold text-green-500 dark:text-green-400 mb-1">
                   {organizations.filter(o => o.status === 'active').length}
                 </div>
-                <div className="text-slate-400 text-sm">Active</div>
+                <div className="text-theme-secondary text-sm">Active</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-cyan-400 mb-1">
+                <div className="text-2xl font-bold text-cyan-500 dark:text-cyan-400 mb-1">
                   ${Math.round(organizations.reduce((sum, o) => sum + o.monthly_recurring_revenue, 0) / 1000)}k
                 </div>
-                <div className="text-slate-400 text-sm">Total MRR</div>
+                <div className="text-theme-secondary text-sm">Total MRR</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-purple-400 mb-1">
+                <div className="text-2xl font-bold text-purple-500 dark:text-purple-400 mb-1">
                   {Math.round(organizations.reduce((sum, o) => sum + o.success_rate, 0) / organizations.length)}%
                 </div>
-                <div className="text-slate-400 text-sm">Avg Success Rate</div>
+                <div className="text-theme-secondary text-sm">Avg Success Rate</div>
               </div>
             </div>
           </div>
@@ -519,12 +519,12 @@ export function OrganizationGalaxy({
               animate={{ opacity: 1, scale: 1 }}
               className="text-center"
             >
-              <div className="w-20 h-20 bg-slate-700/50 rounded-full flex items-center justify-center mx-auto mb-6
-                           border border-slate-600/50">
-                <Search className="w-10 h-10 text-slate-400" />
+              <div className="w-20 h-20 bg-gray-200 dark:bg-slate-700/50 rounded-full flex items-center justify-center mx-auto mb-6
+                           border border-theme">
+                <Search className="w-10 h-10 text-theme-tertiary" />
               </div>
-              <h3 className="text-xl font-bold text-white mb-2">No Organizations Found</h3>
-              <p className="text-slate-400 max-w-md">
+              <h3 className="text-xl font-bold text-theme-primary mb-2">No Organizations Found</h3>
+              <p className="text-theme-secondary max-w-md">
                 No organizations match your search criteria. Try adjusting your filters or search terms.
               </p>
             </motion.div>

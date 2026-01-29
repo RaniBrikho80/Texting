@@ -1,4 +1,3 @@
-import React from 'react';
 import { motion } from 'framer-motion';
 import { CampaignIconAnimator } from './CampaignIconAnimator';
 import { useTheme } from '../contexts/ThemeContext';

@@ -45,7 +45,7 @@ export function Analytics() {
       <div className="h-full flex items-center justify-center">
         <div className="text-center">
           <div className="w-8 h-8 border-4 border-purple-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading analytics...</p>
+          <p className="text-theme-secondary">Loading analytics...</p>
         </div>
       </div>
     );
@@ -100,7 +100,7 @@ export function Analytics() {
                     <Building2 className="w-6 h-6 text-white" />
                   </div>
                   <div>
-                    <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
+                    <h1 className="text-3xl font-bold text-theme-primary flex items-center gap-3">
                       Organization Universe
                       <motion.div
                         animate={{ rotate: 360 }}
@@ -109,7 +109,7 @@ export function Analytics() {
                         <Sparkles className="w-8 h-8 text-purple-500" />
                       </motion.div>
                     </h1>
-                    <p className="text-gray-600 text-lg">
+                    <p className="text-theme-secondary text-lg">
                       Explore the galaxy of organizations and their performance metrics
                     </p>
                   </div>
@@ -119,8 +119,8 @@ export function Analytics() {
                   <select
                     value={timeRange}
                     onChange={(e) => setTimeRange(e.target.value)}
-                    className="px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-400 focus:border-purple-400
-                             bg-white shadow-sm hover:border-gray-300 transition-all duration-300"
+                    className="px-4 py-3 border-2 border-theme rounded-xl focus:ring-2 focus:ring-purple-400 focus:border-purple-400
+                             surface-card shadow-sm hover:border-gray-300 dark:hover:border-slate-600 transition-all duration-300"
                   >
                     <option value="1m">Last Month</option>
                     <option value="3m">Last 3 Months</option>
@@ -128,7 +128,7 @@ export function Analytics() {
                     <option value="1y">Last Year</option>
                   </select>
                   
-                  <button className="p-3 text-gray-400 hover:text-gray-600 border-2 border-gray-200 rounded-xl hover:bg-gray-50
+                  <button className="p-3 text-theme-secondary hover:text-theme-primary border-2 border-theme rounded-xl hover:bg-gray-50 dark:hover:bg-slate-700
                                    transition-all duration-300">
                     <Filter className="w-5 h-5" />
                   </button>
@@ -152,8 +152,8 @@ export function Analytics() {
                       initial={{ opacity: 0, y: 20 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: index * 0.1 + 0.3 }}
-                      className="bg-white rounded-2xl p-6 border-2 border-gray-100 shadow-lg 
-                               hover:shadow-xl hover:border-purple-200 transition-all duration-300
+                      className="surface-card rounded-2xl p-6 border-2 border-theme shadow-lg 
+                               hover:shadow-xl hover:border-purple-200 dark:hover:border-purple-400/50 transition-all duration-300
                                transform hover:-translate-y-1"
                       whileHover={{ scale: 1.02 }}
                     >
@@ -173,8 +173,8 @@ export function Analytics() {
                         </motion.span>
                       </div>
                       <div>
-                        <h3 className="text-3xl font-bold text-gray-900 mb-1">{kpi.value}</h3>
-                        <p className="text-gray-600 font-medium">{kpi.title}</p>
+                        <h3 className="text-3xl font-bold text-theme-primary mb-1">{kpi.value}</h3>
+                        <p className="text-theme-secondary font-medium">{kpi.title}</p>
                       </div>
                     </motion.div>
                   );

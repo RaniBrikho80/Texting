@@ -1,0 +1,115 @@
+ng complete: 1s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CAc1a2c6bd22fdf6d7a6e28c48f5de927f, 1s, $0.0400
+[Campaign Analysis] Analysis complete for call CA538af0d2ed1b86ab51eccaebd735e924: FAILURE (100%)
+[Campaign Analysis] Stored results for call CA538af0d2ed1b86ab51eccaebd735e924: FAILURE (100%)
+[TwilioWebhook] ✅ AMD/Voicemail billing complete: 8s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CA6325ec7aeb191891e8fc65b0a6ce752c, 8s, $0.0400
+Skipping call tracker update for terminal state 'no-answer' to avoid race condition
+Updated lead 30aee5af-ee38-4446-829d-f74f4af3101f status to 'no_answer'
+Skipping call tracker update for terminal state 'failed' to avoid race condition
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+Updated lead ffbb7556-0544-4fa2-8375-e5577d4c6d9b status to 'call_failed'
+Updated lead bf9e8f00-0973-4d7a-b3a7-d5302fc90d9a status to 'contacted'
+[Campaign Analysis] Analysis complete for call CAae2dfce28ae5985c3a3f60809059312f: FAILURE (100%)
+[Campaign Analysis] Stored results for call CAae2dfce28ae5985c3a3f60809059312f: FAILURE (100%)
+Skipping call tracker update for terminal state 'busy' to avoid race condition
+[TwilioWebhook] ✅ AMD/Voicemail billing complete: 10s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CA0a01fccef6051ef3ac0f0ee5a334c4b9, 10s, $0.0400
+Updated lead 5dcf965a-c4d0-4c63-bae6-5a5253ddfedc status to 'busy'
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+Updated lead e8feedef-234f-48ee-a21c-8bbfdfedb605 status to 'contacted'
+Skipping call tracker update for terminal state 'failed' to avoid race condition
+Updated lead 6556c355-9512-4b31-ae95-44aa2c725e81 status to 'call_failed'
+[TwilioWebhook] ✅ AMD/Voicemail billing complete: 9s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CAb0beb2bc024710076fb1a30a12787e74, 9s, $0.0400
+Skipping call tracker update for terminal state 'failed' to avoid race condition
+Updated lead 9a59aaf5-3338-4c70-a1d0-467636316c23 status to 'call_failed'
+[TestCall] Authorization check: {
+  user: {
+    id: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+    email: 'zoomvoice@clearvoice.ai',
+    system_role: 'master_admin'
+  },
+  campaign: {
+    id: '42b3dcfa-a6d1-4f9b-8c58-8724ed067b14',
+    organization_id: '2c10313d-40e0-4365-81fe-300fa1ecba36',
+    agent_tested: false,
+    campaign_agent_id: null
+  },
+  checks: {
+    isMasterAdmin: true,
+    isPromptEngineer: true,
+    isOrgAdmin: false,
+    isCustomer: false,
+    agentPublished: false,
+    usingSavedAgent: false,
+    userRolesCount: 0
+  }
+}
+[TestCall] Using voice configuration: { voice_id: 'Conversationalist-English', voice_name: 'Kyle' }
+[TestCall] Initiating test call for campaign 42b3dcfa-a6d1-4f9b-8c58-8724ed067b14 to +15868734576
+[2026-01-16T16:55:25.073Z] 🟠 IMPORTANT [AI Agent test_agent is missing default_prompt_name. Falling back to call_type/role-based prompt name.] undefined
+Skipping call tracker update for terminal state 'failed' to avoid race condition
+Updated lead 31533391-0c5a-4bb3-9b8a-5e678b65cb50 status to 'call_failed'
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 725d0321-2eae-4877-95c2-72f833169e85
+[TestCall] ✅ Ultravox call created successfully: {
+  callId: '7ce25246-2e18-4b3f-abd2-e1701dfa46bb',
+  hasJoinUrl: true,
+  campaignId: '42b3dcfa-a6d1-4f9b-8c58-8724ed067b14'
+}
+[TestCall] Error placing Twilio call: Error: No suitable DID found for this organization. Please configure phone numbers in the system.
+    at file:///app/src/domains/admin/routes/campaigns-routes.js:935:15
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+🔍 AMD Webhook: Query result for temp_id 725d0321-2eae-4877-95c2-72f833169e85: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  created_at: '2026-01-16T16:54:51.712606+00:00',
+  expires_at: '2026-01-16T17:24:51.682+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '+12486713983',
+  caller_id_mode: 'lojiq_number'
+}
+🔒 AMD RACE FIX: Using transfer settings from calls table (primary source): {
+  callSid: 'CAd854b7c0a2bbe1e74921c55a039f4013',
+  transfer_mode: 'softphone',
+  transfer_number: null,
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '725d0321-2eae-4877-95c2-72f833169e85',
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'softphone',
+  transfer_number: null,
+  caller_id_mode: 'lojiq_number',
+  age_seconds: 33
+}
+✅ AMD Webhook: Campaign "Cookie Data 1/12/2026" is active - proceeding with AMD result
+✅ AMD Webhook: Keeping temp_call_details record 725d0321-2eae-4877-95c2-72f833169e85 for billing webhook
+Voicemail detected for call CAd854b7c0a2bbe1e74921c55a039f4013 - playing message and hanging up
+[AMD] Voicemail detected for campaign call CAd854b7c0a2bbe1e74921c55a039f4013
+[AMD] Campaign call CAd854b7c0a2bbe1e74921c55a039f4013 should have existing record - this may indicate a race condition
+[AMD] Voicemail call record processing completed for CAd854b7c0a2bbe1e74921c55a039f4013
+[Campaign AMD] Voicemail - updating lead e0f364e9-4ee3-4b64-aba4-fb08360e7875 status for retry eligibility
+[Campaign AMD] Lead status updated to voicemail for retry eligibility - lead e0f364e9-4ee3-4b64-aba4-fb08360e7875
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+Updated lead dec42177-5568-4a2e-bfc9-0e42f5d179f7 status to 'contacted'
+Skipping call tracker update for terminal state 'failed' to avoid race condition
+Skipping call tracker update for terminal state 'failed' to avoid race condition
+Updated lead f2d512ab-42c2-49b4-a6d2-c63cf68cb9b5 status to 'call_failed'
+Updated lead 88532daf-118b-435f-92b1-e5e760b1ab52 status to 'call_failed'
+Skipping call tracker update for terminal state 'faile

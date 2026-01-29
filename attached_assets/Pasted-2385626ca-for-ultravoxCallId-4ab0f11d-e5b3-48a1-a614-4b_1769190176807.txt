@@ -1,0 +1,323 @@
+2385626ca for ultravoxCallId: 4ab0f11d-e5b3-48a1-a614-4b62385626ca
+Checking call 22341f56-b872-4f69-9e4f-e76f92f75405 for ultravoxCallId: 22341f56-b872-4f69-9e4f-e76f92f75405
+Checking call 3e052309-5563-4bf9-8005-a90798a35471 for ultravoxCallId: 3e052309-5563-4bf9-8005-a90798a35471
+Checking call f8fe52f2-1317-4048-b7a7-d4228a6b762a for ultravoxCallId: f8fe52f2-1317-4048-b7a7-d4228a6b762a
+Checking call 0252dd04-8d66-4474-a934-a32023fff589 for ultravoxCallId: 0252dd04-8d66-4474-a934-a32023fff589
+Checking call 07208ff1-853b-45e5-87a9-3c367bd0cef7 for ultravoxCallId: 07208ff1-853b-45e5-87a9-3c367bd0cef7
+Checking call 0a86ebdf-8b06-4790-ba2a-ad86b8c303e1 for ultravoxCallId: 0a86ebdf-8b06-4790-ba2a-ad86b8c303e1
+Checking call 58237dd1-7297-490d-9224-c60f336b0139 for ultravoxCallId: 58237dd1-7297-490d-9224-c60f336b0139
+Checking call 9c6a53a8-a4d6-43aa-90f1-5d9e7a2341a6 for ultravoxCallId: 9c6a53a8-a4d6-43aa-90f1-5d9e7a2341a6
+Checking call c268585f-fd6f-462f-b094-5d7929c7ad11 for ultravoxCallId: c268585f-fd6f-462f-b094-5d7929c7ad11
+Checking call 925aaa26-c721-4816-a080-9fbd4ffb80a4 for ultravoxCallId: 925aaa26-c721-4816-a080-9fbd4ffb80a4
+Checking call 618b9c1e-e24e-401a-8f86-e1dbb940ca6a for ultravoxCallId: 618b9c1e-e24e-401a-8f86-e1dbb940ca6a
+Checking call bb8f0f6e-88ea-4d74-ae83-c53f450c4667 for ultravoxCallId: bb8f0f6e-88ea-4d74-ae83-c53f450c4667
+Checking call 7c7f2b57-f514-41df-b01c-a6ed7a94f8fb for ultravoxCallId: 7c7f2b57-f514-41df-b01c-a6ed7a94f8fb
+Checking call 1a038588-e4f2-4653-9711-e7efaca037c9 for ultravoxCallId: 1a038588-e4f2-4653-9711-e7efaca037c9
+Checking call 65755acc-740d-4e39-a3d0-4c02c3bc5249 for ultravoxCallId: 65755acc-740d-4e39-a3d0-4c02c3bc5249
+Checking call 672af66c-f5d1-400c-a5dc-f713ebda6d24 for ultravoxCallId: 672af66c-f5d1-400c-a5dc-f713ebda6d24
+Checking call b83112da-e637-429e-92fe-e39713fc4c47 for ultravoxCallId: b83112da-e637-429e-92fe-e39713fc4c47
+Checking call 839e2989-68f4-49ca-b1c3-9a35d3d9fa04 for ultravoxCallId: 839e2989-68f4-49ca-b1c3-9a35d3d9fa04
+Checking call 579ea4b0-4450-4503-ac24-76dbfee17a60 for ultravoxCallId: 579ea4b0-4450-4503-ac24-76dbfee17a60
+Checking call 1bb4c5c8-ff60-4001-9235-c618b8298e47 for ultravoxCallId: 1bb4c5c8-ff60-4001-9235-c618b8298e47
+Checking call 4330f9d4-7137-4d1e-b7c9-944ab5e65b03 for ultravoxCallId: 4330f9d4-7137-4d1e-b7c9-944ab5e65b03
+Checking call 5d53dd52-aa3c-44a9-869e-6886df2ce007 for ultravoxCallId: 5d53dd52-aa3c-44a9-869e-6886df2ce007
+Checking call 91b50bb3-5443-474b-8626-05af867b2ed8 for ultravoxCallId: 91b50bb3-5443-474b-8626-05af867b2ed8
+Checking call 844f5cfb-03df-47f9-bb1f-615a6ec5bc90 for ultravoxCallId: 844f5cfb-03df-47f9-bb1f-615a6ec5bc90
+Checking call e9883510-beab-4a86-8d30-d0d2034172a8 for ultravoxCallId: e9883510-beab-4a86-8d30-d0d2034172a8
+Checking call 0236d247-1851-497e-8a66-20131ebc0a65 for ultravoxCallId: 0236d247-1851-497e-8a66-20131ebc0a65
+Checking call 5305a9bc-38d6-45b4-9907-9681406a3223 for ultravoxCallId: 5305a9bc-38d6-45b4-9907-9681406a3223
+Checking call 67266a03-3a34-49f0-86c6-6cecfeb848d7 for ultravoxCallId: 67266a03-3a34-49f0-86c6-6cecfeb848d7
+Checking call cbcc2aec-3d8c-4a2b-b089-80c95f14e27f for ultravoxCallId: cbcc2aec-3d8c-4a2b-b089-80c95f14e27f
+Checking call e3439dfe-5572-4bf6-8d06-869bf12dfc1f for ultravoxCallId: e3439dfe-5572-4bf6-8d06-869bf12dfc1f
+Checking call 1f199ca3-2192-421b-96af-5bdcf8769a79 for ultravoxCallId: 1f199ca3-2192-421b-96af-5bdcf8769a79
+Checking call 637d7ff2-7f8f-407d-9deb-a8ccff35889d for ultravoxCallId: 637d7ff2-7f8f-407d-9deb-a8ccff35889d
+Checking call 2824a4d2-ec18-4f1a-a34a-785011260082 for ultravoxCallId: 2824a4d2-ec18-4f1a-a34a-785011260082
+Checking call ba72e267-d86a-4f46-85c2-2f089de276b5 for ultravoxCallId: ba72e267-d86a-4f46-85c2-2f089de276b5
+Checking call e3868b0c-39a6-4905-967d-6835e12707d7 for ultravoxCallId: e3868b0c-39a6-4905-967d-6835e12707d7
+Checking call 3085e5ec-729c-4db7-a55d-514e04ada7b5 for ultravoxCallId: 3085e5ec-729c-4db7-a55d-514e04ada7b5
+Checking call 9aa2237d-a20d-47eb-b63a-d68fb9de2e53 for ultravoxCallId: 9aa2237d-a20d-47eb-b63a-d68fb9de2e53
+Checking call c971059b-ff90-42ab-81d9-0a863b46ac40 for ultravoxCallId: c971059b-ff90-42ab-81d9-0a863b46ac40
+Checking call 7785ca83-3f76-49e2-92bf-14b948eddfa2 for ultravoxCallId: 7785ca83-3f76-49e2-92bf-14b948eddfa2
+Checking call e0b1d432-dd4b-4052-9f28-31754d7d264d for ultravoxCallId: e0b1d432-dd4b-4052-9f28-31754d7d264d
+Checking call 8511308d-51a5-4ddb-8bd4-306ae0d19ede for ultravoxCallId: 8511308d-51a5-4ddb-8bd4-306ae0d19ede
+Checking call d59f74ac-60b4-41f8-b8f0-2e2427bde4a3 for ultravoxCallId: d59f74ac-60b4-41f8-b8f0-2e2427bde4a3
+Checking call 079aa249-dbe5-4176-b5c6-8336e73faad8 for ultravoxCallId: 079aa249-dbe5-4176-b5c6-8336e73faad8
+Checking call bb6709d8-5efd-405e-91e0-86c78e24c041 for ultravoxCallId: bb6709d8-5efd-405e-91e0-86c78e24c041
+Checking call 55622a61-1e93-4acb-b1fb-a068c8293ff2 for ultravoxCallId: 55622a61-1e93-4acb-b1fb-a068c8293ff2
+Checking call 14cb8b55-00fb-4990-9d45-fff065277ddb for ultravoxCallId: 14cb8b55-00fb-4990-9d45-fff065277ddb
+Checking call 1a5cfb86-e2fe-422f-9d50-6a623c76cf54 for ultravoxCallId: 1a5cfb86-e2fe-422f-9d50-6a623c76cf54
+Checking call e10f7ccd-89ff-41e7-ad53-a8f6dd7b5eff for ultravoxCallId: e10f7ccd-89ff-41e7-ad53-a8f6dd7b5eff
+Checking call 981fcaa0-ba2e-4b0f-9fad-2f58af56df91 for ultravoxCallId: 981fcaa0-ba2e-4b0f-9fad-2f58af56df91
+Checking call 07612738-74f7-477b-bddb-3ac64f48b973 for ultravoxCallId: 07612738-74f7-477b-bddb-3ac64f48b973
+Checking call c0c3852d-2b30-47df-b201-5aa6894d2a19 for ultravoxCallId: c0c3852d-2b30-47df-b201-5aa6894d2a19
+Checking call ec6cd584-ab2b-48ee-abc9-fa178962302c for ultravoxCallId: ec6cd584-ab2b-48ee-abc9-fa178962302c
+Checking call df4fb6c0-b15a-4386-b1d0-49834613a78c for ultravoxCallId: df4fb6c0-b15a-4386-b1d0-49834613a78c
+Checking call dd958cd5-3de3-4467-ba64-b57e1c0e8ef4 for ultravoxCallId: dd958cd5-3de3-4467-ba64-b57e1c0e8ef4
+Checking call 65208a1e-123a-4fc0-b865-34770a7ac6eb for ultravoxCallId: 65208a1e-123a-4fc0-b865-34770a7ac6eb
+Checking call 0d9b78bf-9402-4b9b-a9eb-cf6248fa74bb for ultravoxCallId: 0d9b78bf-9402-4b9b-a9eb-cf6248fa74bb
+Checking call aecbe170-76ea-43cd-949e-6d2442214fb0 for ultravoxCallId: aecbe170-76ea-43cd-949e-6d2442214fb0
+Checking call 8b78ce6a-d890-4197-abbf-adbc4b131327 for ultravoxCallId: 8b78ce6a-d890-4197-abbf-adbc4b131327
+Checking call 9fa0e6c3-a8e8-43d4-af6e-04739707b25e for ultravoxCallId: 9fa0e6c3-a8e8-43d4-af6e-04739707b25e
+Checking call 807685ac-4468-49f5-8952-10cf95872808 for ultravoxCallId: 807685ac-4468-49f5-8952-10cf95872808
+Checking call 98f4befe-b8d3-4068-9116-7e7c0208c89c for ultravoxCallId: 98f4befe-b8d3-4068-9116-7e7c0208c89c
+Checking call 22fd544b-ca04-4297-b1c9-80e53a9785a8 for ultravoxCallId: 22fd544b-ca04-4297-b1c9-80e53a9785a8
+Checking call 58de8216-81c3-4c95-a033-adb37434887d for ultravoxCallId: 58de8216-81c3-4c95-a033-adb37434887d
+Checking call ea60c12f-285a-4d06-966d-872b0f4f6772 for ultravoxCallId: ea60c12f-285a-4d06-966d-872b0f4f6772
+Checking call 49046b9b-8b7c-4c22-9f03-21e15c96a26e for ultravoxCallId: 49046b9b-8b7c-4c22-9f03-21e15c96a26e
+Checking call f416d7b5-fb4a-459c-8689-173cccf1a66e for ultravoxCallId: f416d7b5-fb4a-459c-8689-173cccf1a66e
+Checking call 44a0707a-bf3a-4681-8670-8d493a73e794 for ultravoxCallId: 44a0707a-bf3a-4681-8670-8d493a73e794
+Checking call 47695f8d-a729-4709-a658-78cfd28b9382 for ultravoxCallId: 47695f8d-a729-4709-a658-78cfd28b9382
+Checking call baa0d996-5e7a-4a42-90af-4cc0ab471366 for ultravoxCallId: baa0d996-5e7a-4a42-90af-4cc0ab471366
+Checking call 6f7eaae3-4a71-49ac-b29a-aec4c25f9474 for ultravoxCallId: 6f7eaae3-4a71-49ac-b29a-aec4c25f9474
+Checking call 371c8da8-682a-4f72-af2a-c6329188620e for ultravoxCallId: 371c8da8-682a-4f72-af2a-c6329188620e
+Checking call 8541bd47-98d7-476f-9e22-2689a101899c for ultravoxCallId: 8541bd47-98d7-476f-9e22-2689a101899c
+Checking call 042478e5-c1c4-447e-ab05-a8863d626ef5 for ultravoxCallId: 042478e5-c1c4-447e-ab05-a8863d626ef5
+Checking call 3a3f4b50-6bc4-4e3f-a72d-82f9ddfac1f5 for ultravoxCallId: 3a3f4b50-6bc4-4e3f-a72d-82f9ddfac1f5
+Checking call acfc303c-3403-4127-b7b3-2874fd36d19e for ultravoxCallId: acfc303c-3403-4127-b7b3-2874fd36d19e
+Checking call 7aef8e1f-8c70-4c38-84ae-ed9191898d13 for ultravoxCallId: 7aef8e1f-8c70-4c38-84ae-ed9191898d13
+Checking call 45d12dcb-387d-47db-b82d-59972c6c2df5 for ultravoxCallId: 45d12dcb-387d-47db-b82d-59972c6c2df5
+Checking call 67630e26-85a8-4996-bb9b-9c90db476941 for ultravoxCallId: 67630e26-85a8-4996-bb9b-9c90db476941
+Checking call 9f76521a-5f07-4177-89ce-b797910e2d2d for ultravoxCallId: 9f76521a-5f07-4177-89ce-b797910e2d2d
+Checking call 6d9cb4a5-7022-4337-9a38-cb8f5e1b1d2f for ultravoxCallId: 6d9cb4a5-7022-4337-9a38-cb8f5e1b1d2f
+Checking call 004da69a-d18d-4b9a-9c54-86d1b20185a6 for ultravoxCallId: 004da69a-d18d-4b9a-9c54-86d1b20185a6
+Checking call 423bb28e-d422-4739-b2cf-8484dc494527 for ultravoxCallId: 423bb28e-d422-4739-b2cf-8484dc494527
+Checking call f06553f3-007f-4106-8c88-8871df61fe68 for ultravoxCallId: f06553f3-007f-4106-8c88-8871df61fe68
+Checking call 205ae715-c518-4480-b1e0-9bf7654e304e for ultravoxCallId: 205ae715-c518-4480-b1e0-9bf7654e304e
+Checking call 978e1de0-0efd-4efd-a2e6-094cb39e7d27 for ultravoxCallId: 978e1de0-0efd-4efd-a2e6-094cb39e7d27
+Checking call e0ba8eb1-9890-431e-bfb1-e820455556b3 for ultravoxCallId: e0ba8eb1-9890-431e-bfb1-e820455556b3
+Checking call 153572af-77a2-4447-9d13-a6f8ea2c0107 for ultravoxCallId: 153572af-77a2-4447-9d13-a6f8ea2c0107
+Checking call 1f02e38d-ffbc-44cd-abb3-e756e654a029 for ultravoxCallId: 1f02e38d-ffbc-44cd-abb3-e756e654a029
+Checking call e17a2700-2f25-408b-8e4b-11e9c0157fdb for ultravoxCallId: e17a2700-2f25-408b-8e4b-11e9c0157fdb
+Checking call 4c4cf1b9-9cf2-4afb-8b68-6ba1cbadeab7 for ultravoxCallId: 4c4cf1b9-9cf2-4afb-8b68-6ba1cbadeab7
+Checking call 80cf563b-0dd4-4968-ad6a-c3ceae49247c for ultravoxCallId: 80cf563b-0dd4-4968-ad6a-c3ceae49247c
+Checking call a0376a90-4b38-4e6b-b209-63bcd88acae9 for ultravoxCallId: a0376a90-4b38-4e6b-b209-63bcd88acae9
+Checking call 8693bbc9-f71f-4d89-8aa1-976ca4254cbd for ultravoxCallId: 8693bbc9-f71f-4d89-8aa1-976ca4254cbd
+Checking call e50dfeeb-ba40-4ffc-b4ef-d1f5c7ef8305 for ultravoxCallId: e50dfeeb-ba40-4ffc-b4ef-d1f5c7ef8305
+Checking call 3fb0f669-e1c5-4354-ab3a-96635ea9d889 for ultravoxCallId: 3fb0f669-e1c5-4354-ab3a-96635ea9d889
+Checking call 0c6346c4-35ff-4ed9-bc98-a05a283381e0 for ultravoxCallId: 0c6346c4-35ff-4ed9-bc98-a05a283381e0
+Checking call f6dceaa6-437b-47f3-a89b-a7843c649d07 for ultravoxCallId: f6dceaa6-437b-47f3-a89b-a7843c649d07
+Checking call 42d11012-12ff-4f2b-9429-8a264095bc84 for ultravoxCallId: 42d11012-12ff-4f2b-9429-8a264095bc84
+Checking call 0c09ff87-85f1-40e5-9a31-81a801a0b010 for ultravoxCallId: 0c09ff87-85f1-40e5-9a31-81a801a0b010
+Checking call 5a6b9a6f-9686-49b0-858c-1939ebaa5e34 for ultravoxCallId: 5a6b9a6f-9686-49b0-858c-1939ebaa5e34
+Checking call 3721da02-0741-4749-98c4-005627b92379 for ultravoxCallId: 3721da02-0741-4749-98c4-005627b92379
+Checking call 436068d4-7b71-4e3b-99fb-1c12155d3cb1 for ultravoxCallId: 436068d4-7b71-4e3b-99fb-1c12155d3cb1
+Checking call dbd8717c-65e3-4477-8417-be54549689cf for ultravoxCallId: dbd8717c-65e3-4477-8417-be54549689cf
+Checking call dba3a98f-4368-4d23-a590-ec9853caa38e for ultravoxCallId: dba3a98f-4368-4d23-a590-ec9853caa38e
+Checking call 4b75e6dd-d8d6-4a15-a53b-832a0539a360 for ultravoxCallId: 4b75e6dd-d8d6-4a15-a53b-832a0539a360
+Checking call eb99e540-4d84-4b6e-814a-83fee1fd52aa for ultravoxCallId: eb99e540-4d84-4b6e-814a-83fee1fd52aa
+Checking call 5fd36732-50e5-4ace-9bfc-709720b72ff8 for ultravoxCallId: 5fd36732-50e5-4ace-9bfc-709720b72ff8
+Checking call 4b3631b0-bc31-4c5d-99b5-86b6716c06c9 for ultravoxCallId: 4b3631b0-bc31-4c5d-99b5-86b6716c06c9
+Checking call 0a77885c-8031-4026-9527-8c8b0edbdc0f for ultravoxCallId: 0a77885c-8031-4026-9527-8c8b0edbdc0f
+Checking call 2d99a762-0b3f-423b-a68b-bd39c5c490fd for ultravoxCallId: 2d99a762-0b3f-423b-a68b-bd39c5c490fd
+Checking call 6ab70601-adc3-48aa-8e53-2039114ae62f for ultravoxCallId: 6ab70601-adc3-48aa-8e53-2039114ae62f
+Checking call e4f17aeb-385e-41b4-ad12-2b0e33960051 for ultravoxCallId: e4f17aeb-385e-41b4-ad12-2b0e33960051
+Checking call f1d08706-7545-4783-aa33-23f3484e0613 for ultravoxCallId: f1d08706-7545-4783-aa33-23f3484e0613
+Checking call 263d8b05-0862-4582-9fdf-4a9431ea693d for ultravoxCallId: 263d8b05-0862-4582-9fdf-4a9431ea693d
+Checking call 9328b8de-4bd5-41ce-8e05-111f369c65fb for ultravoxCallId: 9328b8de-4bd5-41ce-8e05-111f369c65fb
+Checking call 7bf213b3-e7c8-46ea-9b60-fcc4e2575299 for ultravoxCallId: 7bf213b3-e7c8-46ea-9b60-fcc4e2575299
+Checking call 89cdd87a-4dd8-43fc-9f9c-e252f4c1dfeb for ultravoxCallId: 89cdd87a-4dd8-43fc-9f9c-e252f4c1dfeb
+Checking call 2607e0f2-fa19-4bc7-85a6-b299a48acb4e for ultravoxCallId: 2607e0f2-fa19-4bc7-85a6-b299a48acb4e
+Checking call c3ffff9e-004a-4e60-b5de-455b0d1f2d45 for ultravoxCallId: c3ffff9e-004a-4e60-b5de-455b0d1f2d45
+Checking call 74c9256e-dced-4cfa-9c70-83228ec2be81 for ultravoxCallId: 74c9256e-dced-4cfa-9c70-83228ec2be81
+Checking call 393fff18-845f-4bf2-96d8-5c19a45b3615 for ultravoxCallId: 393fff18-845f-4bf2-96d8-5c19a45b3615
+Checking call 9f3ac840-46c5-43b5-80ed-1b3713dd819a for ultravoxCallId: 9f3ac840-46c5-43b5-80ed-1b3713dd819a
+Checking call fd248636-1cca-45d4-b4b0-94877fb14003 for ultravoxCallId: fd248636-1cca-45d4-b4b0-94877fb14003
+Checking call 47784541-b85d-4d8a-9755-48f67af59600 for ultravoxCallId: 47784541-b85d-4d8a-9755-48f67af59600
+Checking call c1c1152e-e453-4a27-8970-30551cf3eac3 for ultravoxCallId: c1c1152e-e453-4a27-8970-30551cf3eac3
+Checking call 3db507b3-c6fe-4976-a9e6-21602602c34b for ultravoxCallId: 3db507b3-c6fe-4976-a9e6-21602602c34b
+Checking call 9fc79452-43a9-4489-872e-d22c22dcef19 for ultravoxCallId: 9fc79452-43a9-4489-872e-d22c22dcef19
+Checking call 618e3431-686f-4726-a551-9d7bb72f3623 for ultravoxCallId: 618e3431-686f-4726-a551-9d7bb72f3623
+Checking call ab338bce-2ba5-4dc9-861e-4d5f477fce27 for ultravoxCallId: ab338bce-2ba5-4dc9-861e-4d5f477fce27
+Checking call 9f096db5-5342-4665-97ec-52dacd63ade1 for ultravoxCallId: 9f096db5-5342-4665-97ec-52dacd63ade1
+Checking call e69565b7-8df1-4cba-a0fa-bc0cb69dc1b7 for ultravoxCallId: e69565b7-8df1-4cba-a0fa-bc0cb69dc1b7
+Checking call 44a34089-c077-437b-9ad9-cdc32905b02b for ultravoxCallId: 44a34089-c077-437b-9ad9-cdc32905b02b
+Checking call 47b144f7-9ac2-440c-b43f-79ba3b336640 for ultravoxCallId: 47b144f7-9ac2-440c-b43f-79ba3b336640
+Checking call c6aeeb3b-1ea5-42e0-b7af-190ba1f36c18 for ultravoxCallId: c6aeeb3b-1ea5-42e0-b7af-190ba1f36c18
+Checking call 3aaae467-738b-4535-991d-a86990a06534 for ultravoxCallId: 3aaae467-738b-4535-991d-a86990a06534
+Checking call d1e32447-9b3d-4a51-9c73-c556b4bc4f79 for ultravoxCallId: d1e32447-9b3d-4a51-9c73-c556b4bc4f79
+Checking call bc28c09b-b326-43ed-a41b-947da5c41858 for ultravoxCallId: bc28c09b-b326-43ed-a41b-947da5c41858
+Checking call 40445e62-342e-4b83-bc02-3e3c2e360cd0 for ultravoxCallId: 40445e62-342e-4b83-bc02-3e3c2e360cd0
+Checking call 5378bff6-7db5-41a0-a0d8-960601132a65 for ultravoxCallId: 5378bff6-7db5-41a0-a0d8-960601132a65
+Checking call 0c3a4220-3e97-4d5c-8de0-2ba4dcff164a for ultravoxCallId: 0c3a4220-3e97-4d5c-8de0-2ba4dcff164a
+Checking call b981f74b-35e8-4ee7-a3de-0028a6a4e4b6 for ultravoxCallId: b981f74b-35e8-4ee7-a3de-0028a6a4e4b6
+Checking call 6071cd9a-aad7-4965-abcc-af966fd97830 for ultravoxCallId: 6071cd9a-aad7-4965-abcc-af966fd97830
+Checking call 07bbad3c-b90f-407a-a15e-f5b3e7f0f1dc for ultravoxCallId: 07bbad3c-b90f-407a-a15e-f5b3e7f0f1dc
+Checking call b1e7f495-16b6-4d13-a5ec-639f7dd8a27d for ultravoxCallId: b1e7f495-16b6-4d13-a5ec-639f7dd8a27d
+Checking call f58a29a4-927b-46fe-9baa-cbf5ab7a3afa for ultravoxCallId: f58a29a4-927b-46fe-9baa-cbf5ab7a3afa
+Checking call 253929ba-b8dc-474b-b201-5f004d8e1490 for ultravoxCallId: 253929ba-b8dc-474b-b201-5f004d8e1490
+Checking call a3438670-2a0a-4a88-bbea-7b066f7b836e for ultravoxCallId: a3438670-2a0a-4a88-bbea-7b066f7b836e
+Checking call 6fea343a-6ed4-4b99-9e0f-761045ac4ebb for ultravoxCallId: 6fea343a-6ed4-4b99-9e0f-761045ac4ebb
+Checking call fe346cc5-26df-4406-9b50-da5b6c7e48ae for ultravoxCallId: fe346cc5-26df-4406-9b50-da5b6c7e48ae
+Checking call c17595da-f618-4e87-9d3b-a18c321a21cf for ultravoxCallId: c17595da-f618-4e87-9d3b-a18c321a21cf
+Checking call 856aa92b-9a36-4f1b-a0ac-c883a37c286b for ultravoxCallId: 856aa92b-9a36-4f1b-a0ac-c883a37c286b
+Checking call cc86b48c-70ab-4afc-96c8-d4d51be84c82 for ultravoxCallId: cc86b48c-70ab-4afc-96c8-d4d51be84c82
+Checking call bb37f3d8-1189-4bac-8c53-200e4d439843 for ultravoxCallId: bb37f3d8-1189-4bac-8c53-200e4d439843
+Checking call 6b930ed6-6efc-4fdd-85a3-83f89a915541 for ultravoxCallId: 6b930ed6-6efc-4fdd-85a3-83f89a915541
+Checking call 7073a908-31ce-49df-8a06-3e9c4f294b47 for ultravoxCallId: 7073a908-31ce-49df-8a06-3e9c4f294b47
+Checking call 761a7411-5ccd-42bd-9a88-0534cddbc60f for ultravoxCallId: 761a7411-5ccd-42bd-9a88-0534cddbc60f
+Checking call 60e081cc-5846-46fd-a1e8-92ba36633f94 for ultravoxCallId: 60e081cc-5846-46fd-a1e8-92ba36633f94
+Checking call e3ac599e-b2f1-4d87-8320-3de4ce72ef40 for ultravoxCallId: e3ac599e-b2f1-4d87-8320-3de4ce72ef40
+Checking call e34430f0-5f03-4bd3-8e0d-9919539010ac for ultravoxCallId: e34430f0-5f03-4bd3-8e0d-9919539010ac
+Checking call 0e1e34a8-c476-4add-9855-addbb52592bc for ultravoxCallId: 0e1e34a8-c476-4add-9855-addbb52592bc
+Checking call 28a3cd33-a357-4f44-aad0-f5808f18799a for ultravoxCallId: 28a3cd33-a357-4f44-aad0-f5808f18799a
+Checking call efba4e81-d97c-4017-9518-5ee1f299d607 for ultravoxCallId: efba4e81-d97c-4017-9518-5ee1f299d607
+Checking call c3ee09bb-1e62-4b23-8b51-0e68a5310ca7 for ultravoxCallId: c3ee09bb-1e62-4b23-8b51-0e68a5310ca7
+Checking call 109acd0a-909f-498c-aa62-591226d497b1 for ultravoxCallId: 109acd0a-909f-498c-aa62-591226d497b1
+Checking call 4b7bb438-447d-4037-a5bf-16b9b92af69e for ultravoxCallId: 4b7bb438-447d-4037-a5bf-16b9b92af69e
+Checking call 4ec9f1bf-5202-4ed0-8be6-73b179f0b095 for ultravoxCallId: 4ec9f1bf-5202-4ed0-8be6-73b179f0b095
+Checking call bdcbfa72-ff3c-4378-aba8-81c275abe3b5 for ultravoxCallId: bdcbfa72-ff3c-4378-aba8-81c275abe3b5
+Checking call 3da8603b-85a0-4ab8-862f-53df7b958f56 for ultravoxCallId: 3da8603b-85a0-4ab8-862f-53df7b958f56
+Checking call 7194fb39-f6ae-4d0e-8a56-caf916e08d39 for ultravoxCallId: 7194fb39-f6ae-4d0e-8a56-caf916e08d39
+Checking call 8a7f835a-7817-451e-a014-df69137ff413 for ultravoxCallId: 8a7f835a-7817-451e-a014-df69137ff413
+Checking call 934e5cbc-be2a-4511-a506-8d586e0f2284 for ultravoxCallId: 934e5cbc-be2a-4511-a506-8d586e0f2284
+Checking call d5022b34-5e86-43b6-ad27-c7e1b800bcaf for ultravoxCallId: d5022b34-5e86-43b6-ad27-c7e1b800bcaf
+Checking call ad6cad37-f0e0-451f-ba7a-e5145da1df10 for ultravoxCallId: ad6cad37-f0e0-451f-ba7a-e5145da1df10
+Checking call 9f7d9f75-ecb7-44a0-8f35-968e46ed71c7 for ultravoxCallId: 9f7d9f75-ecb7-44a0-8f35-968e46ed71c7
+Checking call a3cc8157-fd26-4fa0-b502-af42146d4849 for ultravoxCallId: a3cc8157-fd26-4fa0-b502-af42146d4849
+Checking call 5b0a866d-6842-4794-9648-24c9cd498aed for ultravoxCallId: 5b0a866d-6842-4794-9648-24c9cd498aed
+Checking call c54b7b0a-d616-497d-ac90-ee3928aceec2 for ultravoxCallId: c54b7b0a-d616-497d-ac90-ee3928aceec2
+Checking call cbe4ae30-1515-4198-ab85-45d3d987d2ee for ultravoxCallId: cbe4ae30-1515-4198-ab85-45d3d987d2ee
+Checking call 9e0e7424-ba88-4ea2-a14d-289477a13590 for ultravoxCallId: 9e0e7424-ba88-4ea2-a14d-289477a13590
+Checking call 261479e4-5406-44d5-b397-c0be65085ce4 for ultravoxCallId: 261479e4-5406-44d5-b397-c0be65085ce4
+Checking call e466e8fa-de4f-4191-901d-ad80aa4d5f76 for ultravoxCallId: e466e8fa-de4f-4191-901d-ad80aa4d5f76
+Checking call 89972817-572e-470f-bb3d-f6723f828855 for ultravoxCallId: 89972817-572e-470f-bb3d-f6723f828855
+Checking call 38fccc7e-112c-49ee-ae87-75471b90f15d for ultravoxCallId: 38fccc7e-112c-49ee-ae87-75471b90f15d
+Checking call 11517f45-7102-4c28-bc55-d86a6afa06c5 for ultravoxCallId: 11517f45-7102-4c28-bc55-d86a6afa06c5
+Checking call a6754c4b-e1ae-4c77-8490-38ae727e485d for ultravoxCallId: a6754c4b-e1ae-4c77-8490-38ae727e485d
+Checking call c0f9ca5b-6494-4e5b-94b7-5c57eec885be for ultravoxCallId: c0f9ca5b-6494-4e5b-94b7-5c57eec885be
+Checking call 7ee5d4b8-52e9-4d68-b23b-9569defd827e for ultravoxCallId: 7ee5d4b8-52e9-4d68-b23b-9569defd827e
+Checking call bf140144-e380-417b-a3fb-b04ca0156609 for ultravoxCallId: bf140144-e380-417b-a3fb-b04ca0156609
+Checking call 424ffae0-f212-4c3d-b371-05fc4da3cfc4 for ultravoxCallId: 424ffae0-f212-4c3d-b371-05fc4da3cfc4
+Checking call 22b71a9b-0304-4bf5-8a2f-3c35633429f6 for ultravoxCallId: 22b71a9b-0304-4bf5-8a2f-3c35633429f6
+Checking call cb5b90b9-a089-4af6-bba4-04ffbfebdf92 for ultravoxCallId: cb5b90b9-a089-4af6-bba4-04ffbfebdf92
+Checking call f5da64e2-0d38-4c03-a571-2528ce45b2ea for ultravoxCallId: f5da64e2-0d38-4c03-a571-2528ce45b2ea
+Checking call e0cc3b8f-66ef-412e-8070-f8c0b9ad022f for ultravoxCallId: e0cc3b8f-66ef-412e-8070-f8c0b9ad022f
+Checking call dc7e9276-8f72-4d67-a168-1288f9c12fe1 for ultravoxCallId: dc7e9276-8f72-4d67-a168-1288f9c12fe1
+Checking call 94dcd852-a40c-4755-bfe3-ca3dd5d48f9f for ultravoxCallId: 94dcd852-a40c-4755-bfe3-ca3dd5d48f9f
+Checking call 9914c611-b90e-4568-b971-898147d72510 for ultravoxCallId: 9914c611-b90e-4568-b971-898147d72510
+Checking call 3df7e495-e21f-4e4b-89a7-a258c1715865 for ultravoxCallId: 3df7e495-e21f-4e4b-89a7-a258c1715865
+Checking call 36ed3bbc-51e3-4bde-b616-e59e2d5e38dc for ultravoxCallId: 36ed3bbc-51e3-4bde-b616-e59e2d5e38dc
+Checking call 45686629-7cf2-49d1-9725-1d068904c2e3 for ultravoxCallId: 45686629-7cf2-49d1-9725-1d068904c2e3
+Checking call d0e74d55-7b09-4daf-a4a6-22cd17345de2 for ultravoxCallId: d0e74d55-7b09-4daf-a4a6-22cd17345de2
+Checking call 7bb020da-784f-40f4-8e67-942333adf3d9 for ultravoxCallId: 7bb020da-784f-40f4-8e67-942333adf3d9
+Checking call 4247ab60-f1ba-41cc-8ee2-233bb4279922 for ultravoxCallId: 4247ab60-f1ba-41cc-8ee2-233bb4279922
+Checking call 525632f2-cfd1-4c35-8ab3-1e340d993bc1 for ultravoxCallId: 525632f2-cfd1-4c35-8ab3-1e340d993bc1
+Checking call 37988d8d-e34f-4cd5-8ea4-025841c9a931 for ultravoxCallId: 37988d8d-e34f-4cd5-8ea4-025841c9a931
+Checking call 3a2b1c12-553b-4fe0-9538-ebdd1750b62a for ultravoxCallId: 3a2b1c12-553b-4fe0-9538-ebdd1750b62a
+Checking call d28c724d-b6ae-4525-8f9e-82e288ded79e for ultravoxCallId: d28c724d-b6ae-4525-8f9e-82e288ded79e
+Checking call c57512ac-59a4-4b51-8de0-1a9bd8b940c8 for ultravoxCallId: c57512ac-59a4-4b51-8de0-1a9bd8b940c8
+Checking call 79e5a7d1-6865-4a4e-8a74-b4db20807336 for ultravoxCallId: 79e5a7d1-6865-4a4e-8a74-b4db20807336
+Checking call 03bf32d7-e7d4-46ca-a70a-00bcb883d35c for ultravoxCallId: 03bf32d7-e7d4-46ca-a70a-00bcb883d35c
+Checking call 829a8ed6-d760-4db2-a5a2-c78ea1724f88 for ultravoxCallId: 829a8ed6-d760-4db2-a5a2-c78ea1724f88
+Checking call a4285fe5-4c9d-418f-b0e0-92abfd626eba for ultravoxCallId: a4285fe5-4c9d-418f-b0e0-92abfd626eba
+Checking call 74c5dad9-6ed5-47e3-acf6-22a0ef92ed8f for ultravoxCallId: 74c5dad9-6ed5-47e3-acf6-22a0ef92ed8f
+Checking call 14b295f9-8941-45b0-9fe6-3646e7fb50f3 for ultravoxCallId: 14b295f9-8941-45b0-9fe6-3646e7fb50f3
+Checking call 45ebcb7d-5ec0-45ff-9610-1804d2fbccc5 for ultravoxCallId: 45ebcb7d-5ec0-45ff-9610-1804d2fbccc5
+Checking call d40c7d1b-e13b-4e04-88d3-3076ba9c71ea for ultravoxCallId: d40c7d1b-e13b-4e04-88d3-3076ba9c71ea
+Checking call 2653e9fc-7ea7-4ff4-b772-2e466c8b9575 for ultravoxCallId: 2653e9fc-7ea7-4ff4-b772-2e466c8b9575
+Checking call 0c8b3ebe-a36a-489a-930e-2437c591544b for ultravoxCallId: 0c8b3ebe-a36a-489a-930e-2437c591544b
+Checking call e934bb29-379b-4b8b-93ea-e08caec63355 for ultravoxCallId: e934bb29-379b-4b8b-93ea-e08caec63355
+Checking call bbb07fbb-d065-413c-91ac-bdeb259e2b64 for ultravoxCallId: bbb07fbb-d065-413c-91ac-bdeb259e2b64
+Checking call 50df6a4b-d81f-482a-914b-05b5bf2280aa for ultravoxCallId: 50df6a4b-d81f-482a-914b-05b5bf2280aa
+Checking call aac37f9d-1c5a-4be8-b9a5-aad3e9d4449b for ultravoxCallId: aac37f9d-1c5a-4be8-b9a5-aad3e9d4449b
+Checking call 008c44f8-dfff-4015-9345-00b86a8d43be for ultravoxCallId: 008c44f8-dfff-4015-9345-00b86a8d43be
+Checking call f5334908-44d4-45c8-bf64-57bf6db9f1c1 for ultravoxCallId: f5334908-44d4-45c8-bf64-57bf6db9f1c1
+Checking call fee4c261-30b3-42e8-86b7-3c8023b07704 for ultravoxCallId: fee4c261-30b3-42e8-86b7-3c8023b07704
+Checking call 2651ff83-4259-42fc-8236-66b8515df6b4 for ultravoxCallId: 2651ff83-4259-42fc-8236-66b8515df6b4
+Checking call 42a79959-ea10-4cf2-b7e6-6ee75d0edf5a for ultravoxCallId: 42a79959-ea10-4cf2-b7e6-6ee75d0edf5a
+Checking call 37112692-938b-476b-9cde-47e6c98c0fac for ultravoxCallId: 37112692-938b-476b-9cde-47e6c98c0fac
+Checking call f13051ad-0a3f-41fd-9f77-83742bc16ba8 for ultravoxCallId: f13051ad-0a3f-41fd-9f77-83742bc16ba8
+Checking call ce6778a6-6f4f-41a9-b65d-a0787e87fecd for ultravoxCallId: ce6778a6-6f4f-41a9-b65d-a0787e87fecd
+Checking call 0b53218e-121b-4ad7-a798-aea3f68ba6a6 for ultravoxCallId: 0b53218e-121b-4ad7-a798-aea3f68ba6a6
+Checking call 1ef18b5f-d935-4f92-b06d-90e4498c03b2 for ultravoxCallId: 1ef18b5f-d935-4f92-b06d-90e4498c03b2
+Checking call 8c75ee77-355b-4e05-a6d9-407e1992137f for ultravoxCallId: 8c75ee77-355b-4e05-a6d9-407e1992137f
+Checking call 82ae43eb-c5c3-4249-b5ce-2da33c4525a7 for ultravoxCallId: 82ae43eb-c5c3-4249-b5ce-2da33c4525a7
+Checking call 5cf6ee06-b0d3-4d84-906b-254cff33d80f for ultravoxCallId: 5cf6ee06-b0d3-4d84-906b-254cff33d80f
+Checking call 900dc2f8-8079-4c3f-b827-27d353feaa81 for ultravoxCallId: 900dc2f8-8079-4c3f-b827-27d353feaa81
+Checking call 13804e93-49f7-4ad2-a09a-f131c8591828 for ultravoxCallId: 13804e93-49f7-4ad2-a09a-f131c8591828
+Checking call e7cd215a-e664-42e0-ac43-ae3f1483d11f for ultravoxCallId: e7cd215a-e664-42e0-ac43-ae3f1483d11f
+Checking call 56c2cac0-e0ff-4418-a70a-9a5dd87ec884 for ultravoxCallId: 56c2cac0-e0ff-4418-a70a-9a5dd87ec884
+Checking call 47d4fa2d-4ba6-41be-9022-5eb72e8ace40 for ultravoxCallId: 47d4fa2d-4ba6-41be-9022-5eb72e8ace40
+Found matching call: 47d4fa2d-4ba6-41be-9022-5eb72e8ace40 with ultravoxCallId: 47d4fa2d-4ba6-41be-9022-5eb72e8ace40
+Found call with Ultravox callId 47d4fa2d-4ba6-41be-9022-5eb72e8ace40, callSid: CAa23f234e2bf66c01e93fe185debad489
+Call data: {
+  leadData: 'present',
+  phoneNumber: '+19162727370',
+  leadDataPhoneNumber: '+19162727370'
+}
+Using lead phone number from call data: +19162727370
+Inserting into do_not_call table: {
+  phone_number: '19162727370',
+  formatted_number: '9162727370',
+  reason: 'Caller explicitly requested not to be called again and stated we were ruining their day'
+}
+[2026-01-23T17:42:26.591Z] 🟠 IMPORTANT [SuperChargeSMS] Failed to fetch campaign {
+  error: 'column campaigns.sms_ai_instructions does not exist',
+  campaignId: 'd59fdcfd-c6a8-4c29-996c-569fee7e65d3'
+}
+Added 19162727370 to do_not_call list
+Updating specific lead 6ac975e9-7825-4b07-ba14-560c5b57ff1a to do_not_call status
+Updated lead 6ac975e9-7825-4b07-ba14-560c5b57ff1a status to do_not_call
+Updating all pending leads with phone 19162727370 to do_not_call status
+Updated all pending leads with phone 19162727370 to do_not_call
+[BillingService] ⚠️ Usage record already exists for call 2679994, type twilio_call
+[TwilioWebhook] ✅ AMD/Voicemail billing complete: 9s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CAe1a3ceb1ffcc690c669bb3ba85f3eddb, 9s, $0.0400
+[TwilioWebhook] ✅ AMD/Voicemail billing complete: 9s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CAd2399feb14b2465900670c79932871aa, 9s, $0.0400
+🔍 AMD Webhook: Querying temp_call_details for temp_id: b6ed91b1-105c-4a07-8004-87759b774d07
+[Campaign Analysis] Transcript fetched for call CAe86c7f07fff045d998d19771052307e5: 6 messages, 132 characters
+🔍 AMD Webhook: Query result for temp_id b6ed91b1-105c-4a07-8004-87759b774d07: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  created_at: '2026-01-23T17:41:52.529614+00:00',
+  expires_at: '2026-01-23T18:11:52.507+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292',
+  caller_id_mode: 'customer_number'
+}
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+🔒 AMD RACE FIX: Using transfer settings from calls table (primary source): {
+  callSid: 'CAe9e26f5871fcb6534462b0d4e58c03cb',
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292',
+  caller_id_mode: 'customer_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: 'b6ed91b1-105c-4a07-8004-87759b774d07',
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292',
+  caller_id_mode: 'customer_number',
+  age_seconds: 34
+}
+✅ AMD Webhook: Campaign "triggers 1/22" is active - proceeding with AMD result
+✅ AMD Webhook: Keeping temp_call_details record b6ed91b1-105c-4a07-8004-87759b774d07 for billing webhook
+Voicemail detected for call CAe9e26f5871fcb6534462b0d4e58c03cb - playing message and hanging up
+[AMD] Voicemail detected for campaign call CAe9e26f5871fcb6534462b0d4e58c03cb
+Updated lead ec7f0884-9bcc-4dc4-8aa1-9d35915ae57e status to 'contacted'
+[AMD] Campaign call CAe9e26f5871fcb6534462b0d4e58c03cb should have existing record - this may indicate a race condition
+[AMD] Voicemail call record processing completed for CAe9e26f5871fcb6534462b0d4e58c03cb
+[Campaign AMD] Voicemail - updating lead 970b6ff2-d812-4db5-b88e-e6da28358fed status for retry eligibility
+[Campaign AMD] Lead status updated to voicemail for retry eligibility - lead 970b6ff2-d812-4db5-b88e-e6da28358fed
+🔍 CONNECT-ACTION: Transfer mode check: {
+  callSid: 'CAa23f234e2bf66c01e93fe185debad489',
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292',
+  transfer_status: 'NOT SET',
+  call_status: 'in-progress',

@@ -144,7 +144,7 @@ export function CustomAgentsComingSoon({ organizationId }: CustomAgentsComingSoo
               }}>
             {customAgentsPreview.service_name}
           </h1>
-          <p className="text-xl text-slate-300 mb-8 max-w-3xl mx-auto leading-relaxed font-light">
+          <p className="text-xl text-slate-600 dark:text-slate-300 mb-8 max-w-3xl mx-auto leading-relaxed font-light">
             {customAgentsPreview.description}
           </p>
           
@@ -214,7 +214,7 @@ export function CustomAgentsComingSoon({ organizationId }: CustomAgentsComingSoo
                   <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-3 group-hover:text-emerald-100 transition-colors">
                     {feature}
                   </h3>
-                  <p className="text-slate-300 leading-relaxed group-hover:text-slate-200 transition-colors">
+                  <p className="text-slate-600 dark:text-slate-300 leading-relaxed group-hover:text-slate-500 dark:group-hover:text-slate-200 transition-colors">
                     Tailored AI solutions designed for your specific business requirements and workflows.
                   </p>
                 </motion.div>
@@ -245,7 +245,7 @@ export function CustomAgentsComingSoon({ organizationId }: CustomAgentsComingSoo
               </motion.div>
               
               <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-4">Join the Beta Program</h2>
-              <p className="text-lg text-slate-300 mb-8 leading-relaxed">
+              <p className="text-lg text-slate-600 dark:text-slate-300 mb-8 leading-relaxed">
                 Get exclusive early access to Custom AI Agents and help shape the future of AI automation.
               </p>
               
@@ -259,7 +259,7 @@ export function CustomAgentsComingSoon({ organizationId }: CustomAgentsComingSoo
                     required
                     disabled={signupStatus === 'loading'}
                     className="flex-1 px-6 py-4 billing-muted border admin-border rounded-xl
-                             text-white placeholder-slate-400 focus:border-emerald-400 focus:outline-none
+                             text-slate-900 dark:text-white placeholder-slate-400 focus:border-emerald-400 focus:outline-none
                              transition-all duration-300 shadow-sm"
                   />
                   <motion.button 
@@ -330,7 +330,7 @@ export function CustomAgentsComingSoon({ organizationId }: CustomAgentsComingSoo
             <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-4">
               Need Something Custom Now?
             </h3>
-            <p className="text-slate-300 mb-6 leading-relaxed">
+            <p className="text-slate-600 dark:text-slate-300 mb-6 leading-relaxed">
               Our team can build custom AI solutions tailored to your specific needs.
             </p>
             <motion.button
@@ -353,7 +353,7 @@ export function CustomAgentsComingSoon({ organizationId }: CustomAgentsComingSoo
             <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-4">
               Questions About Custom Agents?
             </h3>
-            <p className="text-slate-300 mb-6 leading-relaxed">
+            <p className="text-slate-600 dark:text-slate-300 mb-6 leading-relaxed">
               Learn more about how Custom Agents can transform your business operations.
             </p>
             <motion.button

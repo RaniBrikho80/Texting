@@ -72,8 +72,8 @@ export function IntegrationsHub() {
       {/* Header */}
       <div className="admin-card rounded-xl p-6 border admin-border shadow-xl">
         <div className="flex items-center gap-3 mb-2">
-          <div className="p-2 bg-purple-500/20 rounded-lg">
-            <Plug className="w-6 h-6 text-purple-400" />
+          <div className="p-2 bg-purple-100 dark:bg-purple-500/20 rounded-lg">
+            <Plug className="w-6 h-6 text-purple-600 dark:text-purple-400" />
           </div>
           <div>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Integrations</h1>

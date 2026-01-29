@@ -905,6 +905,118 @@ class MasterOrganizationService {
     }
   }
 
+  async rejectOrganization(id, reason, adminId) {
+    try {
+      const { data, error } = await supabase
+        .from('organizations')
+        .update({
+          status: 'rejected',
+          rejection_reason: reason,
+          rejected_at: new Date().toISOString(),
+          rejected_by: adminId
+        })
+        .eq('id', id)
+        .eq('status', 'pending_approval')
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      await this.logAdminAction(adminId, 'reject_organization', 'organization', id, { status: 'rejected', reason });
+
+      return data;
+    } catch (error) {
+      console.error('Error rejecting organization:', error);
+      throw error;
+    }
+  }
+
+  async getPendingApprovals() {
+    try {
+      const { data, error } = await supabase
+        .from('organizations')
+        .select(`
+          id,
+          name,
+          organization_type,
+          industry,
+          status,
+          setup_completed,
+          website_url,
+          company_size,
+          created_at,
+          users!owner_user_id(email, full_name),
+          organization_subscriptions(
+            status,
+            subscription_plans(name)
+          )
+        `)
+        .eq('status', 'pending_approval')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      return (data || []).map(org => ({
+        id: org.id,
+        name: org.name,
+        organization_type: org.organization_type,
+        industry: org.industry,
+        status: org.status,
+        setup_completed: org.setup_completed,
+        owner_email: org.users?.email,
+        owner_name: org.users?.full_name,
+        website_url: org.website_url,
+        company_size: org.company_size,
+        created_at: org.created_at,
+        subscription_plan: org.organization_subscriptions?.[0]?.subscription_plans?.name,
+        subscription_status: org.organization_subscriptions?.[0]?.status
+      }));
+    } catch (error) {
+      console.error('Error fetching pending approvals:', error);
+      throw error;
+    }
+  }
+
+  async getEnterpriseInquiries() {
+    try {
+      const { data, error } = await supabase
+        .from('enterprise_interest')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      return data || [];
+    } catch (error) {
+      console.error('Error fetching enterprise inquiries:', error);
+      throw error;
+    }
+  }
+
+  async updateEnterpriseInquiryStatus(id, status, adminId) {
+    try {
+      const { data, error } = await supabase
+        .from('enterprise_interest')
+        .update({
+          status,
+          updated_at: new Date().toISOString(),
+          updated_by: adminId
+        })
+        .eq('id', id)
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      await this.logAdminAction(adminId, 'update_enterprise_inquiry', 'enterprise_interest', id, { status });
+
+      return data;
+    } catch (error) {
+      console.error('Error updating enterprise inquiry:', error);
+      throw error;
+    }
+  }
+
   async suspendOrganization(id, reason, adminId) {
     try {
       const { data, error } = await supabase

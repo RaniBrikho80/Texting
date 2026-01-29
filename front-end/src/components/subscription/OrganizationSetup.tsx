@@ -115,6 +115,10 @@ export function OrganizationSetup({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [showSearch, setShowSearch] = useState(false);
   const [typewriterText, setTypewriterText] = useState('');
+  
+  // User Personal Info (organization admin)
+  const [firstName, setFirstName] = useState<string>('');
+  const [lastName, setLastName] = useState<string>('');
 
   // Company Details Tab
   const [companySize, setCompanySize] = useState<string>('');
@@ -139,6 +143,9 @@ export function OrganizationSetup({
   // Preferences Tab
   const [marketingConsent, setMarketingConsent] = useState<boolean>(false);
   const [salesFollowUpConsent, setSalesFollowUpConsent] = useState<boolean>(false);
+  
+  // SMS Consent (10DLC compliant - optional, unchecked by default)
+  const [smsConsent, setSmsConsent] = useState<boolean>(false);
 
   // Typewriter effect for search placeholder
   const searchPlaceholders = [
@@ -213,9 +220,9 @@ export function OrganizationSetup({
   const validateCurrentTab = () => {
     switch (activeTab) {
       case 'basic':
-        return organizationData.name.trim() && organizationType && selectedTemplateId;
+        return organizationData.name.trim() && organizationType && selectedTemplateId && firstName.trim() && lastName.trim();
       case 'company':
-        return companySize && primaryContactTitle;
+        return companySize && primaryContactTitle && organizationData.phone?.trim() && organizationData.website?.trim();
       case 'business':
         return expectedMonthlyCallVolume && primaryUseCases.length > 0;
       case 'preferences':
@@ -277,9 +284,10 @@ export function OrganizationSetup({
             has_existing_phone_system: hasExistingPhoneSystem,
           },
           
-          // Marketing
+          // Marketing & SMS Consent
           marketing_consent: marketingConsent,
           sales_follow_up_consent: salesFollowUpConsent,
+          sms_consent: smsConsent,
           referral_source: referralSource || undefined,
           
           // UTM tracking
@@ -288,6 +296,11 @@ export function OrganizationSetup({
           utm_campaign: getURLParameter('utm_campaign'),
           utm_term: getURLParameter('utm_term'),
           utm_content: getURLParameter('utm_content')
+        },
+        // User personal info for organization admin
+        user_data: {
+          first_name: firstName.trim(),
+          last_name: lastName.trim()
         }
       };
 
@@ -299,48 +312,7 @@ export function OrganizationSetup({
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({
-          subscription_id: subscriptionId,
-          organization_data: {
-            // Core organization fields
-            name: organizationData.name.trim(),
-            type: organizationType,
-            industry: INDUSTRY_TEMPLATES.find(t => t.id === selectedTemplateId)?.name,
-            company_size: companySize || undefined,
-            annual_revenue: annualRevenue || undefined,
-            website_url: organizationData.website || undefined,
-            headquarters_location: headquartersLocation || undefined,
-            target_market: targetMarket,
-            company_description: businessType.trim() || undefined,
-            
-            // Customer profile object
-            customer_profile: {
-              primary_contact_phone: organizationData.phone || undefined,
-              primary_contact_title: primaryContactTitle || undefined,
-              expected_monthly_call_volume: expectedMonthlyCallVolume || undefined,
-              current_solution: currentSolution || undefined,
-              pain_points: painPoints.length > 0 ? painPoints : undefined,
-              success_metrics: successMetrics.length > 0 ? successMetrics : undefined,
-              primary_use_cases: primaryUseCases.length > 0 ? primaryUseCases : undefined,
-              integration_needs: integrationNeeds.length > 0 ? integrationNeeds : undefined,
-              expected_team_size: expectedTeamSize ? parseInt(expectedTeamSize) : undefined,
-              technical_contact_email: technicalContactEmail || undefined,
-              has_existing_phone_system: hasExistingPhoneSystem,
-            },
-            
-            // Marketing
-            marketing_consent: marketingConsent,
-            sales_follow_up_consent: salesFollowUpConsent,
-            referral_source: referralSource || undefined,
-            
-            // UTM tracking
-            utm_source: getURLParameter('utm_source'),
-            utm_medium: getURLParameter('utm_medium'),
-            utm_campaign: getURLParameter('utm_campaign'),
-            utm_term: getURLParameter('utm_term'),
-            utm_content: getURLParameter('utm_content')
-          }
-        })
+        body: JSON.stringify(requestPayload)
       });
 
       if (!response.ok) {
@@ -438,6 +410,40 @@ export function OrganizationSetup({
                 {/* Basic Info Tab */}
                 {activeTab === 'basic' && (
                   <div className="space-y-6">
+                    {/* User Personal Info Section */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div>
+                        <label className="block text-sm font-semibold text-slate-300 mb-3">
+                          First Name <span className="text-red-400">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={firstName}
+                          onChange={(e) => setFirstName(e.target.value)}
+                          className="w-full px-6 py-4 bg-slate-700/50 border border-slate-600/50 rounded-xl
+                                   text-white placeholder-slate-400 focus:border-cyan-400 focus:outline-none
+                                   transition-all duration-300"
+                          placeholder="Enter your first name"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-semibold text-slate-300 mb-3">
+                          Last Name <span className="text-red-400">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={lastName}
+                          onChange={(e) => setLastName(e.target.value)}
+                          className="w-full px-6 py-4 bg-slate-700/50 border border-slate-600/50 rounded-xl
+                                   text-white placeholder-slate-400 focus:border-cyan-400 focus:outline-none
+                                   transition-all duration-300"
+                          placeholder="Enter your last name"
+                          required
+                        />
+                      </div>
+                    </div>
+
                     <div>
                       <label className="block text-sm font-semibold text-slate-300 mb-3">
                         Organization Name <span className="text-red-400">*</span>
@@ -453,7 +459,6 @@ export function OrganizationSetup({
                         required
                       />
                     </div>
-
 
                     <div>
                       <label className="block text-sm font-semibold text-slate-300 mb-3">
@@ -591,7 +596,7 @@ export function OrganizationSetup({
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div>
                         <label className="block text-sm font-semibold text-slate-300 mb-3">
-                          Phone Number
+                          Phone Number <span className="text-red-400">*</span>
                         </label>
                         <input
                           type="tel"
@@ -601,12 +606,13 @@ export function OrganizationSetup({
                                    text-white placeholder-slate-400 focus:border-cyan-400 focus:outline-none
                                    transition-all duration-300 font-mono"
                           placeholder="(555) 123-4567"
+                          required
                         />
                       </div>
 
                       <div>
                         <label className="block text-sm font-semibold text-slate-300 mb-3">
-                          Website
+                          Website <span className="text-red-400">*</span>
                         </label>
                         <input
                           type="url"
@@ -616,8 +622,50 @@ export function OrganizationSetup({
                                    text-white placeholder-slate-400 focus:border-cyan-400 focus:outline-none
                                    transition-all duration-300"
                           placeholder="https://www.example.com"
+                          required
                         />
                       </div>
+                    </div>
+
+                    {/* SMS Consent Section - 10DLC Compliant */}
+                    <div className="mt-6 p-4 bg-slate-800/50 border border-slate-600/30 rounded-xl">
+                      <label className="flex items-start gap-3 cursor-pointer group">
+                        <input
+                          type="checkbox"
+                          checked={smsConsent}
+                          onChange={(e) => setSmsConsent(e.target.checked)}
+                          className="mt-1 w-5 h-5 rounded border-slate-500 bg-slate-700 text-cyan-500 
+                                   focus:ring-cyan-400 focus:ring-offset-0 cursor-pointer
+                                   transition-all duration-200"
+                        />
+                        <div className="flex-1">
+                          <span className="text-sm font-medium text-slate-200 group-hover:text-white transition-colors">
+                            Text me updates and notifications
+                          </span>
+                          <p className="mt-2 text-xs text-slate-400 leading-relaxed">
+                            By checking this box, you agree to receive SMS notifications and updates from lojiq AI 
+                            at the phone number provided. Message frequency may vary. Standard Message and Data Rates 
+                            may apply. Reply STOP to opt out. Reply HELP for help. We will not share mobile information 
+                            with third parties for promotional or marketing purposes. 
+                            View our{' '}
+                            <a 
+                              href="/privacy-policy" 
+                              target="_blank" 
+                              className="text-cyan-400 hover:text-cyan-300 underline"
+                            >
+                              Privacy Policy
+                            </a>{' '}
+                            and{' '}
+                            <a 
+                              href="/terms-of-service" 
+                              target="_blank" 
+                              className="text-cyan-400 hover:text-cyan-300 underline"
+                            >
+                              Terms of Service
+                            </a>.
+                          </p>
+                        </div>
+                      </label>
                     </div>
                   </div>
                 )}
@@ -747,18 +795,7 @@ export function OrganizationSetup({
           {/* Navigation */}
           <div className="flex items-center justify-between pt-8 mt-8 border-t border-slate-700/50">
             {activeTab === 'basic' ? (
-              <motion.button
-                type="button"
-                onClick={onBack}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className="flex items-center gap-2 px-6 py-3 text-slate-300 bg-slate-700/50 
-                         hover:bg-slate-600/50 border border-slate-600/50 hover:border-slate-500/50 
-                         rounded-xl transition-all duration-200 font-medium"
-              >
-                <ArrowLeft className="w-5 h-5" />
-                Back
-              </motion.button>
+              <div />
             ) : (
               <motion.button
                 type="button"

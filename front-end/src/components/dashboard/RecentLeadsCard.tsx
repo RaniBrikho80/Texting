@@ -89,11 +89,11 @@ export function RecentLeadsCard() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-3">
                       <motion.div 
-                        className="w-8 h-8 bg-gradient-to-br from-blue-500/20 to-indigo-500/20 
-                                 rounded-lg flex items-center justify-center border border-blue-400/30"
+                        className="w-8 h-8 bg-blue-100 dark:bg-gradient-to-br dark:from-blue-500/20 dark:to-indigo-500/20 
+                                 rounded-lg flex items-center justify-center border border-blue-300 dark:border-blue-400/30"
                         whileHover={{ scale: 1.1, rotate: 5 }}
                       >
-                        <User className="w-4 h-4 text-blue-400" />
+                        <User className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                       </motion.div>
                       
                       <div className="min-w-0 flex-1">

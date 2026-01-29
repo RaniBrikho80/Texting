@@ -27,7 +27,7 @@ const handleError = (res, error, defaultMessage = 'An error occurred', statusCod
  */
 router.post('/signup', async (req, res) => {
     try {
-        const { email, password, full_name, firstName, lastName, username } = req.body;
+        const { email, password, full_name, firstName, lastName, username, promoCode, promoSource, desiredPlan } = req.body;
 
         // Support both full_name and firstName/lastName combinations
         let fullName = full_name;
@@ -37,7 +37,13 @@ router.post('/signup', async (req, res) => {
             fullName = firstName;
         }
 
-        logInfo('auth-routes', 'Sign-up request received', { email, full_name: fullName });
+        logInfo('auth-routes', 'Sign-up request received', { 
+            email, 
+            full_name: fullName,
+            hasPromoCode: !!promoCode,
+            promoSource: promoSource || null,
+            desiredPlan: desiredPlan || null
+        });
 
         // Validate required fields
         if (!email || !password || !fullName) {
@@ -51,7 +57,10 @@ router.post('/signup', async (req, res) => {
             email,
             password,
             full_name: fullName,
-            username
+            username,
+            promo_code: promoCode || null,
+            promo_source: promoSource || null,
+            desired_plan: desiredPlan || null
         });
 
         res.status(201).json(result);
@@ -77,7 +86,7 @@ router.post('/signup', async (req, res) => {
  */
 router.post('/sign-up', async (req, res) => {
     try {
-        const { email, password, full_name, firstName, lastName, username } = req.body;
+        const { email, password, full_name, firstName, lastName, username, promoCode, promoSource, desiredPlan } = req.body;
 
         // Support both full_name and firstName/lastName combinations
         let fullName = full_name;
@@ -87,7 +96,13 @@ router.post('/sign-up', async (req, res) => {
             fullName = firstName;
         }
 
-        logInfo('auth-routes', 'Sign-up request received', { email, full_name: fullName });
+        logInfo('auth-routes', 'Sign-up request received', { 
+            email, 
+            full_name: fullName,
+            hasPromoCode: !!promoCode,
+            promoSource: promoSource || null,
+            desiredPlan: desiredPlan || null
+        });
 
         // Validate required fields
         if (!email || !password || !fullName) {
@@ -101,7 +116,10 @@ router.post('/sign-up', async (req, res) => {
             email,
             password,
             full_name: fullName,
-            username
+            username,
+            promo_code: promoCode || null,
+            promo_source: promoSource || null,
+            desired_plan: desiredPlan || null
         });
 
         res.status(201).json(result);
@@ -666,6 +684,34 @@ router.post('/resend-verification-authenticated', async (req, res) => {
             success: true,
             message: 'Verification email sent successfully'
         });
+    }
+});
+
+/**
+ * POST /auth/clear-promo-flags
+ * Clear promo signup flags after successful subscription
+ * This prevents the user from being redirected to the promo plan page on future logins
+ */
+router.post('/clear-promo-flags', authenticateToken, async (req, res) => {
+    try {
+        if (!req.user) {
+            return res.status(401).json({
+                success: false,
+                error: 'Authentication required'
+            });
+        }
+
+        logInfo('auth-routes', 'Clearing promo flags for user', { 
+            userId: req.user.id,
+            email: req.user.email 
+        });
+
+        const result = await authService.clearPromoFlags(req.user.id);
+
+        res.status(200).json(result);
+
+    } catch (error) {
+        handleError(res, error, 'Failed to clear promo flags', 500);
     }
 });
 

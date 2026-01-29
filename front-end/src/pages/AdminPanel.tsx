@@ -1,15 +1,14 @@
-import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Home, ChevronLeft, Menu, X, PhoneCall, PhoneIncoming, History, Users2, PieChart, Settings, UserCog, Phone, CreditCard, Loader2, RefreshCcw, Plug } from 'lucide-react';
+import { Home, History, PieChart, UserCog, Phone, CreditCard, Plug, Bell } from 'lucide-react';
 import { useEffect, useState, useRef } from 'react';
 import { CallHistory } from '../components/CallHistory';
-import { DemoModeOverlay } from '../components/DemoModeOverlay';
 import { BillingManagement } from '../components/BillingManagement';
 import { DIDManagement } from '../components/DIDManagement';
 import { ReportingDashboard } from '../components/ReportingDashboard';
 import { UserManagement } from '../components/UserManagement';
 import { IntegrationsHub } from '../components/IntegrationsHub';
+import { NotificationSettings } from '../components/NotificationSettings';
 import { AccessDenied } from '../components/AccessDenied';
 import { useAuth } from '../lib/auth';
 import { useOrganization } from '../lib/context';
@@ -52,6 +51,12 @@ const sidebarItems = [
     label: 'Integrations',
     description: 'Connect external services',
     gradient: 'from-purple-500 to-indigo-500'
+  },
+  {
+    icon: Bell,
+    label: 'Notifications',
+    description: 'Configure alert settings',
+    gradient: 'from-purple-500 to-indigo-500'
   }
 ];
 
@@ -59,15 +64,12 @@ interface AdminPanelProps {
   onSectionChange?: (section: string) => void;
 }
 
-// Use same items for mobile as desktop
-const mobileNavItems = sidebarItems;
 
 export function AdminPanel({ onSectionChange }: AdminPanelProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const [isExiting, setIsExiting] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   
   // Check if a specific tab was requested via navigation state
@@ -83,12 +85,14 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
     'Users': 0,
     'Phone Numbers': 0,
     'Reports': 0,
+    'Notifications': 0,
     'Integrations': 0
   });
   
   const { isAdmin, adminLoading } = useAuth();
   const { organization } = useOrganization();
   const isVisible = useRef(true);
+  const bottomTabsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     // Handle visibility change
@@ -132,6 +136,20 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
   }, [activeSection]);
 
+  // Auto-scroll bottom tab bar to show active tab
+  useEffect(() => {
+    if (bottomTabsRef.current) {
+      const activeIndex = sidebarItems.findIndex(item => item.label === activeSection);
+      const tabButtons = bottomTabsRef.current.querySelectorAll('button');
+      if (tabButtons[activeIndex]) {
+        const button = tabButtons[activeIndex] as HTMLElement;
+        const container = bottomTabsRef.current;
+        const scrollLeft = button.offsetLeft - (container.clientWidth / 2) + (button.offsetWidth / 2);
+        container.scrollTo({ left: scrollLeft, behavior: 'smooth' });
+      }
+    }
+  }, [activeSection]);
+
   const handleReturn = () => {
     setIsExiting(true);
     setTimeout(() => navigate('/'), 250);
@@ -147,7 +165,7 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
   // Show loading state while checking admin status
   if (adminLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center admin-surface">
         <div className="w-8 h-8 border-t-2 border-b-2 border-blue-500 rounded-full animate-spin"></div>
       </div>
     );
@@ -260,22 +278,10 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
       <div className="fixed top-0 left-0 right-0 bg-[#F5F0EA] dark:bg-slate-900/80 dark:backdrop-blur-xl border-b border-slate-300 dark:border-slate-700/50 shadow-xl z-40 md:pl-72">
         <div className="px-3 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-14 sm:h-16">
-            <div className="flex items-center gap-3">
-              {/* Mobile Menu Button */}
-              <button
-                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="md:hidden p-1.5 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white focus:outline-none"
-              >
-                {isMobileMenuOpen ? (
-                  <X className="w-5 h-5" />
-                ) : (
-                  <Menu className="w-5 h-5" />
-                )}
-              </button>
-              
-              {/* Mobile Title - Only show on mobile */}
-              <span className="md:hidden text-base font-bold text-slate-900 dark:text-white">Admin Panel</span>
-            </div>
+            {/* Mobile Title - Only show on mobile */}
+            <span className="md:hidden text-base font-bold text-slate-900 dark:text-white">Admin Panel</span>
+            {/* Desktop spacer */}
+            <div className="hidden md:block" />
           
             {/* Return to Dashboard Button - Mobile Optimized */}
             <button
@@ -295,78 +301,51 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
         </div>
       </div>
       
-      {/* Mobile Menu Modal with Darkened Background */}
-      {isMobileMenuOpen && (
-        <>
-          {/* Dark overlay background */}
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            className="md:hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-40"
-            onClick={() => setIsMobileMenuOpen(false)}
-          />
-          
-          {/* Top-aligned modal wrapper */}
-          <div className="md:hidden fixed inset-0 z-50 flex items-start justify-center pt-20 p-4 pointer-events-none">
+      {/* Mobile Bottom Tab Bar - Scrollable */}
+      <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#F5F0EA] dark:bg-slate-900/95 backdrop-blur-xl border-t border-slate-300 dark:border-slate-700/50 shadow-[0_-4px_20px_rgba(0,0,0,0.15)]">
+        <div className="relative">
+          {/* Left fade gradient - indicates more content on left */}
+          <div className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-[#F5F0EA] via-[#F5F0EA]/80 dark:from-slate-900 dark:via-slate-900/80 to-transparent z-10 pointer-events-none" />
+          {/* Right fade gradient with chevron indicator */}
+          <div className="absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-[#F5F0EA] via-[#F5F0EA]/80 dark:from-slate-900 dark:via-slate-900/80 to-transparent z-10 pointer-events-none flex items-center justify-end pr-1">
             <motion.div 
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ type: "spring", stiffness: 300, damping: 30 }}
-              className="w-full max-w-sm pointer-events-auto"
+              animate={{ x: [0, 3, 0] }}
+              transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+              className="text-slate-400 dark:text-slate-500"
             >
-              <div className="admin-modal backdrop-blur-xl border admin-border 
-                            rounded-2xl shadow-2xl max-h-[85vh] overflow-hidden">
-              {/* Modal Header */}
-              <div className="flex items-center justify-between p-4 border-b admin-border">
-                <h2 className="text-lg font-bold text-slate-900 dark:text-white">Admin Panel</h2>
-                <button
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="p-1.5 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-300/50 dark:hover:bg-slate-700/50 transition-colors"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-              
-              {/* Modal Content */}
-              <div className="p-3 space-y-2 overflow-y-auto max-h-[calc(85vh-4rem)]">
-                {mobileNavItems.map((item) => (
-                  <motion.button
-                    key={item.label}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    className={`w-full flex items-center gap-3 p-3 rounded-xl text-left
-                              transition-all duration-200 bg-gradient-to-r ${item.gradient}
-                              text-white shadow-sm hover:shadow-lg
-                              ${activeSection === item.label ? 'ring-2 ring-white/30 shadow-lg' : ''}`}
-                    onClick={() => {
-                      handleSectionChange(item.label);
-                      setIsMobileMenuOpen(false);
-                    }}
-                  >
-                    <div className="flex-shrink-0 w-10 h-10 flex items-center justify-center bg-white/20 rounded-lg">
-                      <item.icon className="w-5 h-5" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="font-semibold text-base">{item.label}</div>
-                      <div className="text-xs opacity-80">{item.description}</div>
-                    </div>
-                    {activeSection === item.label && (
-                      <div className="flex-shrink-0 w-2 h-2 bg-white rounded-full animate-pulse" />
-                    )}
-                  </motion.button>
-                ))}
-              </div>
-            </div>
-          </motion.div>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </motion.div>
           </div>
-        </>
-      )}
+          
+          <div 
+            ref={bottomTabsRef}
+            className="flex overflow-x-auto scrollbar-hide gap-1 px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+          >
+            {sidebarItems.map((item) => (
+              <button
+                key={item.label}
+                onClick={() => handleSectionChange(item.label)}
+                className={`flex-shrink-0 flex flex-col items-center justify-center px-3 py-1.5 rounded-xl transition-all duration-200 min-w-[4.5rem]
+                  ${activeSection === item.label 
+                    ? `bg-gradient-to-r ${item.gradient} text-white shadow-lg` 
+                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/50 dark:hover:bg-slate-700/50'
+                  }`}
+              >
+                <item.icon className={`w-5 h-5 mb-0.5 ${activeSection === item.label ? 'text-white' : ''}`} />
+                <span className={`text-[10px] font-medium leading-tight text-center whitespace-nowrap ${activeSection === item.label ? 'text-white' : ''}`}>
+                  {item.label === 'Phone Numbers' ? 'Phone' : item.label === 'Notifications' ? 'Alerts' : item.label}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
 
       {/* Main Content Area - Apply animations here instead of root */}
-      <div className={`pt-16 sm:pt-20 px-3 sm:px-4 md:px-0 md:pt-16 md:ml-72 pb-[calc(3rem+env(safe-area-inset-bottom))] sm:pb-[calc(4rem+env(safe-area-inset-bottom))]
+      <div className={`pt-16 sm:pt-20 px-1.5 sm:px-4 md:px-0 md:pt-16 md:ml-72 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-8
                       transition-all duration-300 ease-out
                       ${isLoaded ? 'opacity-100 translate-x-0 scale-100' : 'opacity-0 translate-x-8 scale-98'}
                       ${isExiting ? 'opacity-0 -translate-x-8 scale-98' : ''}`}>
@@ -461,6 +440,21 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
               >
                 <AdminSurface className="max-w-[1400px] mx-auto">
                   <IntegrationsHub />
+                </AdminSurface>
+              </motion.div>
+            )}
+
+            {/* Notifications Section */}
+            {activeSection === 'Notifications' && (
+              <motion.div
+                key={`notifications-${tabVisitCounts.current['Notifications']}`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+              >
+                <AdminSurface className="max-w-[1400px] mx-auto">
+                  <NotificationSettings />
                 </AdminSurface>
               </motion.div>
             )}

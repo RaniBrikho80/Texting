@@ -15,12 +15,19 @@ import {
   Building2,
   Sparkles,
   Code,
-  Wrench
+  Wrench,
+  Shield,
+  ShieldOff,
+  MessageCircle,
+  Voicemail
 } from 'lucide-react';
 import { fetchWithAuth } from '../lib/fetchWithAuth';
 import { useNotifications } from './NotificationSystem';
 import { VoiceSelect } from './VoiceSelect';
 import { PromptPreviewPanel } from './PromptPreviewPanel';
+import { AIBriefPanel } from './AIBriefPanel';
+import VoicemailTab from './VoicemailTab';
+import { PromptConflictAnalyzer } from './PromptConflictAnalyzer';
 
 interface Campaign {
   id: string;
@@ -77,10 +84,14 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'editor' | 'templates' | 'variables' | 'preview' | 'tools'>('editor');
+  const [activeTab, setActiveTab] = useState<'editor' | 'templates' | 'variables' | 'preview' | 'tools' | 'ai_brief' | 'voicemail'>('editor');
   const [configurationStatus, setConfigurationStatus] = useState<'draft' | 'published' | null>(null);
   const [showPublishConfirm, setShowPublishConfirm] = useState(false);
   const [showInjectedPrompt, setShowInjectedPrompt] = useState(false);
+  
+  // Delete permission state (only for receptionists)
+  const [allowDelete, setAllowDelete] = useState(true);
+  const [allowDeleteLoading, setAllowDeleteLoading] = useState(false);
   
   // Prompt data
   const [promptContent, setPromptContent] = useState('');
@@ -106,6 +117,42 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
   
   // Preview mode
   const [previewContent, setPreviewContent] = useState('');
+  
+  // Conflict analysis state
+  const [lastAnalysisResult, setLastAnalysisResult] = useState<{
+    hasWarnings: boolean;
+    criticalCount: number;
+    warningCount: number;
+  } | null>(null);
+  const [checkingConflicts, setCheckingConflicts] = useState(false);
+  
+  const checkConflictsBeforePublish = async () => {
+    if (!campaign || !promptInjectionsEnabled) {
+      setShowPublishConfirm(true);
+      return;
+    }
+    
+    setCheckingConflicts(true);
+    try {
+      const endpoint = `${import.meta.env.VITE_API_BASE_URL}/api/v1/agents/${campaign.id}/analyze-conflicts?agentType=${isReceptionist ? 'receptionist' : 'campaign'}&organizationId=${campaign.organization?.id || ''}`;
+      
+      const response = await fetchWithAuth(endpoint, { method: 'POST' });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setLastAnalysisResult({
+          hasWarnings: data.summary?.total > 0,
+          criticalCount: data.summary?.bySeverity?.critical || 0,
+          warningCount: data.summary?.bySeverity?.warning || 0
+        });
+      }
+    } catch (err) {
+      console.error('Error checking conflicts:', err);
+    } finally {
+      setCheckingConflicts(false);
+      setShowPublishConfirm(true);
+    }
+  };
 
   // Load existing prompt and templates when modal opens
   useEffect(() => {
@@ -116,8 +163,68 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
       loadTools();
       // Set initial configuration status
       setConfigurationStatus(campaign.configuration_status === 'published' ? 'published' : 'draft');
+      // Load delete permission for receptionists
+      if (isReceptionist) {
+        loadDeletePermission();
+      }
     }
   }, [isOpen, campaign?.id]);
+
+  // Load delete permission for receptionist
+  const loadDeletePermission = async () => {
+    if (!campaign || !isReceptionist) return;
+    
+    try {
+      const endpoint = `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/receptionists/${campaign.id}/delete-permission`;
+      const response = await fetchWithAuth(endpoint);
+      
+      if (response.ok) {
+        const data = await response.json();
+        setAllowDelete(data.allow_delete !== false);
+      }
+    } catch (err) {
+      console.error('Error loading delete permission:', err);
+    }
+  };
+
+  // Toggle delete permission for receptionist
+  const toggleDeletePermission = async () => {
+    if (!campaign || !isReceptionist) return;
+    
+    try {
+      setAllowDeleteLoading(true);
+      const newValue = !allowDelete;
+      
+      const endpoint = `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/receptionists/${campaign.id}/delete-permission`;
+      const response = await fetchWithAuth(endpoint, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ allow_delete: newValue })
+      });
+      
+      if (response.ok) {
+        setAllowDelete(newValue);
+        addNotification({
+          type: 'success',
+          title: 'Delete Permission Updated',
+          message: newValue 
+            ? 'This agent can now be deleted by users.' 
+            : 'This agent is now protected from deletion.'
+        });
+      } else {
+        throw new Error('Failed to update delete permission');
+      }
+    } catch (err) {
+      console.error('Error toggling delete permission:', err);
+      addNotification({
+        type: 'error',
+        title: 'Error',
+        message: 'Failed to update delete permission'
+      });
+    } finally {
+      setAllowDeleteLoading(false);
+    }
+  };
 
   // Update preview when content, variables, or injections setting changes
   useEffect(() => {
@@ -599,21 +706,21 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
           initial={{ scale: 0.95, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.95, opacity: 0 }}
-          className="bg-slate-900/95 backdrop-blur-xl rounded-2xl border border-slate-700/50
+          className="admin-modal backdrop-blur-xl rounded-2xl border border-theme
                      w-full h-screen overflow-hidden
-                     shadow-[0_32px_80px_rgba(0,0,0,0.4)] flex flex-col"
+                     shadow-[0_32px_80px_rgba(0,0,0,0.4)] dark:bg-slate-900/95 flex flex-col"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="flex items-center justify-between p-6 border-b border-slate-700/50 bg-slate-800/50 flex-shrink-0">
+          <div className="flex items-center justify-between p-6 border-b border-theme bg-slate-100 dark:bg-slate-800/50 flex-shrink-0">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-indigo-600 
                            rounded-xl flex items-center justify-center shadow-lg">
                 <Settings className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-white">Configure Agent</h2>
-                <p className="text-slate-400">Set up AI agent prompt for {entityLabel}</p>
+                <h2 className="text-xl font-bold text-theme-primary">Configure Agent</h2>
+                <p className="text-theme-secondary">Set up AI agent prompt for {entityLabel}</p>
               </div>
             </div>
             
@@ -621,7 +728,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
               onClick={onClose}
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              className="p-2 hover:bg-slate-700/50 text-slate-400 hover:text-white rounded-lg transition-all duration-200"
+              className="p-2 hover:bg-slate-200 dark:hover:bg-slate-700/50 text-theme-secondary hover:text-theme-primary rounded-lg transition-all duration-200"
             >
               <X className="w-5 h-5" />
             </motion.button>
@@ -643,14 +750,14 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
             ) : (
               <>
               {/* Vertical Sidebar */}
-              <div className="w-64 border-r border-slate-700/50 bg-slate-800/30 flex flex-col flex-shrink-0">
+              <div className="w-64 border-r border-theme bg-slate-50 dark:bg-slate-800/30 flex flex-col flex-shrink-0">
                 {/* Entity Context */}
-                <div className="p-4 border-b border-slate-700/30">
+                <div className="p-4 border-b border-theme">
                   <div className="flex items-center gap-3 mb-2">
-                    <Building2 className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                    <Building2 className="w-4 h-4 text-theme-secondary flex-shrink-0" />
                     <div className="min-w-0 flex-1">
-                      <h3 className="font-medium text-white text-sm truncate">{campaign.name}</h3>
-                      <p className="text-xs text-slate-400 truncate">
+                      <h3 className="font-medium text-theme-primary text-sm truncate">{campaign.name}</h3>
+                      <p className="text-xs text-theme-secondary truncate">
                         {campaign.organization?.name || 'Organization'}
                       </p>
                     </div>
@@ -660,11 +767,13 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                 {/* Tab Navigation */}
                 <nav className="flex-1 overflow-y-auto p-3 space-y-1">
                   {[
+                    { id: 'ai_brief', label: 'AI Brief', icon: MessageCircle },
                     { id: 'editor', label: 'Editor', icon: FileText },
                     { id: 'templates', label: 'Templates', icon: Sparkles },
                     { id: 'variables', label: 'Variables', icon: Code },
                     { id: 'tools', label: 'Tools', icon: Wrench },
-                    { id: 'preview', label: 'Preview', icon: Eye }
+                    { id: 'preview', label: 'Preview', icon: Eye },
+                    ...(isReceptionist ? [{ id: 'voicemail', label: 'Voicemails', icon: Voicemail }] : [])
                   ].map(({ id, label, icon: Icon }) => (
                     <motion.button
                       key={id}
@@ -673,8 +782,8 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                       whileTap={{ scale: 0.98 }}
                       className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition-all duration-200 ${
                         activeTab === id
-                          ? 'text-white bg-purple-500/20 border border-purple-400/30'
-                          : 'text-slate-400 hover:text-white hover:bg-slate-700/30'
+                          ? 'text-purple-700 dark:text-white bg-purple-100 dark:bg-purple-500/20 border border-purple-300 dark:border-purple-400/30'
+                          : 'text-theme-secondary hover:text-theme-primary hover:bg-slate-200 dark:hover:bg-slate-700/30'
                       }`}
                     >
                       <Icon className="w-5 h-5" />
@@ -684,9 +793,9 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                 </nav>
 
                 {/* Voice Selection (Collapsible) */}
-                <div className="p-4 border-t border-slate-700/30">
+                <div className="p-4 border-t border-theme">
                   <div className="space-y-2">
-                    <label className="block text-xs font-medium text-slate-400 uppercase tracking-wide">
+                    <label className="block text-xs font-medium text-theme-secondary uppercase tracking-wide">
                       AI Voice
                     </label>
                     <VoiceSelect
@@ -720,6 +829,18 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
 
                 {/* Tab Content */}
                 <div className="flex-1 overflow-auto p-6">
+                  {activeTab === 'ai_brief' && (
+                    <motion.div
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                    >
+                      <AIBriefPanel 
+                        entityId={campaign.id} 
+                        entityType={isReceptionist ? 'agent' : 'campaign'} 
+                      />
+                    </motion.div>
+                  )}
+
                   {activeTab === 'editor' && (
                     <motion.div
                       initial={{ opacity: 0, x: -20 }}
@@ -730,7 +851,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                       <div className="flex flex-col">
                         {/* Header with Label, Toggle, and Copy */}
                         <div className="flex items-center justify-between mb-3 flex-shrink-0">
-                          <label className="block text-sm font-medium text-slate-300">
+                          <label className="block text-sm font-medium text-theme-secondary">
                             Prompt Content
                           </label>
                           
@@ -740,8 +861,8 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                               onClick={() => setShowInjectedPrompt(!showInjectedPrompt)}
                               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 flex items-center gap-2 ${
                                 showInjectedPrompt
-                                  ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
-                                  : 'bg-slate-700/50 text-slate-400 border border-slate-600/50 hover:bg-slate-700'
+                                  ? 'bg-purple-500/20 text-purple-600 dark:text-purple-300 border border-purple-500/30'
+                                  : 'bg-slate-200 dark:bg-slate-700/50 text-theme-secondary border border-slate-300 dark:border-slate-600/50 hover:bg-slate-300 dark:hover:bg-slate-700'
                               }`}
                             >
                               {showInjectedPrompt ? (
@@ -760,7 +881,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                             {/* Copy Button */}
                             <button
                               onClick={() => copyToClipboard(promptContent)}
-                              className="text-xs text-slate-400 hover:text-white flex items-center gap-1 px-2 py-1 rounded hover:bg-slate-700/30"
+                              className="text-xs text-theme-secondary hover:text-theme-primary flex items-center gap-1 px-2 py-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700/30"
                             >
                               <Copy className="w-3 h-3" />
                               Copy
@@ -769,11 +890,11 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                         </div>
 
                         {/* Prompt Injections Control */}
-                        <div className="mb-4 p-3 bg-slate-800/50 border border-slate-700/50 rounded-lg">
+                        <div className="mb-4 p-3 bg-slate-100 dark:bg-slate-800/50 border border-theme rounded-lg">
                           <div className="flex items-start justify-between gap-4">
                             <div className="flex-1">
                               <div className="flex items-center gap-2 mb-1">
-                                <label className="text-sm font-medium text-slate-200">
+                                <label className="text-sm font-medium text-theme-primary">
                                   Enable Prompt Injections
                                 </label>
                                 {!promptInjectionsEnabled && (
@@ -782,10 +903,10 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                                   </span>
                                 )}
                               </div>
-                              <p className="text-xs text-slate-400 leading-relaxed">
+                              <p className="text-xs text-theme-tertiary leading-relaxed">
                                 When enabled, dynamic content (phone book directory, conversation principles, context-aware data) is automatically injected into your prompt at runtime.{' '}
                                 {!promptInjectionsEnabled && (
-                                  <span className="text-amber-300 font-medium">
+                                  <span className="text-amber-600 dark:text-amber-300 font-medium">
                                     Disable only if you have complex custom prompts that manage these elements manually.
                                   </span>
                                 )}
@@ -796,7 +917,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                               className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 flex-shrink-0 ${
                                 promptInjectionsEnabled
                                   ? 'bg-emerald-500'
-                                  : 'bg-slate-600'
+                                  : 'bg-slate-400 dark:bg-slate-600'
                               }`}
                               aria-label="Toggle prompt injections"
                             >
@@ -808,6 +929,72 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                             </button>
                           </div>
                         </div>
+
+                        {/* Allow Agent Deletion Control - Only for Receptionists */}
+                        {isReceptionist && (
+                          <div className="mb-4 p-3 bg-slate-100 dark:bg-slate-800/50 border border-theme rounded-lg">
+                            <div className="flex items-start justify-between gap-4">
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2 mb-1">
+                                  {allowDelete ? (
+                                    <ShieldOff className="w-4 h-4 text-amber-400" />
+                                  ) : (
+                                    <Shield className="w-4 h-4 text-emerald-400" />
+                                  )}
+                                  <label className="text-sm font-medium text-theme-primary">
+                                    Allow Agent Deletion
+                                  </label>
+                                  {!allowDelete && (
+                                    <span className="px-2 py-0.5 text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded">
+                                      Protected
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-xs text-theme-tertiary leading-relaxed">
+                                  {allowDelete 
+                                    ? 'Users with delete permissions can remove this agent. Toggle off to protect this agent from accidental deletion.'
+                                    : 'This agent is protected from deletion. Only prompt engineers and master admins can toggle this setting.'}
+                                </p>
+                              </div>
+                              <button
+                                onClick={toggleDeletePermission}
+                                disabled={allowDeleteLoading}
+                                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 flex-shrink-0 ${
+                                  allowDeleteLoading ? 'opacity-50 cursor-not-allowed' : ''
+                                } ${
+                                  allowDelete
+                                    ? 'bg-amber-500'
+                                    : 'bg-emerald-500'
+                                }`}
+                                aria-label="Toggle delete permission"
+                              >
+                                <span
+                                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-200 ${
+                                    allowDelete ? 'translate-x-6' : 'translate-x-1'
+                                  }`}
+                                />
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                        
+                        {/* Prompt Conflict Analysis */}
+                        {promptInjectionsEnabled && campaign && (
+                          <div className="mb-4 p-4 bg-slate-100 dark:bg-slate-800/50 border border-theme rounded-lg">
+                            <PromptConflictAnalyzer
+                              agentId={campaign.id}
+                              agentType={isReceptionist ? 'receptionist' : 'campaign'}
+                              organizationId={campaign.organization?.id || ''}
+                              onAnalysisComplete={(result) => {
+                                setLastAnalysisResult({
+                                  hasWarnings: result.summary?.total > 0,
+                                  criticalCount: result.summary?.bySeverity?.critical || 0,
+                                  warningCount: result.summary?.bySeverity?.warning || 0
+                                });
+                              }}
+                            />
+                          </div>
+                        )}
                         
                         {/* Switchable Content Area */}
                         <div className="min-h-[500px]">
@@ -827,7 +1014,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                               value={promptContent}
                               onChange={(e) => setPromptContent(e.target.value)}
                               placeholder="Enter your AI agent prompt here. Use {{variable_name}} for template variables..."
-                              className="min-h-[500px] w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 text-white placeholder-slate-500 
+                              className="min-h-[500px] w-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-4 py-3 text-theme-primary placeholder-slate-400 dark:placeholder-slate-500 
                                        focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-y font-mono text-sm"
                             />
                           )}
@@ -843,16 +1030,16 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                       className="space-y-4"
                     >
                       <div className="flex items-center justify-between">
-                        <h3 className="text-lg font-semibold text-white">
+                        <h3 className="text-lg font-semibold text-theme-primary">
                           Industry Templates
                         </h3>
                         {templatesLoading && (
-                          <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
+                          <Loader2 className="w-5 h-5 animate-spin text-theme-secondary" />
                         )}
                       </div>
 
                       {industryTemplates.length === 0 && !templatesLoading ? (
-                        <div className="text-center py-12 text-slate-400">
+                        <div className="text-center py-12 text-theme-secondary">
                           <Sparkles className="w-12 h-12 mx-auto mb-4 opacity-50" />
                           <p>No templates available for {campaign.organization.industry}</p>
                         </div>
@@ -865,16 +1052,16 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                               animate={{ opacity: 1, y: 0 }}
                               className={`p-4 rounded-lg border cursor-pointer transition-all duration-200 ${
                                 selectedTemplate === template.id
-                                  ? 'bg-purple-500/10 border-purple-400/30'
-                                  : 'bg-slate-800/50 border-slate-700/50 hover:bg-slate-700/50'
+                                  ? 'bg-purple-100 dark:bg-purple-500/10 border-purple-300 dark:border-purple-400/30'
+                                  : 'bg-slate-50 dark:bg-slate-800/50 border-theme hover:bg-slate-100 dark:hover:bg-slate-700/50'
                               }`}
                               onClick={() => applyTemplate(template)}
                             >
                               <div className="flex items-start justify-between">
                                 <div className="flex-1">
-                                  <h4 className="font-medium text-white mb-1">{template.name}</h4>
-                                  <p className="text-sm text-slate-400 mb-2">{template.description}</p>
-                                  <div className="text-xs text-slate-500 font-mono bg-slate-900/50 rounded p-2 max-h-20 overflow-y-auto">
+                                  <h4 className="font-medium text-theme-primary mb-1">{template.name}</h4>
+                                  <p className="text-sm text-theme-secondary mb-2">{template.description}</p>
+                                  <div className="text-xs text-theme-tertiary font-mono bg-slate-100 dark:bg-slate-900/50 rounded p-2 max-h-20 overflow-y-auto">
                                     {template.prompt_content.substring(0, 200)}
                                     {template.prompt_content.length > 200 && '...'}
                                   </div>
@@ -901,7 +1088,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                       className="space-y-4"
                     >
                       <div className="flex items-center justify-between">
-                        <h3 className="text-lg font-semibold text-white">Template Variables</h3>
+                        <h3 className="text-lg font-semibold text-theme-primary">Template Variables</h3>
                         <motion.button
                           onClick={addNewVariable}
                           whileHover={{ scale: 1.05 }}
@@ -918,7 +1105,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                             key={key}
                             initial={{ opacity: 0, y: 10 }}
                             animate={{ opacity: 1, y: 0 }}
-                            className="flex items-center gap-3 p-3 bg-slate-800/50 rounded-lg border border-slate-700/50"
+                            className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-theme"
                           >
                             <div className="flex-shrink-0 w-32">
                               <code className="text-sm text-purple-300">{'{{' + key + '}}'}</code>
@@ -928,7 +1115,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                               value={value}
                               onChange={(e) => handleVariableChange(key, e.target.value)}
                               placeholder="Enter value..."
-                              className="flex-1 bg-slate-700 border border-slate-600 rounded px-3 py-1 text-white placeholder-slate-400 focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                              className="flex-1 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded px-3 py-1 text-theme-primary placeholder-slate-400 focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                             />
                             <motion.button
                               onClick={() => removeVariable(key)}
@@ -943,7 +1130,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                       </div>
 
                       {Object.keys(templateVariables).length === 0 && (
-                        <div className="text-center py-8 text-slate-400">
+                        <div className="text-center py-8 text-theme-secondary">
                           <Code className="w-12 h-12 mx-auto mb-4 opacity-50" />
                           <p>No template variables defined</p>
                           <p className="text-sm">Add variables to customize your prompt</p>
@@ -959,7 +1146,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                       className="space-y-4"
                     >
                       <div className="flex items-center justify-between">
-                        <h3 className="text-lg font-semibold text-white">UltraVox Tools</h3>
+                        <h3 className="text-lg font-semibold text-theme-primary">UltraVox Tools</h3>
                         <div className="flex items-center gap-2">
                           {selectedToolIds === null && (
                             <span className="text-xs text-slate-400 bg-slate-700/30 px-2 py-1 rounded">
@@ -1005,7 +1192,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                       {toolsLoading ? (
                         <div className="flex items-center justify-center py-12">
                           <Loader2 className="w-6 h-6 animate-spin text-purple-400" />
-                          <span className="ml-3 text-slate-400">Loading tools...</span>
+                          <span className="ml-3 text-theme-secondary">Loading tools...</span>
                         </div>
                       ) : !toolsError && (
                         <>
@@ -1032,8 +1219,8 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                                   animate={{ opacity: 1, y: 0 }}
                                   className={`p-4 rounded-lg border cursor-pointer transition-all duration-200 ${
                                     isSelected
-                                      ? 'bg-purple-500/10 border-purple-400/30'
-                                      : 'bg-slate-800/50 border-slate-700/50 hover:bg-slate-700/50'
+                                      ? 'bg-purple-100 dark:bg-purple-500/10 border-purple-300 dark:border-purple-400/30'
+                                      : 'bg-slate-50 dark:bg-slate-800/50 border-theme hover:bg-slate-100 dark:hover:bg-slate-700/50'
                                   }`}
                                   onClick={() => handleToolToggle(tool.id)}
                                 >
@@ -1052,12 +1239,12 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                                     
                                     <div className="flex-1">
                                       <div className="flex items-center gap-2 mb-1">
-                                        <h4 className="font-medium text-white">{tool.name}</h4>
-                                        <span className="text-xs px-2 py-0.5 rounded-full bg-slate-700/50 text-slate-400">
+                                        <h4 className="font-medium text-theme-primary">{tool.name}</h4>
+                                        <span className="text-xs px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700/50 text-theme-secondary">
                                           {tool.category}
                                         </span>
                                       </div>
-                                      <p className="text-sm text-slate-400">{tool.description}</p>
+                                      <p className="text-sm text-theme-secondary">{tool.description}</p>
                                     </div>
                                   </div>
                                 </motion.div>
@@ -1066,16 +1253,16 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                           </div>
 
                           {availableTools.length === 0 && (
-                            <div className="text-center py-12 text-slate-400">
+                            <div className="text-center py-12 text-theme-secondary">
                               <Wrench className="w-12 h-12 mx-auto mb-4 opacity-50" />
                               <p>No tools available</p>
                               <p className="text-sm">Tools library could not be loaded</p>
                             </div>
                           )}
 
-                          <div className="bg-slate-800/30 rounded-lg p-4 border border-slate-700/50">
-                            <h4 className="text-sm font-medium text-white mb-2">Selected Tools Summary</h4>
-                            <p className="text-xs text-slate-400">
+                          <div className="bg-slate-100 dark:bg-slate-800/30 rounded-lg p-4 border border-theme">
+                            <h4 className="text-sm font-medium text-theme-primary mb-2">Selected Tools Summary</h4>
+                            <p className="text-xs text-theme-secondary">
                               {selectedToolIds === null ? (
                                 `Using all ${availableTools.length} default tools`
                               ) : selectedToolIds.length === 0 ? (
@@ -1097,11 +1284,11 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                       className="space-y-4"
                     >
                       <div className="flex items-center justify-between">
-                        <h3 className="text-lg font-semibold text-white">Preview</h3>
+                        <h3 className="text-lg font-semibold text-theme-primary">Preview</h3>
                         <div className="flex gap-2">
                           <button
                             onClick={() => copyToClipboard(previewContent)}
-                            className="px-3 py-1 bg-slate-700/50 text-slate-300 rounded text-sm hover:bg-slate-600/50 flex items-center gap-1"
+                            className="px-3 py-1 bg-slate-200 dark:bg-slate-700/50 text-theme-secondary rounded text-sm hover:bg-slate-300 dark:hover:bg-slate-600/50 flex items-center gap-1"
                           >
                             <Copy className="w-3 h-3" />
                             Copy
@@ -1116,14 +1303,33 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                         </div>
                       </div>
 
-                      <div className="bg-slate-800/50 border border-slate-700/50 rounded-lg p-4">
-                        <div className="text-sm text-slate-400 mb-2">Final prompt with variables replaced:</div>
-                        <div className="bg-slate-900/50 rounded p-4 text-white font-mono text-sm whitespace-pre-wrap max-h-96 overflow-y-auto">
+                      <div className="bg-slate-100 dark:bg-slate-800/50 border border-theme rounded-lg p-4">
+                        <div className="text-sm text-theme-secondary mb-2">Final prompt with variables replaced:</div>
+                        <div className="bg-white dark:bg-slate-900/50 rounded p-4 text-theme-primary font-mono text-sm whitespace-pre-wrap max-h-96 overflow-y-auto border border-slate-200 dark:border-transparent">
                           {previewContent || (
-                            <span className="text-slate-500">No content to preview</span>
+                            <span className="text-theme-tertiary">No content to preview</span>
                           )}
                         </div>
                       </div>
+                    </motion.div>
+                  )}
+
+                  {activeTab === 'voicemail' && isReceptionist && (
+                    <motion.div
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      className="space-y-4"
+                    >
+                      <div className="flex items-center justify-between mb-4">
+                        <h3 className="text-lg font-semibold text-theme-primary flex items-center gap-2">
+                          <Voicemail className="w-5 h-5 text-orange-400" />
+                          Voicemails
+                        </h3>
+                      </div>
+                      <VoicemailTab 
+                        organizationId={campaign.organization.id}
+                        receptionistConfigId={campaign.id}
+                      />
                     </motion.div>
                   )}
                 </div>
@@ -1133,13 +1339,13 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
           </div>
 
           {/* Footer */}
-          <div className="flex items-center justify-between p-6 border-t border-slate-700/50 bg-slate-800/30 flex-shrink-0">
+          <div className="flex items-center justify-between p-6 border-t border-theme bg-slate-100 dark:bg-slate-800/30 flex-shrink-0">
             <div className="flex gap-2">
               <motion.button
                 onClick={resetForm}
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                className="px-4 py-2 text-slate-400 hover:text-white hover:bg-slate-700/50 rounded-lg transition-all duration-200"
+                className="px-4 py-2 text-theme-secondary hover:text-theme-primary hover:bg-slate-200 dark:hover:bg-slate-700/50 rounded-lg transition-all duration-200"
               >
                 Reset
               </motion.button>
@@ -1150,8 +1356,8 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
               {configurationStatus && (
                 <div className={`px-3 py-1 rounded-full text-xs font-medium ${
                   configurationStatus === 'published' 
-                    ? 'bg-green-500/20 text-green-300' 
-                    : 'bg-yellow-500/20 text-yellow-300'
+                    ? 'bg-green-500/20 text-green-600 dark:text-green-300' 
+                    : 'bg-yellow-500/20 text-yellow-600 dark:text-yellow-300'
                 }`}>
                   {configurationStatus === 'published' ? '✓ Published' : '● Draft'}
                 </div>
@@ -1161,7 +1367,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                 onClick={onClose}
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                className="px-4 py-2 text-slate-300 hover:text-white hover:bg-slate-700/50 rounded-lg transition-all duration-200"
+                className="px-4 py-2 text-theme-secondary hover:text-theme-primary hover:bg-slate-200 dark:hover:bg-slate-700/50 rounded-lg transition-all duration-200"
               >
                 Cancel
               </motion.button>
@@ -1172,8 +1378,8 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                 disabled={saving || publishing || !promptContent.trim()}
                 whileHover={{ scale: (saving || publishing) ? 1 : 1.02 }}
                 whileTap={{ scale: (saving || publishing) ? 1 : 0.98 }}
-                className="px-6 py-2 bg-slate-700 text-white rounded-lg 
-                         font-medium shadow-lg hover:bg-slate-600
+                className="px-6 py-2 bg-slate-300 dark:bg-slate-700 text-theme-primary rounded-lg 
+                         font-medium shadow-lg hover:bg-slate-400 dark:hover:bg-slate-600
                          disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200
                          flex items-center gap-2"
               >
@@ -1212,13 +1418,13 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                     return;
                   }
                   
-                  if (saving || publishing) {
+                  if (saving || publishing || checkingConflicts) {
                     return; // Already in progress
                   }
                   
-                  setShowPublishConfirm(true);
+                  checkConflictsBeforePublish();
                 }}
-                disabled={saving || publishing}
+                disabled={saving || publishing || checkingConflicts}
                 whileHover={{ scale: (saving || publishing) ? 1 : 1.02 }}
                 whileTap={{ scale: (saving || publishing) ? 1 : 0.98 }}
                 title={!voiceConfig ? 'Please select a voice before publishing' : ''}
@@ -1232,6 +1438,11 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
                     Publishing...
+                  </>
+                ) : checkingConflicts ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Checking...
                   </>
                 ) : (
                   <>
@@ -1273,7 +1484,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
             initial={{ scale: 0.95, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.95, opacity: 0 }}
-            className="bg-slate-800 rounded-xl shadow-2xl max-w-md w-full border border-slate-700/50 p-6"
+            className="admin-modal rounded-xl shadow-2xl max-w-md w-full border border-theme p-6"
           >
             <div className="flex items-start gap-4">
               <div className="flex-shrink-0">
@@ -1282,21 +1493,40 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                 </div>
               </div>
               <div className="flex-1">
-                <h3 className="text-lg font-semibold text-white mb-2">
+                <h3 className="text-lg font-semibold text-theme-primary mb-2">
                   Publish Agent to Customer?
                 </h3>
-                <p className="text-sm text-slate-300 mb-4">
+                <p className="text-sm text-theme-secondary mb-4">
                   This will:
                 </p>
-                <ul className="text-sm text-slate-300 space-y-2 mb-6 list-disc list-inside">
+                <ul className="text-sm text-theme-secondary space-y-2 mb-4 list-disc list-inside">
                   <li>Mark the agent as published and ready for use</li>
                   <li>Send an email notification to the customer</li>
                   <li>Grant customer access to configure and use the agent</li>
                 </ul>
+                
+                {lastAnalysisResult?.hasWarnings && (
+                  <div className="mb-4 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30">
+                    <div className="flex items-start gap-2">
+                      <AlertCircle className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-sm font-medium text-amber-300">
+                          Prompt Conflicts Detected
+                        </p>
+                        <p className="text-xs text-amber-300/80 mt-1">
+                          {lastAnalysisResult.criticalCount > 0 && (
+                            <span className="text-red-300">{lastAnalysisResult.criticalCount} critical, </span>
+                          )}
+                          {lastAnalysisResult.warningCount} warnings found. You can still publish, but consider reviewing the analysis results first.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
                 <div className="flex gap-3 justify-end">
                   <button
                     onClick={() => setShowPublishConfirm(false)}
-                    className="px-4 py-2 text-slate-300 hover:text-white hover:bg-slate-700/50 rounded-lg transition-all duration-200"
+                    className="px-4 py-2 text-theme-secondary hover:text-theme-primary hover:bg-slate-200 dark:hover:bg-slate-700/50 rounded-lg transition-all duration-200"
                   >
                     Cancel
                   </button>

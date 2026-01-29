@@ -1,0 +1,152 @@
+1a500'
+}
+[AMD] Checking mapping conditions: {
+  ultravoxCallId: '2ad22cec-0c32-4969-b1ec-833dd136f1fb',
+  hasCallTracker: true,
+  hasUltravoxToTwilioMap: true,
+  timestamp: '2026-01-15T21:19:23.512Z'
+}
+[AMD] Adding Ultravox-to-Twilio mapping for campaign call: {
+  ultravoxCallId: '2ad22cec-0c32-4969-b1ec-833dd136f1fb',
+  twilioCallSid: 'CA09dfbca47314273b3b12182cbc01a500',
+  timestamp: '2026-01-15T21:19:23.512Z'
+}
+[AMD] ✅ Mapping added successfully. Total mappings: 2
+[AMD] 🔥 CRITICAL FIX: Adding call to callTracker.activeCalls for ultravox_call_id: 2ad22cec-0c32-4969-b1ec-833dd136f1fb
+[AMD] ✅ Call added to activeCalls. Total active calls: 2
+[AMD] 🔍 Call object structure: {
+  ultravoxCallId: '2ad22cec-0c32-4969-b1ec-833dd136f1fb',
+  callSid: 'CA09dfbca47314273b3b12182cbc01a500',
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  campaign_id: '4563316b-7eb9-477c-876b-ab083df6cb55',
+  has_leadData: true,
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292'
+}
+[AMD] Call record processing completed successfully for CA09dfbca47314273b3b12182cbc01a500
+[Campaign AMD] Campaign attempt already recorded during call initiation for lead 115e0781-821c-4375-8ce3-cdc716425099
+Skipping call tracker update for terminal state 'no-answer' to avoid race condition
+Updated lead 55224642-ae8e-4e9e-b55d-83dfd0dd921c status to 'no_answer'
+Skipping call tracker update for terminal state 'failed' to avoid race condition
+Stream status updated successfully in Supabase: {
+  callSid: 'CA09dfbca47314273b3b12182cbc01a500',
+  streamSid: 'MZ3cda3696cbc6bf74b380e54965a49e30',
+  status: 'stream-started',
+  timestamp: '2026-01-15T21:19:23.664Z'
+}
+Updated lead 1cd79df7-b480-4d7c-9d36-f66f037cd76b status to 'call_failed'
+[BillingService] ❌ Attempt 3/3 failed to record twilio_call usage for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: Failed to record usage: Could not find the 'category' column of 'usage_records' in the schema cache
+[BillingService] 💥 All 3 attempts failed for twilio_call usage recording
+Failed to record Twilio usage for organization 39f2c6df-be0a-4bd3-af25-0ea3683bafde: Error: Failed to record twilio_call usage after 3 attempts. Last error: Failed to record usage: Could not find the 'category' column of 'usage_records' in the schema cache
+    at BillingService.recordUsage (file:///app/src/domains/billing/services/BillingService.js:245:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async BillingService.recordTwilioUsage (file:///app/src/domains/billing/services/BillingService.js:288:20)
+    at async Immediate.<anonymous> (file:///app/index.js:2337:49)
+[TwilioWebhook] 💥 Critical error in comprehensive billing: {
+  error: "Failed to record twilio_call usage after 3 attempts. Last error: Failed to record usage: Could not find the 'category' column of 'usage_records' in the schema cache",
+  stack: "Error: Failed to record twilio_call usage after 3 attempts. Last error: Failed to record usage: Could not find the 'category' column of 'usage_records' in the schema cache\n" +
+    '    at BillingService.recordUsage (file:///app/src/domains/billing/services/BillingService.js:245:15)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n' +
+    '    at async BillingService.recordTwilioUsage (file:///app/src/domains/billing/services/BillingService.js:288:20)\n' +
+    '    at async Immediate.<anonymous> (file:///app/index.js:2337:49)',
+  callSid: 'CAf02a21bf86ef481aed460354517a570f',
+  organizationId: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  duration: '8',
+  callId: 2299092
+}
+[TwilioWebhook] 🚨 BILLING ALERT: Billing failed for call CAf02a21bf86ef481aed460354517a570f - manual intervention may be required
+[MeteringService] ❌ Call metering failed: twilio call CAf02a21bf86ef481aed460354517a570f {
+  error: "Failed to record twilio_call usage after 3 attempts. Last error: Failed to record usage: Could not find the 'category' column of 'usage_records' in the schema cache",
+  metadata: {
+    organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+    duration: '8',
+    call_id: 2299092,
+    call_status: 'completed'
+  },
+  totalFailures: 6
+}
+[MeteringService] 🚨 METERING ALERT: Failed to meter twilio call CAf02a21bf86ef481aed460354517a570f - manual verification required
+[BillingService] ❌ Attempt 2/3 failed to record twilio_connection_fee usage for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: Failed to record usage: Could not find the 'category' column of 'usage_records' in the schema cache
+[BillingService] Retrying in 2000ms...
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 237c6086-dcb0-4003-891c-655421382e47
+🔍 AMD Webhook: Query result for temp_id 237c6086-dcb0-4003-891c-655421382e47: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  created_at: '2026-01-15T21:19:20.361023+00:00',
+  expires_at: '2026-01-15T21:49:20.336+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292',
+  caller_id_mode: 'customer_number'
+}
+🔒 AMD RACE FIX: Using transfer settings from calls table (primary source): {
+  callSid: 'CAf1a2e02b3a6019e41345065d50b7082f',
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292',
+  caller_id_mode: 'customer_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '237c6086-dcb0-4003-891c-655421382e47',
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '+12482304292',
+  caller_id_mode: 'customer_number',
+  age_seconds: 4
+}
+✅ AMD Webhook: Campaign "Credit Triggers 1/14" is active - proceeding with AMD result
+✅ AMD Webhook: Keeping temp_call_details record 237c6086-dcb0-4003-891c-655421382e47 for billing webhook
+Unknown/undefined AMD result 'unknown' for call CAf1a2e02b3a6019e41345065d50b7082f - treating as HUMAN
+
+=== Creating Ultravox Call (Unknown AMD Result -> Human) ===
+[Retry] Attempt 1/2 for createUltravoxCall_unknown_amd {
+  operation: 'createUltravoxCall_unknown_amd',
+  callSid: 'CAf1a2e02b3a6019e41345065d50b7082f',
+  tempId: '237c6086-dcb0-4003-891c-655421382e47',
+  organizationId: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  answeredBy: 'unknown',
+  attempt: 1,
+  timestamp: '2026-01-15T21:19:25.076Z'
+}
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+Updated lead 269b7d49-3247-40e4-a0cb-eced4b47d0c0 status to 'contacted'
+[BillingService] Retrying in 1000ms...
+[BillingService] ❌ Attempt 1/3 failed to record twilio_call usage for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde: Failed to record usage: Could not find the 'category' column of 'usage_records' in the schema cache
+Ultravox call created for unknown AMD result (treating as human): 973e7fb4-de45-4cc1-843e-ebdf09c5de86
+✅ AMD Webhook (unknown): Updated temp_call_details 237c6086-dcb0-4003-891c-655421382e47 with ultravox_call_id 973e7fb4-de45-4cc1-843e-ebdf09c5de86
+[AMD] Unknown/undefined AMD result 'unknown' for campaign call CAf1a2e02b3a6019e41345065d50b7082f - setting answered_by to 'human'
+[AMD Unknown] 🔍 Campaign call - checking for record by temp_id first: 237c6086-dcb0-4003-891c-655421382e47
+[AMD Unknown] ✅ Found call record by temp_id: {
+  id: 2299162,
+  temp_id: '237c6086-dcb0-4003-891c-655421382e47',
+  call_sid: 'CAf1a2e02b3a6019e41345065d50b7082f',
+  amd_pending: false
+}
+[AMD Unknown] Updating existing call record id=2299162 with answered_by='human' for CAf1a2e02b3a6019e41345065d50b7082f
+[AMD] ✅ Copying transfer_mode from temp_call_details: phone
+[AMD] ✅ Copying transfer_number from temp_call_details: +12482304292
+[AMD] ✅ Copying caller_id_mode from temp_call_details: customer_number
+[AMD Unknown] ✅ Database update successful for record id=2299162
+[AMD] Adding Ultravox-to-Twilio mapping for unknown AMD campaign call: {
+  ultravoxCallId: '973e7fb4-de45-4cc1-843e-ebdf09c5de86',
+  twilioCallSid: 'CAf1a2e02b3a6019e41345065d50b7082f',
+  timestamp: '2026-01-15T21:19:25.720Z'
+}
+[AMD] Mapping added successfully. Total mappings: 3
+[AMD] Unknown AMD result call record processing completed for CAf1a2e02b3a6019e41345065d50b7082f - treating as human
+[Campaign AMD] Unknown result treated as human - no additional lead updates needed for lead 2f27dbae-1cfa-42e9-9af5-0c9214e5ae94
+🔍 AMD Webhook: Querying temp_call_details for temp_id: f32e2c33-5dae-44d5-b0fe-96c2e3deb902
+Stream status updated successfully in Supabase: {

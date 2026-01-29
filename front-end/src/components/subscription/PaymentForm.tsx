@@ -6,7 +6,7 @@ import { loadStripe } from '@stripe/stripe-js';
 import StripeCardElementWrapper from './StripeCardElementWrapper'; // Import the new component
 import { SubscriptionPlan } from '../../types/subscription';
 
-const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || 'pk_test_...');
+const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY);
 
 interface PaymentFormProps {
   plan: SubscriptionPlan;
@@ -19,6 +19,7 @@ interface PaymentFormProps {
   paymentErrorMessage: string | null;
   onPaymentStartProcessing: () => void;
   onPaymentError: (errorMessage: string) => void;
+  initialPromoCode?: string; // Pre-filled promo code for promo signups
 }
 
 const cardElementOptions = {
@@ -50,7 +51,8 @@ function PaymentFormContent({
   isPaymentProcessing,
   paymentErrorMessage,
   onPaymentStartProcessing,
-  onPaymentError
+  onPaymentError,
+  initialPromoCode
 }: PaymentFormProps) {
   const stripe = useStripe();
   const elements = useElements();
@@ -58,7 +60,7 @@ function PaymentFormContent({
   const [elementMounted, setElementMounted] = useState(false);
   
   const [promoCode, setPromoCode] = useState('');
-  const [promoCodeInput, setPromoCodeInput] = useState('');
+  const [promoCodeInput, setPromoCodeInput] = useState(initialPromoCode || '');
   const [promoCodeValidating, setPromoCodeValidating] = useState(false);
   const [promoCodeError, setPromoCodeError] = useState<string | null>(null);
   const [appliedPromo, setAppliedPromo] = useState<{
@@ -70,6 +72,7 @@ function PaymentFormContent({
     credits_amount?: number;
     description?: string;
   } | null>(null);
+  const [autoApplyAttempted, setAutoApplyAttempted] = useState(false);
 
   // Log Stripe and Elements availability
   useEffect(() => {
@@ -79,6 +82,67 @@ function PaymentFormContent({
       timestamp: new Date().toISOString()
     });
   }, [stripe, elements]); // Keep this useEffect for overall Stripe/Elements readiness
+
+  // Auto-apply promo code on mount when initialPromoCode is provided
+  useEffect(() => {
+    if (initialPromoCode && !autoApplyAttempted && !appliedPromo) {
+      console.log('[PaymentForm] AUTO-APPLYING promo code:', initialPromoCode);
+      setAutoApplyAttempted(true);
+      
+      // Trigger promo code validation
+      const autoApplyPromo = async () => {
+        setPromoCodeValidating(true);
+        setPromoCodeError(null);
+        
+        try {
+          const serviceType = plan.id.includes('receptionist') ? 'receptionist' :
+                             plan.id.includes('outbound') ? 'outbound' : 
+                             plan.id.includes('custom') ? 'custom_agents' : 'receptionist';
+          
+          const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/promotional-codes/validate`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              code: initialPromoCode.trim().toUpperCase(),
+              serviceType: serviceType,
+              planTier: plan.tier
+            })
+          });
+
+          const result = await response.json();
+
+          if (response.ok && result.success) {
+            setAppliedPromo({
+              code: result.data.code,
+              type: result.data.type,
+              trial_days: result.data.trial_days,
+              discount_percent: result.data.discount_percent,
+              discount_amount: result.data.discount_amount,
+              credits_amount: result.data.credits_amount,
+              description: result.data.description
+            });
+            setPromoCode(result.data.code);
+            setPromoCodeInput(''); // Clear input after successful apply
+            console.log('[PaymentForm] Promo code auto-applied successfully:', result.data);
+          } else {
+            console.warn('[PaymentForm] Auto-apply promo failed:', result.error);
+            // Keep the code in the input for manual retry
+            setPromoCodeInput(initialPromoCode);
+          }
+        } catch (error) {
+          console.error('[PaymentForm] Auto-apply promo error:', error);
+          // Keep the code in the input for manual retry
+          setPromoCodeInput(initialPromoCode);
+        } finally {
+          setPromoCodeValidating(false);
+        }
+      };
+      
+      autoApplyPromo();
+    }
+  }, [initialPromoCode, autoApplyAttempted, appliedPromo, plan.id, plan.tier]);
 
   // Memoize the onChange handler to prevent unnecessary re-renders of the wrapper
   const handleCardElementChange = useCallback((e: any) => {
@@ -111,13 +175,20 @@ function PaymentFormContent({
     setPromoCodeError(null);
 
     try {
+      // Extract service type from plan ID for validation
+      const serviceType = plan.id.includes('receptionist') ? 'receptionist' :
+                         plan.id.includes('outbound') ? 'outbound' : 
+                         plan.id.includes('custom') ? 'custom_agents' : 'receptionist';
+      
       const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/promotional-codes/validate`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          code: promoCodeInput.trim().toUpperCase()
+          code: promoCodeInput.trim().toUpperCase(),
+          serviceType: serviceType,
+          planTier: plan.tier
         })
       });
 
@@ -337,164 +408,144 @@ function PaymentFormContent({
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <motion.div
-          initial={{ opacity: 0, scale: 0.8 }}
+          initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="text-center space-y-6"
+          transition={{ type: "spring", stiffness: 200, damping: 20 }}
+          className="relative bg-white/95 backdrop-blur-xl rounded-3xl border border-gray-200/80 shadow-2xl p-10 max-w-md mx-auto"
         >
-          <div className="relative w-32 h-20 mx-auto">
-            {/* Infinity Symbol SVG */}
-            <motion.svg
-              width="128"
-              height="80"
-              viewBox="0 0 128 80"
-              className="absolute inset-0"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.8 }}
-            >
-              {/* Infinity Path */}
-              <motion.path
-                d="M20,40 C20,25 30,15 45,15 C55,15 60,20 64,25 C68,20 73,15 83,15 C98,15 108,25 108,40 C108,55 98,65 83,65 C73,65 68,60 64,55 C60,60 55,65 45,65 C30,65 20,55 20,40 Z"
-                fill="none"
-                stroke="url(#infinityGradient)"
-                strokeWidth="3"
-                strokeLinecap="round"
-                initial={{ pathLength: 0, opacity: 0 }}
-                animate={{ pathLength: 1, opacity: 1 }}
-                transition={{ duration: 1.5, ease: "easeInOut" }}
-              />
-              
-              {/* Gradient Definition */}
-              <defs>
-                <motion.linearGradient
-                  id="infinityGradient"
-                  x1="0%"
-                  y1="0%"
-                  x2="100%"
-                  y2="0%"
-                  animate={{
-                    x1: ["0%", "100%", "0%"],
-                    x2: ["100%", "0%", "100%"],
-                  }}
-                  transition={{
-                    duration: 3,
-                    repeat: Infinity,
-                    ease: "easeInOut"
-                  }}
-                >
-                  <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.8" />
-                  <stop offset="25%" stopColor="#8B5CF6" stopOpacity="1" />
-                  <stop offset="50%" stopColor="#06B6D4" stopOpacity="1" />
-                  <stop offset="75%" stopColor="#8B5CF6" stopOpacity="1" />
-                  <stop offset="100%" stopColor="#3B82F6" stopOpacity="0.8" />
-                </motion.linearGradient>
+          <div className="text-center space-y-8">
+            <div className="relative w-36 h-24 mx-auto">
+              <motion.svg
+                width="144"
+                height="96"
+                viewBox="0 0 128 80"
+                className="absolute inset-0"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.8 }}
+              >
+                <motion.path
+                  d="M20,40 C20,25 30,15 45,15 C55,15 60,20 64,25 C68,20 73,15 83,15 C98,15 108,25 108,40 C108,55 98,65 83,65 C73,65 68,60 64,55 C60,60 55,65 45,65 C30,65 20,55 20,40 Z"
+                  fill="none"
+                  stroke="url(#infinityGradientProcessing)"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                  initial={{ pathLength: 0, opacity: 0 }}
+                  animate={{ pathLength: 1, opacity: 1 }}
+                  transition={{ duration: 1.5, ease: "easeInOut" }}
+                />
                 
-                {/* Glow Effect */}
-                <filter id="glow">
-                  <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
-                  <feMerge> 
-                    <feMergeNode in="coloredBlur"/>
-                    <feMergeNode in="SourceGraphic"/>
-                  </feMerge>
-                </filter>
-              </defs>
-            </motion.svg>
+                <defs>
+                  <motion.linearGradient
+                    id="infinityGradientProcessing"
+                    x1="0%"
+                    y1="0%"
+                    x2="100%"
+                    y2="0%"
+                    animate={{
+                      x1: ["0%", "100%", "0%"],
+                      x2: ["100%", "0%", "100%"],
+                    }}
+                    transition={{
+                      duration: 3,
+                      repeat: Infinity,
+                      ease: "easeInOut"
+                    }}
+                  >
+                    <stop offset="0%" stopColor="#3B82F6" stopOpacity="1" />
+                    <stop offset="25%" stopColor="#8B5CF6" stopOpacity="1" />
+                    <stop offset="50%" stopColor="#06B6D4" stopOpacity="1" />
+                    <stop offset="75%" stopColor="#8B5CF6" stopOpacity="1" />
+                    <stop offset="100%" stopColor="#3B82F6" stopOpacity="1" />
+                  </motion.linearGradient>
+                </defs>
+              </motion.svg>
 
-            {/* Flowing Particles */}
-            {Array.from({ length: 12 }).map((_, i) => (
               <motion.div
-                key={i}
-                className="absolute w-2 h-2 bg-gradient-to-r from-cyan-400 to-blue-500 rounded-full"
-                style={{
-                  filter: 'drop-shadow(0 0 4px rgba(59, 130, 246, 0.8))'
-                }}
+                className="absolute inset-0 flex items-center justify-center"
                 animate={{
-                  offsetDistance: ["0%", "100%"],
-                  scale: [0.8, 1.2, 0.8],
-                  opacity: [0.6, 1, 0.6]
-                }}
-                transition={{
-                  duration: 4,
-                  repeat: Infinity,
-                  delay: i * 0.3,
-                  ease: "linear"
-                }}
-                style={{
-                  offsetPath: "path('M20,40 C20,25 30,15 45,15 C55,15 60,20 64,25 C68,20 73,15 83,15 C98,15 108,25 108,40 C108,55 98,65 83,65 C73,65 68,60 64,55 C60,60 55,65 45,65 C30,65 20,55 20,40 Z')",
-                  offsetRotate: "0deg"
-                }}
-              />
-            ))}
-
-            {/* Central Glow */}
-            <motion.div
-              className="absolute inset-0 flex items-center justify-center"
-              animate={{
-                scale: [1, 1.1, 1],
-                opacity: [0.4, 0.8, 0.4]
-              }}
-              transition={{
-                duration: 2,
-                repeat: Infinity,
-                ease: "easeInOut"
-              }}
-            >
-              <div className="w-8 h-8 bg-gradient-to-r from-cyan-400 to-purple-500 rounded-full blur-sm" />
-            </motion.div>
-
-            {/* Ripple Effects */}
-            {Array.from({ length: 3 }).map((_, i) => (
-              <motion.div
-                key={`ripple-${i}`}
-                className="absolute inset-0 border-2 border-blue-400/30 rounded-full"
-                animate={{
-                  scale: [0.8, 2, 0.8],
-                  opacity: [0.8, 0, 0.8]
+                  scale: [1, 1.15, 1],
+                  opacity: [0.5, 0.9, 0.5]
                 }}
                 transition={{
                   duration: 2,
                   repeat: Infinity,
-                  delay: i * 0.6,
-                  ease: "easeOut"
+                  ease: "easeInOut"
                 }}
-              />
-            ))}
-          </div>
-          <div>
-            <h3 className="text-2xl font-bold text-gray-900 mb-2">
-              Processing Payment
-            </h3>
-            <motion.p 
-              className="text-gray-600 font-medium"
-              animate={{
-                opacity: [0.7, 1, 0.7]
-              }}
-              transition={{
-                duration: 1.5,
-                repeat: Infinity,
-                ease: "easeInOut"
-              }}
-            >
-              Please wait while we securely process your payment...
-            </motion.p>
+              >
+                <div className="w-10 h-10 bg-gradient-to-r from-blue-500 via-purple-500 to-cyan-400 rounded-full blur-md" />
+              </motion.div>
+
+              {Array.from({ length: 3 }).map((_, i) => (
+                <motion.div
+                  key={`ripple-${i}`}
+                  className="absolute inset-0 border-2 border-blue-400/40 rounded-full"
+                  animate={{
+                    scale: [0.6, 1.8],
+                    opacity: [0.6, 0]
+                  }}
+                  transition={{
+                    duration: 2,
+                    repeat: Infinity,
+                    delay: i * 0.6,
+                    ease: "easeOut"
+                  }}
+                />
+              ))}
+            </div>
+
+            <div className="space-y-3">
+              <h3 className="text-2xl font-bold text-gray-900">
+                Processing Payment
+              </h3>
+              <motion.p 
+                className="text-gray-600 text-base"
+                animate={{
+                  opacity: [0.6, 1, 0.6]
+                }}
+                transition={{
+                  duration: 2,
+                  repeat: Infinity,
+                  ease: "easeInOut"
+                }}
+              >
+                Please wait while we securely process your payment...
+              </motion.p>
+            </div>
+
+            <div className="flex items-center justify-center gap-2 text-sm text-gray-500">
+              <Lock className="w-4 h-4" />
+              <span>Secured by Stripe</span>
+            </div>
           </div>
         </motion.div>
       </div>
     );
   }
 
+  // Static fallback for calls included by tier
+  const callsIncludedDefaults: Record<string, number> = {
+    'starter': 50,
+    'basic': 200,
+    'professional': 600
+  };
+  
+  const displayCallsIncluded = plan.callsIncluded > 0 
+    ? plan.callsIncluded 
+    : callsIncludedDefaults[plan.tier] || 0;
+
   return (
-    <div className="max-w-2xl mx-auto space-y-8">
+    <div className="max-w-2xl mx-auto space-y-4 md:space-y-8 px-4 md:px-0">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="text-center space-y-4"
+        className="text-center space-y-2 md:space-y-4"
       >
-        <h1 className="text-3xl font-bold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
+        <h1 className="text-xl md:text-3xl font-bold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
           Complete Your Subscription
         </h1>
-        <p className="text-lg text-white/90 drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]">
+        <p className="text-sm md:text-lg text-white/90 drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]">
           You're subscribing to <strong>{plan.name}</strong> plan
         </p>
       </motion.div>
@@ -540,23 +591,22 @@ function PaymentFormContent({
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}
-        className="bg-white/80 backdrop-blur-xl rounded-2xl border border-gray-200/60 
-                 p-6 shadow-lg"
+        className="bg-white rounded-2xl border border-gray-200 p-4 md:p-6 shadow-xl"
       >
-        <h3 className="text-lg font-bold text-gray-900 mb-4">Order Summary</h3>
+        <h3 className="text-base md:text-lg font-bold text-gray-900 mb-3 md:mb-4">Order Summary</h3>
         
-        <div className="space-y-3">
+        <div className="space-y-2 md:space-y-3">
           <div className="flex justify-between items-center">
-            <span className="text-gray-700">{plan.name} Plan</span>
-            <span className="font-semibold">{formatPrice(currentPrice)}</span>
+            <span className="text-sm md:text-base text-gray-800 font-medium">{plan.name} Plan</span>
+            <span className="text-lg md:text-xl font-bold text-gray-900">{formatPrice(currentPrice)}</span>
           </div>
-          <div className="flex justify-between items-center text-sm text-gray-600">
-            <span>Billing Cycle</span>
-            <span className="capitalize">{billingCycle}</span>
+          <div className="flex justify-between items-center text-xs md:text-sm">
+            <span className="text-gray-600">Billing Cycle</span>
+            <span className="text-gray-800 font-medium capitalize">{billingCycle}</span>
           </div>
-          <div className="flex justify-between items-center text-sm text-gray-600">
-            <span>Calls Included</span>
-            <span>{plan.callsIncluded.toLocaleString()}</span>
+          <div className="flex justify-between items-center text-xs md:text-sm">
+            <span className="text-gray-600">Calls Included</span>
+            <span className="text-gray-800 font-medium">{displayCallsIncluded.toLocaleString()}</span>
           </div>
 
           {/* Promo Code Section */}
@@ -648,19 +698,19 @@ function PaymentFormContent({
             )}
           </div>
           
-          <div className="border-t border-gray-200 pt-3 mt-3">
+          <div className="border-t-2 border-gray-200 pt-4 mt-4">
             <div className="flex justify-between items-center">
               <span className="text-lg font-bold text-gray-900">Total</span>
               <div className="text-right">
                 {appliedPromo?.type === 'trial' && appliedPromo.trial_days ? (
                   <div>
-                    <span className="text-lg font-bold text-green-600">$0.00 today</span>
-                    <p className="text-xs text-gray-500">
+                    <span className="text-2xl font-bold text-green-600">$0.00 today</span>
+                    <p className="text-sm text-gray-600 mt-1">
                       Then {formatPrice(currentPrice)}/{billingCycle === 'annual' ? 'year' : 'month'} after {appliedPromo.trial_days} days
                     </p>
                   </div>
                 ) : (
-                  <span className="text-lg font-bold text-gray-900">
+                  <span className="text-2xl font-bold text-gray-900">
                     {formatPrice(currentPrice)}
                   </span>
                 )}
@@ -725,29 +775,29 @@ function PaymentFormContent({
               <span>Secured by Stripe • SSL Encrypted • PCI Compliant</span>
             </div>
 
-            {/* Navigation Buttons */}
-            <div className="flex items-center justify-between pt-6">
+            {/* Navigation Buttons - Stack on mobile, side by side on desktop */}
+            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-6">
               <motion.button
                 type="button"
                 onClick={onBack}
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                className="flex items-center gap-2 px-6 py-3 text-gray-600 bg-white/80 
+                className="flex items-center justify-center gap-2 px-6 py-3 text-gray-600 bg-white/80 
                          hover:bg-white border-2 border-gray-200 hover:border-gray-300 
-                         rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
-                         backdrop-blur-sm font-semibold"
+                         rounded-xl transition-all duration-200 shadow-md hover:shadow-lg
+                         backdrop-blur-sm font-semibold w-full sm:w-auto"
               >
-                <ArrowLeft className="w-5 h-5" />
-                Back to Plans
+                <ArrowLeft className="w-5 h-5 flex-shrink-0" />
+                <span>Back</span>
               </motion.button>
 
               <motion.button
-                type="submit" // Submit button
+                type="submit"
                 disabled={!cardComplete || isPaymentProcessing}
                 whileHover={{ scale: !cardComplete || isPaymentProcessing ? 1 : 1.02 }}
                 whileTap={{ scale: !cardComplete || isPaymentProcessing ? 1 : 0.98 }}
-                className={`flex items-center gap-2 px-8 py-3 rounded-xl font-bold 
-                          transition-all duration-200 shadow-lg hover:shadow-xl
+                className={`flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold 
+                          transition-all duration-200 shadow-md hover:shadow-lg w-full sm:w-auto
                           ${cardComplete && !isPaymentProcessing
                             ? 'bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:from-green-600 hover:to-emerald-700'
                             : 'bg-gray-300 text-gray-500 cursor-not-allowed'
@@ -755,17 +805,17 @@ function PaymentFormContent({
               >
                 {isPaymentProcessing ? (
                   <>
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    Processing...
+                    <Loader2 className="w-5 h-5 animate-spin flex-shrink-0" />
+                    <span>Processing...</span>
                   </>
                 ) : (
                   <>
-                    <CreditCard className="w-5 h-5" />
-                    Complete Payment
+                    <CreditCard className="w-5 h-5 flex-shrink-0" />
+                    <span>Complete Payment</span>
                   </>
                 )}
               </motion.button>
-            </div> {/* End of button container */}
+            </div>
         </motion.div>
       </form> {/* End of form */}
     </div>

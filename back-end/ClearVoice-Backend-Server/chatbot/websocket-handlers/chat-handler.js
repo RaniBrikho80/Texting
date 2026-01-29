@@ -179,7 +179,7 @@ class ChatWebSocketHandler {
             // Force override any metadata from frontend
             const sessionMetadata = {
                 systemPrompt: lojiqSystemPrompt,
-                model: 'openai/gpt-4o',
+                model: 'anthropic/claude-sonnet-4.5',
                 temperature: 0.7
             };
 

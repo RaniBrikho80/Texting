@@ -1,0 +1,544 @@
+r, continuing with AI agent flow
+No specific AI agent found for +15715824140 in org 39f2c6df-be0a-4bd3-af25-0ea3683bafde. Attempting fallback. Error: undefined
+No fallback CUSTOMER_SERVICE agent found for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde. Error: undefined
+[LegalDocumentService] Recorded campaign acknowledgement for campaign 325f4750-6117-4415-8c39-a1d6b789cd35 by user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[LegalRoutes] User 1fd40992-5550-44ba-9a44-32dc5fc7714f acknowledged campaign 325f4750-6117-4415-8c39-a1d6b789cd35 from IP 185.132.134.109
+[LegalDocumentService] Recorded campaign acknowledgement for campaign 325f4750-6117-4415-8c39-a1d6b789cd35 by user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[LegalRoutes] User 1fd40992-5550-44ba-9a44-32dc5fc7714f acknowledged campaign 325f4750-6117-4415-8c39-a1d6b789cd35 from IP 185.132.134.109
+[TwilioSyncWorker] Sync completed in 25783ms - 63 orgs synced, 1 blacklisted
+Skipping call tracker update for terminal state 'no-answer' to avoid race condition
+Updated lead 01b711b3-d95e-40ff-bac5-b7ecaed597b6 status to 'no_answer'
+🔍 CONNECT-ACTION: Transfer mode check: {
+  callSid: 'CA07ad4b01640df1598ca5a7d209a5c983',
+  transfer_mode: 'phone',
+  transfer_number: '+12486713983',
+  transfer_status: 'NOT SET',
+  call_status: 'in-progress',
+  answered_by: 'unknown',
+  has_ultravox_call_id: true,
+  ai_transfer_requested: false,
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  timestamp: '2026-01-26T20:43:49.925Z'
+}
+💻 AI RECONNECTION PATH (Softphone/Regular AI): {
+  callSid: 'CA07ad4b01640df1598ca5a7d209a5c983',
+  transfer_mode: 'phone',
+  has_ultravox_call_id: true,
+  note: 'Looking for Ultravox joinUrl to reconnect stream'
+}
+Stream status updated successfully in Supabase: {
+  callSid: 'CA07ad4b01640df1598ca5a7d209a5c983',
+  streamSid: 'MZ41c665262daed1b874b5c5021c12dbca',
+  status: 'stream-stopped',
+  timestamp: '2026-01-26T20:43:50.043Z'
+}
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+Updated lead 7d50e870-045b-4d3b-aa30-cc1997030e86 status to 'contacted'
+[Campaign Analysis] Triggering analysis for campaign call CA07ad4b01640df1598ca5a7d209a5c983
+[Campaign Analysis] Starting analysis for call CA07ad4b01640df1598ca5a7d209a5c983, campaign d59fdcfd-c6a8-4c29-996c-569fee7e65d3 (attempt 1/4)
+[2026-01-26T20:43:52.504Z] 🟠 IMPORTANT [CALL] Call CAec82e0cd33c7aa4685245c01ef080e39 (org: 7187482b-cf6e-4a5c-af77-d627e94e050c) is active (in-progress) - keeping alive for transfers
+[Meta-AI] Using cached prompt for agent f7961b05-e2db-4196-9205-281d50a110f8
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 3f7aee1d-3b9a-4687-bb19-473c7ea5da45
+🔍 AMD Webhook: Query result for temp_id 3f7aee1d-3b9a-4687-bb19-473c7ea5da45: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  created_at: '2026-01-26T20:43:47.936408+00:00',
+  expires_at: '2026-01-26T21:13:47.91+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '+12482705773',
+  caller_id_mode: 'customer_number'
+}
+🔒 AMD RACE FIX: Using transfer settings from calls table (primary source): {
+  callSid: 'CAec82e0cd33c7aa4685245c01ef080e39',
+  transfer_mode: 'phone',
+  transfer_number: '+12482705773',
+  caller_id_mode: 'customer_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '3f7aee1d-3b9a-4687-bb19-473c7ea5da45',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '+12482705773',
+  caller_id_mode: 'customer_number',
+  age_seconds: 6
+}
+✅ AMD Webhook: Campaign "Test12521451" is active - proceeding with AMD result
+✅ AMD Webhook: Keeping temp_call_details record 3f7aee1d-3b9a-4687-bb19-473c7ea5da45 for billing webhook
+Human detected for call CAec82e0cd33c7aa4685245c01ef080e39 - creating Ultravox call and connecting
+
+=== Creating Ultravox Call (Human Detected) ===
+[Retry] Attempt 1/2 for createUltravoxCall {
+  operation: 'createUltravoxCall',
+  callSid: 'CAec82e0cd33c7aa4685245c01ef080e39',
+  tempId: '3f7aee1d-3b9a-4687-bb19-473c7ea5da45',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  callType: 'campaign',
+  attempt: 1,
+  timestamp: '2026-01-26T20:43:54.941Z'
+}
+✅ Ultravox call created for human: 44f0a9ed-935f-48aa-b170-0cf90f4a0c84
+Using Ultravox joinUrl: wss://voice.ultravox.ai/calls/44f0a9ed-935f-48aa-b170-0cf90f4a0c84/telephony
+[Campaign Analysis] Transcript fetched for call CA07ad4b01640df1598ca5a7d209a5c983: 2 messages, 151 characters
+✅ AMD Webhook: Updated temp_call_details 3f7aee1d-3b9a-4687-bb19-473c7ea5da45 with ultravox_call_id 44f0a9ed-935f-48aa-b170-0cf90f4a0c84
+[AMD] Human detected - updating existing call record for campaign call CAec82e0cd33c7aa4685245c01ef080e39
+[AMD] 🔍 Campaign call - checking for record by temp_id first: 3f7aee1d-3b9a-4687-bb19-473c7ea5da45
+[Meta-AI] Campaign-specific analysis for 66045ca1-b85c-4b8a-80ee-1d7c6506d7cf: {
+  potentialDeal: false,
+  confidence: 0,
+  dealValue: 'low',
+  urgency: 'none'
+}
+[AMD] ✅ Found call record by temp_id: {
+  id: 2847582,
+  temp_id: '3f7aee1d-3b9a-4687-bb19-473c7ea5da45',
+  call_sid: 'CAec82e0cd33c7aa4685245c01ef080e39',
+  amd_pending: false
+}
+[AMD] Updating existing call record id=2847582 for CAec82e0cd33c7aa4685245c01ef080e39 (amd_pending: false)
+[AMD] ✅ Copying transfer_mode from temp_call_details: phone
+[AMD] ✅ Copying transfer_number from temp_call_details: +12482705773
+[AMD] ✅ Copying caller_id_mode from temp_call_details: customer_number
+[AMD] 🔍 DIAGNOSTIC: About to update database with ultravox_call_id: {
+  recordId: 2847582,
+  callSid: 'CAec82e0cd33c7aa4685245c01ef080e39',
+  ultravoxCallId: '44f0a9ed-935f-48aa-b170-0cf90f4a0c84',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  updateData: {
+    answered_by: 'human',
+    machine_detection_duration: '2473',
+    ultravox_call_id: '44f0a9ed-935f-48aa-b170-0cf90f4a0c84',
+    status: 'in-progress',
+    amd_pending: false,
+    call_connected: true,
+    call_outcome: 'human_answered',
+    human_answer_timestamp: '2026-01-26T20:43:55.466Z',
+    transfer_mode: 'phone',
+    transfer_number: '+12482705773',
+    caller_id_mode: 'customer_number'
+  },
+  timestamp: '2026-01-26T20:43:55.466Z'
+}
+[AMD] ✅ Database update successful for record id=2847582: {
+  updatedRows: 1,
+  ultravox_call_id: '44f0a9ed-935f-48aa-b170-0cf90f4a0c84',
+  call_sid: 'CAec82e0cd33c7aa4685245c01ef080e39'
+}
+[AMD] Checking mapping conditions: {
+  ultravoxCallId: '44f0a9ed-935f-48aa-b170-0cf90f4a0c84',
+  hasCallTracker: true,
+  hasUltravoxToTwilioMap: true,
+  timestamp: '2026-01-26T20:43:55.511Z'
+}
+[AMD] Adding Ultravox-to-Twilio mapping for campaign call: {
+  ultravoxCallId: '44f0a9ed-935f-48aa-b170-0cf90f4a0c84',
+  twilioCallSid: 'CAec82e0cd33c7aa4685245c01ef080e39',
+  timestamp: '2026-01-26T20:43:55.511Z'
+}
+[AMD] ✅ Mapping added successfully. Total mappings: 973
+[AMD] 🔥 CRITICAL FIX: Adding call to callTracker.activeCalls for ultravox_call_id: 44f0a9ed-935f-48aa-b170-0cf90f4a0c84
+[AMD] ✅ Call added to activeCalls. Total active calls: 274
+[AMD] 🔍 Call object structure: {
+  ultravoxCallId: '44f0a9ed-935f-48aa-b170-0cf90f4a0c84',
+  callSid: 'CAec82e0cd33c7aa4685245c01ef080e39',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  campaign_id: '325f4750-6117-4415-8c39-a1d6b789cd35',
+  has_leadData: true,
+  transfer_mode: 'phone',
+  transfer_number: '+12482705773'
+}
+[AMD] Call record processing completed successfully for CAec82e0cd33c7aa4685245c01ef080e39
+[Campaign AMD] Campaign attempt already recorded during call initiation for lead fa18f10e-2f06-4460-9b06-7219c571d286
+Stream status updated successfully in Supabase: {
+  callSid: 'CAec82e0cd33c7aa4685245c01ef080e39',
+  streamSid: 'MZ264d7b903c062bef01ff5d0d7ff8899c',
+  status: 'stream-started',
+  timestamp: '2026-01-26T20:43:55.702Z'
+}
+[2026-01-26T20:43:56.342Z] 🟠 IMPORTANT [SuperChargeSMS] Failed to fetch campaign {
+  error: 'column campaigns.sms_ai_instructions does not exist',
+  campaignId: 'd59fdcfd-c6a8-4c29-996c-569fee7e65d3'
+}
+[Campaign Analysis] Analysis complete for call CA07ad4b01640df1598ca5a7d209a5c983: FAILURE (100%)
+[Campaign Analysis] Stored results for call CA07ad4b01640df1598ca5a7d209a5c983: FAILURE (100%)
+[Campaign Analysis] Successfully completed analysis and updated analytics for call CA07ad4b01640df1598ca5a7d209a5c983
+[TwiMLHandler] Received inbound call request {
+  CallSid: 'CA3f62d3ead21a65acf053d4103634d9a3',
+  Direction: 'inbound',
+  To: '+12058581541',
+  From: '+12055656395',
+  timestamp: '2026-01-26T20:44:04.336Z'
+}
+[TwiMLHandler] Inbound call detected, delegating to /ai-agents/incoming
+[TwiMLHandler] Redirecting inbound call to: https://clearaivoice.com/api/v1/ai-agents/incoming
+
+=== 📞 TRANSFER INITIATION REQUEST ===
+🔍 Transfer request details: {
+  requestedCallId: '44f0a9ed-935f-48aa-b170-0cf90f4a0c84',
+  reason: 'Caller requested immediate transfer to a real person without engaging in conversation',
+  notes: undefined,
+  target: 'licensed loan officer',
+  transfer_notes: 'Caller requested immediate transfer - no intake information collected',
+  leadName: 'Unknown Caller',
+  organization_id: undefined,
+  transfer_mode: 'NOT PROVIDED',
+  transfer_number: 'NOT PROVIDED',
+  timestamp: '2026-01-26T20:44:04.445Z',
+  requestBody: {
+    reason: 'Caller requested immediate transfer to a real person without engaging in conversation',
+    target: 'licensed loan officer',
+    leadName: 'Unknown Caller',
+    conversationSummary: 'Caller answered the phone and immediately requested to be transferred to a real person without providing any details about their mortgage needs or situation. They appear to want to speak directly with a human representative.',
+    transfer_notes: 'Caller requested immediate transfer - no intake information collected',
+    callId: '44f0a9ed-935f-48aa-b170-0cf90f4a0c84'
+  }
+}
+Currently active calls: {
+  trackerCallsCount: 274,
+  trackerCalls: [
+    '277ac3ca-8c2d-474d-896d-28d78202f855',
+    '2084423e-36ad-44d2-a674-990d9a5144bf',
+    '33065b7a-5988-43db-b4d3-4a00a924ee4b',
+    'c252665e-acea-4d33-9e63-cda431154b08',
+    'f3764b00-39e8-4128-9bb3-fac58ba2911e',
+    '24e5f450-b427-4fbe-9d62-0f2cf32c4950',
+    'ec57e821-c4e8-4693-bc39-b8edb726727f',
+    '2d7c45dd-2d62-4371-8da1-d35919718ad1',
+    '6ba8e9fa-73fc-477a-b1af-3fefb95ceab8',
+    '9615c88a-aad2-4082-bb40-efad0bb019e7',
+    '59e20604-4b9b-4050-b3d9-3a555e2e5dd4',
+    '7f274220-e8b4-4e09-b70b-a3aab8e90570',
+    '18fad174-5288-4356-8fff-18c524a02a4a',
+    '746c65f2-bd3a-4be4-ad81-8e1146a56283',
+    '1a333ad9-fe4d-4a36-b6a7-6bf7785d0d05',
+    'ead65cf7-e049-483f-9ded-48c103a198db',
+    '36de622a-a637-4c15-b5ab-d6c9a187ba9d',
+    '6374496b-01a5-4fcd-b18d-eaa6d66e56c9',
+    '4dbe85bc-da97-402d-bc2e-305bf1804bbe',
+    '7193bd15-de09-47d1-a55f-bbee06cea73c',
+    'b5262fd3-7725-4107-a4c9-8b335375b303',
+    'f541eaca-8537-48e7-9074-148e0eabf0e0',
+    '4ffa5280-5bea-4f28-9605-42515891c4ae',
+    'e8e7ecdc-8069-4a47-beb6-38046f754cb0',
+    '9db94359-69ef-4ba6-970f-0a5f61ec05ad',
+    '3c4ebf2e-baeb-4b7e-b842-94e9ace80bec',
+    '7ce113ea-2630-493f-8001-f8694abdfb14',
+    '0a627925-cf77-4a0b-b9c7-344d6ce326c7',
+    'f3e46776-ceab-4d65-b169-033f35e339f7',
+    '5cb78106-d394-4590-a55e-c473bdfebb7c',
+    '308d5cd3-643e-4ade-9be8-47b78cc6f549',
+    'f0db9e58-e312-4dab-b717-4cdb310bbc8e',
+    '1127b2c6-2baa-449c-a5f3-8b0e1dacb752',
+    '34320f07-2242-41cd-a213-a66ec3a64c7a',
+    'd4953c22-a58b-410d-8e50-d676748ddc2e',
+    'b4baad95-d72e-465a-b91c-227c7907993c',
+    '817d3d06-e2f1-4e5b-81a7-65007a35db7b',
+    'd1e8b894-becc-4125-83ec-77b587cb7930',
+    '99abb8f7-6f60-4d2f-acf0-0633134a24b5',
+    '334d9654-bc50-4ed7-b95e-ea4253147a06',
+    '6b72222d-ab75-4b10-a8d2-3f358f80b8d1',
+    '583a0c9f-6ef9-4961-955e-8ca47f74b299',
+    '835fb66d-3b76-42fd-9079-d13324320ed7',
+    '36cf1d42-64c7-49b3-9150-9041b44da180',
+    'f962edce-abcf-45f1-a45a-384ff69fca58',
+    'c6571c40-e282-49e9-902a-30eae805eb9d',
+    '95481d8f-d3e3-4024-9b9a-2bcd1e986380',
+    'e8d3bc90-0e52-4648-88c7-7dc80474efe2',
+    '69f6443e-b708-4bf6-bb8c-e12ec9dbdf3b',
+    'bf38f968-0ca8-406f-a3b6-37349518fd97',
+    '6a61dbd6-5120-4eaf-8f46-b4e17c818bc5',
+    '96b97d1a-b771-4329-9f9a-9989d5da1895',
+    '0aab65fc-cdb7-4772-93bc-ac47e6fc36fc',
+    '389e85cf-6d58-4545-899d-b08d808c027d',
+    '5e2881c5-17ae-41c5-9791-ac52019f0897',
+    '41db1ba2-e8d8-4252-94b0-c29ee62701f0',
+    '245d9780-3fa3-4d0a-aa53-bca46e590217',
+    '0f808696-d3fc-4e23-850b-a4034cde794e',
+    '15620118-28bc-447f-84ba-d606738982de',
+    'b3477de0-256e-49cd-b8f9-5d84a4c54e7f',
+    '2efa1034-79ab-479e-9be8-969a2b219070',
+    '4efb9fdd-8b91-42f8-b7be-6fbb2ec61640',
+    '52dfa0fb-be15-4320-a9b6-dc686258f3a9',
+    '41c077f5-2d37-4347-9669-600396f038b3',
+    '4fcb7dee-700e-4a59-9ad3-75e369ee6780',
+    'c20f69bf-61f2-491b-97a6-00adea2b577b',
+    '53a9c3a1-08c3-4d0e-a358-fb317c2d03b8',
+    'd05093f0-a454-44aa-b52f-05c5acc2fdbf',
+    'cb080188-0b98-44ba-8cda-adea3773e13b',
+    '570a33f7-b6a5-4b82-bc28-1ba7416e681d',
+    'a25d99e5-4f2d-4d12-94d3-88a48e92a2e6',
+    '9beb1cf3-360a-4db8-a389-229c8dfd93a5',
+    '6298b688-13f7-4699-8604-d188c55515bd',
+    '49d7afca-1e7d-478f-9e77-7372499d3743',
+    '61d6548b-4437-4ae1-8d4d-f618dc0b8c2f',
+    '4d7bfdf1-0c92-4d43-b262-3da6c8897872',
+    '111817ac-9317-415f-9f1d-4dedc3d120db',
+    'bc937570-a5f9-47e5-9473-a8187f0b666c',
+    'dd4646f7-0c8c-4deb-b34b-ab254e4f9ecc',
+    '74b36041-0672-4a45-998e-d7e2967d9b9c',
+    '2da073ce-afa8-49b7-9d8a-a40c7374aca4',
+    '03e32f18-cceb-4021-aa82-bbdfc8324d3f',
+    '4a9d87b0-300c-49da-b0e9-7a956a571d96',
+    '7584c9dd-491b-43a7-93b8-1d4fb700dec6',
+    '7b337b38-f999-4908-acd8-8cd5143980ad',
+    '6fe13315-efe0-4453-ba63-5cd8ef87f784',
+    '0800d99b-90d3-4959-90cd-75cbd0f7916a',
+    '4f1f5966-4a80-4187-9db0-9b0263a3cea1',
+    '6b5215e5-2d83-48c0-9ded-799d5b43f494',
+    'f743d5eb-294f-4649-8d4d-8bb954d0fc60',
+    '9981a723-9897-430b-a2b5-5c33c01f7132',
+    'f27409de-658b-43f6-8769-992c78dd3a62',
+    'b387b95e-d4a7-4490-855f-86de09e82d8a',
+    '59388188-c31d-4033-813a-37156379da99',
+    '056907de-8fd9-4272-9d95-e5cee28fe62c',
+    '60febcd5-76c9-40bd-908b-34d356dcc8c3',
+    'dc58d90d-07a8-4851-ab10-a572a50f15b5',
+    '69f33d25-b737-445e-bb8b-3773b5cfb776',
+    'dce6af1c-02e3-474c-bdc0-b4c1056c65a6',
+    '732c22c6-8727-44b4-9bb9-8eb2bb95d9d6',
+    ... 174 more items
+  ],
+  autodialerCallsCount: 0,
+  autodialerCalls: [],
+  timestamp: '2026-01-26T20:44:04.445Z'
+}
+Non-Twilio call ID format detected: {
+  callId: '44f0a9ed-935f-48aa-b170-0cf90f4a0c84',
+  isUuid: true,
+  timestamp: '2026-01-26T20:44:04.447Z'
+}
+Fetching Ultravox call details to extract organization_id...
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+Extracted organization_id 7187482b-cf6e-4a5c-af77-d627e94e050c from Ultravox call metadata
+Attempting transfer with potential Ultravox call ID: 44f0a9ed-935f-48aa-b170-0cf90f4a0c84
+🔍 TRANSFER SETTINGS LOOKUP: Querying call record: {
+  callId: '44f0a9ed-935f-48aa-b170-0cf90f4a0c84',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  lookingFor: 'transfer_mode, transfer_number, caller_id_mode, campaign_id, lead_id'
+}
+✅ TRANSFER SETTINGS LOOKUP: Found settings in call record: {
+  transferMode: 'phone',
+  transferNumber: '+12482705773',
+  callerIdMode: 'customer_number',
+  campaignId: '325f4750-6117-4415-8c39-a1d6b789cd35',
+  source: 'calls_table_direct'
+}
+🔍 TRANSFER VALIDATION: Checking transfer mode and required data: {
+  transferMode: 'phone',
+  transferNumber: '+12482705773',
+  hasZoomMetadata: false,
+  hasUserId: false,
+  callId: '44f0a9ed-935f-48aa-b170-0cf90f4a0c84'
+}
+🔍 WARM TRANSFER LOOKUP: Starting call record lookup {
+  callId: '44f0a9ed-935f-48aa-b170-0cf90f4a0c84',
+  organization_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  transferMode: 'phone',
+  transferNumber: '+12482705773'
+}
+No specific AI agent found for +12058581541 in org 39f2c6df-be0a-4bd3-af25-0ea3683bafde. Attempting fallback. Error: undefined
+🔍 WARM TRANSFER LOOKUP: Ultravox ID lookup result {
+  queryCallId: '44f0a9ed-935f-48aa-b170-0cf90f4a0c84',
+  found: true,
+  lead_id: 'fa18f10e-2f06-4460-9b06-7219c571d286',
+  organization_id_match: true,
+  result_org_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  filter_org_id: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  error: null
+}
+🔍 WARM TRANSFER LOOKUP: Final lookup result {
+  found: true,
+  lead_id: 'fa18f10e-2f06-4460-9b06-7219c571d286',
+  campaign_id: '325f4750-6117-4415-8c39-a1d6b789cd35',
+  ultravox_call_id: '44f0a9ed-935f-48aa-b170-0cf90f4a0c84',
+  call_sid: 'CAec82e0cd33c7aa4685245c01ef080e39',
+  lookupError: null
+}
+No fallback CUSTOMER_SERVICE agent found for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde. Error: undefined
+[WHISPER] Warm transfer check result: {
+  campaignId: '325f4750-6117-4415-8c39-a1d6b789cd35',
+  campaignName: 'Test12521451',
+  warm_transfer_enabled: true,
+  warm_transfer_v2_enabled: true,
+  queryError: null
+}
+🔥 WARM TRANSFER V2: Campaign has V2 warm transfer enabled {
+  campaignId: '325f4750-6117-4415-8c39-a1d6b789cd35',
+  callId: '44f0a9ed-935f-48aa-b170-0cf90f4a0c84',
+  transferNumber: '+12482705773',
+  hasLeadData: true,
+  leadName: 'Tom Wilson'
+}
+🔥 WARM TRANSFER: Initiating V2 warm transfer flow
+[2026-01-26T20:44:04.768Z] [WHISPER][PHASE:V2_INITIATED] transferId=70edebbc-1c31-4c63-9283-9ba65ad113b3 {
+  callSid: 'CAec82e0cd33c7aa4685245c01ef080e39',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  campaignId: '325f4750-6117-4415-8c39-a1d6b789cd35',
+  transferNumber: '+12482705773'
+}
+Stream status updated successfully in Supabase: {
+  callSid: 'CAec82e0cd33c7aa4685245c01ef080e39',
+  streamSid: 'MZ264d7b903c062bef01ff5d0d7ff8899c',
+  status: 'stream-stopped',
+  timestamp: '2026-01-26T20:44:05.221Z'
+}
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 0f0f361a-377b-438c-9326-d084819a5d56
+🔍 AMD Webhook: Query result for temp_id 0f0f361a-377b-438c-9326-d084819a5d56: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  created_at: '2026-01-26T20:44:02.87553+00:00',
+  expires_at: '2026-01-26T21:14:02.792+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '+12486713983',
+  caller_id_mode: 'lojiq_number'
+}
+🔒 AMD RACE FIX: Using transfer settings from calls table (primary source): {
+  callSid: 'CAb0bf798ba6467f5db4acf82f41706829',
+  transfer_mode: 'softphone',
+  transfer_number: null,
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '0f0f361a-377b-438c-9326-d084819a5d56',
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'softphone',
+  transfer_number: null,
+  caller_id_mode: 'lojiq_number',
+  age_seconds: 2
+}
+🛑 PAUSED CAMPAIGN AMD REJECTED: Campaign "Cookie/HomeOwner Data 1/22" is paused - rejecting machine_start call {
+  campaign_id: 'd59fdcfd-c6a8-4c29-996c-569fee7e65d3',
+  campaign_name: 'Cookie/HomeOwner Data 1/22',
+  campaign_status: 'paused',
+  answered_by: 'machine_start',
+  callSid: 'CAb0bf798ba6467f5db4acf82f41706829',
+  temp_id: '0f0f361a-377b-438c-9326-d084819a5d56',
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  note: 'AMD result rejected because campaign was paused and call went to machine_start'
+}
+🔍 PAUSED CAMPAIGN CHECK: Campaign "Cookie/HomeOwner Data 1/22" is paused {
+  campaign_id: 'd59fdcfd-c6a8-4c29-996c-569fee7e65d3',
+  campaign_name: 'Cookie/HomeOwner Data 1/22',
+  campaign_status: 'paused',
+  answered_by: 'machine_start',
+  is_human: false,
+  callSid: 'CAb0bf798ba6467f5db4acf82f41706829',
+  temp_id: '0f0f361a-377b-438c-9326-d084819a5d56',
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  decision: 'REJECT - Machine/voicemail for paused campaign'
+}
+Transfer request received: {
+  originalCallId: '44f0a9ed-935f-48aa-b170-0cf90f4a0c84',
+  twilioCallId: '530f6179-71c9-4d53-851c-be14ebd4d77b',
+  status: 'warm_transfer_initiated',
+  queuePosition: undefined,
+  phoneNumber: undefined,
+  warmTransfer: true,
+  timestamp: '2026-01-26T20:44:05.640Z'
+}
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+Updated lead 55c26343-f046-4ff6-b446-ca6b67aebd66 status to 'contacted'
+[TwilioWebhook] ✅ AMD/Voicemail billing complete: 1s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CAb0bf798ba6467f5db4acf82f41706829, 1s, $0.0400
+[2026-01-26T20:44:08.901Z] 🟠 IMPORTANT [SuperChargeSMS] Failed to fetch campaign {
+  error: 'column campaigns.sms_ai_instructions does not exist',
+  campaignId: '325f4750-6117-4415-8c39-a1d6b789cd35'
+}
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+Updated lead fa18f10e-2f06-4460-9b06-7219c571d286 status to 'contacted'
+[Campaign Analysis] Triggering analysis for campaign call CAec82e0cd33c7aa4685245c01ef080e39
+[Campaign Analysis] Starting analysis for call CAec82e0cd33c7aa4685245c01ef080e39, campaign 325f4750-6117-4415-8c39-a1d6b789cd35 (attempt 1/4)
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 480a9959-07ff-4a64-8506-5d6221d2ac96
+🔍 AMD Webhook: Query result for temp_id 480a9959-07ff-4a64-8506-5d6221d2ac96: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  created_at: '2026-01-26T20:44:05.308337+00:00',
+  expires_at: '2026-01-26T21:14:05.265+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '+12486713983',
+  caller_id_mode: 'lojiq_number'
+}
+🔒 AMD RACE FIX: Using transfer settings from calls table (primary source): {
+  callSid: 'CA1b241a6f2b7fdba91a965b4d83c00453',
+  transfer_mode: 'softphone',
+  transfer_number: null,
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '480a9959-07ff-4a64-8506-5d6221d2ac96',
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'softphone',
+  transfer_number: null,
+  caller_id_mode: 'lojiq_number',
+  age_seconds: 4
+}
+🛑 PAUSED CAMPAIGN AMD REJECTED: Campaign "Cookie/HomeOwner Data 1/22" is paused - rejecting machine_start call {
+  campaign_id: 'd59fdcfd-c6a8-4c29-996c-569fee7e65d3',
+  campaign_name: 'Cookie/HomeOwner Data 1/22',
+  campaign_status: 'paused',
+  answered_by: 'machine_start',
+  callSid: 'CA1b241a6f2b7fdba91a965b4d83c00453',
+  temp_id: '480a9959-07ff-4a64-8506-5d6221d2ac96',
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  note: 'AMD result rejected because campaign was paused and call went to machine_start'
+}
+🔍 PAUSED CAMPAIGN CHECK: Campaign "Cookie/HomeOwner Data 1/22" is paused {
+  campaign_id: 'd59fdcfd-c6a8-4c29-996c-569fee7e65d3',
+  campaign_name: 'Cookie/HomeOwner Data 1/22',
+  campaign_status: 'paused',
+  answered_by: 'machine_start',
+  is_human: false,
+  callSid: 'CA1b241a6f2b7fdba91a965b4d83c00453',
+  temp_id: '480a9959-07ff-4a64-8506-5d6221d2ac96',
+  organization_id: '81301372-0aa2-43ff-bdfe-3965f18883c8',
+  decision: 'REJECT - Machine/voicemail for paused campaign'
+}
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+Updated lead bf128501-0c92-4626-84e4-ae3b624ffe69 status to 'contacted'
+[TwilioWebhook] ✅ AMD/Voicemail billing complete: 1s Twilio=$0.0300 + Connection=$0.0100 = Total=$0.0400
+[MeteringService] ✅ Call metered successfully: twilio call CA1b241a6f2b7fdba91a965b4d83c00453, 1s, $0.0400
+[Campaign Analysis] Transcript fetched for call CAec82e0cd33c7aa4685245c01ef080e39: 6 mes

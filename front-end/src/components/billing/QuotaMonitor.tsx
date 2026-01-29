@@ -194,7 +194,7 @@ export function QuotaMonitor({
           <div className="flex items-center justify-between p-3 billing-card rounded-xl border admin-border">
             <div className="flex items-center gap-2">
               <Phone className="w-4 h-4 text-blue-400" />
-              <span className="text-slate-300 font-medium">Calls Remaining</span>
+              <span className="text-slate-600 dark:text-slate-300 font-medium">Calls Remaining</span>
             </div>
             <span className="text-slate-900 dark:text-white font-bold">
               {quotaStatus.calls_remaining.toLocaleString()}
@@ -206,7 +206,7 @@ export function QuotaMonitor({
           <div className="flex items-center justify-between p-3 billing-card rounded-xl border admin-border">
             <div className="flex items-center gap-2">
               <Zap className="w-4 h-4 text-purple-400" />
-              <span className="text-slate-300 font-medium">Usage Percentage</span>
+              <span className="text-slate-600 dark:text-slate-300 font-medium">Usage Percentage</span>
             </div>
             <span className="text-slate-900 dark:text-white font-bold">
               {quotaStatus.usage_percentage.toFixed(1)}%
@@ -229,7 +229,7 @@ export function QuotaMonitor({
         <div className="flex items-center justify-between p-3 billing-card rounded-xl border admin-border">
           <div className="flex items-center gap-2">
             <Clock className="w-4 h-4 text-cyan-400" />
-            <span className="text-slate-300 font-medium">Next Reset</span>
+            <span className="text-slate-600 dark:text-slate-300 font-medium">Next Reset</span>
           </div>
           <span className="text-slate-900 dark:text-white font-bold">
             {new Date(quotaStatus.next_reset_date).toLocaleDateString('en-US', {

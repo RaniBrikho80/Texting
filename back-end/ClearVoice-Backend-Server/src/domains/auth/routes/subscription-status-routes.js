@@ -105,30 +105,38 @@ router.get('/subscription-status', authenticateToken, async (req, res) => {
       status: m.organizations.status
     })) || [];
 
-    // Check if user has any active subscriptions
-    const { data: subscriptions, error: subscriptionError } = await supabase
-      .from('user_subscriptions')
-      .select(`
-        id,
-        plan_id,
-        status,
-        subscription_plans!inner(
+    // Check if user has any active subscriptions via their organizations
+    let hasActiveSubscription = false;
+    let subscriptions = [];
+
+    if (organizations.length > 0) {
+      const organizationIds = organizations.map(o => o.id);
+      
+      const { data: orgSubscriptions, error: subscriptionError } = await supabase
+        .from('organization_subscriptions')
+        .select(`
           id,
-          name,
-          price_monthly
-        )
-      `)
-      .eq('user_id', userId)
-      .in('status', ['active', 'trialing']);
+          subscription_plan_id,
+          status,
+          subscription_plans:subscription_plan_id (
+            id,
+            name,
+            monthly_price_cents
+          )
+        `)
+        .in('organization_id', organizationIds)
+        .in('status', ['active', 'trialing']);
 
-    if (subscriptionError) {
-      logError('SubscriptionStatus', 'Error fetching subscriptions', { 
-        userId, 
-        error: subscriptionError 
-      });
+      if (subscriptionError) {
+        logError('SubscriptionStatus', 'Error fetching organization subscriptions', { 
+          userId, 
+          error: subscriptionError 
+        });
+      }
+
+      subscriptions = orgSubscriptions || [];
+      hasActiveSubscription = subscriptions.length > 0;
     }
-
-    const hasActiveSubscription = subscriptions && subscriptions.length > 0;
 
     // Determine if subscription is required
     // Required if: system_role is 'user' or 'beta_tester' AND no organizations AND no active subscription

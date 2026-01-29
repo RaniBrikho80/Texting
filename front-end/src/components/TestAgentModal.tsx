@@ -82,6 +82,8 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
   const [isApproving, setIsApproving] = useState(false);
   const [isRequestingChanges, setIsRequestingChanges] = useState(false);
   const [changeMessage, setChangeMessage] = useState('');
+  // Prompt engineer must explicitly opt-in to save agent to library
+  const [saveToLibrary, setSaveToLibrary] = useState(false);
 
   // Polling reference
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -119,6 +121,7 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
       setChangeMessage('');
       setIsApproving(false);
       setIsRequestingChanges(false);
+      setSaveToLibrary(false); // Reset save to library checkbox
       
       // Stop polling when modal closes
       if (pollingIntervalRef.current) {
@@ -331,8 +334,8 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            // ALWAYS save brand new agents to library automatically (no user choice)
-            save_to_library: isReceptionist ? false : isNewAgent
+            // Only save to library when prompt engineer explicitly opts in
+            save_to_library: isReceptionist ? false : saveToLibrary
           })
         }
       );
@@ -340,12 +343,12 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
       if (response.ok) {
         const responseData = await response.json();
         
-        // Enhanced success message for auto-saved agents
+        // Enhanced success message based on save to library choice
         let successMessage = responseData.message || 
           `${campaign.name} has been approved and marked as ready for launch`;
         
-        // Add confirmation about agent library save for new agents
-        if (!isReceptionist && isNewAgent) {
+        // Add confirmation about agent library save if prompt engineer opted in
+        if (!isReceptionist && saveToLibrary) {
           if (responseData.library_error) {
             successMessage += '. Note: There was an issue saving the agent to your library, but the campaign is approved.';
           } else {
@@ -354,7 +357,7 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
         }
         
         // Determine notification type based on actual library save result
-        const notificationType = (!isReceptionist && isNewAgent && responseData.library_error) ? 'warning' : 'success';
+        const notificationType = (!isReceptionist && saveToLibrary && responseData.library_error) ? 'warning' : 'success';
           
         addNotification({
           type: notificationType,
@@ -494,26 +497,26 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          className="bg-slate-800 rounded-2xl border border-slate-700 shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto"
+          className="admin-modal rounded-2xl border border-theme shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto"
         >
           {/* Header */}
-          <div className="p-6 border-b border-slate-700 flex items-center justify-between">
+          <div className="p-6 border-b border-theme flex items-center justify-between">
             <div className="flex items-center gap-4">
               <div className="flex items-center justify-center w-12 h-12 bg-blue-500/20 rounded-xl">
                 <Phone className="w-6 h-6 text-blue-400" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-white">Test Agent</h2>
-                <p className="text-slate-400">Test your configured AI agent with a real phone call</p>
+                <h2 className="text-xl font-bold text-theme-primary">Test Agent</h2>
+                <p className="text-theme-secondary">Test your configured AI agent with a real phone call</p>
               </div>
             </div>
             
             {!isCallInProgress && (
               <button
                 onClick={onClose}
-                className="p-2 hover:bg-slate-700 rounded-lg transition-colors"
+                className="p-2 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors"
               >
-                <X className="w-5 h-5 text-slate-400" />
+                <X className="w-5 h-5 text-theme-secondary" />
               </button>
             )}
           </div>
@@ -521,7 +524,7 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
           <div className="p-6 space-y-6">
             {/* Phone Number Input */}
             <div className="space-y-3">
-              <label className="block text-sm font-medium text-slate-300">
+              <label className="block text-sm font-medium text-theme-secondary">
                 Test Phone Number
               </label>
               <div className="relative">
@@ -531,14 +534,14 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
                   onChange={handlePhoneNumberChange}
                   placeholder="(555) 123-4567"
                   disabled={isCallInProgress}
-                  className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600 rounded-xl 
-                           text-white placeholder-slate-400 focus:outline-none focus:ring-2 
+                  className="w-full px-4 py-3 bg-slate-100 dark:bg-slate-700/50 border border-slate-300 dark:border-slate-600 rounded-xl 
+                           text-theme-primary placeholder-slate-400 focus:outline-none focus:ring-2 
                            focus:ring-blue-500/50 focus:border-blue-500/50 disabled:opacity-50
                            disabled:cursor-not-allowed"
                 />
-                <Phone className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                <Phone className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-theme-secondary" />
               </div>
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-theme-tertiary">
                 Enter a US phone number to test the agent's configured prompt
               </p>
             </div>
@@ -560,13 +563,13 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-slate-700/30 rounded-xl p-4 space-y-4"
+                className="bg-slate-100 dark:bg-slate-700/30 rounded-xl p-4 space-y-4"
               >
                 <div className="flex items-center gap-3">
                   {getStatusIcon(callResult.status)}
                   <div>
-                    <h4 className="font-medium text-white">{getStatusText(callResult.status)}</h4>
-                    <p className="text-sm text-slate-400">Call ID: {callResult.call_id}</p>
+                    <h4 className="font-medium text-theme-primary">{getStatusText(callResult.status)}</h4>
+                    <p className="text-sm text-theme-secondary">Call ID: {callResult.call_id}</p>
                   </div>
                 </div>
 
@@ -610,8 +613,8 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
                   <button
                     onClick={onClose}
                     disabled={isCallInProgress}
-                    className="px-6 py-3 bg-slate-600 hover:bg-slate-500 disabled:opacity-50 
-                             disabled:cursor-not-allowed text-white rounded-xl font-medium 
+                    className="px-6 py-3 bg-slate-200 dark:bg-slate-600 hover:bg-slate-300 dark:hover:bg-slate-500 disabled:opacity-50 
+                             disabled:cursor-not-allowed text-theme-primary rounded-xl font-medium 
                              transition-all duration-200"
                   >
                     Cancel
@@ -622,26 +625,36 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
               {/* Approval workflow - Only show to customers, not prompt engineers */}
               {!isPromptEngineer && !campaign.ready_for_launch && (
                 <>
-                  {/* Auto-save notification - show for brand new agents being saved automatically */}
+                  {/* Save to library checkbox - only show for new agents (not reusing existing library agents) */}
                   {!isReceptionist && isNewAgent && (
-                    <div className="bg-green-500/10 border border-green-500/30 rounded-xl p-4">
-                      <div className="flex items-start gap-3">
-                        <CheckCircle2 className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5" />
+                    <div className={`rounded-xl p-4 transition-colors ${
+                      saveToLibrary 
+                        ? 'bg-green-500/10 border border-green-500/30' 
+                        : 'bg-slate-100 dark:bg-slate-700/30 border border-slate-300 dark:border-slate-600/30'
+                    }`}>
+                      <label className="flex items-start gap-3 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={saveToLibrary}
+                          onChange={(e) => setSaveToLibrary(e.target.checked)}
+                          className="mt-1 w-5 h-5 rounded border-slate-400 dark:border-slate-500 bg-white dark:bg-slate-700 text-green-500 
+                                   focus:ring-green-500/50 focus:ring-offset-0 cursor-pointer"
+                        />
                         <div className="flex-1">
-                          <span className="text-white font-medium block mb-1">
-                            Agent will be saved to your library
+                          <span className="text-theme-primary font-medium block mb-1">
+                            Save this agent to my library
                           </span>
-                          <span className="text-slate-400 text-sm">
-                            When you approve this agent, it will automatically be added to your library for instant reuse in future campaigns.
+                          <span className="text-theme-secondary text-sm">
+                            Enable this to add the agent to your library for instant reuse in future campaigns.
                           </span>
                         </div>
-                      </div>
+                      </label>
                     </div>
                   )}
 
                   {/* Optional message for request changes */}
                   <div className="space-y-2">
-                    <label className="block text-sm font-medium text-slate-300">
+                    <label className="block text-sm font-medium text-theme-secondary">
                       Optional: Add a note for requested changes
                     </label>
                     <textarea
@@ -649,8 +662,8 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
                       onChange={(e) => setChangeMessage(e.target.value)}
                       placeholder="Describe what needs to be changed..."
                       rows={3}
-                      className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600 rounded-xl 
-                               text-white placeholder-slate-400 focus:outline-none focus:ring-2 
+                      className="w-full px-4 py-3 bg-slate-100 dark:bg-slate-700/50 border border-slate-300 dark:border-slate-600 rounded-xl 
+                               text-theme-primary placeholder-slate-400 focus:outline-none focus:ring-2 
                                focus:ring-blue-500/50 focus:border-blue-500/50 resize-none"
                     />
                   </div>

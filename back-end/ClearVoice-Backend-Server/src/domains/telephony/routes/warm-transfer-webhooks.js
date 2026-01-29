@@ -621,4 +621,257 @@ router.post('/whisper-call-status', async (req, res) => {
     }
 });
 
+// ============================================================================
+// WARM TRANSFER V2 WEBHOOKS - Faster mode with in-conference briefing
+// ============================================================================
+
+/**
+ * V2: When rep answers, join the conference AND connect Ultravox agent
+ * The agent joins the same conference as the muted lead
+ */
+router.post('/rep-answer-twiml-v2', async (req, res) => {
+    try {
+        const { transferId, conferenceName } = req.query;
+        const { CallSid: repCallSid } = req.body;
+
+        logInfo('WARM_TRANSFER_V2_WEBHOOK', `Rep answered V2 transfer call - joining conference immediately`, {
+            transferId,
+            conferenceName,
+            repCallSid
+        });
+
+        if (!transferId || !conferenceName) {
+            logError('WARM_TRANSFER_V2_WEBHOOK', 'Missing transferId or conferenceName');
+            return res.status(400).send('<Response><Say>Invalid request</Say><Hangup/></Response>');
+        }
+
+        const { data: rawRecord, error: fetchError } = await supabase
+            .from('call_transfers')
+            .select('*')
+            .eq('id', transferId)
+            .single();
+
+        if (fetchError || !rawRecord) {
+            logError('WARM_TRANSFER_V2_WEBHOOK', 'Transfer not found for V2 rep answer', { transferId });
+            return res.status(404).send('<Response><Say>Transfer not found</Say><Hangup/></Response>');
+        }
+
+        const transferRecord = enrichTransferRecord(rawRecord);
+        const organizationId = transferRecord.organization_id;
+
+        await warmTransferOrchestrator.updateTransferRecord(transferId, {
+            phase: TRANSFER_PHASES.REP_ANSWERED,
+            rep_call_sid: repCallSid
+        }, organizationId);
+
+        // Note: &amp; is required for XML encoding in TwiML
+        const conferenceStatusCallback = `${APP_BASE_URL}/api/v1/webhooks/warm-transfer/conference-status?transferId=${transferId}&amp;version=2`;
+
+        // V2 FIXED: Rep joins conference IMMEDIATELY - no Stream here
+        // A separate agent leg call will be created to join the conference and brief the rep
+        const twiml = `<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+    <Dial>
+        <Conference 
+            statusCallback="${conferenceStatusCallback}"
+            statusCallbackEvent="start end join leave"
+            beep="false"
+            muted="false"
+            startConferenceOnEnter="true"
+            endConferenceOnExit="true">
+            ${conferenceName}
+        </Conference>
+    </Dial>
+</Response>`;
+
+        logInfo('WARM_TRANSFER_V2_WEBHOOK', `V2 rep TwiML generated - rep joins conference directly`, {
+            transferId,
+            conferenceName
+        });
+
+        // Trigger the agent leg creation asynchronously (after rep joins)
+        // We do this here to not block TwiML response
+        setImmediate(async () => {
+            try {
+                await warmTransferOrchestrator.createV2AgentLeg(transferId, organizationId, conferenceName);
+            } catch (err) {
+                logError('WARM_TRANSFER_V2_WEBHOOK', `Error creating V2 agent leg: ${err.message}`, {
+                    transferId,
+                    error: err.stack
+                });
+            }
+        });
+
+        res.set('Content-Type', 'text/xml');
+        res.send(twiml);
+
+    } catch (error) {
+        logError('WARM_TRANSFER_V2_WEBHOOK', `Error in V2 rep answer: ${error.message}`, {
+            error: error.stack
+        });
+        res.status(500).send('<Response><Say>Error</Say><Hangup/></Response>');
+    }
+});
+
+/**
+ * V2: Agent leg TwiML - connects to Ultravox via Stream AND joins conference
+ * Uses <Start><Stream> to fork audio to Ultravox while being in the conference
+ */
+router.post('/v2-agent-leg-twiml', async (req, res) => {
+    try {
+        const { transferId, conferenceName, joinUrl } = req.query;
+
+        logInfo('WARM_TRANSFER_V2_WEBHOOK', `Agent leg TwiML requested`, {
+            transferId,
+            conferenceName,
+            hasJoinUrl: !!joinUrl
+        });
+
+        if (!joinUrl || !conferenceName) {
+            logError('WARM_TRANSFER_V2_WEBHOOK', 'Missing joinUrl or conferenceName for agent leg TwiML');
+            return res.status(400).send('<Response><Say>Error</Say><Hangup/></Response>');
+        }
+
+        const decodedJoinUrl = decodeURIComponent(joinUrl);
+        const decodedConferenceName = decodeURIComponent(conferenceName);
+        
+        const xmlEscapedJoinUrl = decodedJoinUrl
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&apos;');
+
+        const conferenceStatusCallback = `${APP_BASE_URL}/api/v1/webhooks/warm-transfer/v2-agent-leg-status?transferId=${transferId}`;
+
+        // Use <Start><Stream> to fork audio to Ultravox bidirectionally
+        // while <Dial><Conference> puts the call in the conference
+        // Audio flows: Conference <-> Twilio Call <-> Stream <-> Ultravox
+        const twiml = `<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+    <Start>
+        <Stream url="${xmlEscapedJoinUrl}" />
+    </Start>
+    <Dial>
+        <Conference 
+            statusCallback="${conferenceStatusCallback}"
+            statusCallbackEvent="join leave"
+            beep="false"
+            muted="false"
+            startConferenceOnEnter="false"
+            endConferenceOnExit="false">
+            ${decodedConferenceName}
+        </Conference>
+    </Dial>
+</Response>`;
+
+        logInfo('WARM_TRANSFER_V2_WEBHOOK', `Agent leg TwiML generated - connecting to Ultravox AND conference`, {
+            transferId,
+            conferenceName: decodedConferenceName
+        });
+
+        res.set('Content-Type', 'text/xml');
+        res.send(twiml);
+
+    } catch (error) {
+        logError('WARM_TRANSFER_V2_WEBHOOK', `Error in agent leg TwiML: ${error.message}`, {
+            error: error.stack
+        });
+        res.status(500).send('<Response><Say>Error</Say><Hangup/></Response>');
+    }
+});
+
+/**
+ * V2: Agent leg status callback
+ */
+router.post('/v2-agent-leg-status', async (req, res) => {
+    try {
+        const { transferId } = req.query;
+        const { CallSid, CallStatus } = req.body;
+
+        logInfo('WARM_TRANSFER_V2_WEBHOOK', `Agent leg status update`, {
+            transferId,
+            agentCallSid: CallSid,
+            status: CallStatus
+        });
+
+        // Just log the status - we don't need to do anything special here
+        // The handoffV2 tool will handle removing the agent from the conference
+
+        res.status(200).send('OK');
+
+    } catch (error) {
+        logError('WARM_TRANSFER_V2_WEBHOOK', `Error in agent leg status: ${error.message}`);
+        res.status(200).send('OK');
+    }
+});
+
+/**
+ * V2: confirmHandoffV2 - Unmute lead and kick agent from conference
+ */
+router.post('/confirmHandoffV2/:transferId?', async (req, res) => {
+    try {
+        const transferId = req.params.transferId || req.body.transferId;
+        const { callId } = req.body;
+
+        logInfo('WARM_TRANSFER_V2_WEBHOOK', `handoffV2 tool called by Ultravox`, {
+            transferId,
+            ultravoxCallId: callId
+        });
+
+        if (!transferId) {
+            logWarn('WARM_TRANSFER_V2_WEBHOOK', 'Missing transferId in handoffV2 request');
+            return res.status(400).json({
+                success: false,
+                error: 'Missing transferId',
+                message: 'Technical issue - connecting anyway.'
+            });
+        }
+
+        const { data: rawRecord, error: fetchError } = await supabase
+            .from('call_transfers')
+            .select('*')
+            .eq('id', transferId)
+            .single();
+
+        if (fetchError || !rawRecord) {
+            logError('WARM_TRANSFER_V2_WEBHOOK', 'Transfer not found for handoffV2', { transferId });
+            return res.status(404).json({
+                success: false,
+                error: 'Transfer not found',
+                message: 'Transfer not found.'
+            });
+        }
+
+        const transferRecord = enrichTransferRecord(rawRecord);
+        const organizationId = transferRecord.organization_id;
+
+        await warmTransferOrchestrator.updateTransferRecord(transferId, {
+            phase: 'briefing_complete',
+            whisper_status: 'completed',
+            briefing_completed_at: new Date().toISOString()
+        }, organizationId);
+
+        await warmTransferOrchestrator.executeHandoffV2(transferId, organizationId);
+
+        logInfo('WARM_TRANSFER_V2_WEBHOOK', `V2 handoff confirmed and executed`, { transferId });
+
+        res.status(200).json({
+            success: true,
+            message: 'Lead unmuted. You are now disconnected.',
+            action: 'v2_handoff_complete'
+        });
+
+    } catch (error) {
+        logError('WARM_TRANSFER_V2_WEBHOOK', `Error in handoffV2: ${error.message}`, {
+            error: error.stack
+        });
+        res.status(500).json({
+            success: false,
+            error: error.message,
+            message: 'Technical issue - lead should be connected shortly.'
+        });
+    }
+});
+
 export default router;

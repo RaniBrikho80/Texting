@@ -1,12 +1,43 @@
 import express from 'express';
+import { createClient } from '@supabase/supabase-js';
 import SubscriptionService from '../services/SubscriptionService.js';
 import promotionalCodeService from '../services/PromotionalCodeService.js';
+import { BillingService } from '../services/BillingService.js';
 import { authenticateToken, requireSystemAdmin } from '../../../shared/middleware/auth.js';
 import { logInfo, logError, logWarn } from '../../../../logger.js';
 import Stripe from 'stripe';
 
-// Initialize Stripe with environment variable or fallback to sandbox key
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_test_51RbRmKC4Buinh5QdFC0zvAhCuN2HAknfgkwTT6P0yvRTQuotjxsRTWqQLXN0GY7n2qXHhvj8cNhh7COZ7sAUjdC000uNJHYHiW');
+// Initialize Stripe with environment variable
+if (!process.env.STRIPE_SECRET_KEY) {
+    console.warn('[SubscriptionRoutes] STRIPE_SECRET_KEY not set - Stripe features will be unavailable');
+}
+const stripe = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;
+
+// Initialize Supabase for org membership checks
+const supabase = createClient(
+    process.env.SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+    { auth: { autoRefreshToken: false, persistSession: false } }
+);
+
+/**
+ * Check if a user is a member of an organization
+ */
+async function verifyOrgMembership(userId, organizationId) {
+    const { data, error } = await supabase
+        .from('user_roles')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('organization_id', organizationId)
+        .limit(1);
+    
+    if (error) {
+        console.error('[SubscriptionRoutes] Error checking org membership:', error);
+        return false;
+    }
+    
+    return data && data.length > 0;
+}
 
 const router = express.Router();
 
@@ -89,17 +120,17 @@ router.post('/', authenticateToken, async (req, res) => {
         }
 
         // Validate field values
-        if (!['receptionist', 'outbound'].includes(service_type)) {
+        if (!['receptionist', 'inbound', 'outbound'].includes(service_type)) {
             return res.status(400).json({
                 success: false,
-                error: 'Invalid service_type. Must be receptionist or outbound'
+                error: 'Invalid service_type. Must be receptionist, inbound, or outbound'
             });
         }
 
-        if (!['starter', 'basic', 'professional', 'enterprise'].includes(plan_tier)) {
+        if (!['starter', 'basic', 'professional'].includes(plan_tier)) {
             return res.status(400).json({
                 success: false,
-                error: 'Invalid plan_tier. Must be starter, basic, professional, or enterprise'
+                error: 'Invalid plan_tier. Must be starter, basic, or professional'
             });
         }
 
@@ -214,17 +245,17 @@ router.post('/renew', authenticateToken, async (req, res) => {
         }
 
         // Validate field values
-        if (!['receptionist', 'outbound'].includes(service_type)) {
+        if (!['receptionist', 'inbound', 'outbound'].includes(service_type)) {
             return res.status(400).json({
                 success: false,
-                error: 'Invalid service_type. Must be receptionist or outbound'
+                error: 'Invalid service_type. Must be receptionist, inbound, or outbound'
             });
         }
 
-        if (!['starter', 'basic', 'professional', 'enterprise'].includes(plan_tier)) {
+        if (!['starter', 'basic', 'professional'].includes(plan_tier)) {
             return res.status(400).json({
                 success: false,
-                error: 'Invalid plan_tier. Must be starter, basic, professional, or enterprise'
+                error: 'Invalid plan_tier. Must be starter, basic, or professional'
             });
         }
 
@@ -356,16 +387,32 @@ router.get('/status', authenticateToken, async (req, res) => {
                             submitted_at: org.approval_submitted_at
                         }
                     });
-                } else if (org.status === 'pending_setup' || (org.status === 'pending_approval' && !org.setup_completed)) {
+                } else if (org.status === 'pending_setup' || (org.status === 'pending_approval' && !org.setup_completed) || (org.status === 'active' && !org.setup_completed)) {
                     // Organization exists but setup is not complete - return setup status
+                    // This includes: pending_setup, pending_approval without setup, OR active without setup
+                    
+                    // CRITICAL FIX: Check for enterprise billing FIRST - enterprise orgs bypass setup_completed check
+                    const billingModel = org.enterprise_billing_config?.billing_model;
+                    if (['per_minute', 'itemized', 'enterprise'].includes(billingModel)) {
+                        logInfo('SubscriptionRoutes', 'Enterprise billing detected - bypassing setup_completed check', {
+                            userId: req.user.id,
+                            organizationId: org.id,
+                            organizationName: org.name,
+                            billingModel: billingModel,
+                            setupCompleted: org.setup_completed
+                        });
+                        // Skip this block - let the code continue to the enterprise bypass section
+                        continue;
+                    }
+                    
                     // ALSO INCLUDE SUBSCRIPTION INFORMATION so frontend can access subscription ID
                     
-                    // Fetch user subscriptions to include in response
-                    const { data: userSubscriptions, error: subscriptionError } = await SubscriptionService.getSupabaseClient()
-                        .from('user_subscriptions')
-                        .select('*')
-                        .eq('user_id', req.user.id)
-                        .eq('status', 'active');
+                    // Fetch organization subscriptions to include in response
+                    const { data: orgSubscriptions, error: subscriptionError } = await SubscriptionService.getSupabaseClient()
+                        .from('organization_subscriptions')
+                        .select('id, status, metadata')
+                        .eq('organization_id', org.id)
+                        .in('status', ['active', 'trialing']);
                     
                     logInfo('SubscriptionRoutes', 'Found organization with incomplete setup - returning incomplete_organization_setup', {
                         userId: req.user.id,
@@ -373,7 +420,7 @@ router.get('/status', authenticateToken, async (req, res) => {
                         organizationName: org.name,
                         status: org.status,
                         setupCompleted: org.setup_completed,
-                        subscriptionCount: userSubscriptions?.length || 0
+                        subscriptionCount: orgSubscriptions?.length || 0
                     });
                     
                     return res.json({
@@ -385,7 +432,7 @@ router.get('/status', authenticateToken, async (req, res) => {
                             organization_name: org.name,
                             is_admin: userRole.roles?.slug === 'organization_admin',
                             setup_completed: org.setup_completed,
-                            active_subscriptions: userSubscriptions.map(s => ({
+                            active_subscriptions: (orgSubscriptions || []).map(s => ({
                                 service_type: s.metadata?.service_type,
                                 plan_tier: s.metadata?.plan_tier,
                                 subscription_id: s.id
@@ -453,28 +500,30 @@ router.get('/status', authenticateToken, async (req, res) => {
         }
 
         // STEP 3: Now check subscription status only after approval status is confirmed OK
-        const userSubscriptions = await SubscriptionService.getUserSubscriptions(req.user.id, 'active');
+        // Check for both active and trialing subscriptions in user_subscriptions table
+        const activeUserSubscriptions = await SubscriptionService.getUserSubscriptions(req.user.id, 'active');
+        const trialingUserSubscriptions = await SubscriptionService.getUserSubscriptions(req.user.id, 'trialing');
+        const userSubscriptions = [...(activeUserSubscriptions || []), ...(trialingUserSubscriptions || [])];
         const hasActiveSubscriptions = userSubscriptions && userSubscriptions.length > 0;
 
-        // STEP 3.5: For each approved organization, get linked active subscriptions
+        // STEP 3.5: For each approved organization, get organization subscriptions directly
+        // Note: organization_subscriptions stores subscriptions directly (not just as a linking table)
         if (userRoles && userRoles.length > 0) {
             for (const userRole of userRoles) {
-                // Get organization subscriptions by joining through organization_subscriptions linking table
+                // Get organization subscriptions directly from organization_subscriptions table
                 const { data: orgSubscriptions } = await SubscriptionService.getSupabaseClient()
                     .from('organization_subscriptions')
                     .select(`
-                        user_subscriptions (
-                            id,
-                            status,
-                            metadata
-                        )
+                        id,
+                        status,
+                        metadata
                     `)
-                    .eq('organization_id', userRole.organization_id);
+                    .eq('organization_id', userRole.organization_id)
+                    .in('status', ['active', 'trialing']); // Accept both active and trialing subscriptions
 
                 // Add subscription data to organization
                 userRole.organizations.organization_subscriptions = orgSubscriptions
-                    ?.map(os => os.user_subscriptions)
-                    .filter(sub => sub && sub.status === 'active')
+                    ?.filter(sub => sub && ['active', 'trialing'].includes(sub.status))
                     .map(sub => ({
                         id: sub.id,
                         status: sub.status,
@@ -487,7 +536,7 @@ router.get('/status', authenticateToken, async (req, res) => {
         // STEP 4: Check for organizations user owns (in case role assignment failed)
         const { data: ownedOrganizations } = await SubscriptionService.getSupabaseClient()
             .from('organizations')
-            .select('id, name, status, created_at, approval_submitted_at, rejection_reason, enterprise_billing_config')
+            .select('id, name, status, setup_completed, created_at, approval_submitted_at, rejection_reason, enterprise_billing_config')
             .eq('owner_user_id', req.user.id);
 
         // STEP 5: Handle subscription-related status checks (only for approved organizations)
@@ -522,6 +571,41 @@ router.get('/status', authenticateToken, async (req, res) => {
                             is_admin: true,
                             approval_status: 'rejected',
                             rejection_reason: org.rejection_reason
+                        }
+                    });
+                }
+                
+                // Check if owned organization setup is incomplete (active org but setup not done)
+                if (org.status === 'active' && !org.setup_completed) {
+                    // Fetch organization subscriptions for this owned org
+                    const { data: ownedOrgSubs } = await SubscriptionService.getSupabaseClient()
+                        .from('organization_subscriptions')
+                        .select('id, status, metadata')
+                        .eq('organization_id', org.id)
+                        .in('status', ['active', 'trialing']);
+                    
+                    logInfo('SubscriptionRoutes', 'Owned organization has incomplete setup - returning incomplete_organization_setup', {
+                        userId: req.user.id,
+                        organizationId: org.id,
+                        organizationName: org.name,
+                        status: org.status,
+                        setupCompleted: org.setup_completed
+                    });
+                    
+                    return res.json({
+                        success: true,
+                        data: {
+                            status: 'incomplete_organization_setup',
+                            message: 'Organization setup is incomplete. Complete organization setup to continue.',
+                            organization_id: org.id,
+                            organization_name: org.name,
+                            is_admin: true,
+                            setup_completed: org.setup_completed,
+                            active_subscriptions: (ownedOrgSubs || []).map(s => ({
+                                service_type: s.metadata?.service_type,
+                                plan_tier: s.metadata?.plan_tier,
+                                subscription_id: s.id
+                            }))
                         }
                     });
                 }
@@ -597,8 +681,49 @@ router.get('/status', authenticateToken, async (req, res) => {
             }
         }
 
-        // Case 2: User has no subscriptions and no organizations - completely new user
+        // Case 2: User has no subscriptions and no organizations - check for promo signup first
         if (!hasActiveSubscriptions && (!userRoles || userRoles.length === 0) && (!ownedOrganizations || ownedOrganizations.length === 0)) {
+            // Check if this is a promo signup user - they should skip to payment step
+            const { data: userData } = await SubscriptionService.getSupabaseClient()
+                .from('users')
+                .select('promo_signup, promo_code, desired_plan, promo_source')
+                .eq('id', req.user.id)
+                .single();
+            
+            if (userData?.promo_signup && userData?.desired_plan) {
+                // Parse desired_plan to extract service_type and plan_tier
+                // Format: "receptionist-starter", "receptionist-basic", "outbound-starter", etc.
+                const planParts = userData.desired_plan.split('-');
+                const serviceType = planParts[0]; // e.g., "receptionist"
+                const planTier = planParts[1]; // e.g., "starter"
+                
+                logInfo('SubscriptionRoutes', 'Promo signup user detected - skipping to payment step', {
+                    userId: req.user.id,
+                    promoCode: userData.promo_code,
+                    desiredPlan: userData.desired_plan,
+                    serviceType,
+                    planTier,
+                    promoSource: userData.promo_source
+                });
+                
+                return res.json({
+                    success: true,
+                    data: {
+                        status: 'promo_signup_pending_payment',
+                        message: 'Promo signup user - skip to payment step with promo code pre-applied.',
+                        organization_id: null,
+                        is_admin: false,
+                        promo_signup: true,
+                        promo_code: userData.promo_code,
+                        desired_plan: userData.desired_plan,
+                        service_type: serviceType,
+                        plan_tier: planTier,
+                        promo_source: userData.promo_source
+                    }
+                });
+            }
+            
+            // Regular new user - show full subscription flow
             return res.json({
                 success: true,
                 data: {
@@ -632,8 +757,8 @@ router.get('/status', authenticateToken, async (req, res) => {
                 const org = userRole.organizations;
                 const subscriptions = org.organization_subscriptions || [];
                 
-                // Check for active subscriptions (only for approved organizations)
-                const activeSubscriptions = subscriptions.filter(s => s.status === 'active');
+                // Check for active or trialing subscriptions (only for approved organizations)
+                const activeSubscriptions = subscriptions.filter(s => ['active', 'trialing'].includes(s.status));
                 
                 if (activeSubscriptions.length > 0) {
                     // User has active subscriptions and proper roles - they're good to go
@@ -930,7 +1055,7 @@ router.get('/allowance/:service_type', authenticateToken, async (req, res) => {
     try {
         const { service_type } = req.params;
         
-        if (!['receptionist', 'outbound'].includes(service_type)) {
+        if (!['receptionist', 'inbound', 'outbound'].includes(service_type)) {
             return res.status(400).json({
                 success: false,
                 error: 'Invalid service type. Must be receptionist or outbound'
@@ -970,7 +1095,7 @@ router.post('/track-usage', authenticateToken, async (req, res) => {
     try {
         const { service_type, call_count = 1, call_cost } = req.body;
         
-        if (!['receptionist', 'outbound'].includes(service_type)) {
+        if (!['receptionist', 'inbound', 'outbound'].includes(service_type)) {
             return res.status(400).json({
                 success: false,
                 error: 'Invalid service type. Must be receptionist or outbound'
@@ -1029,7 +1154,7 @@ router.post('/process-call-billing', authenticateToken, async (req, res) => {
             });
         }
 
-        if (!['receptionist', 'outbound'].includes(service_type)) {
+        if (!['receptionist', 'inbound', 'outbound'].includes(service_type)) {
             return res.status(400).json({
                 success: false,
                 error: 'Invalid service type. Must be receptionist or outbound'
@@ -1077,7 +1202,7 @@ router.post('/validate-call-allowance', authenticateToken, async (req, res) => {
     try {
         const { service_type } = req.body;
 
-        if (!['receptionist', 'outbound'].includes(service_type)) {
+        if (!['receptionist', 'inbound', 'outbound'].includes(service_type)) {
             return res.status(400).json({
                 success: false,
                 error: 'Invalid service type. Must be receptionist or outbound'
@@ -1260,6 +1385,185 @@ router.put('/:id/cancel', authenticateToken, async (req, res) => {
         res.status(500).json({
             success: false,
             error: 'Failed to cancel subscription',
+            message: error.message
+        });
+    }
+});
+
+/**
+ * POST /api/subscriptions/enterprise-interest
+ * Submit enterprise interest form for sales follow-up
+ */
+router.post('/enterprise-interest', authenticateToken, async (req, res) => {
+    try {
+        const { 
+            organizationName, 
+            contactName, 
+            email, 
+            phone, 
+            companySize, 
+            expectedCallVolume, 
+            useCase, 
+            additionalNotes 
+        } = req.body;
+        
+        if (!organizationName || !contactName || !email || !companySize || !expectedCallVolume || !useCase) {
+            return res.status(400).json({
+                success: false,
+                error: 'Missing required fields: organizationName, contactName, email, companySize, expectedCallVolume, useCase'
+            });
+        }
+
+        logInfo('SubscriptionRoutes', 'Enterprise interest submission received', {
+            userId: req.user.id,
+            organizationName,
+            contactName,
+            email,
+            companySize,
+            expectedCallVolume,
+            useCase
+        });
+
+        const result = await SubscriptionService.submitEnterpriseInterest({
+            user_id: req.user.id,
+            organization_name: organizationName,
+            contact_name: contactName,
+            email,
+            phone: phone || null,
+            company_size: companySize,
+            expected_call_volume: expectedCallVolume,
+            use_case: useCase,
+            additional_notes: additionalNotes || null
+        });
+
+        res.json({
+            success: true,
+            data: result,
+            message: 'Thank you for your interest! Our enterprise team will contact you within 24-48 hours.'
+        });
+    } catch (error) {
+        logError('SubscriptionRoutes', 'Error submitting enterprise interest', {
+            userId: req.user.id,
+            error: error.message
+        });
+        res.status(500).json({
+            success: false,
+            error: 'Failed to submit enterprise interest',
+            message: error.message
+        });
+    }
+});
+
+/**
+ * GET /api/subscriptions/did-pricing/:organizationId
+ * Get DID pricing info for subscription organizations
+ * Shows first-number-free eligibility and pricing breakdown
+ */
+router.get('/did-pricing/:organizationId', authenticateToken, async (req, res) => {
+    try {
+        const { organizationId } = req.params;
+        const { count } = req.query;
+        const numberOfDIDs = parseInt(count) || 1;
+
+        // Verify user is a member of this organization
+        const isMember = await verifyOrgMembership(req.user.id, organizationId);
+        if (!isMember && req.user.system_role !== 'master_admin') {
+            logWarn('SubscriptionRoutes', 'Unauthorized DID pricing access attempt', {
+                userId: req.user.id,
+                organizationId
+            });
+            return res.status(403).json({
+                success: false,
+                error: 'Access denied: you are not a member of this organization'
+            });
+        }
+
+        logInfo('SubscriptionRoutes', 'Getting DID pricing', { 
+            userId: req.user.id, 
+            organizationId,
+            numberOfDIDs
+        });
+
+        const billingService = new BillingService();
+        const pricing = await billingService.getSubscriptionDIDPricing(organizationId, numberOfDIDs);
+
+        res.json({
+            success: true,
+            data: pricing
+        });
+    } catch (error) {
+        logError('SubscriptionRoutes', 'Error getting DID pricing', { 
+            error: error.message,
+            organizationId: req.params.organizationId
+        });
+        res.status(500).json({
+            success: false,
+            error: 'Failed to get DID pricing',
+            message: error.message
+        });
+    }
+});
+
+/**
+ * POST /api/subscriptions/charge-did-upfront
+ * Charge subscription organization upfront for DID provisioning
+ * First number is free, subsequent numbers cost $1.50/month
+ */
+router.post('/charge-did-upfront', authenticateToken, async (req, res) => {
+    try {
+        const { organization_id, number_of_dids } = req.body;
+
+        if (!organization_id) {
+            return res.status(400).json({
+                success: false,
+                error: 'organization_id is required'
+            });
+        }
+
+        // Verify user is a member of this organization
+        const isMember = await verifyOrgMembership(req.user.id, organization_id);
+        if (!isMember && req.user.system_role !== 'master_admin') {
+            logWarn('SubscriptionRoutes', 'Unauthorized DID charge attempt', {
+                userId: req.user.id,
+                organizationId: organization_id
+            });
+            return res.status(403).json({
+                success: false,
+                error: 'Access denied: you are not a member of this organization'
+            });
+        }
+
+        const numberOfDIDs = parseInt(number_of_dids) || 1;
+
+        logInfo('SubscriptionRoutes', 'Charging DID upfront', { 
+            userId: req.user.id, 
+            organizationId: organization_id,
+            numberOfDIDs
+        });
+
+        const billingService = new BillingService();
+        const result = await billingService.chargeSubscriptionDIDUpfront(organization_id, numberOfDIDs);
+
+        if (result.success) {
+            res.json({
+                success: true,
+                data: result
+            });
+        } else {
+            res.status(402).json({
+                success: false,
+                error: result.error,
+                requiresPaymentMethod: result.requiresPaymentMethod
+            });
+        }
+    } catch (error) {
+        logError('SubscriptionRoutes', 'Error charging DID upfront', { 
+            error: error.message,
+            organizationId: req.body.organization_id
+        });
+        res.status(500).json({
+            success: false,
+            error: 'Failed to process DID charge',
             message: error.message
         });
     }

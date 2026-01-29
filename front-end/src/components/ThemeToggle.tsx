@@ -40,7 +40,7 @@ export function ThemeToggle() {
           transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
           className="absolute inset-0 flex items-center justify-center"
         >
-          <Sun className="w-5 h-5 text-yellow-400 group-hover:text-yellow-300" />
+          <Sun className="w-5 h-5 text-orange-500 group-hover:text-orange-400" />
         </motion.div>
       </div>
     </motion.button>

@@ -124,8 +124,10 @@ class ReceptionistWorkflowService {
 
     /**
      * Approve receptionist prompt
+     * Note: Auto-save to library is disabled by default for PE approval
+     * Use explicit save_to_library=true or call saveToLibrary separately
      */
-    async approvePrompt(agentId, organizationId, userId, notes = null) {
+    async approvePrompt(agentId, organizationId, userId, notes = null, autoSaveToLibrary = false) {
         try {
             logInfo('ReceptionistWorkflowService', `Approving receptionist ${agentId}`);
 
@@ -154,6 +156,20 @@ class ReceptionistWorkflowService {
                 performed_by: userId,
                 notes: notes || 'Prompt approved'
             });
+
+            // Save to library if explicitly requested
+            if (autoSaveToLibrary) {
+                try {
+                    await this.saveToLibrary(agentId, organizationId, userId, {
+                        name: data.agent_name || data.name,
+                        description: `Saved on approval - ${new Date().toLocaleDateString()}`
+                    });
+                    logInfo('ReceptionistWorkflowService', `Saved receptionist ${agentId} to library`);
+                } catch (libError) {
+                    // Don't fail approval if library save fails
+                    logError('ReceptionistWorkflowService', `Failed to save to library: ${libError.message}`);
+                }
+            }
 
             return data;
         } catch (error) {
@@ -207,10 +223,23 @@ class ReceptionistWorkflowService {
 
     /**
      * Save approved receptionist to library
+     * Includes idempotency check to prevent duplicates on re-save
      */
     async saveToLibrary(agentId, organizationId, userId, libraryData) {
         try {
             logInfo('ReceptionistWorkflowService', `Saving receptionist ${agentId} to library`);
+
+            // Idempotency check: see if this agent is already in the library
+            const { data: existingEntry } = await this.supabase
+                .from('receptionist_agent_library')
+                .select('id, name')
+                .eq('source_agent_id', agentId)
+                .maybeSingle();
+            
+            if (existingEntry) {
+                logInfo('ReceptionistWorkflowService', `Receptionist ${agentId} already in library (id: ${existingEntry.id}), skipping duplicate`);
+                return existingEntry; // Return existing entry instead of creating duplicate
+            }
 
             // Get receptionist configuration
             const { data: agent, error: agentError } = await this.supabase
@@ -240,9 +269,10 @@ class ReceptionistWorkflowService {
                 throw new Error('Failed to fetch prompt template');
             }
 
-            // Create library entry
+            // Create library entry with source_agent_id for idempotency tracking
             const libraryEntry = {
                 organization_id: organizationId,
+                source_agent_id: agentId, // For duplicate prevention
                 name: libraryData.name || agent.agent_name,
                 description: libraryData.description || `Approved receptionist configuration for ${agent.agent_name}`,
                 prompt: prompt.prompt_content,

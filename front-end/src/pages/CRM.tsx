@@ -153,7 +153,7 @@ export function CRM() {
   const hasActiveFilters = Object.keys(filters).length > 0;
 
   return (
-    <div className="min-h-screen bg-slate-900 p-6">
+    <div className="min-h-screen admin-surface p-6">
       <div className="max-w-[1920px] mx-auto space-y-6">
         {/* Header */}
         <motion.div
@@ -162,8 +162,8 @@ export function CRM() {
           className="flex items-center justify-between"
         >
           <div>
-            <h1 className="text-4xl font-bold text-white mb-2">Client Relationship Management</h1>
-            <p className="text-slate-400">Track and manage your client pipeline</p>
+            <h1 className="text-4xl font-bold text-theme-primary mb-2">Client Relationship Management</h1>
+            <p className="text-theme-secondary">Track and manage your client pipeline</p>
           </div>
           <motion.button
             whileHover={{ scale: 1.05 }}
@@ -188,18 +188,17 @@ export function CRM() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.05 }}
-                className="bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 
-                         p-6 hover:border-slate-600/50 transition-all duration-300 
-                         shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
+                className="surface-card backdrop-blur-xl rounded-xl border border-theme 
+                         p-6 hover:border-theme transition-all duration-300"
               >
                 <div className="flex items-start justify-between mb-4">
-                  <div className={`p-3 rounded-xl ${card.bgColor} border border-slate-700/50`}>
+                  <div className={`p-3 rounded-xl ${card.bgColor} border border-theme`}>
                     <Icon className={`w-6 h-6 ${card.iconColor}`} />
                   </div>
                 </div>
                 <div>
-                  <p className="text-slate-400 text-sm mb-1">{card.title}</p>
-                  <p className="text-3xl font-bold text-white">{card.value}</p>
+                  <p className="text-theme-secondary text-sm mb-1">{card.title}</p>
+                  <p className="text-3xl font-bold text-theme-primary">{card.value}</p>
                 </div>
               </motion.div>
             );
@@ -211,21 +210,20 @@ export function CRM() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
-          className="bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 
-                   p-6 shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
+          className="surface-card backdrop-blur-xl rounded-xl border border-theme p-6"
         >
           <div className="space-y-4">
             {/* Search Bar */}
             <div className="flex items-center gap-4">
               <div className="flex-1 relative">
-                <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
+                <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-theme-secondary" />
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={(e) => handleSearch(e.target.value)}
                   placeholder="Search clients by name, contact, email, phase, or action..."
-                  className="w-full pl-12 pr-4 py-3 bg-slate-700/50 text-white rounded-xl 
-                           border border-slate-600/50 focus:border-blue-500/50 focus:ring-2 
+                  className="w-full pl-12 pr-4 py-3 surface-muted text-theme-primary rounded-xl 
+                           border border-theme focus:border-blue-500/50 focus:ring-2 
                            focus:ring-blue-500/20 outline-none transition-all duration-300"
                 />
               </div>
@@ -234,9 +232,9 @@ export function CRM() {
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{ opacity: 1, scale: 1 }}
                   onClick={handleClearFilters}
-                  className="flex items-center gap-2 px-4 py-3 bg-slate-700/50 text-slate-300 
-                           rounded-xl hover:bg-slate-700 transition-all duration-300 border 
-                           border-slate-600/50"
+                  className="flex items-center gap-2 px-4 py-3 surface-muted text-theme-secondary 
+                           rounded-xl hover:opacity-80 transition-all duration-300 border 
+                           border-theme"
                 >
                   <X className="w-4 h-4" />
                   Clear Filters
@@ -251,7 +249,7 @@ export function CRM() {
                 <select
                   value={filters.status || ''}
                   onChange={(e) => handleFilterChange('status', e.target.value)}
-                  className="px-4 py-2 bg-slate-700/50 text-white rounded-lg border border-slate-600/50
+                  className="px-4 py-2 surface-muted text-theme-primary rounded-lg border border-theme
                            focus:border-blue-500/50 focus:ring-2 focus:ring-blue-500/20 outline-none
                            transition-all duration-300 appearance-none pr-10 cursor-pointer"
                 >
@@ -264,7 +262,7 @@ export function CRM() {
                   <option value="On Hold">On Hold</option>
                   <option value="Churned">Churned</option>
                 </select>
-                <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-theme-secondary pointer-events-none" />
               </div>
 
               {/* Priority Filter */}
@@ -272,7 +270,7 @@ export function CRM() {
                 <select
                   value={filters.priority || ''}
                   onChange={(e) => handleFilterChange('priority', e.target.value)}
-                  className="px-4 py-2 bg-slate-700/50 text-white rounded-lg border border-slate-600/50
+                  className="px-4 py-2 surface-muted text-theme-primary rounded-lg border border-theme
                            focus:border-blue-500/50 focus:ring-2 focus:ring-blue-500/20 outline-none
                            transition-all duration-300 appearance-none pr-10 cursor-pointer"
                 >
@@ -281,7 +279,7 @@ export function CRM() {
                   <option value="Medium">Medium Priority</option>
                   <option value="Low">Low Priority</option>
                 </select>
-                <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-theme-secondary pointer-events-none" />
               </div>
 
               {/* Sort By */}
@@ -289,7 +287,7 @@ export function CRM() {
                 <select
                   value={filters.sort_by || 'client_name'}
                   onChange={(e) => handleSortChange(e.target.value)}
-                  className="px-4 py-2 bg-slate-700/50 text-white rounded-lg border border-slate-600/50
+                  className="px-4 py-2 surface-muted text-theme-primary rounded-lg border border-theme
                            focus:border-blue-500/50 focus:ring-2 focus:ring-blue-500/20 outline-none
                            transition-all duration-300 appearance-none pr-10 cursor-pointer"
                 >
@@ -299,7 +297,7 @@ export function CRM() {
                   <option value="last_contact">Sort by Last Contact</option>
                   <option value="created_at">Sort by Date Added</option>
                 </select>
-                <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-theme-secondary pointer-events-none" />
               </div>
 
               {/* Sort Order Toggle */}
@@ -307,9 +305,9 @@ export function CRM() {
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => handleSortChange(filters.sort_by || 'client_name')}
-                className="flex items-center gap-2 px-4 py-2 bg-slate-700/50 text-slate-300 
-                         rounded-lg hover:bg-slate-700 transition-all duration-300 border 
-                         border-slate-600/50"
+                className="flex items-center gap-2 px-4 py-2 surface-muted text-theme-secondary 
+                         rounded-lg hover:opacity-80 transition-all duration-300 border 
+                         border-theme"
                 title={filters.sort_order === 'asc' ? 'Ascending' : 'Descending'}
               >
                 <ArrowUpDown className="w-4 h-4" />

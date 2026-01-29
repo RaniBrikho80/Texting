@@ -1,6 +1,5 @@
-import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Phone, Clock, AlertTriangle, CheckCircle2, TrendingUp, AlertCircle, Timer, Activity } from 'lucide-react';
+import { Phone, AlertTriangle, CheckCircle2, TrendingUp, AlertCircle, Activity } from 'lucide-react';
 
 interface UsageMeterProps {
   callsUsed: number;
@@ -8,11 +7,30 @@ interface UsageMeterProps {
   usagePercentage: number;
   quotaStatus: 'normal' | 'warning' | 'exceeded' | 'unlimited';
   daysRemaining: number;
+  billingPeriodEnd?: string | null;
   overageCalls?: number;
   estimatedOverageCost?: number;
   legitimacyRate?: number;
   loading?: boolean;
 }
+
+const calculateDaysRemaining = (endDate: string | null | undefined, fallbackDays: number): number => {
+  if (endDate) {
+    const end = new Date(endDate);
+    if (!isNaN(end.getTime()) && end.getFullYear() >= 2020 && end.getFullYear() <= 2100) {
+      const now = new Date();
+      const diffMs = end.getTime() - now.getTime();
+      const days = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+      if (days >= 0 && days <= 365) {
+        return days;
+      }
+    }
+  }
+  if (fallbackDays > 0 && fallbackDays <= 365) {
+    return fallbackDays;
+  }
+  return 30;
+};
 
 export function UsageMeter({
   callsUsed,
@@ -20,11 +38,13 @@ export function UsageMeter({
   usagePercentage,
   quotaStatus,
   daysRemaining,
+  billingPeriodEnd,
   overageCalls = 0,
   estimatedOverageCost = 0,
   legitimacyRate = 0,
   loading = false
 }: UsageMeterProps) {
+  const actualDaysRemaining = calculateDaysRemaining(billingPeriodEnd, daysRemaining);
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'normal': return 'text-emerald-400 bg-emerald-500/10 border-emerald-400/50';
@@ -110,7 +130,7 @@ export function UsageMeter({
             stroke="currentColor"
             strokeWidth="8"
             fill="none"
-            className="text-slate-700/50"
+            className="text-slate-300 dark:text-slate-700/50"
           />
           {/* Progress circle */}
           <motion.circle
@@ -169,11 +189,11 @@ export function UsageMeter({
 
         {callsIncluded !== 'unlimited' && (
           <div className="text-center">
-            <div className="text-lg font-semibold text-slate-300">
+            <div className="text-lg font-semibold text-slate-600 dark:text-slate-300">
               {typeof callsIncluded === 'number' ? (callsIncluded - callsUsed).toLocaleString() : 0} remaining
             </div>
             <div className="text-slate-400 text-sm">
-              {daysRemaining} days left in billing cycle
+              {actualDaysRemaining} days left in billing cycle
             </div>
           </div>
         )}
@@ -205,7 +225,7 @@ export function UsageMeter({
         {legitimacyRate > 0 && (
           <div className="billing-card rounded-xl p-4 border admin-border">
             <div className="flex items-center justify-between">
-              <span className="text-slate-300 text-sm font-medium">Call Legitimacy</span>
+              <span className="text-slate-600 dark:text-slate-300 text-sm font-medium">Call Legitimacy</span>
               <span className="text-emerald-400 font-bold">{legitimacyRate.toFixed(1)}%</span>
             </div>
             <div className="w-full billing-skeleton rounded-full h-2 mt-2">

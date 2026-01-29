@@ -172,6 +172,34 @@ export function SubscriptionGate({ children, onSubscriptionComplete }: Subscript
             return; // Exit early to prevent fallthrough
           }
           
+        case 'promo_signup_pending_payment':
+          // Promo signup user - skip directly to payment step (step 3) with promo code pre-filled
+          console.log('[SubscriptionGate] FLOW DECISION - Setting promo_signup_pending_payment flow', {
+            promoCode: data.promo_code,
+            desiredPlan: data.desired_plan,
+            serviceType: data.service_type,
+            planTier: data.plan_tier
+          });
+          setSubscriptionStatus({
+            requiresSubscription: true,
+            status: 'promo_signup_pending_payment',
+            reason: 'promo_signup',
+            userProfile: data.userProfile || {
+              system_role: 'user',
+              organizations: [],
+              hasActiveSubscription: false,
+              bypassedDueToRole: false
+            },
+            promo_code: data.promo_code,
+            desired_plan: data.desired_plan,
+            service_type: data.service_type,
+            plan_tier: data.plan_tier,
+            promo_source: data.promo_source
+          });
+          setInitialOnboardingStep(3); // Skip to payment step (step 3)
+          setIsRenewalFlow(false);
+          break;
+          
         case 'new_user':
           // Show new subscription flow
           console.log('[SubscriptionGate] FLOW DECISION - Setting new_user flow');
@@ -505,6 +533,9 @@ export function SubscriptionGate({ children, onSubscriptionComplete }: Subscript
         organizationName={subscriptionStatus.organization_name}
         subscriptionId={subscriptionStatus.subscriptionId} // Pass the subscription ID
         initialStep={initialOnboardingStep} // Pass the determined initial step
+        promoCode={subscriptionStatus.promo_code} // Pass promo code for promo signups
+        preSelectedService={subscriptionStatus.service_type} // Pass pre-selected service type
+        preSelectedPlanTier={subscriptionStatus.plan_tier} // Pass pre-selected plan tier
       />
     );
   }

@@ -96,12 +96,16 @@ class BillingService {
                     }
                 }
                 
+                // Determine billing category based on usage type and context
+                const category = this.determineBillingCategory(usageType, metadata);
+                
                 // Insert usage record with enhanced metadata
                 const usageRecordData = {
                     organization_id: organizationId,
                     call_id: metadata.call_id || null,
                     campaign_id: metadata.campaign_id || null,
                     usage_type: usageType,
+                    category: category,
                     description: metadata.description || `${usageType} usage`,
                     started_at: metadata.started_at || new Date().toISOString(),
                     ended_at: metadata.ended_at || new Date().toISOString(),
@@ -171,10 +175,11 @@ class BillingService {
                             {
                                 ...metadata,
                                 usage_record_id: data.id,
+                                usage_type: usageType,  // Explicitly include for category inference
                                 duration_seconds: durationSeconds,
                                 billable_duration_seconds: billableDuration
                             },
-                            { allowNegativeBalance: true }  // CRITICAL: Always record the charge, even if it creates debt
+                            { allowNegativeBalance: true, category: category }  // CRITICAL: Pass the category explicitly
                         );
                         
                         transactionId = deductionResult.transactionId;
@@ -380,6 +385,58 @@ class BillingService {
             quantity,
             totalCostCents
         };
+    }
+
+    /**
+     * Determine billing category based on usage type and metadata
+     * Categories: outbound_calling, inbound_calling, cps_capacity, sms, did_rental
+     * @param {string} usageType - Type of usage
+     * @param {Object} metadata - Usage metadata
+     * @returns {string} Billing category
+     */
+    determineBillingCategory(usageType, metadata = {}) {
+        // SMS-related usage
+        if (usageType.toLowerCase().includes('sms') || usageType.toLowerCase().includes('text')) {
+            return 'sms';
+        }
+        
+        // DID-related usage (phone number rentals)
+        if (usageType.toLowerCase().includes('did') || 
+            usageType.toLowerCase().includes('phone_number') ||
+            usageType === 'did_rental' || 
+            usageType === 'did_purchase' ||
+            usageType === 'did_monthly') {
+            return 'did_rental';
+        }
+        
+        // CPS capacity charges
+        if (usageType.toLowerCase().includes('cps') || usageType === 'cps_charge') {
+            return 'cps_capacity';
+        }
+        
+        // Call-related usage - determine inbound vs outbound
+        if (usageType === 'ultravox_call' || usageType === 'twilio_call' || usageType === 'twilio_connection_fee') {
+            // If campaign_id is present, it's an outbound (campaign) call
+            if (metadata.campaign_id) {
+                return 'outbound_calling';
+            }
+            // If service_type is receptionist or no campaign_id, it's inbound
+            if (metadata.service_type === 'receptionist' || 
+                metadata.is_receptionist === true || 
+                metadata.call_type === 'inbound') {
+                return 'inbound_calling';
+            }
+            // Default to inbound for calls without campaign_id
+            return 'inbound_calling';
+        }
+        
+        // Default: try to infer from metadata
+        if (metadata.campaign_id) {
+            return 'outbound_calling';
+        }
+        
+        // Fallback - return null for unknown categories
+        return null;
     }
 
     /**
@@ -1288,6 +1345,7 @@ class BillingService {
      * @param {Object} metadata - Additional metadata
      * @param {Object} options - Additional options
      * @param {boolean} options.allowNegativeBalance - Allow this charge to create a negative balance (use for essential charges like DID billing)
+     * @param {string} options.category - Billing category (outbound_calling, inbound_calling, cps_capacity, sms, did_rental)
      * @returns {Promise<Object>} Transaction result
      */
     async debitBalance(organizationId, amount, description, referenceType = 'did_purchase', referenceId = null, metadata = {}, options = {}) {
@@ -1301,6 +1359,9 @@ class BillingService {
             // Callers must explicitly opt-in via options.allowNegativeBalance
             const allowNegativeBalance = options.allowNegativeBalance === true;
             
+            // Determine billing category from options or infer from context
+            const category = options.category || this.inferCategoryFromContext(referenceType, description, metadata);
+            
             // Check if organization has sufficient balance (skip if allowNegativeBalance is set)
             if (!allowNegativeBalance) {
                 const balance = await this.getOrganizationBalance(organizationId);
@@ -1308,6 +1369,12 @@ class BillingService {
                     throw new Error('Insufficient balance');
                 }
             }
+
+            // Include category in metadata for tracking
+            const enhancedMetadata = {
+                ...metadata,
+                billing_category: category
+            };
 
             // Use the database function to create the transaction (negative amount for debit)
             const { data, error } = await this.supabase.rpc('create_balance_transaction', {
@@ -1320,14 +1387,24 @@ class BillingService {
                 p_reference_id: referenceId,
                 p_processed_by: null,
                 p_stripe_payment_intent_id: null,
-                p_metadata: metadata
+                p_metadata: enhancedMetadata
             });
 
             if (error) {
                 throw new Error(`Failed to debit balance: ${error.message}`);
             }
 
-            billingLog(`Debited $${amount} from organization ${organizationId}`);
+            // Update the transaction with the category column (if column exists)
+            if (category && data) {
+                await this.supabase
+                    .from('balance_transactions')
+                    .update({ category })
+                    .eq('id', data)
+                    .then(() => {})
+                    .catch(() => {}); // Silently fail if column doesn't exist yet
+            }
+
+            billingLog(`Debited $${amount} from organization ${organizationId} (category: ${category})`);
             
             // Check balance after deduction and send notifications if needed (don't await to avoid slowing down)
             this.checkBalanceAndNotify(organizationId).catch(e => 
@@ -1338,12 +1415,69 @@ class BillingService {
                 success: true,
                 transactionId: data,
                 amount,
-                organizationId
+                organizationId,
+                category
             };
         } catch (error) {
             console.error(`Failed to debit balance for organization ${organizationId}:`, error);
             throw error;
         }
+    }
+
+    /**
+     * Infer billing category from context when not explicitly provided
+     * @param {string} referenceType - Reference type
+     * @param {string} description - Transaction description
+     * @param {Object} metadata - Transaction metadata
+     * @returns {string|null} Inferred category
+     */
+    inferCategoryFromContext(referenceType, description, metadata = {}) {
+        const descLower = (description || '').toLowerCase();
+        const refLower = (referenceType || '').toLowerCase();
+        const usageType = (metadata.usage_type || '').toLowerCase();
+        
+        // CPS capacity
+        if (refLower.includes('cps') || descLower.includes('cps') || descLower.includes('calls per second')) {
+            return 'cps_capacity';
+        }
+        
+        // DID rental
+        if (refLower.includes('did') || refLower.includes('phone') || 
+            descLower.includes('did') || descLower.includes('phone number') ||
+            refLower === 'did_purchase' || refLower === 'did_rental') {
+            return 'did_rental';
+        }
+        
+        // SMS
+        if (refLower.includes('sms') || descLower.includes('sms') || descLower.includes('text') ||
+            usageType.includes('sms')) {
+            return 'sms';
+        }
+        
+        // Call-related - check for explicit usage types first
+        const isCallRelated = descLower.includes('call') || 
+            descLower.includes('ultravox') || 
+            descLower.includes('twilio') ||
+            usageType.includes('call') ||
+            usageType.includes('ultravox') ||
+            usageType.includes('twilio') ||
+            refLower.includes('call');
+            
+        if (isCallRelated || metadata.call_id) {
+            // Outbound: has campaign_id
+            if (metadata.campaign_id) {
+                return 'outbound_calling';
+            }
+            // Inbound: no campaign_id (receptionist, custom agents)
+            return 'inbound_calling';
+        }
+        
+        // Check metadata for campaign hints (outbound calling)
+        if (metadata.campaign_id) {
+            return 'outbound_calling';
+        }
+        
+        return null;
     }
 
     /**
@@ -1515,6 +1649,12 @@ class BillingService {
             }
 
             console.log(`✅ Created DID usage record for ${usageType}: $${totalCost.toFixed(2)} for organization ${organizationId}`);
+            
+            // For non-autoBill (subscription) orgs, check if pending charges exceed threshold
+            if (!autoBill) {
+                await this.checkAndProcessPendingDIDCharges(organizationId);
+            }
+            
             return {
                 success: true,
                 usageRecordId: data.id,
@@ -1525,6 +1665,492 @@ class BillingService {
             };
         } catch (error) {
             console.error(`Failed to create usage record for organization ${organizationId}:`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Get pending DID charges for a subscription organization
+     * @param {string} organizationId - Organization ID
+     * @returns {Promise<Object>} Pending charges total and records
+     */
+    async getPendingDIDCharges(organizationId) {
+        try {
+            const { data: records, error } = await this.supabase
+                .from('did_usage_records')
+                .select('id, total_cost, usage_type, phone_number_id, created_at')
+                .eq('organization_id', organizationId)
+                .is('billed_at', null);
+
+            if (error) {
+                throw new Error(`Failed to get pending DID charges: ${error.message}`);
+            }
+
+            const totalPending = (records || []).reduce((sum, r) => sum + (r.total_cost || 0), 0);
+            return {
+                records: records || [],
+                totalPending,
+                count: (records || []).length
+            };
+        } catch (error) {
+            console.error(`Failed to get pending DID charges for org ${organizationId}:`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Check and process pending DID charges if they exceed the threshold
+     * Auto-charges the customer's card when pending charges exceed $50
+     * @param {string} organizationId - Organization ID
+     * @param {number} threshold - Threshold in dollars (default $50)
+     * @returns {Promise<Object|null>} Charge result or null if not triggered
+     */
+    async checkAndProcessPendingDIDCharges(organizationId, threshold = 50) {
+        try {
+            const pending = await this.getPendingDIDCharges(organizationId);
+            
+            if (pending.totalPending < threshold) {
+                return null; // Not enough to trigger auto-charge
+            }
+
+            console.log(`[BillingService] 💳 Pending DID charges ($${pending.totalPending.toFixed(2)}) exceed threshold ($${threshold}), triggering auto-charge for org ${organizationId}`);
+
+            // Get organization to check if it's a subscription org with Stripe customer
+            const { data: org, error: orgError } = await this.supabase
+                .from('organizations')
+                .select('id, name, billing_model, stripe_customer_id_live, stripe_customer_id_test')
+                .eq('id', organizationId)
+                .single();
+
+            if (orgError || !org) {
+                console.warn(`[BillingService] Cannot find org ${organizationId} for auto-charge`);
+                return null;
+            }
+
+            // Only process subscription organizations
+            if (org.billing_model !== 'subscription') {
+                console.log(`[BillingService] Org ${organizationId} is not subscription model, skipping auto-charge`);
+                return null;
+            }
+
+            // Get the appropriate Stripe customer ID
+            const stripeSecretKey = process.env.STRIPE_SECRET_KEY || '';
+            const isLiveMode = stripeSecretKey.startsWith('sk_live_');
+            const stripeCustomerId = isLiveMode ? org.stripe_customer_id_live : org.stripe_customer_id_test;
+
+            if (!stripeCustomerId) {
+                console.warn(`[BillingService] No Stripe customer ID for subscription org ${organizationId}`);
+                return null;
+            }
+
+            // Use the static import from top of file
+            const stripeService = new StripeService();
+
+            // Execute subscription DID charge (doesn't add credits, just charges for DID costs)
+            const chargeResult = await stripeService.chargeSubscriptionDIDCosts(
+                organizationId,
+                pending.totalPending,
+                stripeCustomerId,
+                { recordCount: pending.records.length }
+            );
+
+            if (chargeResult.success) {
+                // Mark all pending records as billed
+                const recordIds = pending.records.map(r => r.id);
+                const now = new Date().toISOString();
+
+                const { error: updateError } = await this.supabase
+                    .from('did_usage_records')
+                    .update({ billed_at: now })
+                    .in('id', recordIds);
+
+                if (updateError) {
+                    console.error(`[BillingService] Failed to mark DID records as billed:`, updateError);
+                } else {
+                    console.log(`[BillingService] ✅ Marked ${recordIds.length} DID usage records as billed`);
+                }
+
+                return {
+                    success: true,
+                    chargedAmount: pending.totalPending,
+                    recordsBilled: recordIds.length,
+                    paymentIntentId: chargeResult.paymentIntentId
+                };
+            } else {
+                console.error(`[BillingService] Auto-charge failed for org ${organizationId}:`, chargeResult.error);
+                return {
+                    success: false,
+                    error: chargeResult.error,
+                    pendingAmount: pending.totalPending
+                };
+            }
+        } catch (error) {
+            console.error(`[BillingService] Error processing pending DID charges for org ${organizationId}:`, error);
+            return null;
+        }
+    }
+
+    /**
+     * Check if a subscription organization is eligible for their first free DID
+     * First phone number is free for subscription accounts
+     * @param {string} organizationId - Organization ID
+     * @returns {Promise<Object>} { isFirstNumberFree, existingDIDCount, isSubscriptionOrg }
+     */
+    async checkFirstNumberFreeEligibility(organizationId) {
+        try {
+            // Get organization to check billing model
+            const { data: org, error: orgError } = await this.supabase
+                .from('organizations')
+                .select('id, name, billing_model')
+                .eq('id', organizationId)
+                .single();
+
+            if (orgError || !org) {
+                console.warn(`[BillingService] Cannot find org ${organizationId} for first number check`);
+                return { isFirstNumberFree: false, existingDIDCount: 0, isSubscriptionOrg: false };
+            }
+
+            const isSubscriptionOrg = org.billing_model === 'subscription';
+
+            // Count existing active phone numbers for this organization
+            const { count, error: countError } = await this.supabase
+                .from('phone_numbers')
+                .select('*', { count: 'exact', head: true })
+                .eq('organization_id', organizationId)
+                .eq('is_active', true);
+
+            if (countError) {
+                console.error(`[BillingService] Error counting DIDs for org ${organizationId}:`, countError);
+                return { isFirstNumberFree: false, existingDIDCount: 0, isSubscriptionOrg };
+            }
+
+            const existingDIDCount = count || 0;
+            const isFirstNumberFree = isSubscriptionOrg && existingDIDCount === 0;
+
+            console.log(`[BillingService] First number check for org ${organizationId}: isSubscription=${isSubscriptionOrg}, existingDIDs=${existingDIDCount}, firstFree=${isFirstNumberFree}`);
+
+            return {
+                isFirstNumberFree,
+                existingDIDCount,
+                isSubscriptionOrg,
+                pricePerMonth: isFirstNumberFree ? 0 : 1.50
+            };
+        } catch (error) {
+            console.error(`[BillingService] Error checking first number eligibility for org ${organizationId}:`, error);
+            return { isFirstNumberFree: false, existingDIDCount: 0, isSubscriptionOrg: false };
+        }
+    }
+
+    /**
+     * Charge a subscription organization upfront for DID provisioning
+     * First number is free, subsequent numbers cost $1.50
+     * @param {string} organizationId - Organization ID
+     * @param {number} numberOfDIDs - Number of DIDs being provisioned
+     * @returns {Promise<Object>} Charge result
+     */
+    async chargeSubscriptionDIDUpfront(organizationId, numberOfDIDs = 1) {
+        try {
+            const eligibility = await this.checkFirstNumberFreeEligibility(organizationId);
+
+            if (!eligibility.isSubscriptionOrg) {
+                // Non-subscription orgs use balance-based billing, no upfront charge
+                return { 
+                    success: true, 
+                    charged: false, 
+                    reason: 'not_subscription_org',
+                    message: 'Organization uses balance-based billing'
+                };
+            }
+
+            // Calculate how many DIDs need to be charged
+            let freeNumbers = eligibility.isFirstNumberFree ? 1 : 0;
+            let chargeableNumbers = Math.max(0, numberOfDIDs - freeNumbers);
+            let totalCharge = chargeableNumbers * 1.50;
+
+            if (totalCharge === 0) {
+                return {
+                    success: true,
+                    charged: false,
+                    reason: 'first_number_free',
+                    message: 'First phone number is free for your subscription!',
+                    freeNumbers,
+                    chargeableNumbers: 0,
+                    totalCharge: 0
+                };
+            }
+
+            // Get Stripe customer ID
+            const { data: org, error: orgError } = await this.supabase
+                .from('organizations')
+                .select('stripe_customer_id_live, stripe_customer_id_test')
+                .eq('id', organizationId)
+                .single();
+
+            if (orgError || !org) {
+                return { 
+                    success: false, 
+                    error: 'Organization not found',
+                    requiresPaymentMethod: true
+                };
+            }
+
+            const stripeSecretKey = process.env.STRIPE_SECRET_KEY || '';
+            const isLiveMode = stripeSecretKey.startsWith('sk_live_');
+            const stripeCustomerId = isLiveMode ? org.stripe_customer_id_live : org.stripe_customer_id_test;
+
+            if (!stripeCustomerId) {
+                return { 
+                    success: false, 
+                    error: 'No payment method on file. Please add a payment method to continue.',
+                    requiresPaymentMethod: true
+                };
+            }
+
+            // Charge via Stripe
+            const stripeService = new StripeService();
+            const chargeResult = await stripeService.chargeSubscriptionDIDCosts(
+                organizationId,
+                totalCharge,
+                stripeCustomerId,
+                { 
+                    type: 'did_provisioning_upfront',
+                    numberOfDIDs: chargeableNumbers,
+                    freeNumbers
+                }
+            );
+
+            if (chargeResult.success) {
+                // Create a one-time payment token for provisioning verification
+                const paymentToken = `didpay_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
+                
+                // Store payment token in stripe_payments for server-side verification
+                const { error: insertError } = await this.supabase
+                    .from('stripe_payments')
+                    .insert({
+                        organization_id: organizationId,
+                        stripe_payment_id: chargeResult.paymentIntentId,
+                        amount: totalCharge,
+                        status: 'succeeded',
+                        payment_type: 'did_upfront',
+                        metadata: {
+                            payment_token: paymentToken,
+                            did_count: chargeableNumbers,
+                            consumed: false,
+                            expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString()
+                        },
+                        created_at: new Date().toISOString()
+                    });
+                
+                if (insertError) {
+                    console.error(`[BillingService] Failed to store payment token:`, insertError);
+                    return {
+                        success: false,
+                        error: 'Failed to record payment. Please try again.',
+                        requiresRetry: true
+                    };
+                }
+                
+                console.log(`[BillingService] ✅ Charged subscription org ${organizationId} $${totalCharge.toFixed(2)} for ${chargeableNumbers} DID(s), token: ${paymentToken}`);
+                return {
+                    success: true,
+                    charged: true,
+                    freeNumbers,
+                    chargeableNumbers,
+                    totalCharge,
+                    paymentIntentId: chargeResult.paymentIntentId,
+                    paymentToken,
+                    message: `Successfully charged $${totalCharge.toFixed(2)} for ${chargeableNumbers} phone number(s)`
+                };
+            } else {
+                return {
+                    success: false,
+                    error: chargeResult.error || 'Payment failed',
+                    requiresPaymentMethod: chargeResult.error?.includes('payment method')
+                };
+            }
+        } catch (error) {
+            console.error(`[BillingService] Error charging subscription DID upfront for org ${organizationId}:`, error);
+            return { 
+                success: false, 
+                error: error.message || 'Payment processing failed'
+            };
+        }
+    }
+
+    /**
+     * Verify and consume a DID payment token for provisioning (truly atomic operation)
+     * Uses single UPDATE with all validation in WHERE clause for race-condition safety
+     * @param {string} organizationId - Organization ID
+     * @param {string} paymentToken - Payment token from chargeSubscriptionDIDUpfront
+     * @param {number} requestedDIDs - Number of DIDs being provisioned
+     * @returns {Promise<Object>} { valid, error, paidDIDCount }
+     */
+    async verifyAndConsumeDIDPaymentToken(organizationId, paymentToken, requestedDIDs) {
+        try {
+            if (!paymentToken) {
+                return { valid: false, error: 'No payment token provided' };
+            }
+
+            const now = new Date().toISOString();
+            
+            // TRULY ATOMIC: Single UPDATE that validates and consumes in one operation
+            // All conditions (token match, not consumed, not expired, sufficient count) 
+            // are checked in the WHERE clause so concurrent requests cannot both succeed
+            const { data: updateResult, error: updateError } = await this.supabase
+                .rpc('consume_did_payment_token', {
+                    p_organization_id: organizationId,
+                    p_payment_token: paymentToken,
+                    p_requested_dids: requestedDIDs,
+                    p_consumed_at: now
+                });
+
+            // If RPC doesn't exist, fall back to conditional update approach
+            if (updateError && updateError.message?.includes('function') && updateError.message?.includes('does not exist')) {
+                console.log(`[BillingService] RPC not available, using fallback atomic update`);
+                return await this._fallbackAtomicTokenConsume(organizationId, paymentToken, requestedDIDs, now);
+            }
+
+            if (updateError) {
+                console.error(`[BillingService] Token consumption error:`, updateError);
+                return { valid: false, error: 'Payment verification failed' };
+            }
+
+            // RPC returns the result of consumption attempt
+            if (!updateResult || !updateResult.success) {
+                const errorMsg = updateResult?.error || 'Payment token invalid, expired, or already used';
+                console.warn(`[BillingService] Token ${paymentToken} failed: ${errorMsg}`);
+                return { valid: false, error: errorMsg };
+            }
+
+            console.log(`[BillingService] ✅ Payment token ${paymentToken} atomically consumed for org ${organizationId}`);
+            return { 
+                valid: true, 
+                paidDIDCount: updateResult.did_count,
+                paymentId: updateResult.payment_id
+            };
+        } catch (error) {
+            console.error(`[BillingService] Error verifying payment token:`, error);
+            return { valid: false, error: error.message };
+        }
+    }
+
+    /**
+     * Fallback atomic token consumption using conditional UPDATE
+     * Used when RPC function doesn't exist in database
+     */
+    async _fallbackAtomicTokenConsume(organizationId, paymentToken, requestedDIDs, consumedAt) {
+        // Find matching payment first to get metadata
+        const { data: payments, error: fetchError } = await this.supabase
+            .from('stripe_payments')
+            .select('*')
+            .eq('organization_id', organizationId)
+            .eq('payment_type', 'did_upfront')
+            .eq('status', 'succeeded')
+            .order('created_at', { ascending: false })
+            .limit(10);
+
+        if (fetchError || !payments || payments.length === 0) {
+            return { valid: false, error: 'No valid payment found' };
+        }
+
+        // Find the payment with matching token that hasn't been consumed
+        const payment = payments.find(p => 
+            p.metadata?.payment_token === paymentToken && 
+            p.metadata?.consumed !== true
+        );
+
+        if (!payment) {
+            return { valid: false, error: 'Payment token invalid or already used' };
+        }
+
+        // Check expiration (10 minute window)
+        const expiresAt = new Date(payment.metadata.expires_at);
+        if (new Date() > expiresAt) {
+            return { valid: false, error: 'Payment token expired' };
+        }
+
+        // Verify DID count - allow payment to cover >= requested DIDs
+        const paidDIDCount = payment.metadata.did_count;
+        if (paidDIDCount < requestedDIDs) {
+            return { 
+                valid: false, 
+                error: `Payment covers ${paidDIDCount} DIDs but ${requestedDIDs} requested` 
+            };
+        }
+
+        // ATOMIC UPDATE: Update only if not yet consumed
+        // Check both boolean false and absence of consumed key
+        const { data: updateResult, error: updateError, count } = await this.supabase
+            .from('stripe_payments')
+            .update({
+                metadata: {
+                    ...payment.metadata,
+                    consumed: true,
+                    consumed_at: consumedAt,
+                    actual_dids_provisioned: requestedDIDs
+                }
+            })
+            .eq('id', payment.id)
+            .or('metadata->>consumed.is.null,metadata->>consumed.eq.false')
+            .select();
+
+        // If no rows updated, token was already consumed by concurrent request
+        if (updateError || !updateResult || updateResult.length === 0) {
+            console.warn(`[BillingService] Token ${paymentToken} already consumed by concurrent request (fallback)`);
+            return { valid: false, error: 'Payment token already used by another request' };
+        }
+
+        console.log(`[BillingService] ✅ Token ${paymentToken} consumed via fallback method`);
+        return { 
+            valid: true, 
+            paidDIDCount,
+            paymentId: payment.id
+        };
+    }
+
+    /**
+     * Get subscription DID pricing info for display in UI
+     * @param {string} organizationId - Organization ID
+     * @param {number} numberOfDIDs - Number of DIDs to price
+     * @returns {Promise<Object>} Pricing breakdown
+     */
+    async getSubscriptionDIDPricing(organizationId, numberOfDIDs = 1) {
+        try {
+            const eligibility = await this.checkFirstNumberFreeEligibility(organizationId);
+
+            if (!eligibility.isSubscriptionOrg) {
+                return {
+                    isSubscriptionOrg: false,
+                    message: 'Enterprise billing - DIDs billed through balance'
+                };
+            }
+
+            let freeNumbers = eligibility.isFirstNumberFree ? Math.min(1, numberOfDIDs) : 0;
+            let chargeableNumbers = Math.max(0, numberOfDIDs - freeNumbers);
+            let upfrontCharge = chargeableNumbers * 1.50;
+            let monthlyRecurring = numberOfDIDs * 1.50; // All numbers have monthly fee after first month
+
+            return {
+                isSubscriptionOrg: true,
+                existingDIDCount: eligibility.existingDIDCount,
+                isFirstNumberFree: eligibility.isFirstNumberFree,
+                numberOfDIDs,
+                freeNumbers,
+                chargeableNumbers,
+                pricePerNumber: 1.50,
+                upfrontCharge,
+                monthlyRecurring,
+                gracePeriodDays: 30,
+                messages: {
+                    pricing: freeNumbers > 0 
+                        ? `Your first number is FREE! Additional numbers are $1.50/month each.`
+                        : `Each phone number costs $1.50/month.`,
+                    monthlyFee: `This is a monthly fee to keep your number(s) active and maintained.`,
+                    paymentWarning: `Please keep a valid payment method on file. If payment fails, your number(s) may be released after 30 days.`
+                }
+            };
+        } catch (error) {
+            console.error(`[BillingService] Error getting subscription DID pricing:`, error);
             throw error;
         }
     }

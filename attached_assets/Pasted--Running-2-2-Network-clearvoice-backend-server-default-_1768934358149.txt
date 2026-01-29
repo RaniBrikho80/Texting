@@ -1,0 +1,149 @@
++] Running 2/2
+ ✔ Network clearvoice-backend-server_default  Created                                                       0.0s 
+ ✔ Container ClearVoice-Backend               Started                                                       0.2s 
+root@Main:~/ClearVoice-Backend-Server# docker logs -f --tail 200 ClearVoice-Backend
+
+> twilio-outgoing-quickstart-js@0.0.1 start /app
+> NODE_ENV=${NODE_ENV:-development} node --env-file=.env index.js
+
+file:///app/src/shared/workers/BackgroundJobScheduler.js:666
+            const breachedItems = itemsWithSLA.filter(i => i.sla_status === 'breach' || i.sla_status === 'critical_breach');
+            ^^^^^
+
+SyntaxError: Unexpected token 'const'
+    at compileSourceTextModule (node:internal/modules/esm/utils:346:16)
+    at ModuleLoader.moduleStrategy (node:internal/modules/esm/translators:146:18)
+    at #translate (node:internal/modules/esm/loader:497:12)
+    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:544:27)
+
+Node.js v20.20.0
+ ELIFECYCLE  Command failed with exit code 1.
+
+> twilio-outgoing-quickstart-js@0.0.1 start /app
+> NODE_ENV=${NODE_ENV:-development} node --env-file=.env index.js
+
+file:///app/src/shared/workers/BackgroundJobScheduler.js:666
+            const breachedItems = itemsWithSLA.filter(i => i.sla_status === 'breach' || i.sla_status === 'critical_breach');
+            ^^^^^
+
+SyntaxError: Unexpected token 'const'
+    at compileSourceTextModule (node:internal/modules/esm/utils:346:16)
+    at ModuleLoader.moduleStrategy (node:internal/modules/esm/translators:146:18)
+    at #translate (node:internal/modules/esm/loader:497:12)
+    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:544:27)
+
+Node.js v20.20.0
+ ELIFECYCLE  Command failed with exit code 1.
+
+> twilio-outgoing-quickstart-js@0.0.1 start /app
+> NODE_ENV=${NODE_ENV:-development} node --env-file=.env index.js
+
+file:///app/src/shared/workers/BackgroundJobScheduler.js:666
+            const breachedItems = itemsWithSLA.filter(i => i.sla_status === 'breach' || i.sla_status === 'critical_breach');
+            ^^^^^
+
+SyntaxError: Unexpected token 'const'
+    at compileSourceTextModule (node:internal/modules/esm/utils:346:16)
+    at ModuleLoader.moduleStrategy (node:internal/modules/esm/translators:146:18)
+    at #translate (node:internal/modules/esm/loader:497:12)
+    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:544:27)
+
+Node.js v20.20.0
+ ELIFECYCLE  Command failed with exit code 1.
+
+> twilio-outgoing-quickstart-js@0.0.1 start /app
+> NODE_ENV=${NODE_ENV:-development} node --env-file=.env index.js
+
+file:///app/src/shared/workers/BackgroundJobScheduler.js:666
+            const breachedItems = itemsWithSLA.filter(i => i.sla_status === 'breach' || i.sla_status === 'critical_breach');
+            ^^^^^
+
+SyntaxError: Unexpected token 'const'
+    at compileSourceTextModule (node:internal/modules/esm/utils:346:16)
+    at ModuleLoader.moduleStrategy (node:internal/modules/esm/translators:146:18)
+    at #translate (node:internal/modules/esm/loader:497:12)
+    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:544:27)
+
+Node.js v20.20.0
+ ELIFECYCLE  Command failed with exit code 1.
+
+> twilio-outgoing-quickstart-js@0.0.1 start /app
+> NODE_ENV=${NODE_ENV:-development} node --env-file=.env index.js
+
+file:///app/src/shared/workers/BackgroundJobScheduler.js:666
+            const breachedItems = itemsWithSLA.filter(i => i.sla_status === 'breach' || i.sla_status === 'critical_breach');
+            ^^^^^
+
+SyntaxError: Unexpected token 'const'
+    at compileSourceTextModule (node:internal/modules/esm/utils:346:16)
+    at ModuleLoader.moduleStrategy (node:internal/modules/esm/translators:146:18)
+    at #translate (node:internal/modules/esm/loader:497:12)
+    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:544:27)
+
+Node.js v20.20.0
+ ELIFECYCLE  Command failed with exit code 1.
+
+> twilio-outgoing-quickstart-js@0.0.1 start /app
+> NODE_ENV=${NODE_ENV:-development} node --env-file=.env index.js
+
+file:///app/src/shared/workers/BackgroundJobScheduler.js:666
+            const breachedItems = itemsWithSLA.filter(i => i.sla_status === 'breach' || i.sla_status === 'critical_breach');
+            ^^^^^
+
+SyntaxError: Unexpected token 'const'
+    at compileSourceTextModule (node:internal/modules/esm/utils:346:16)
+    at ModuleLoader.moduleStrategy (node:internal/modules/esm/translators:146:18)
+    at #translate (node:internal/modules/esm/loader:497:12)
+    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:544:27)
+
+Node.js v20.20.0
+ ELIFECYCLE  Command failed with exit code 1.
+
+> twilio-outgoing-quickstart-js@0.0.1 start /app
+> NODE_ENV=${NODE_ENV:-development} node --env-file=.env index.js
+
+file:///app/src/shared/workers/BackgroundJobScheduler.js:666
+            const breachedItems = itemsWithSLA.filter(i => i.sla_status === 'breach' || i.sla_status === 'critical_breach');
+            ^^^^^
+
+SyntaxError: Unexpected token 'const'
+    at compileSourceTextModule (node:internal/modules/esm/utils:346:16)
+    at ModuleLoader.moduleStrategy (node:internal/modules/esm/translators:146:18)
+    at #translate (node:internal/modules/esm/loader:497:12)
+    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:544:27)
+
+Node.js v20.20.0
+ ELIFECYCLE  Command failed with exit code 1.
+
+> twilio-outgoing-quickstart-js@0.0.1 start /app
+> NODE_ENV=${NODE_ENV:-development} node --env-file=.env index.js
+
+file:///app/src/shared/workers/BackgroundJobScheduler.js:666
+            const breachedItems = itemsWithSLA.filter(i => i.sla_status === 'breach' || i.sla_status === 'critical_breach');
+            ^^^^^
+
+SyntaxError: Unexpected token 'const'
+    at compileSourceTextModule (node:internal/modules/esm/utils:346:16)
+    at ModuleLoader.moduleStrategy (node:internal/modules/esm/translators:146:18)
+    at #translate (node:internal/modules/esm/loader:497:12)
+    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:544:27)
+
+Node.js v20.20.0
+ ELIFECYCLE  Command failed with exit code 1.
+
+> twilio-outgoing-quickstart-js@0.0.1 start /app
+> NODE_ENV=${NODE_ENV:-development} node --env-file=.env index.js
+
+file:///app/src/shared/workers/BackgroundJobScheduler.js:666
+            const breachedItems = itemsWithSLA.filter(i => i.sla_status === 'breach' || i.sla_status === 'critical_breach');
+            ^^^^^
+
+SyntaxError: Unexpected token 'const'
+    at compileSourceTextModule (node:internal/modules/esm/utils:346:16)
+    at ModuleLoader.moduleStrategy (node:internal/modules/esm/translators:146:18)
+    at #translate (node:internal/modules/esm/loader:497:12)
+    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:544:27)
+
+Node.js v20.20.0
+ ELIFECYCLE  Command failed with exit code 1.
+root@Main:~/ClearVoice-Backend-Server# 

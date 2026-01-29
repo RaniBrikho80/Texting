@@ -37,6 +37,7 @@ export interface Organization {
   is_development_org?: boolean;
   is_lojiq_internal?: boolean;
   bypass_payment?: boolean;
+  billing_model?: 'subscription' | 'enterprise';
 }
 
 export interface User {
@@ -275,6 +276,51 @@ type ScheduledCallStatus =
   | 'failed'
   | 'cancelled'
   | 'in_progress';
+
+export type AppointmentStatus =
+  | 'pending'
+  | 'confirmed'
+  | 'completed'
+  | 'cancelled'
+  | 'no_show'
+  | 'rescheduled';
+
+export type AppointmentSource =
+  | 'inbound_receptionist'
+  | 'outbound_ai_callback'
+  | 'manual';
+
+export type AppointmentFulfillmentMode =
+  | 'ai_auto_call'
+  | 'human_manual'
+  | 'human_live_transfer';
+
+export interface Appointment {
+  id: string;
+  organization_id: string;
+  source: AppointmentSource;
+  fulfillment_mode: AppointmentFulfillmentMode;
+  ai_scheduler_id?: string;
+  receptionist_config_id?: string;
+  campaign_id?: string;
+  source_call_id?: string;
+  appointment_datetime: string;
+  duration_minutes: number;
+  timezone?: string;
+  contact_name: string;
+  contact_phone?: string;
+  contact_email?: string;
+  purpose?: string;
+  notes?: string;
+  transfer_to_name?: string;
+  transfer_to_phone?: string;
+  status: AppointmentStatus;
+  calendar_sync_status?: string;
+  external_calendar_event_id?: string;
+  created_by?: string;
+  created_at?: string;
+  updated_at?: string;
+}
 
 const callPurposeLabels: Record<ScheduledCallPurpose, string> = {
   MORTGAGE_APPLICATION: 'Mortgage Application Follow-Up',

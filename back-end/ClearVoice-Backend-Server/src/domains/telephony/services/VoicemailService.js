@@ -90,7 +90,8 @@ class VoicemailService {
         endDate, 
         callerNumber,
         priority,
-        searchTerm 
+        searchTerm,
+        agentId
       } = filters;
       
       const { 
@@ -150,6 +151,24 @@ class VoicemailService {
 
       if (searchTerm) {
         query = query.or(`transcription.ilike.%${searchTerm}%,caller_name.ilike.%${searchTerm}%,caller_phone_number.ilike.%${searchTerm}%`);
+      }
+
+      if (agentId) {
+        // Look up the agent to get their phone number for fallback matching
+        const { data: agentData } = await this.supabaseClient
+          .from('ai_agents')
+          .select('phone_number')
+          .eq('id', agentId)
+          .single();
+        
+        if (agentData?.phone_number) {
+          // Match by either FK or phone number (for legacy voicemails without FK)
+          const cleanPhone = agentData.phone_number.replace(/\D/g, '');
+          query = query.or(`receptionist_agent_id.eq.${agentId},voicemail_number.ilike.%${cleanPhone}%`);
+        } else {
+          // No phone number - just filter by FK
+          query = query.eq('receptionist_agent_id', agentId);
+        }
       }
 
       // Apply sorting

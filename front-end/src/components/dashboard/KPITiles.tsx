@@ -548,6 +548,9 @@ export function KPITiles({ dateRange, campaignId, campaignName }: KPITilesProps)
     }
   };
 
+  // Show skeleton when data hasn't loaded yet (data is null means first load)
+  const isInitialLoading = data === null;
+  
   // Always build tiles array (even when data is loading/null)
   const kpiTiles = [
     {
@@ -559,7 +562,7 @@ export function KPITiles({ dateRange, campaignId, campaignName }: KPITilesProps)
       infoTooltip: undefined,
       isTime: false,
       isText: false,
-      isLoading: tileLoadingStates.todayCalls,
+      isLoading: isInitialLoading || tileLoadingStates.todayCalls,
       onClick: undefined
     },
     {
@@ -571,7 +574,7 @@ export function KPITiles({ dateRange, campaignId, campaignName }: KPITilesProps)
       showInfo: false,
       infoTooltip: undefined,
       isText: false,
-      isLoading: tileLoadingStates.avgHandleTime,
+      isLoading: isInitialLoading || tileLoadingStates.avgHandleTime,
       onClick: undefined
     },
     {
@@ -583,7 +586,7 @@ export function KPITiles({ dateRange, campaignId, campaignName }: KPITilesProps)
       infoTooltip: undefined,
       isTime: false,
       isText: false,
-      isLoading: tileLoadingStates.transfers,
+      isLoading: isInitialLoading || tileLoadingStates.transfers,
       onClick: !showIntentIdentified && campaignId ? handleTransfersClick : undefined
     },
     {
@@ -595,7 +598,7 @@ export function KPITiles({ dateRange, campaignId, campaignName }: KPITilesProps)
       showInfo: false,
       infoTooltip: undefined,
       isTime: false,
-      isLoading: tileLoadingStates.subscriptionPlan,
+      isLoading: isInitialLoading || tileLoadingStates.subscriptionPlan,
       onClick: undefined
     }
   ];

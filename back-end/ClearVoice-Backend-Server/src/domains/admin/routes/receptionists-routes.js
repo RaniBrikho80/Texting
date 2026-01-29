@@ -550,14 +550,35 @@ router.post('/:agentId/publish', authenticateToken, requirePromptEngineer, async
   try {
     const { agentId } = req.params;
 
+    // CRITICAL: Fetch voice_id from receptionist_configs to sync to ai_agents.voice_persona
+    // ai_agents.voice_persona is the source of truth for Ultravox calls
+    const { data: config, error: configError } = await supabase
+      .from('receptionist_configs')
+      .select('voice_id')
+      .eq('agent_id', agentId)
+      .single();
+
+    if (configError && configError.code !== 'PGRST116') {
+      logError('ReceptionistsRoutes', `Error fetching receptionist config for voice sync: ${configError.message}`);
+    }
+
+    // Build update object with voice_persona sync
+    const updateData = {
+      agent_configured: true,
+      configuration_status: 'published',
+      updated_at: new Date().toISOString()
+    };
+
+    // Sync voice_id to voice_persona (source of truth for Ultravox)
+    if (config?.voice_id) {
+      updateData.voice_persona = config.voice_id;
+      logInfo('ReceptionistsRoutes', `Syncing voice_id to voice_persona: ${config.voice_id} for agent ${agentId}`);
+    }
+
     // Mark receptionist as configured (step 2 complete) and ready for customer testing
     // agent_configured=true: Shows step 2 complete, enables step 3 testing
     const { data: agent, error } = await supabase
-      .from('ai_agents').update({
-        agent_configured: true,
-        configuration_status: 'published',
-        updated_at: new Date().toISOString()
-      })
+      .from('ai_agents').update(updateData)
       .eq('agent_id', agentId)
       .select('agent_name, organization_id, organizations(name)')
       .single();
@@ -886,6 +907,112 @@ router.patch('/:agentId/messages/:messageId/read', authenticateToken, async (req
     res.status(500).json({
       success: false,
       error: 'Failed to mark message as read'
+    });
+  }
+});
+
+/**
+ * @route PATCH /api/v1/admin/receptionists/:agentId/delete-permission
+ * @desc Toggle whether an agent can be deleted (allow_delete flag)
+ * @access Protected - Master Admin or Prompt Engineer only
+ */
+router.patch('/:agentId/delete-permission', authenticateToken, requirePromptEngineer, async (req, res) => {
+  try {
+    const { agentId } = req.params;
+    const { allow_delete } = req.body;
+
+    if (typeof allow_delete !== 'boolean') {
+      return res.status(400).json({
+        success: false,
+        error: 'allow_delete must be a boolean value'
+      });
+    }
+
+    logInfo('ReceptionistsRoutes', `Updating delete permission for agent ${agentId}`, {
+      agentId,
+      allow_delete,
+      updatedBy: req.user.id
+    });
+
+    const { data: config, error } = await supabase
+      .from('receptionist_configs')
+      .update({ allow_delete })
+      .eq('agent_id', agentId)
+      .select('id, agent_id, allow_delete')
+      .single();
+
+    if (error) {
+      logError('ReceptionistsRoutes', `Failed to update delete permission: ${error.message}`);
+      throw error;
+    }
+
+    if (!config) {
+      return res.status(404).json({
+        success: false,
+        error: 'Agent configuration not found'
+      });
+    }
+
+    logInfo('ReceptionistsRoutes', `Delete permission updated successfully for agent ${agentId}`, {
+      agentId,
+      allow_delete: config.allow_delete
+    });
+
+    res.json({
+      success: true,
+      config: {
+        agent_id: config.agent_id,
+        allow_delete: config.allow_delete
+      }
+    });
+
+  } catch (error) {
+    logError('ReceptionistsRoutes', `Error updating delete permission: ${error.message}`);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to update delete permission'
+    });
+  }
+});
+
+/**
+ * @route GET /api/v1/admin/receptionists/:agentId/delete-permission
+ * @desc Get the current delete permission status for an agent
+ * @access Protected - Authenticated users
+ */
+router.get('/:agentId/delete-permission', authenticateToken, async (req, res) => {
+  try {
+    const { agentId } = req.params;
+
+    const { data: config, error } = await supabase
+      .from('receptionist_configs')
+      .select('agent_id, allow_delete')
+      .eq('agent_id', agentId)
+      .single();
+
+    if (error) {
+      logError('ReceptionistsRoutes', `Failed to fetch delete permission: ${error.message}`);
+      throw error;
+    }
+
+    if (!config) {
+      return res.status(404).json({
+        success: false,
+        error: 'Agent configuration not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      agent_id: config.agent_id,
+      allow_delete: config.allow_delete !== false
+    });
+
+  } catch (error) {
+    logError('ReceptionistsRoutes', `Error fetching delete permission: ${error.message}`);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch delete permission'
     });
   }
 });

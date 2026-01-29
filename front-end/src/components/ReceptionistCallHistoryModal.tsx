@@ -30,6 +30,7 @@ interface ReceptionistCallHistoryModalProps {
   onClose: () => void;
   receptionistId: string;
   receptionistName: string;
+  transcriptSummaryEnabled?: boolean;
 }
 
 type SortField = 'created_at' | 'duration' | 'status' | 'answered_by';
@@ -40,6 +41,7 @@ export function ReceptionistCallHistoryModal({
   onClose,
   receptionistId,
   receptionistName,
+  transcriptSummaryEnabled = true,
 }: ReceptionistCallHistoryModalProps) {
   const { organization } = useOrganization();
   const [calls, setCalls] = useState<CallHistoryRecord[]>([]);
@@ -410,6 +412,7 @@ export function ReceptionistCallHistoryModal({
                 setSelectedCallId(null);
               }}
               callId={selectedCallId}
+              transcriptEnabled={transcriptSummaryEnabled}
             />
           )}
         </>

@@ -35,10 +35,22 @@ const VIPNumbersManager: React.FC<VIPNumbersManagerProps> = ({
   });
   const [showAddForm, setShowAddForm] = useState(false);
   const [formError, setFormError] = useState('');
+  const [configError, setConfigError] = useState<string | null>(null);
+
+  // Validate that we have a valid receptionist config ID (not an agent_id fallback)
+  const isValidConfigId = receptionistConfigId && 
+    !receptionistConfigId.startsWith('temp-') && 
+    receptionistConfigId.length > 0;
 
   useEffect(() => {
-    fetchVipNumbers();
-  }, [receptionistConfigId]);
+    if (isValidConfigId) {
+      setConfigError(null);
+      fetchVipNumbers();
+    } else {
+      setConfigError('VIP numbers configuration is not available. Please save the receptionist first.');
+      setVipNumbers([]);
+    }
+  }, [receptionistConfigId, isValidConfigId]);
 
   const fetchVipNumbers = async () => {
     try {
@@ -182,6 +194,28 @@ const VIPNumbersManager: React.FC<VIPNumbersManagerProps> = ({
       ))}
     </div>
   );
+
+  // Show error state if config ID is not valid
+  if (configError) {
+    return (
+      <div className="space-y-6">
+        <motion.div 
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-gradient-to-r from-slate-500/10 via-slate-500/10 to-slate-500/10 
+                     backdrop-blur-xl rounded-2xl p-8 border border-slate-700/50 text-center"
+        >
+          <div className="w-16 h-16 bg-slate-700/30 rounded-full flex items-center justify-center mx-auto mb-4">
+            <AlertCircle className="w-8 h-8 text-slate-400" />
+          </div>
+          <h3 className="text-xl font-bold text-white mb-2">VIP Numbers Not Available</h3>
+          <p className="text-slate-400 max-w-md mx-auto">
+            {configError}
+          </p>
+        </motion.div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

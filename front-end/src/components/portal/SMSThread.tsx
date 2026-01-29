@@ -76,11 +76,11 @@ export function SMSThread({ leadId }: SMSThreadProps) {
 
   if (!thread || thread.loading) {
     return (
-      <div className="flex flex-col h-96 border border-slate-700/50 rounded-xl overflow-hidden bg-slate-800/50 backdrop-blur-xl">
+      <div className="flex flex-col h-96 border border-theme rounded-xl overflow-hidden surface-card backdrop-blur-xl">
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center">
             <Loader2 className="w-8 h-8 text-purple-400 animate-spin mx-auto mb-4" />
-            <p className="text-slate-300">Loading messages...</p>
+            <p className="text-theme-secondary">Loading messages...</p>
           </div>
         </div>
       </div>
@@ -89,11 +89,11 @@ export function SMSThread({ leadId }: SMSThreadProps) {
 
   if (thread.error) {
     return (
-      <div className="flex flex-col h-96 border border-slate-700/50 rounded-xl overflow-hidden bg-slate-800/50 backdrop-blur-xl">
+      <div className="flex flex-col h-96 border border-theme rounded-xl overflow-hidden surface-card backdrop-blur-xl">
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center">
             <AlertCircle className="w-8 h-8 text-red-400 mx-auto mb-4" />
-            <p className="text-red-300">{thread.error}</p>
+            <p className="text-red-600 dark:text-red-300">{thread.error}</p>
           </div>
         </div>
       </div>
@@ -101,7 +101,7 @@ export function SMSThread({ leadId }: SMSThreadProps) {
   }
 
   return (
-    <div className="flex flex-col h-96 border border-slate-700/50 rounded-xl overflow-hidden bg-slate-800/50 backdrop-blur-xl">
+    <div className="flex flex-col h-96 border border-theme rounded-xl overflow-hidden surface-card backdrop-blur-xl">
       {/* Messages */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {thread.messages.map((msg) => (
@@ -114,13 +114,13 @@ export function SMSThread({ leadId }: SMSThreadProps) {
             <div
               className={`max-w-xs lg:max-w-md px-4 py-2 rounded-lg ${
                 msg.direction === 'inbound'
-                  ? 'bg-slate-700/50 text-white border border-slate-600/50'
+                  ? 'bg-gray-100 dark:bg-slate-700/50 text-theme-primary border border-theme'
                   : 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white'
               }`}
             >
               <p className="text-sm">{msg.message_body}</p>
               <div className={`flex items-center gap-2 mt-1 text-xs ${
-                msg.direction === 'inbound' ? 'text-slate-400' : 'text-purple-200'
+                msg.direction === 'inbound' ? 'text-theme-tertiary' : 'text-purple-200'
               }`}>
                 <span>{formatTime(msg.timestamp)}</span>
                 {msg.direction === 'outbound' && (
@@ -139,7 +139,7 @@ export function SMSThread({ leadId }: SMSThreadProps) {
       </div>
 
       {/* Message Composer */}
-      <div className="border-t border-slate-700/50 p-4 bg-slate-800/30">
+      <div className="border-t border-theme p-4 bg-gray-50 dark:bg-slate-800/30">
         {/* Templates dropdown */}
         <AnimatePresence>
           {showTemplates && (
@@ -147,18 +147,18 @@ export function SMSThread({ leadId }: SMSThreadProps) {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
-              className="mb-3 p-3 bg-slate-700/50 rounded-lg border border-slate-600/50"
+              className="mb-3 p-3 bg-gray-100 dark:bg-slate-700/50 rounded-lg border border-theme"
             >
-              <h4 className="font-medium text-white mb-2">Quick Templates</h4>
+              <h4 className="font-medium text-theme-primary mb-2">Quick Templates</h4>
               <div className="space-y-1">
                 {smsTemplates.map((template) => (
                   <button
                     key={template.id}
                     onClick={() => insertTemplate(template.template_body)}
-                    className="block w-full text-left px-3 py-2 text-sm hover:bg-slate-600/50 rounded transition-colors"
+                    className="block w-full text-left px-3 py-2 text-sm hover:bg-gray-200 dark:hover:bg-slate-600/50 rounded transition-colors"
                   >
-                    <div className="font-medium text-white">{template.name}</div>
-                    <div className="text-slate-400 truncate">{template.template_body}</div>
+                    <div className="font-medium text-theme-primary">{template.name}</div>
+                    <div className="text-theme-secondary truncate">{template.template_body}</div>
                   </button>
                 ))}
               </div>
@@ -175,9 +175,9 @@ export function SMSThread({ leadId }: SMSThreadProps) {
               onKeyPress={handleKeyPress}
               placeholder="Type a message..."
               rows={1}
-              className="w-full px-3 py-2 border border-slate-600/50 rounded-lg 
+              className="w-full px-3 py-2 border border-theme rounded-lg 
                        focus:ring-2 focus:ring-purple-400/20 focus:border-purple-400 
-                       resize-none bg-slate-700/50 text-white placeholder-slate-400 backdrop-blur-sm"
+                       resize-none bg-white dark:bg-slate-700/50 text-theme-primary placeholder-slate-400 backdrop-blur-sm"
               style={{ maxHeight: '100px' }}
             />
           </div>

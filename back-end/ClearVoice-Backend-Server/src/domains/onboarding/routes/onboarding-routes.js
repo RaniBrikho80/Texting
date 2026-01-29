@@ -415,7 +415,7 @@ router.post('/create-subscription', authenticateToken, async (req, res) => {
  */
 router.post('/complete-organization-setup', authenticateToken, async (req, res) => {
     try {
-        const { organization_data, subscription_id } = req.body;
+        const { organization_data, subscription_id, user_data } = req.body;
         
         if (!organization_data || !subscription_id) {
             return res.status(400).json({
@@ -435,13 +435,15 @@ router.post('/complete-organization-setup', authenticateToken, async (req, res) 
         logInfo('onboarding-routes', 'Completing organization setup', {
             userId: req.user.id,
             subscriptionId: subscription_id,
-            organizationName: organization_data.name
+            organizationName: organization_data.name,
+            hasUserData: !!user_data
         });
 
         const result = await onboardingService.completeOrganizationSetup(
             req.user.id,
             organization_data,
-            subscription_id
+            subscription_id,
+            user_data
         );
 
         res.status(201).json({

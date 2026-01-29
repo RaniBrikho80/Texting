@@ -8,7 +8,7 @@ import { logInfo, logError, logWarn } from '../../../shared/logger.js';
 import { debugLog, webhookLog, campaignLog, logCampaignDebug, logWebhookDebug, logDIDDebug } from '../../../shared/logging-config.js';
 import ContextAwarenessEngine from '../../campaigns/services/ContextAwarenessEngine.js';
 import PromptBuilder from '../../campaigns/services/PromptBuilder.js';
-import { buildSelectedTools, buildEmailIntakeTool, getDefaultSelectedTools } from './ToolRegistry.js';
+import { buildSelectedTools, buildEmailIntakeTool, getDefaultSelectedTools, getToolById } from './ToolRegistry.js';
 import PromptInjectionService from '../../../shared/services/PromptInjectionService.js';
 import emailIntakeService from '../../integrations/services/EmailIntakeService.js';
 
@@ -367,14 +367,14 @@ function fetchMessagesPage(url) {
 export async function createUltravoxCall(callDetails) {
     const { call_type, lead, caller_id, ai_agent_id, transfer_mode, transfer_number, callConfig } = callDetails; // Extract transfer settings and callConfig
     
-    // For whisper_briefing calls, use the pre-built systemPrompt from callConfig
+    // For calls with explicit systemPrompt in callConfig (whisper_briefing, support, etc.), use it directly
     // Otherwise, use any explicit prompt_content provided in callDetails
     let explicit_prompt_content = callDetails.prompt_content;
     
-    // WHISPER BRIEFING: Override prompt with pre-built whisper prompt from WarmTransferOrchestrator
-    if (call_type === 'whisper_briefing' && callConfig?.systemPrompt) {
+    // Use callConfig.systemPrompt for ANY call type that provides it (whisper_briefing, support, etc.)
+    if (callConfig?.systemPrompt) {
         explicit_prompt_content = callConfig.systemPrompt;
-        campaignLog('🎤 WHISPER BRIEFING: Using pre-built whisper prompt from WarmTransferOrchestrator', {
+        campaignLog(`📝 EXPLICIT PROMPT: Using pre-built systemPrompt from callConfig for call_type: ${call_type}`, {
             promptLength: callConfig.systemPrompt.length,
             voice: callConfig.voice,
             toolsCount: callConfig.selectedTools?.length
@@ -654,7 +654,7 @@ export async function createUltravoxCall(callDetails) {
                 try {
                     const { data: receptionistConfig, error: configError } = await supabase
                         .from('receptionist_configs')
-                        .select('custom_prompt, id, prompt_injections_enabled')
+                        .select('custom_prompt, id, prompt_injections_enabled, context_memory_enabled')
                         .eq('agent_id', effectiveAgent.agent_id)
                         .single();
                     
@@ -684,6 +684,34 @@ export async function createUltravoxCall(callDetails) {
                             }
                         } catch (injectionError) {
                             logWarn('Phone book injection failed, using prompt without injection:', injectionError);
+                        }
+                        
+                        // INJECT CONVERSATION MEMORY CONTEXT (if context_memory_enabled)
+                        if (receptionistConfig.context_memory_enabled) {
+                            try {
+                                // Get caller phone number from call details
+                                const callerPhone = caller_id || lead?.phone_number || lead?.lead_phone || callDetails.phone_number;
+                                
+                                if (callerPhone) {
+                                    const { ConversationMemoryService } = await import('../../document-collection/services/conversation-memory-service.js');
+                                    const memoryContext = await ConversationMemoryService.getMemoryContext(
+                                        organization_id_for_prompt,
+                                        callerPhone
+                                    );
+                                    
+                                    if (memoryContext) {
+                                        // Inject memory context into the prompt
+                                        systemPromptTemplate = systemPromptTemplate + '\n\n' + memoryContext;
+                                        campaignLog(`🧠 Context memory injection complete: Previous conversation history injected for ${callerPhone}`);
+                                    } else {
+                                        campaignLog(`🧠 No previous conversation memory found for ${callerPhone}`);
+                                    }
+                                } else {
+                                    campaignLog('🧠 Context memory enabled but no caller phone number available');
+                                }
+                            } catch (memoryError) {
+                                logWarn('Context memory injection failed:', memoryError.message);
+                            }
                         }
                     } else {
                         campaignLog('⚠️ No custom_prompt found in receptionist_configs, falling back to PromptBuilder');
@@ -813,6 +841,26 @@ export async function createUltravoxCall(callDetails) {
             logWarn('Failed to load email intake config, using default tool:', emailIntakeError.message);
         }
     }
+    
+    // Add getCurrentDateTime tool for inbound calls - enables time-aware conversations
+    // This is outside the inbound-specific block to ensure it's always added for receptionists
+    if (call_type === 'inbound') {
+        try {
+            const dateTimeTool = getToolById('getCurrentDateTime');
+            if (dateTimeTool && dateTimeTool.ultravoxDefinition) {
+                // Check if not already present
+                const hasDateTimeTool = config.selectedTools?.some(
+                    t => t?.temporaryTool?.modelToolName === 'getCurrentDateTime'
+                );
+                if (!hasDateTimeTool) {
+                    config.selectedTools.push(dateTimeTool.ultravoxDefinition);
+                    campaignLog('Added getCurrentDateTime tool for time-aware conversations');
+                }
+            }
+        } catch (dateTimeToolError) {
+            logWarn('Failed to add getCurrentDateTime tool:', dateTimeToolError.message);
+        }
+    }
 
     if (effectiveAgent?.first_speaker) {
         config.firstSpeaker = effectiveAgent.first_speaker;
@@ -821,16 +869,16 @@ export async function createUltravoxCall(callDetails) {
         config.firstSpeaker = 'FIRST_SPEAKER_AGENT';
     }
     
-    // WHISPER BRIEFING: Override config with callConfig values from WarmTransferOrchestrator
-    // This ensures the whisper call uses the correct voice, tools, and settings
-    if (call_type === 'whisper_briefing' && callConfig) {
+    // Override config with callConfig values when explicitly provided (whisper_briefing, support, etc.)
+    // This ensures special call types use the correct voice, tools, and settings from callConfig
+    if (callConfig) {
         if (callConfig.voice) {
             config.voice = callConfig.voice;
-            campaignLog('🎤 WHISPER: Overriding voice with callConfig', { voice: callConfig.voice });
+            campaignLog(`📝 CONFIG OVERRIDE: Setting voice from callConfig for call_type: ${call_type}`, { voice: callConfig.voice });
         }
         if (callConfig.selectedTools && Array.isArray(callConfig.selectedTools)) {
             config.selectedTools = callConfig.selectedTools;
-            campaignLog('🎤 WHISPER: Overriding selectedTools with callConfig', { toolsCount: callConfig.selectedTools.length });
+            campaignLog(`📝 CONFIG OVERRIDE: Setting selectedTools from callConfig for call_type: ${call_type}`, { toolsCount: callConfig.selectedTools.length });
         }
         if (callConfig.temperature !== undefined) {
             config.temperature = callConfig.temperature;
@@ -840,6 +888,9 @@ export async function createUltravoxCall(callDetails) {
         }
         if (callConfig.model) {
             config.model = callConfig.model;
+        }
+        if (callConfig.recordingEnabled !== undefined) {
+            config.recordingEnabled = callConfig.recordingEnabled;
         }
     }
     
