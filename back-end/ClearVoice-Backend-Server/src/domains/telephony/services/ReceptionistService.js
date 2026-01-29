@@ -1124,6 +1124,8 @@ class ReceptionistService {
                 smallTalkMode,
                 transcriptSummaryEnabled,
                 enableCallRecording,
+                contextMemoryEnabled,
+                voicemailEnabled,
                 // Also support snake_case keys from frontend
                 business_hours,
                 business_hours_grid,
@@ -1132,6 +1134,8 @@ class ReceptionistService {
                 after_hours_action,
                 after_hours_message,
                 after_hours_transfer_number,
+                context_memory_enabled,
+                voicemail_enabled,
             } = updates;
 
             // Build update object (support both camelCase and snake_case inputs)
@@ -1192,6 +1196,14 @@ class ReceptionistService {
                     transcriptSummaryEnabled;
             if (enableCallRecording !== undefined)
                 configUpdates.enable_call_recording = enableCallRecording;
+            if (contextMemoryEnabled !== undefined)
+                configUpdates.context_memory_enabled = contextMemoryEnabled;
+            if (context_memory_enabled !== undefined)
+                configUpdates.context_memory_enabled = context_memory_enabled;
+            if (voicemailEnabled !== undefined)
+                configUpdates.voicemail_enabled = voicemailEnabled;
+            if (voicemail_enabled !== undefined)
+                configUpdates.voicemail_enabled = voicemail_enabled;
 
             const { data, error } = await this.supabase
                 .from("receptionist_configs")
