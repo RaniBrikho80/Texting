@@ -9368,25 +9368,11 @@ The analytics domain provides comprehensive data aggregation, business intellige
 
 ---
 
-#### 4.21.4 CallTranscriptService
-
-**File:** `src/domains/analytics/services/CallTranscriptService.js`
-
-**Purpose:** Provides call transcript analysis, search, and summarization capabilities for the analytics dashboard.
-
-**Integration:** Used by OrganizationalAnalyticsService for transcript analytics aggregation.
+> **Note:** CallTranscriptService and TranscriptAnalysisService are documented in [Section 4.17 - Call & Recording Services](#417-call--recording-services).
 
 ---
 
-#### 4.21.5 TranscriptAnalysisService
-
-**File:** `src/domains/analytics/services/TranscriptAnalysisService.js`
-
-**Purpose:** AI-powered transcript analysis for sentiment detection, key topic extraction, and conversation quality scoring.
-
----
-
-#### 4.21.6 Analytics Routes
+#### 4.21.4 Analytics Routes
 
 **File:** `src/domains/analytics/routes/analytics.js`
 
