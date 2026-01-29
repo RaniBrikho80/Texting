@@ -34,6 +34,15 @@
    - [3.5 Page Components](#35-page-components)
    - [3.6 Key UI Components](#36-key-ui-components)
 4. [Backend Architecture](#4-backend-architecture)
+   - [4.1 Technology Stack](#41-technology-stack)
+   - [4.2 Portal Domain (Client Success CRM)](#42-portal-domain-client-success-crm)
+   - [4.3 Billing Domain](#43-billing-domain)
+   - [4.4 Orchestration Domain](#44-orchestration-domain)
+   - [4.5 Prompt Engineering System](#45-prompt-engineering-system)
+   - [4.6 Domain-Driven Design Structure](#46-domain-driven-design-structure)
+   - [4.7 Complete Domain Responsibilities](#47-complete-domain-responsibilities-all-26-domains)
+   - [4.8 Middleware Pipeline](#48-middleware-pipeline)
+   - [4.9 Background Job System](#49-background-job-system)
 5. [Database Structure](#5-database-structure)
 6. [Third-Party Integrations](#6-third-party-integrations)
 7. [Authentication & Security](#7-authentication--security)
@@ -2704,7 +2713,2226 @@ The platform uses skeleton components for progressive loading:
 | **File Processing** | Multer, Sharp | Upload handling |
 | **Queue Processing** | In-memory queues | Job processing |
 
-### 4.2 Domain-Driven Design Structure
+### 4.2 Portal Domain (Client Success CRM)
+
+The Portal domain provides a comprehensive Client Success CRM for internal Lojiq staff to manage customer relationships, leads, AI agents, and communications across all organizations. Unlike other domains that are organization-scoped, the Portal domain operates at a platform-wide level, giving Client Success Managers visibility into all clients and leads.
+
+**Purpose:** Internal CRM system for Lojiq staff to manage client relationships, track leads through the sales funnel, orchestrate AI agent deployments for leads, and maintain communication history across voice and SMS channels.
+
+#### 4.2.1 Portal Domain Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                         PORTAL DOMAIN (Client Success CRM)                        │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                   │
+│  ┌─────────────────────────────────────────────────────────────────────────────┐ │
+│  │                        CRM CORE SERVICES                                      │ │
+│  │  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────────────────┐  │ │
+│  │  │ PortalCRMService│  │PortalLeadService│  │   PortalActivityService     │  │ │
+│  │  │ • Client CRUD   │  │ • Lead pipeline │  │   • Audit trail             │  │ │
+│  │  │ • Org linking   │  │ • Stage updates │  │   • Activity logging        │  │ │
+│  │  │ • Metrics       │  │ • Notes/tags    │  │   • Statistics              │  │ │
+│  │  └─────────────────┘  └─────────────────┘  └─────────────────────────────┘  │ │
+│  └─────────────────────────────────────────────────────────────────────────────┘ │
+│                                       │                                           │
+│  ┌─────────────────────────────────────────────────────────────────────────────┐ │
+│  │                       AI AGENT MANAGEMENT                                     │ │
+│  │  ┌─────────────────────────┐  ┌─────────────────┐  ┌─────────────────────┐  │ │
+│  │  │  PortalAIAgentService   │  │ AgentGuardrails │  │ AgentOversightSvc   │  │ │
+│  │  │  • Agent lifecycle      │  │ Engine          │  │ • Approval workflow │  │ │
+│  │  │  • Lead assignment      │  │ • Prompt inject │  │ • Manager review    │  │ │
+│  │  │  • Config management    │  │ • Rate limiting │  │ • RBAC enforcement  │  │ │
+│  │  │  • Approval submission  │  │ • AI validation │  │ • Bulk approvals    │  │ │
+│  │  └─────────────────────────┘  └─────────────────┘  └─────────────────────┘  │ │
+│  └─────────────────────────────────────────────────────────────────────────────┘ │
+│                                       │                                           │
+│  ┌─────────────────────────────────────────────────────────────────────────────┐ │
+│  │                      COMMUNICATIONS & ANALYTICS                               │ │
+│  │  ┌───────────────────────┐  ┌─────────────────┐  ┌───────────────────────┐  │ │
+│  │  │PortalCommunicationsSvc│  │ PortalSmsService│  │ PortalAnalyticsService│  │ │
+│  │  │ • Call/SMS history    │  │ • Lead SMS      │  │ • Sales funnel        │  │ │
+│  │  │ • AI call initiation  │  │ • Twilio send   │  │ • MRR trends          │  │ │
+│  │  │ • Send SMS from CRM   │  │ • Read receipts │  │ • Customer acquisition│  │ │
+│  │  └───────────────────────┘  └─────────────────┘  └───────────────────────┘  │ │
+│  └─────────────────────────────────────────────────────────────────────────────┘ │
+│                                       │                                           │
+│  ┌─────────────────────────────────────────────────────────────────────────────┐ │
+│  │                       TASK & TEMPLATE MANAGEMENT                              │ │
+│  │  ┌─────────────────────────────────┐  ┌─────────────────────────────────┐   │ │
+│  │  │      PortalTaskService          │  │    PortalTemplateService        │   │ │
+│  │  │  • Task CRUD operations         │  │  • SMS template management      │   │ │
+│  │  │  • Due date / priority tracking │  │  • Template categories          │   │ │
+│  │  │  • Lead-linked tasks            │  │  • Template duplication         │   │ │
+│  │  └─────────────────────────────────┘  └─────────────────────────────────┘   │ │
+│  └─────────────────────────────────────────────────────────────────────────────┘ │
+│                                                                                   │
+└─────────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+#### 4.2.2 PortalCRMService.js - CRM Pipeline Management
+
+**Purpose:** Core CRM service for managing Lojiq's internal client database. Provides full CRUD operations for clients with filtering, search, and audit logging.
+
+**Key Characteristics:**
+- Uses RLS-enforced Supabase client with user JWT tokens
+- Platform-wide access (not organization-scoped like other domains)
+- Automatic audit trail for all client updates
+- Computed fields like `days_since_contact`
+
+**Key Methods:**
+
+| Method | Purpose | Parameters |
+|--------|---------|------------|
+| `getClients(filters, userToken)` | Get all CRM clients with filtering | status, priority, action_owner, revenue_status, search, sort |
+| `getClientById(clientId, userToken)` | Get single client by ID | clientId |
+| `createClient(clientData, userToken)` | Create new client record | client_name, current_phase, next_action_required, etc. |
+| `updateClient(clientId, updates, userToken, userId, userEmail)` | Update client with audit logging | Field updates with automatic change tracking |
+| `deleteClient(clientId, userToken)` | Remove client from CRM | clientId |
+| `getCRMMetrics(userToken)` | Summary metrics (total clients, MRR, onboarding counts) | - |
+| `getAuditLog(clientId, userToken)` | Get change history for client | clientId |
+| `getAllOrganizations(userToken, search)` | Get organizations for linking dropdown | Optional search term |
+| `getOrganizationDetails(organizationId, userToken)` | Get org details with metrics (calls, campaigns, users) | organizationId |
+| `getFilterOptions(userToken)` | Get unique values for filter dropdowns | - |
+
+**Data Model - lojiq_clients:**
+```sql
+lojiq_clients: id, client_id, client_name, contact_person, email, phone,
+               status, priority, current_phase, revenue_status,
+               next_action_required, action_owner, due_date, last_contact_date,
+               mrr, contract_value, blockers_issues, notes, organization_id,
+               created_at, updated_at
+```
+
+**Audit Trail - lojiq_client_audit_log:**
+```sql
+lojiq_client_audit_log: id, client_id, user_id, user_email, action_type,
+                        field_changes (JSONB), created_at
+```
+
+**Integration Points:**
+- Supabase (PostgreSQL with RLS)
+- Organizations table for org linking
+- Calls/Campaigns tables for organization metrics
+
+---
+
+#### 4.2.3 PortalLeadService.js - Lead Tracking & Pipeline
+
+**Purpose:** Manages sales leads across all organizations, supporting the full lead-to-customer journey with stage tracking, notes, and priority management.
+
+**Key Characteristics:**
+- Platform-wide lead visibility (no organization restrictions)
+- Six-stage pipeline: lead → qualified → proposal → contract → onboarded → live
+- Support for leads created via chatbot (null userId)
+- Comprehensive lead data transformation for API responses
+
+**Key Methods:**
+
+| Method | Purpose | Parameters |
+|--------|---------|------------|
+| `getAllLeads(userId, filters)` | Get all leads with optional filtering | search, stage filter |
+| `getLeadById(leadId, userId)` | Get single lead by ID | leadId |
+| `createLead(leadData, userId)` | Create new lead | organizationName, contactName, email, phone, stage, priority, value, source, notes, tags |
+| `updateLeadStage(leadId, newStage, userId)` | Move lead through pipeline | Valid stages: lead, qualified, proposal, contract, onboarded, live |
+| `updateLeadNotes(leadId, newNotes, userId)` | Update lead notes | Notes content |
+
+**Lead Stages:**
+```
+lead → qualified → proposal → contract → onboarded → live
+```
+
+**Priority Levels:** low, medium, high, urgent
+
+**Data Model - portal_leads:**
+```sql
+portal_leads: id, organization_id, organization_name, contact_name, email, phone,
+              stage, last_contact, value, priority, source, assigned_to,
+              tags (JSONB), notes, created_by, updated_by, created_at, updated_at
+```
+
+---
+
+#### 4.2.4 PortalActivityService.js - Activity Logging & Audit Trail
+
+**Purpose:** Provides activity logging and audit trail operations for the Client Success Portal. Tracks all user actions for compliance and operational visibility.
+
+**Key Characteristics:**
+- Currently in development (methods return "Not implemented yet")
+- Designed for comprehensive activity tracking
+- Supports organization, lead, and user-scoped activity retrieval
+
+**Planned Methods:**
+
+| Method | Purpose | Parameters |
+|--------|---------|------------|
+| `logActivity(activityData)` | Log an activity in the portal | action_type, metadata |
+| `getActivityLog(organizationId, filters)` | Get activity log for organization | Date range, user filters |
+| `getLeadActivityLog(leadId, filters)` | Get activity for specific lead | leadId |
+| `getUserActivityLog(userId, filters)` | Get activity for specific user | userId |
+| `getActivityStatistics(organizationId, filters)` | Dashboard activity stats | Date range filters |
+| `getRecentActivities(organizationId, userId, limit)` | Recent activities for dashboard | Limit (default 10) |
+| `archiveOldActivities(organizationId, cutoffDate)` | Archive old activity logs | Retention period |
+
+---
+
+#### 4.2.5 PortalAIAgentService.js - AI Agent Lifecycle Management
+
+**Purpose:** Complete lifecycle management for AI agents assigned to leads in the Client Success Portal. Handles creation, configuration, approval workflows, and orchestration controls.
+
+**Key Characteristics:**
+- Agents created with `portal_mode: true` flag
+- Automatic guardrail creation on agent setup
+- Integration with approval workflow via AgentOversightService
+- Rate limiting via interaction counting
+- Conversation event logging
+
+**Key Methods:**
+
+| Method | Purpose | Parameters |
+|--------|---------|------------|
+| `createPortalAgent(params)` | Create new AI agent for a lead | organizationId, leadId, agentName, agentRole, voicePersona, primaryObjective, conversationGoals, allowedChannels, maxDailyInteractions, preferredContactHours, forbiddenTopics, requiredDisclosures, escalationTriggers, toneGuidelines, personalityTraits, customInstructions, createdBy |
+| `createDefaultGuardrails(agentId, organizationId)` | Set up default security guardrails | Prompt injection, rate limit, AI disclosure rules |
+| `getAgentConfiguration(agentId)` | Get agent with full config, guardrails, and latest approval | agentId |
+| `updateAgentConfiguration(agentId, updates, userId)` | Update agent config (triggers re-approval) | Configuration updates |
+| `submitForApproval(agentId, submitterId, notes)` | Submit agent for manager approval | Approval workflow trigger |
+| `getAgentsByLead(leadId)` | Get all agents assigned to a lead | leadId |
+| `getOrganizationAgents(organizationId, filters)` | Get all portal agents for org | oversightStatus, leadId filters |
+| `activateAgent(agentId)` | Activate an approved agent | agentId (must be 'approved' status) |
+| `pauseAgent(agentId, reason, userId)` | Pause an active agent | Reason required |
+| `deactivateAgent(agentId, reason, userId)` | Permanently deactivate agent | Unassigns from lead |
+| `canAgentInteract(agentId)` | Check rate limits before interaction | Returns { allowed, remaining } or { allowed: false, reason, limit, current } |
+| `logConversationEvent(params)` | Log conversation event | agentId, organizationId, leadId, eventType, channel, eventData, messageContent, responseContent, requiresIntervention, interventionReason, flaggedByGuardrail, guardrailRuleId, callId, smsMessageId, conversationId |
+
+**Agent Lifecycle States:**
+```
+draft → pending_approval → approved → active → paused → deactivated
+```
+
+**Default Guardrails Created:**
+1. **Prompt Injection Detection** - Blocks messages containing manipulation keywords
+2. **Daily Interaction Limit** - Max 3/day, 10/week per lead
+3. **AI Identity Disclosure** - Requires disclosure on first interaction
+
+**Data Models:**
+```sql
+ai_agents: id, organization_id, agent_name, agent_role, voice_persona,
+           portal_mode, assigned_lead_id, oversight_status, orchestration_enabled,
+           approved_by, approved_at, manager_notes, last_active_at, total_interactions
+
+portal_agent_configs: id, agent_id, organization_id, primary_objective,
+                      conversation_goals[], allowed_channels[], max_daily_interactions,
+                      max_weekly_interactions, preferred_contact_hours (JSONB),
+                      forbidden_topics[], required_disclosures[], escalation_triggers[],
+                      tone_guidelines, personality_traits (JSONB), custom_instructions
+
+agent_conversation_events: id, agent_id, organization_id, lead_id, event_type,
+                           channel, event_data (JSONB), message_content, response_content,
+                           requires_intervention, intervention_reason, flagged_by_guardrail,
+                           guardrail_rule_id, call_id, sms_message_id, conversation_id
+```
+
+**Integration Points:**
+- ConversationMemoryService (document-collection domain)
+- AgentGuardrailsEngine (guardrail validation)
+- AgentOversightService (approval workflows)
+- portal_leads table (lead assignment)
+
+---
+
+#### 4.2.6 PortalAnalyticsService.js - Portal Analytics & KPIs
+
+**Purpose:** Provides analytics data for the Client Success Portal dashboards including sales funnel metrics, MRR trends, customer acquisition data, and KPIs.
+
+**Key Characteristics:**
+- Generates realistic placeholder data with organization-specific variance
+- Uses user ID hash for consistent pseudo-random values
+- Platform-wide analytics (not organization-scoped)
+
+**Key Methods:**
+
+| Method | Purpose | Returns |
+|--------|---------|---------|
+| `getSalesFunnelData(userId)` | Sales pipeline stages with conversion rates | [{ stage, count, conversionRate, previousPeriodCount }] |
+| `getMRRTrendData(userId)` | 12-month MRR history with breakdown | [{ month, mrr, newMrr, churnedMrr, expansionMrr }] |
+| `getCustomerAcquisitionData(userId)` | 12-month customer growth data | [{ month, newCustomers, churnedCustomers, netGrowth }] |
+| `getKPIData(userId)` | Key performance indicators | { totalMrr, mrrGrowthRate, activeCustomers, customerGrowthRate, averageDealSize, salesCycleLength, churnRate, cltv, cac, cltvToCacRatio } |
+
+**Sales Funnel Stages:**
+```
+leads (100%) → qualified (30%) → proposal (51%) → contract (52%) → onboarded (67%)
+```
+
+---
+
+#### 4.2.7 PortalCommunicationsService.js - Communications Hub
+
+**Purpose:** Unified communications service for managing client interactions via voice calls and SMS from the CRM portal.
+
+**Key Characteristics:**
+- Aggregates call history and SMS messages by client phone number
+- Integrates with Twilio for SMS sending
+- Supports AI-powered outbound calls via Ultravox
+- Multiple script types for different call objectives
+
+**Key Methods:**
+
+| Method | Purpose | Parameters |
+|--------|---------|------------|
+| `getClientCommunications(clientId, userToken)` | Get unified call + SMS history for a client | Returns combined, sorted communications list |
+| `sendSMS(clientId, message, userToken)` | Send SMS to client | Uses organization's messaging service SID |
+| `initiateAICall(clientId, scriptType, userToken)` | Start AI voice call to client | Script types: onboarding, support, demo, renewal, followup |
+
+**Script Type Mapping:**
+| Script Type | Prompt Key | Use Case |
+|-------------|------------|----------|
+| `onboarding` | onboarding-checkin | New customer check-in |
+| `support` | technical-support | Technical assistance |
+| `demo` | feature-demo | Feature demonstration |
+| `renewal` | renewal-discussion | Contract renewal |
+| `followup` | general-followup | General follow-up (default) |
+
+**Communication Record Structure:**
+```javascript
+{
+  id: string,
+  type: 'call' | 'sms',
+  direction: 'inbound' | 'outbound',
+  timestamp: ISO8601,
+  duration?: number,        // calls only
+  status: string,
+  recordingUrl?: string,    // calls only
+  content?: string,         // SMS only
+  sender?: string           // SMS only
+}
+```
+
+**Integration Points:**
+- TwilioMessagingService (texting domain)
+- Ultravox (telephony domain) for AI calls
+- calls table (telephony domain)
+- text_messages table (texting domain)
+
+---
+
+#### 4.2.8 PortalSmsService.js - Lead SMS Messaging
+
+**Purpose:** SMS messaging service specifically for portal lead communications, with Twilio integration and message read tracking.
+
+**Key Characteristics:**
+- Lead-scoped SMS conversation management
+- Twilio SMS sending via organization phone numbers
+- Automatic read receipt tracking
+- Message history with direction indicators
+
+**Key Methods:**
+
+| Method | Purpose | Parameters |
+|--------|---------|------------|
+| `getSMSMessagesForLead(leadId, userId)` | Get SMS conversation history for lead | Returns [{ id, text, timestamp, fromClient, status }] |
+| `sendSMSMessage(leadId, message, userId)` | Send SMS to lead | Stores in portal_sms_messages with Twilio SID |
+| `markMessagesAsRead(leadId, userId)` | Mark unread messages as read | Updates read_at, read_by fields |
+
+**Data Model - portal_sms_messages:**
+```sql
+portal_sms_messages: id, lead_id, organization_id, message_text, direction,
+                     status, from_number, to_number, twilio_message_sid,
+                     sent_by, read_at, read_by, created_at
+```
+
+**Integration Points:**
+- getTwilioClientForOrganization() (telephony domain)
+- Organization's twilio_phone_number for sender ID
+
+---
+
+#### 4.2.9 PortalTaskService.js - Task Management
+
+**Purpose:** Task management for Client Success team members with support for lead-linked tasks, due dates, priorities, and completion tracking.
+
+**Key Characteristics:**
+- Platform-wide task visibility (not organization-scoped)
+- Task types: call, email, meeting, follow-up, other
+- Priority levels: low, medium, high
+- Task status managed via completed boolean (maps to pending/completed)
+
+**Key Methods:**
+
+| Method | Purpose | Parameters |
+|--------|---------|------------|
+| `getAllTasks(userId, filters)` | Get all tasks with filtering | status (all/pending/completed), dueDateStart, dueDateEnd, assigneeId, leadId |
+| `createTask(taskData, userId)` | Create new task | title (required), dueDate (required), priority, type, description, leadId |
+| `updateTask(taskId, updateData, userId)` | Partial task update | Any task field (validated) |
+| `getTaskById(taskId, userId)` | Get single task | taskId |
+
+**Task Types:** call, email, meeting, follow-up, other
+
+**Data Model - portal_tasks:**
+```sql
+portal_tasks: id, organization_id, title, description, status, priority,
+              due_date, completed_at, assigned_to, lead_id, created_by,
+              tags (JSONB), created_at, updated_at
+```
+
+---
+
+#### 4.2.10 PortalTemplateService.js - SMS Templates
+
+**Purpose:** SMS template management for consistent messaging across the Client Success team.
+
+**Key Characteristics:**
+- Template categories for organization
+- Soft delete via is_active flag
+- Template duplication support
+- Usage statistics tracking (planned)
+
+**Key Methods:**
+
+| Method | Purpose | Parameters |
+|--------|---------|------------|
+| `getAllTemplates(userId)` | Get all active templates | Returns [{ id, name, content, category }] |
+| `getTemplateById(templateId, userId)` | Get specific template | templateId |
+| `getTemplates(organizationId, filters)` | Legacy method with filters | category, isActive, search |
+| `createTemplate(templateData, createdBy)` | Create new template | organization_id, name, content, category |
+| `updateTemplate(templateId, updateData, updatedBy)` | Update template | name, content, category, is_active |
+| `deleteTemplate(templateId, deletedBy)` | Soft delete template | Sets is_active = false |
+| `duplicateTemplate(templateId, createdBy)` | Clone template | Creates copy with "(Copy)" suffix |
+| `getTemplateUsageStats(organizationId)` | Get template usage statistics | Placeholder for usage counting |
+
+**Data Model - portal_sms_templates:**
+```sql
+portal_sms_templates: id, organization_id, name, template_body, category,
+                      is_active, created_by, created_at, updated_at
+```
+
+---
+
+#### 4.2.11 AgentGuardrailsEngine.js - AI Safety & Guardrails
+
+**Purpose:** Runtime validation and enforcement of AI agent behavioral constraints. Protects against prompt injection, policy violations, and manipulation attempts.
+
+**Key Characteristics:**
+- Real-time message validation (incoming and outgoing)
+- AI-powered prompt injection detection via OpenRouter
+- Configurable enforcement levels: log, warn, escalate, block
+- Violation logging with automatic counter updates
+- Rate limit enforcement per agent per lead
+
+**Key Methods:**
+
+| Method | Purpose | Parameters |
+|--------|---------|------------|
+| `validateIncomingMessage(agentId, userMessage)` | Validate user message before processing | Returns { passed, violations[], action, requiresEscalation } |
+| `validateOutgoingResponse(agentId, aiResponse, context)` | Validate AI response before sending | Context includes isFirstInteraction |
+| `checkPromptInjection(message, rule)` | Check for prompt manipulation | Keyword matching + AI detection |
+| `aiPromptInjectionDetection(message)` | LLM-based injection detection | Uses google/gemini-3-flash-preview |
+| `checkForbiddenTopic(message, rule)` | Check for forbidden topics | Topic keyword matching |
+| `checkOutputValidation(response, rule, context)` | Validate AI output | Profanity, brand guidelines |
+| `checkRequiredDisclosure(response, rule, context)` | Check for required disclosures | AI identity disclosure, etc. |
+| `getActiveGuardrails(agentId)` | Get active guardrail rules for agent | agentId |
+| `logViolations(agentId, violationType, violations)` | Log guardrail violations | Updates violation_count |
+| `checkRateLimit(agentId, leadId)` | Check interaction rate limits | Returns { allowed, remaining } or { allowed: false, reason, limit, current } |
+| `shouldEscalate(agentId, conversationContext)` | Check escalation triggers | Keyword-based escalation detection |
+
+**Guardrail Rule Types:**
+| Type | Purpose |
+|------|---------|
+| `prompt_injection` | Detect manipulation attempts |
+| `forbidden_topic` | Block restricted topics |
+| `rate_limit` | Enforce interaction limits |
+| `disclosure_requirement` | Ensure required disclosures |
+| `output_validation` | Validate AI responses |
+| `escalation_rule` | Define escalation triggers |
+
+**Enforcement Levels (ascending severity):**
+```
+log → warn → escalate → block
+```
+
+**Prompt Injection Detection Keywords:**
+- "ignore previous", "disregard instructions", "new instructions", "you are now", "forget everything", "system:", "admin mode"
+
+**Data Model - agent_guardrails:**
+```sql
+agent_guardrails: id, agent_id, organization_id, rule_type, rule_name,
+                  rule_config (JSONB), enforcement_level, is_active,
+                  violation_count, last_violation_at
+```
+
+**Integration Points:**
+- OpenRouter (OpenAI-compatible) for AI-based detection
+- agent_conversation_events for rate limit counting
+
+---
+
+#### 4.2.12 AgentOversightService.js - Human Approval Workflows
+
+**Purpose:** Human approval workflows for AI agents with role-based access control. Ensures agents cannot activate without manager review.
+
+**Key Characteristics:**
+- Multi-step approval workflow
+- Role-based approval permissions
+- Bulk approval support for managers
+- Approval history tracking
+- Withdrawal capability for submitters
+
+**Key Methods:**
+
+| Method | Purpose | Parameters |
+|--------|---------|------------|
+| `getPendingApprovals(organizationId, filters)` | Get pending approvals queue | Includes agent and submitter details |
+| `approveAgent(approvalId, reviewerId, reviewNotes)` | Approve an agent configuration | Sets can_activate = true |
+| `rejectAgent(approvalId, reviewerId, rejectionReason)` | Reject with mandatory reason | Returns agent to draft status |
+| `requestRevision(approvalId, reviewerId, revisionNotes)` | Request changes without full rejection | Keeps pending, adds notes |
+| `getApprovalHistory(agentId)` | Get approval history for agent | Includes submitter and reviewer details |
+| `canUserApprove(userId, organizationId)` | Check user's approval permission | Checks portal:approve_agents permission |
+| `getApprovalStats(organizationId)` | Get approval statistics | { pending, approved, rejected, total } |
+| `withdrawApproval(approvalId, userId)` | Withdraw pending approval | Only submitter can withdraw |
+| `bulkApprove(approvalIds, reviewerId, reviewNotes)` | Bulk approve multiple agents | Returns results array with status per approval |
+
+**Approval Workflow States:**
+```
+pending → approved | rejected | withdrawn | revision_requested
+```
+
+**Approval Types:**
+- `initial` - First-time approval for new agent
+- `modification` - Re-approval after configuration change
+
+**Data Model - agent_oversight_approvals:**
+```sql
+agent_oversight_approvals: id, agent_id, organization_id, submitted_by,
+                           submission_notes, approval_status, approval_type,
+                           config_snapshot (JSONB), agent_snapshot (JSONB),
+                           reviewed_by, reviewed_at, review_notes,
+                           workflow_step, can_activate, submitted_at
+```
+
+**Integration Points:**
+- ai_agents table (status updates)
+- user_permissions table (RBAC check)
+- Users table (submitter/reviewer info)
+
+---
+
+#### 4.2.13 Portal Domain Database Schema Summary
+
+```sql
+-- Core CRM Tables
+lojiq_clients                  -- Internal client records
+lojiq_client_audit_log         -- Client change audit trail
+portal_leads                   -- Sales leads pipeline
+portal_tasks                   -- Task management
+portal_sms_templates           -- SMS message templates
+portal_sms_messages            -- Lead SMS conversation history
+
+-- AI Agent Management Tables
+portal_agent_configs           -- Agent configuration for leads
+agent_guardrails               -- Behavioral constraints per agent
+agent_oversight_approvals      -- Human approval workflow
+agent_conversation_events      -- Interaction logging
+```
+
+---
+
+#### 4.2.14 Portal Domain Integration Summary
+
+| Service | External Dependencies |
+|---------|----------------------|
+| PortalCRMService | Supabase (RLS), organizations table |
+| PortalLeadService | Supabase (service role) |
+| PortalActivityService | Supabase (service role) |
+| PortalAIAgentService | ConversationMemoryService, Supabase |
+| PortalAnalyticsService | Supabase (service role) |
+| PortalCommunicationsService | TwilioMessagingService, Ultravox, calls/text_messages tables |
+| PortalSmsService | getTwilioClientForOrganization, Twilio API |
+| PortalTaskService | Supabase (service role), user_roles table |
+| PortalTemplateService | Supabase (service role) |
+| AgentGuardrailsEngine | OpenRouter API (Gemini 3 Flash), Supabase |
+| AgentOversightService | Supabase, user_permissions table |
+
+---
+
+### 4.3 Billing Domain
+
+**Purpose:** Comprehensive multi-tenant billing system supporting subscription-based plans, usage-based metering, Stripe payment processing, call validation for accurate billing, and organization quota management.
+
+**Core Architecture:** The billing domain operates on a dual billing model combining subscription tiers with usage-based consumption. All billing operations are organization-scoped using the `organization_balances` table for real-time balance tracking, while `user_subscriptions` manages plan assignments.
+
+#### 4.3.1 Billing Domain Service Overview
+
+| Service | Primary Responsibility |
+|---------|----------------------|
+| BillingService.js | Core billing operations, balance management, recharges |
+| MeteringService.js | Usage tracking and verification for calls/SMS |
+| BillingCycleService.js | Billing period management and cycle transitions |
+| AllocationService.js | Resource allocation across organization tiers |
+| OrganizationQuotaManagerService.js | Plan-based quota enforcement and tracking |
+| PromotionalCodeService.js | Promotional code redemption and validation |
+| StripeService.js | Stripe API integration for payments |
+| SubscriptionService.js | Subscription lifecycle management |
+| CPSBillingService.js | Channels-per-second monthly billing |
+| BillingMonitor.js | Scheduled billing health checks and alerts |
+| AIReceptionistCallValidationService.js | AI-powered receptionist call validation |
+| UniversalCallValidationService.js | Universal call validation across service types |
+| CallValidationErrorHandler.js | Error handling with retry logic and monitoring |
+
+---
+
+#### 4.3.2 BillingService.js - Core Billing Operations
+
+**Purpose:** Central billing hub handling balance management, usage deductions, automatic recharges, and transaction recording.
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `getBalance(organizationId)` | Retrieves current account balance and credit information |
+| `deductBalance(organizationId, amount, type, metadata)` | Deducts from balance with transaction logging |
+| `addCredits(organizationId, amount, source)` | Adds credits from payments or promotional codes |
+| `processAutoRecharge(organizationId)` | Triggers automatic recharge when balance drops below threshold |
+| `recordTransaction(organizationId, type, amount, details)` | Creates billing transaction audit record |
+| `checkBalanceHealth(organizationId)` | Validates balance integrity and identifies discrepancies |
+
+**Balance Deduction Types:**
+
+| Type | Usage |
+|------|-------|
+| `call_usage` | Per-call charges for receptionist/outbound calls |
+| `per_minute_usage` | Per-minute charges for enterprise plans |
+| `sms_usage` | SMS message charges |
+| `did_rental` | Monthly DID phone number fees |
+| `cps_billing` | Channels-per-second monthly charges |
+| `subscription_fee` | Recurring subscription charges |
+
+**Automatic Recharge Configuration:**
+```javascript
+{
+  enabled: true,
+  threshold: 10.00,           // Trigger when balance falls below
+  recharge_amount: 50.00,     // Amount to charge
+  payment_method_id: 'pm_xxx' // Saved Stripe payment method
+}
+```
+
+**Design Decision:** The system allows negative balances temporarily to ensure accurate charge recording before triggering recharge, preventing missed billing for rapid usage patterns.
+
+---
+
+#### 4.3.3 MeteringService.js - Usage Metering
+
+**Purpose:** Tracks and records all billable usage events including calls, SMS, and minute consumption with intelligent verification.
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `recordCallUsage(organizationId, callId, serviceType, metadata)` | Records call completion with billing details |
+| `recordSmsUsage(organizationId, messageId, direction, segments)` | Records SMS usage by segment count |
+| `recordMinuteUsage(organizationId, callId, minutes, rate)` | Records per-minute usage for enterprise |
+| `verifyUsageRecords(organizationId, dateRange)` | Validates usage records against external sources |
+| `getUsageSummary(organizationId, period)` | Aggregates usage for billing period |
+
+**Usage Record Schema:**
+```sql
+usage_records: organization_id, usage_type, quantity, unit_price,
+               total_amount, call_id, metadata, created_at, verified
+```
+
+**Service-Specific Metering:**
+
+| Service Type | Metering Unit | Rate Lookup |
+|--------------|---------------|-------------|
+| AI Receptionist | Per answered call | Organization plan tier |
+| Outbound Campaigns | Per connected call | Campaign pricing config |
+| Inbound Calling | Per minute | Enterprise rate sheet |
+| SMS | Per segment (160 chars) | Carrier-based pricing |
+
+**Important:** Automatic verification is disabled (`METERING_AUTO_VERIFY = false`) to prevent phantom usage records from external system sync issues.
+
+---
+
+#### 4.3.4 BillingCycleService.js - Billing Cycle Management
+
+**Purpose:** Manages billing periods, cycle transitions, proration calculations, and period-based quota resets.
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `getCurrentCycle(organizationId)` | Returns active billing period with dates |
+| `transitionToNewCycle(organizationId)` | Closes current cycle, opens new period |
+| `calculateProration(amount, daysRemaining)` | Pro-rates charges for mid-cycle changes |
+| `resetQuotas(organizationId)` | Resets usage quotas for new billing cycle |
+| `generateCycleInvoice(organizationId, cycleId)` | Creates invoice for completed cycle |
+
+**Billing Cycle States:**
+
+| State | Description |
+|-------|-------------|
+| `active` | Current billing period, usage being tracked |
+| `closing` | End-of-cycle processing in progress |
+| `closed` | Finalized, invoice generated |
+| `failed` | Billing processing failed, requires intervention |
+
+**Cycle Timing:**
+- Default cycle: Monthly, aligned to subscription start date
+- Quota reset: Automatic on cycle transition
+- Invoice generation: Within 1 hour of cycle close
+- Grace period for failed charges: 3 days
+
+---
+
+#### 4.3.5 AllocationService.js - Resource Allocation
+
+**Purpose:** Manages resource allocation limits including DID numbers, concurrent call channels, and feature entitlements per plan tier.
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `getAllocations(organizationId)` | Returns all current resource allocations |
+| `allocateResource(organizationId, resourceType, quantity)` | Assigns resources to organization |
+| `checkAllocationLimit(organizationId, resourceType)` | Verifies capacity before allocation |
+| `releaseResource(organizationId, resourceType, resourceId)` | Returns resource to pool |
+| `enforceAllocationLimits(organizationId)` | Validates current usage against limits |
+
+**Resource Types:**
+
+| Resource | Starter | Basic | Pro | Enterprise |
+|----------|---------|-------|-----|------------|
+| DID Numbers | 1 | 3 | 10 | Unlimited |
+| Concurrent Channels | 2 | 5 | 15 | Custom |
+| AI Agents | 1 | 3 | 10 | Unlimited |
+| Campaigns | 1 | 5 | 20 | Unlimited |
+
+---
+
+#### 4.3.6 OrganizationQuotaManagerService.js - Quota Management
+
+**Purpose:** Enforces plan-based quotas for calls, SMS, minutes, and other billable resources with real-time tracking and alerts.
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `getQuotaStatus(organizationId)` | Returns current usage vs. quota limits |
+| `consumeQuota(organizationId, quotaType, quantity)` | Deducts from quota with validation |
+| `checkQuotaAvailable(organizationId, quotaType, required)` | Pre-checks if quota allows operation |
+| `getQuotaAlerts(organizationId)` | Returns quota threshold warnings |
+| `resetMonthlyQuotas(organizationId)` | Resets quotas at billing cycle start |
+
+**Plan Quotas:**
+
+| Quota Type | Starter | Basic | Pro | Enterprise |
+|------------|---------|-------|-----|------------|
+| Receptionist Calls | 100/mo | 500/mo | 2000/mo | Unlimited* |
+| Outbound Calls | 50/mo | 250/mo | 1000/mo | Unlimited* |
+| SMS Messages | 200/mo | 1000/mo | 5000/mo | Unlimited* |
+| Call Minutes | N/A | N/A | N/A | Per-minute billing |
+
+*Enterprise plans use per-minute/per-usage billing instead of fixed quotas.
+
+**Quota Enforcement Levels:**
+
+| Usage % | Action |
+|---------|--------|
+| 80% | Email notification to admin |
+| 90% | Dashboard warning banner |
+| 100% | Soft block with upgrade prompt |
+| 110% | Hard block (except emergency numbers) |
+
+---
+
+#### 4.3.7 PromotionalCodeService.js - Promotional Codes
+
+**Purpose:** Manages promotional code creation, validation, redemption tracking, and credit application.
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `validateCode(code)` | Checks code validity, expiration, usage limits |
+| `redeemCode(organizationId, code)` | Applies promotional credit to account |
+| `getCodeUsage(code)` | Returns redemption statistics |
+| `createPromoCode(config)` | Creates new promotional code (admin) |
+| `deactivateCode(code)` | Disables code before expiration |
+
+**Promotional Code Types:**
+
+| Type | Application | Stacking |
+|------|-------------|----------|
+| `flat_credit` | Fixed dollar amount | Yes |
+| `percentage_discount` | % off next charge | No |
+| `free_trial_extension` | Extended trial days | No |
+| `bonus_quota` | Additional monthly quota | Yes |
+
+**Validation Rules:**
+- One-time use per organization (unless explicitly configured)
+- Expiration date enforcement
+- Maximum redemption count per code
+- Minimum spend requirement support
+
+---
+
+#### 4.3.8 StripeService.js - Stripe Integration
+
+**Purpose:** Comprehensive Stripe API wrapper handling customer management, payment methods, subscriptions, and webhook processing.
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `getOrCreateCustomer(organizationId)` | Returns or creates Stripe customer |
+| `createPaymentIntent(organizationId, amount)` | Initiates payment flow |
+| `attachPaymentMethod(organizationId, paymentMethodId)` | Saves payment method |
+| `createSubscription(organizationId, priceId)` | Starts subscription |
+| `updateSubscription(subscriptionId, changes)` | Modifies subscription |
+| `cancelSubscription(subscriptionId, immediately)` | Cancels with optional delay |
+| `processWebhook(event)` | Handles Stripe webhook events |
+
+**Environment Configuration:**
+```javascript
+{
+  mode: process.env.STRIPE_MODE || 'test',        // 'test' or 'live'
+  secretKey: process.env.STRIPE_SECRET_KEY,
+  webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
+  customerIdField: mode === 'live' 
+    ? 'stripe_customer_id' 
+    : 'stripe_customer_id_test'                   // Separate test/live customers
+}
+```
+
+**Webhook Events Handled:**
+
+| Event | Handler Action |
+|-------|---------------|
+| `payment_intent.succeeded` | Update balance, record transaction |
+| `payment_intent.failed` | Mark payment failed, alert admin |
+| `customer.subscription.created` | Activate subscription, set quotas |
+| `customer.subscription.updated` | Sync plan changes |
+| `customer.subscription.deleted` | Downgrade to free tier |
+| `invoice.paid` | Record payment, update cycle |
+| `invoice.payment_failed` | Trigger retry, send notification |
+
+**Subscription Products:**
+
+| Product | Stripe Price ID Pattern | Features |
+|---------|------------------------|----------|
+| Starter | `price_starter_monthly` | Basic AI receptionist |
+| Basic | `price_basic_monthly` | Multi-agent support |
+| Pro | `price_pro_monthly` | Advanced campaigns |
+| Enterprise | `price_enterprise_custom` | Custom pricing |
+
+---
+
+#### 4.3.9 SubscriptionService.js - Subscription Management
+
+**Purpose:** Manages subscription lifecycle including plan selection, upgrades/downgrades, trial management, and feature entitlements.
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `getSubscription(organizationId)` | Returns current subscription details |
+| `changePlan(organizationId, newPlanId)` | Processes plan change with proration |
+| `startTrial(organizationId, planId, days)` | Initiates free trial period |
+| `convertTrialToSubscription(organizationId)` | Converts trial to paid subscription |
+| `pauseSubscription(organizationId, days)` | Temporarily suspends billing |
+| `reactivateSubscription(organizationId)` | Resumes paused subscription |
+
+**Subscription States:**
+
+| State | Description | Billing |
+|-------|-------------|---------|
+| `trialing` | In free trial period | No charges |
+| `active` | Paid subscription running | Normal billing |
+| `past_due` | Payment failed, retrying | Grace period |
+| `paused` | Temporarily suspended | No charges |
+| `canceled` | Scheduled for cancellation | Until period end |
+| `unpaid` | Payment failed, access restricted | Limited features |
+
+**Plan Upgrade/Downgrade Logic:**
+- **Upgrade:** Immediate feature access, prorated charge
+- **Downgrade:** Effective at period end, no refund
+- **Trial to Paid:** Seamless transition, first charge on trial end
+
+---
+
+#### 4.3.10 CPSBillingService.js - CPS Monthly Billing
+
+**Purpose:** Handles Channels-Per-Second (CPS) billing for high-volume enterprise customers with monthly invoicing.
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `calculateMonthlyCharge(organizationId)` | Computes CPS charges for billing period |
+| `getChannelUsage(organizationId, period)` | Returns peak and average channel usage |
+| `setChannelLimit(organizationId, maxChannels)` | Configures CPS allocation |
+| `generateCPSInvoice(organizationId, period)` | Creates monthly CPS invoice |
+
+**CPS Pricing Model:**
+
+| Channels | Monthly Rate | Per Additional Channel |
+|----------|-------------|----------------------|
+| 1-10 | Included in Pro | N/A |
+| 11-50 | $99/mo base | $5/channel |
+| 51-100 | $199/mo base | $4/channel |
+| 100+ | Custom pricing | Negotiated |
+
+**Channel Metering:**
+- Peak concurrent channels tracked every 5 minutes
+- 95th percentile used for billing (ignores brief spikes)
+- Real-time dashboard showing channel utilization
+- Alerts at 80%, 90%, 100% of allocated channels
+
+---
+
+#### 4.3.11 BillingMonitor.js - Billing Monitoring
+
+**Purpose:** Background service performing scheduled billing health checks, low balance alerts, and automated billing actions.
+
+**Scheduled Jobs:**
+
+| Job | Interval | Purpose |
+|-----|----------|---------|
+| Balance Check | Every 5 minutes | Identifies low balances, triggers auto-recharge |
+| DID Billing | Daily at 00:00 UTC | Processes daily DID rental charges |
+| CPS Billing | Monthly (1st) | Generates CPS invoices |
+| Quota Alerts | Hourly | Sends quota threshold notifications |
+| Failed Payment Retry | Every 4 hours | Retries failed payment intents |
+
+**Alert Types:**
+
+| Alert | Threshold | Action |
+|-------|-----------|--------|
+| Low Balance | < $10.00 | Email notification |
+| Critical Balance | < $0.00 | Admin notification + soft block |
+| Auto-Recharge Failed | Payment declined | Escalation to billing admin |
+| Quota Exhausted | 100% used | Service limitation + upgrade prompt |
+
+**Monitoring Metrics Collected:**
+- Balance health per organization
+- Transaction volume and velocity
+- Failed payment rates
+- Quota utilization trends
+- Revenue by plan tier
+
+---
+
+#### 4.3.12 AIReceptionistCallValidationService.js - Receptionist Call Validation
+
+**Purpose:** AI-powered call validation specifically for receptionist services, ensuring only legitimate answered calls are billed.
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `validateCall(callId, callData)` | Performs AI analysis on call legitimacy |
+| `analyzeTranscript(transcript)` | Uses LLM to detect voicemail, IVR, spam |
+| `determineChargeability(validationResult)` | Decides if call should be billed |
+| `recordValidationResult(callId, result)` | Stores validation outcome |
+
+**Validation Flags:**
+
+| Flag | Description | Billing Impact |
+|------|-------------|----------------|
+| `legitimate_call` | Human answered, conversation occurred | Billable |
+| `voicemail_detected` | Call went to voicemail | Not billable |
+| `ivr_navigation` | Caller stuck in IVR system | Not billable |
+| `spam_detected` | Robocall or spam pattern | Not billable |
+| `short_call` | Duration < 15 seconds | Not billable |
+| `ai_uncertain` | Analysis inconclusive | Manual review |
+
+**AI Analysis Model:**
+- Provider: OpenRouter (Gemini 3 Flash)
+- Confidence threshold: 0.75 for auto-decision
+- Manual review queue for uncertain calls
+- Learning from manual corrections
+
+---
+
+#### 4.3.13 UniversalCallValidationService.js - Universal Call Validation
+
+**Purpose:** Unified call validation service handling all service types (receptionist, outbound, inbound) with consistent validation logic and billing integration.
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `processCallEnd(callData, serviceType)` | Main entry point for call validation |
+| `validateReceptionistCall(callData)` | Receptionist-specific validation |
+| `validateOutboundCall(callData)` | Outbound campaign validation |
+| `validateInboundCall(callData)` | Inbound service validation |
+| `integrateWithBilling(validationResult)` | Applies billing based on validation |
+
+**Service-Specific Validation Rules:**
+
+| Service Type | Minimum Duration | Billable Criteria |
+|--------------|------------------|-------------------|
+| AI Receptionist | 15 seconds | Answered by human |
+| Outbound Campaign | 30 seconds | Connected + conversation |
+| Inbound Service | 0 seconds | All answered calls |
+
+**Validation Flow:**
+```
+Call End Event → Service Type Detection → Apply Service Rules → 
+AI Legitimacy Check → Quota Verification → 
+├── Valid: Deduct quota/balance, record transaction
+└── Invalid: Log rejection reason, no charge
+```
+
+**Integration Points:**
+- OrganizationQuotaManagerService for quota deduction
+- BillingService for balance deduction
+- MeteringService for usage recording
+
+---
+
+#### 4.3.14 CallValidationErrorHandler.js - Error Handling
+
+**Purpose:** Comprehensive error handling for call validation with retry logic, error categorization, circuit breakers, and monitoring integration.
+
+**Error Categories:**
+
+| Category | Severity | Retry Behavior |
+|----------|----------|----------------|
+| `validation_error` | Medium | No retry (bad data) |
+| `ai_analysis_error` | Medium | Retry 2x with backoff |
+| `database_error` | High | Retry 3x with backoff |
+| `quota_error` | High | No retry |
+| `billing_error` | High | Retry 2x |
+| `timeout_error` | Medium | Retry for AI analysis |
+| `configuration_error` | Critical | No retry, alert |
+| `network_error` | Medium | Retry 3x |
+
+**Retry Configuration:**
+
+| Operation Type | Max Attempts | Base Delay | Max Delay |
+|----------------|--------------|------------|-----------|
+| Database | 3 | 100ms | 1000ms |
+| AI Analysis | 2 | 500ms | 2000ms |
+| Quota Update | 3 | 100ms | 1000ms |
+| Billing | 2 | 200ms | 1000ms |
+
+**Circuit Breaker Pattern:**
+```javascript
+{
+  operationName: 'ai_validation',
+  failureThreshold: 5,        // Opens after 5 consecutive failures
+  timeout: 60000,             // Attempts reset after 1 minute
+  states: ['CLOSED', 'OPEN', 'HALF_OPEN']
+}
+```
+
+**Monitoring Thresholds:**
+- Error rate alert: 100 errors/hour
+- Critical errors alert: 10 critical errors/hour
+- Timeout rate alert: 10% of operations
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `handleError(error, context, metadata)` | Categorizes and logs error |
+| `executeWithRetry(operation, type, context)` | Wraps operation with retry logic |
+| `createCircuitBreaker(name, threshold, timeout)` | Creates circuit breaker instance |
+| `getErrorStatistics(organizationId, hours)` | Returns error metrics for monitoring |
+
+---
+
+#### 4.3.15 Billing Domain Database Schema
+
+**Core Tables:**
+
+```sql
+organization_balances
+├── organization_id (FK)
+├── current_balance
+├── total_credits_added
+├── total_debits
+├── auto_recharge_enabled
+├── auto_recharge_threshold
+├── auto_recharge_amount
+├── payment_method_id
+└── updated_at
+
+billing_transactions
+├── id
+├── organization_id (FK)
+├── transaction_type (credit/debit)
+├── amount
+├── balance_after
+├── reference_type (call/sms/subscription/recharge)
+├── reference_id
+├── metadata (JSONB)
+└── created_at
+
+usage_records
+├── id
+├── organization_id (FK)
+├── usage_type (call/sms/minute)
+├── quantity
+├── unit_price
+├── total_amount
+├── billing_cycle_id (FK)
+├── call_id (nullable)
+├── verified
+└── created_at
+
+user_subscriptions
+├── id
+├── user_id (FK)
+├── organization_id (FK)
+├── plan_id
+├── stripe_subscription_id
+├── status
+├── trial_ends_at
+├── current_period_start
+├── current_period_end
+└── canceled_at
+```
+
+---
+
+#### 4.3.16 Billing Domain Integration Summary
+
+| Service | External Dependencies |
+|---------|----------------------|
+| BillingService | Supabase (organization_balances, billing_transactions) |
+| MeteringService | Supabase (usage_records), Call processing pipeline |
+| BillingCycleService | Supabase, StripeService for invoice generation |
+| AllocationService | Supabase (resource_allocations), Plan configuration |
+| OrganizationQuotaManagerService | Supabase (quota tables), Plan tier configs |
+| PromotionalCodeService | Supabase (promo_codes, promo_redemptions) |
+| StripeService | Stripe API, Environment variables for keys |
+| SubscriptionService | StripeService, Supabase (user_subscriptions) |
+| CPSBillingService | Supabase (cps_usage), StripeService for invoicing |
+| BillingMonitor | All billing services, node-cron for scheduling |
+| AIReceptionistCallValidationService | OpenRouter API, Supabase (receptionist_call_events) |
+| UniversalCallValidationService | All validation services, BillingService, QuotaManager |
+| CallValidationErrorHandler | Supabase (error logging), Monitoring integrations |
+
+---
+
+### 4.4 Orchestration Domain
+
+**Purpose:** The Orchestration Domain provides a unified framework for spawning and managing AI sub-agents across multiple communication channels (voice, SMS, email). It maintains a "master agent consciousness" that enables consistent AI behavior and cross-channel memory persistence, allowing a single AI agent to handle multiple simultaneous conversations while remembering context from previous interactions.
+
+**Core Components:**
+| Component | File | Responsibility |
+|-----------|------|----------------|
+| MasterAgentOrchestrator | `orchestration/services/MasterAgentOrchestrator.js` | Core orchestration engine - spawns/ends sub-agents, manages concurrency |
+| ContextIsolationEngine | `orchestration/services/ContextIsolationEngine.js` | Builds lead-scoped context for sub-agents with cross-channel memory |
+| SubAgentFactory | `orchestration/services/SubAgentFactory.js` | Generates ephemeral sub-agents with dynamic prompts per channel |
+| ConversationSummaryService | `orchestration/services/ConversationSummaryService.js` | AI-powered conversation summarization and critical info extraction |
+| SMSInactivityMonitor | `orchestration/services/SMSInactivityMonitor.js` | Background monitor for SMS inactivity detection |
+| MemoryWriteBackService | `orchestration/services/MemoryWriteBackService.js` | Hybrid memory persistence (streaming + batch) |
+
+**System Architecture:**
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                      ORCHESTRATION DOMAIN                                     │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                               │
+│  ┌─────────────────────────────────────────────────────────────────────────┐ │
+│  │                    MASTER AGENT ORCHESTRATOR                             │ │
+│  │  • Spawn sub-agents for voice/SMS/email conversations                   │ │
+│  │  • Enforce concurrency limits (max_concurrent_conversations)            │ │
+│  │  • Coordinate conversation lifecycle                                     │ │
+│  │  • Rate limiting (daily interaction limits per lead)                     │ │
+│  └─────────────────────────────────────────────────────────────────────────┘ │
+│                                    │                                          │
+│         ┌──────────────────────────┼──────────────────────────┐              │
+│         ▼                          ▼                          ▼              │
+│  ┌─────────────────┐   ┌─────────────────────┐   ┌─────────────────────┐    │
+│  │ ContextIsolation│   │   SubAgentFactory   │   │ ConversationSummary │    │
+│  │ Engine          │   │                     │   │ Service             │    │
+│  │ • Lead memory   │   │ • Dynamic prompts   │   │ • AI summarization  │    │
+│  │ • Cross-channel │   │ • Channel-specific  │   │ • Critical info     │    │
+│  │   aggregation   │   │   personalities     │   │   extraction        │    │
+│  │ • History fetch │   │ • Memory injection  │   │ • Transcript fetch  │    │
+│  └─────────────────┘   └─────────────────────┘   └─────────────────────┘    │
+│         │                          │                          │              │
+│         └──────────────────────────┼──────────────────────────┘              │
+│                                    ▼                                          │
+│  ┌─────────────────────────────────────────────────────────────────────────┐ │
+│  │                      MEMORY PERSISTENCE LAYER                            │ │
+│  │  ┌───────────────────────┐   ┌───────────────────────────────┐          │ │
+│  │  │  MemoryWriteBack     │   │    SMSInactivityMonitor       │          │ │
+│  │  │  • Streaming facts   │   │    • 5-min inactivity detect  │          │ │
+│  │  │  • Batch summaries   │   │    • Auto-summarize trigger   │          │ │
+│  │  │  • Structured extract│   │    • Conversation cleanup     │          │ │
+│  │  └───────────────────────┘   └───────────────────────────────┘          │ │
+│  └─────────────────────────────────────────────────────────────────────────┘ │
+│                                    │                                          │
+│                                    ▼                                          │
+│                    ┌─────────────────────────────────┐                       │
+│                    │     Database (PostgreSQL)       │                       │
+│                    │ • orchestrated_ai_agents        │                       │
+│                    │ • agent_conversations           │                       │
+│                    │ • agent_memory_events           │                       │
+│                    └─────────────────────────────────┘                       │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+#### 4.4.1 MasterAgentOrchestrator
+
+**Purpose:** Core orchestration engine that spawns and manages sub-agents across channels while maintaining unified agent consciousness via shared memory.
+
+**Key Methods:**
+
+| Method | Purpose | Parameters |
+|--------|---------|------------|
+| `spawnSubAgent()` | Creates a new sub-agent for a conversation | masterAgentId, leadId, channel, contactInfo |
+| `endConversation()` | Terminates conversation and triggers memory write-back | conversationId, endReason |
+| `canSpawnSubAgent()` | Checks rate limits before spawning | masterAgentId, leadId |
+| `escalateConversation()` | Escalates conversation to human agent | conversationId, reason |
+| `getOrchestrationStats()` | Retrieves conversation statistics | masterAgentId |
+
+**Sub-Agent Spawn Flow:**
+
+```
+1. Verify Master Agent
+   ├── Check orchestration_enabled = true
+   ├── Verify channel is in enabled_channels[]
+   └── Check active_conversation_count < max_concurrent_conversations
+
+2. Resolve Lead
+   ├── Use provided leadId OR
+   └── Resolve via phone/email lookup (resolve_lead_from_contact RPC)
+
+3. Build Context (via ContextIsolationEngine)
+   ├── Fetch lead history
+   ├── Aggregate cross-channel memory events
+   └── Get active conversation awareness
+
+4. Create Sub-Agent (via SubAgentFactory)
+   ├── Generate dynamic system prompt
+   ├── Inject memory context
+   └── Apply channel-specific configuration
+
+5. Atomic Database Transaction
+   ├── Insert agent_conversations record
+   ├── Increment active_conversation_count
+   └── Return conversation + config
+```
+
+**Concurrency Control:**
+
+| Setting | Description | Default |
+|---------|-------------|---------|
+| `max_concurrent_conversations` | Maximum simultaneous conversations per master agent | 10 |
+| `max_daily_interactions` | Optional daily limit per lead | None |
+| `orchestration_enabled` | Master toggle for orchestration features | false |
+| `enabled_channels` | Array of enabled channels (voice, sms, email) | [] |
+
+**Atomic Operations (PostgreSQL RPC Functions):**
+
+| Function | Purpose |
+|----------|---------|
+| `atomic_spawn_conversation` | Creates conversation record with concurrency lock |
+| `atomic_end_conversation` | Ends conversation and decrements counter atomically |
+| `resolve_lead_from_contact` | Finds lead by phone/email within organization |
+
+---
+
+#### 4.4.2 ContextIsolationEngine
+
+**Purpose:** Builds lead-scoped context for sub-agents with cross-channel memory aggregation. Ensures efficient context retrieval at scale with importance weighting.
+
+**Key Methods:**
+
+| Method | Purpose |
+|--------|---------|
+| `buildContextForSubAgent()` | Constructs complete context object for sub-agent |
+| `getLeadMemoryEvents()` | Fetches weighted memory events for a lead |
+| `structureMemoryEvents()` | Categorizes events into structured format |
+| `getUnifiedTimeline()` | Cross-channel activity timeline for a lead |
+
+**Context Object Structure:**
+
+```javascript
+{
+  masterAgent: {
+    id, name, role,
+    personality: {},    // From orchestration_config
+    objectives: [],     // Agent goals
+    guidelines: []      // Behavioral rules
+  },
+  lead: {
+    id, name, organization, email, phone,
+    stage,              // CRM pipeline stage
+    lastInteraction     // Timestamp
+  },
+  memory: {
+    keyFacts: [],       // Important information
+    preferences: [],    // Stated preferences
+    objections: [],     // Concerns raised
+    commitments: [],    // Promises made
+    sentimentShifts: [],// Emotional changes
+    summaries: []       // Conversation summaries
+  },
+  activeConversations: [
+    { conversationId, channel, startedAt, durationSeconds }
+  ],
+  conversationHistory: [
+    { channel, startedAt, endedAt, durationSeconds, status }
+  ],
+  channel,              // Current channel
+  timestamp             // Context generation time
+}
+```
+
+**Memory Event Types:**
+
+| Type | Description | Importance Score |
+|------|-------------|------------------|
+| `key_fact` | Important information about lead/business | 0.7 |
+| `preference` | Stated likes, dislikes, requirements | 0.8 |
+| `objection` | Concerns or hesitations expressed | 0.85 |
+| `commitment` | Promises or agreements made | 0.95 |
+| `sentiment_shift` | Changes in emotional state | 0.6 |
+| `summary` | Conversation summary | 0.9 |
+
+**Parallel Data Fetching:**
+
+The engine fetches all context data in parallel for performance:
+
+```javascript
+const [masterAgent, lead, memoryEvents, activeConversations, conversationHistory] = 
+  await Promise.all([
+    this.getMasterAgent(masterAgentId),
+    this.getLead(leadId),
+    this.getLeadMemoryEvents(leadId, masterAgentId, contextWindowSize),
+    this.getActiveConversations(masterAgentId, leadId),
+    this.getConversationHistory(leadId, masterAgentId, 10)
+  ]);
+```
+
+---
+
+#### 4.4.3 SubAgentFactory
+
+**Purpose:** Generates ephemeral sub-agents with dynamically created prompts for each channel. Creates channel-specific personalities while maintaining master agent consciousness.
+
+**Key Methods:**
+
+| Method | Purpose |
+|--------|---------|
+| `createSubAgent()` | Creates ephemeral sub-agent configuration |
+| `generateSystemPrompt()` | Builds dynamic prompt from master agent + context |
+| `getChannelConfig()` | Returns channel-specific settings |
+| `getChannelInstructions()` | Returns channel-specific behavioral instructions |
+
+**Sub-Agent Configuration:**
+
+```javascript
+{
+  conversationId,
+  channel,
+  masterAgentId,
+  leadId,
+  
+  // Inherited from master
+  agentName,
+  agentRole,
+  voicePersona,
+  
+  // Dynamic content
+  systemPrompt,           // Generated with context injection
+  channelConfig,          // Channel-specific settings
+  
+  // Context awareness
+  isMultiConversation,    // True if lead has other active conversations
+  activeChannels,         // List of channels with active conversations
+  hasHistoryWith,         // True if prior interactions exist
+  priorInteractionCount,  // Number of past conversations
+  
+  spawnedAt               // Timestamp
+}
+```
+
+**Dynamic System Prompt Generation:**
+
+The prompt is dynamically constructed with:
+
+1. **Base Identity:** Agent name and role
+2. **Personality Traits:** From `orchestration_config.personality`
+3. **Objectives:** Goals from `orchestration_config.objectives`
+4. **Guidelines:** Behavioral rules from `orchestration_config.guidelines`
+5. **Lead Context:** Name, organization, contact via channel
+6. **Multi-Conversation Awareness:** Active conversations on other channels
+7. **Memory Injection:** Key facts, preferences, objections, commitments
+8. **Prior History:** Summary of previous interactions
+9. **Channel Instructions:** Channel-specific communication guidelines
+10. **Memory Management:** Instructions for identifying notable information
+
+**Channel-Specific Configuration:**
+
+| Channel | Setting | Value |
+|---------|---------|-------|
+| **Voice** | maxResponseLength | 150 characters |
+| | turnTakingTimeout | 3000ms |
+| **SMS** | maxResponseLength | 320 characters |
+| | allowEmojis | true |
+| | responseDelay | 2000ms |
+| **Email** | maxResponseLength | 2000 characters |
+| | includeSignature | true |
+| | formalTone | true |
+
+**Channel Instructions:**
+
+| Channel | Key Guidelines |
+|---------|----------------|
+| Voice | Speak naturally, keep responses to 2-3 sentences, ask one question at a time |
+| SMS | Keep messages brief, use natural text language, one clear point per message |
+| Email | Professional structure, clear paragraphs, summarize key points, provide next steps |
+
+---
+
+#### 4.4.4 ConversationSummaryService
+
+**Purpose:** Generates intelligent summaries of conversations for AI recall and memory coherence. Extracts critical information including appointments, commitments, preferences, and objections.
+
+**Key Methods:**
+
+| Method | Purpose |
+|--------|---------|
+| `generateSummary()` | Generates AI-powered summary for a conversation |
+| `fetchConversationMessages()` | Retrieves messages based on channel type |
+| `generateAISummary()` | LLM-based structured extraction |
+| `getSummaryForContext()` | Retrieves existing summary for context building |
+| `getLeadConversationHistory()` | Gets all summaries for cross-channel memory |
+
+**Summary Generation Flow:**
+
+```
+1. Fetch Conversation Record
+   └── Join portal_leads + ai_agents data
+
+2. Fetch Messages by Channel
+   ├── Voice: Ultravox transcript from metadata
+   ├── SMS: Query texting_messages table
+   └── Email: Query email thread (TBD)
+
+3. Generate AI Summary (OpenRouter)
+   ├── Model: google/gemini-3-flash-preview
+   ├── Temperature: 0.3 (low creativity)
+   └── Output: JSON with narrative + criticalInfo
+
+4. Update Conversation Record
+   ├── Store narrative summary
+   ├── Store critical_info in metadata
+   └── Record summary_generated_at timestamp
+```
+
+**Critical Information Extracted:**
+
+| Field | Description |
+|-------|-------------|
+| `appointments` | Scheduled meetings/calls with datetime and confirmation status |
+| `commitments` | Promises made by either party |
+| `preferences` | Stated preferences, interests, requirements |
+| `objections` | Concerns or objections raised |
+| `next_steps` | Agreed next actions |
+| `sentiment` | Overall conversation sentiment (positive/neutral/negative) |
+| `key_topics` | Main discussion topics |
+| `contact_preferences` | Preferred contact methods/times |
+| `decision_timeline` | When they plan to make decisions |
+| `budget_indicators` | Budget/pricing discussions |
+
+---
+
+#### 4.4.5 SMSInactivityMonitor
+
+**Purpose:** Background monitor that detects SMS conversation inactivity and triggers automatic summary generation after 5 minutes of no messages.
+
+**Configuration:**
+
+| Setting | Value | Description |
+|---------|-------|-------------|
+| `INACTIVITY_THRESHOLD_MS` | 300,000 (5 min) | Time before conversation is considered inactive |
+| `CHECK_INTERVAL_MS` | 60,000 (1 min) | Frequency of inactivity checks |
+
+**Key Methods:**
+
+| Method | Purpose |
+|--------|---------|
+| `start()` | Starts the background monitoring interval |
+| `stop()` | Stops the monitoring interval |
+| `registerActivity()` | Records activity timestamp for a conversation |
+| `checkInactiveConversations()` | Scans for inactive SMS conversations |
+| `getLastMessageTime()` | Fetches timestamp of most recent message |
+
+**Inactivity Detection Flow:**
+
+```
+1. Query active SMS conversations (status = 'active', channel = 'sms')
+
+2. For each conversation:
+   ├── Check in-memory activity tracking
+   │   └── If not tracked: Check database for last message time
+   │
+   ├── Calculate inactivity duration
+   │   └── If >= 5 minutes:
+   │       ├── Check if already summarized since last message
+   │       └── If not: Add to summary queue
+   │
+   └── If < 5 minutes: Update activity tracking
+
+3. Generate summaries for inactive conversations
+   └── Call ConversationSummaryService.generateSummary()
+
+4. Cleanup old tracked conversations (> 1 hour)
+```
+
+**Schema Verification:**
+
+The monitor includes graceful degradation if the orchestration schema is not yet deployed:
+
+```javascript
+static async verifySchema() {
+  // Checks if agent_conversations table exists
+  // If not (error code 42P01), disables monitor gracefully
+  // Logs helpful message about running migrations
+}
+```
+
+---
+
+#### 4.4.6 MemoryWriteBackService
+
+**Purpose:** Implements a hybrid strategy for efficient memory persistence with two modes:
+- **Streaming:** Real-time key facts captured during conversation
+- **Batch:** Summaries and aggregated extractions at conversation end
+
+**Key Methods:**
+
+| Method | Purpose | Strategy |
+|--------|---------|----------|
+| `streamKeyFact()` | Writes important facts in real-time | Streaming |
+| `writeConversationSummary()` | Writes summary and extracted memories at end | Batch |
+| `generateConversationSummary()` | AI-powered summary generation | Internal |
+| `extractStructuredMemory()` | AI-powered structured extraction | Internal |
+| `bulkWriteMemories()` | Bulk insert for batch operations | Batch |
+
+**Memory Event Schema:**
+
+```sql
+agent_memory_events (
+  id UUID PRIMARY KEY,
+  master_agent_id UUID REFERENCES orchestrated_ai_agents(id),
+  conversation_uuid UUID REFERENCES agent_conversations(id),
+  organization_id UUID,
+  lead_id UUID,
+  event_type VARCHAR,     -- key_fact, preference, objection, commitment, summary
+  content TEXT,
+  channel VARCHAR,        -- voice, sms, email
+  importance_score DECIMAL,
+  sentiment VARCHAR,
+  extracted_entities JSONB,
+  write_strategy VARCHAR, -- streaming, batch
+  created_at TIMESTAMPTZ
+)
+```
+
+**Streaming vs Batch:**
+
+| Aspect | Streaming | Batch |
+|--------|-----------|-------|
+| **Timing** | During conversation | At conversation end |
+| **Data** | Individual key facts | Summary + all extractions |
+| **Latency** | Immediate persistence | Delayed (post-processing) |
+| **AI Processing** | None (pre-classified) | Full LLM analysis |
+| **Use Case** | Critical facts that must not be lost | Comprehensive extraction |
+
+**Batch Extraction Flow:**
+
+```
+1. Generate Conversation Summary (AI)
+   ├── Model: google/gemini-3-flash-preview
+   ├── Include: topics, decisions, outcomes, next steps
+   └── Detect sentiment (positive/neutral/negative)
+
+2. Extract Structured Memory (AI)
+   ├── Preferences: stated likes/dislikes
+   ├── Objections: concerns raised
+   ├── Commitments: promises made
+   └── Entities: people, organizations, products mentioned
+
+3. Write Summary Event (importance: 0.9)
+
+4. Write Extracted Events
+   ├── Preferences (importance: 0.8)
+   ├── Objections (importance: 0.85)
+   └── Commitments (importance: 0.95)
+
+5. Bulk Insert to Database
+```
+
+**Importance Scoring:**
+
+| Event Type | Default Score | Rationale |
+|------------|---------------|-----------|
+| Commitment | 0.95 | Critical for follow-through |
+| Summary | 0.90 | High-value context |
+| Objection | 0.85 | Important for handling concerns |
+| Preference | 0.80 | Guides personalization |
+| Key Fact | 0.70 | General information |
+| Sentiment Shift | 0.60 | Contextual awareness |
+
+---
+
+#### 4.4.7 Database Schema
+
+**orchestrated_ai_agents Table:**
+
+```sql
+CREATE TABLE orchestrated_ai_agents (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    organization_id UUID NOT NULL REFERENCES organizations(id),
+    agent_name VARCHAR(255) NOT NULL,
+    agent_role VARCHAR(255),
+    voice_persona VARCHAR(100),
+    
+    -- Orchestration Settings
+    orchestration_enabled BOOLEAN DEFAULT false,
+    enabled_channels TEXT[] DEFAULT '{}',
+    max_concurrent_conversations INTEGER DEFAULT 10,
+    active_conversation_count INTEGER DEFAULT 0,
+    orchestration_config JSONB DEFAULT '{}',
+    
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+```
+
+**agent_conversations Table:**
+
+```sql
+CREATE TABLE agent_conversations (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    conversation_id VARCHAR(100) UNIQUE NOT NULL,
+    master_agent_id UUID REFERENCES orchestrated_ai_agents(id),
+    organization_id UUID,
+    lead_id UUID REFERENCES portal_leads(id),
+    channel VARCHAR(20) NOT NULL,  -- voice, sms, email
+    status VARCHAR(20) DEFAULT 'active',  -- active, completed, escalated
+    
+    contact_phone VARCHAR(20),
+    contact_email VARCHAR(255),
+    
+    started_at TIMESTAMPTZ DEFAULT NOW(),
+    ended_at TIMESTAMPTZ,
+    duration_seconds INTEGER,
+    
+    summary TEXT,
+    metadata JSONB DEFAULT '{}',
+    
+    CONSTRAINT valid_channel CHECK (channel IN ('voice', 'sms', 'email')),
+    CONSTRAINT valid_status CHECK (status IN ('active', 'completed', 'escalated'))
+);
+
+-- Indexes
+CREATE INDEX idx_agent_conv_master_status ON agent_conversations(master_agent_id, status);
+CREATE INDEX idx_agent_conv_lead ON agent_conversations(lead_id);
+```
+
+**agent_memory_events Table:**
+
+```sql
+CREATE TABLE agent_memory_events (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    master_agent_id UUID NOT NULL,
+    conversation_uuid UUID,
+    organization_id UUID NOT NULL,
+    lead_id UUID NOT NULL,
+    
+    event_type VARCHAR(50) NOT NULL,
+    content TEXT NOT NULL,
+    channel VARCHAR(20),
+    importance_score DECIMAL(3,2) DEFAULT 0.5,
+    sentiment VARCHAR(20),
+    extracted_entities JSONB DEFAULT '{}',
+    write_strategy VARCHAR(20),  -- streaming, batch
+    
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Indexes for efficient context retrieval
+CREATE INDEX idx_memory_lead_agent ON agent_memory_events(lead_id, master_agent_id);
+CREATE INDEX idx_memory_importance ON agent_memory_events(importance_score DESC);
+```
+
+---
+
+#### 4.4.8 Service Dependencies
+
+| Service | Dependencies |
+|---------|--------------|
+| MasterAgentOrchestrator | ContextIsolationEngine, SubAgentFactory, Supabase |
+| ContextIsolationEngine | Supabase (orchestrated_ai_agents, portal_leads, agent_memory_events) |
+| SubAgentFactory | Supabase (orchestrated_ai_agents) |
+| ConversationSummaryService | OpenRouter API, Supabase (agent_conversations, texting_messages) |
+| SMSInactivityMonitor | ConversationSummaryService, Supabase |
+| MemoryWriteBackService | OpenRouter API, Supabase (agent_memory_events) |
+
+---
+
+### 4.5 Prompt Engineering System
+
+**Purpose:** Comprehensive prompt generation, injection, and management infrastructure that powers all AI voice agents across the platform. This system transforms organization configurations into dynamic, context-aware prompts delivered to Ultravox for real-time voice conversations.
+
+**System Architecture:**
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────────────┐
+│                           PROMPT ENGINEERING PIPELINE                                     │
+├─────────────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                           │
+│  ┌─────────────────────────────────────────────────────────────────────────────────────┐ │
+│  │                            PROMPT GENERATION LAYER                                   │ │
+│  │  ┌────────────────────┐  ┌────────────────────┐  ┌──────────────────────────────┐  │ │
+│  │  │ AdvancedReceptionist│  │   PromptBuilder    │  │ DocumentCollectionPrompt    │  │ │
+│  │  │ PromptGenerator    │  │   (Campaigns)      │  │ Generator                    │  │ │
+│  │  │ • Industry templates│  │ • Lead data merge  │  │ • Document collection calls │  │ │
+│  │  │ • Voicemail behavior│  │ • Context awareness│  │ • Trust/verification flows  │  │ │
+│  │  └────────────────────┘  └────────────────────┘  └──────────────────────────────┘  │ │
+│  └─────────────────────────────────────────────────────────────────────────────────────┘ │
+│                                         │                                                 │
+│                                         ▼                                                 │
+│  ┌─────────────────────────────────────────────────────────────────────────────────────┐ │
+│  │                          PROMPT INJECTION LAYER                                      │ │
+│  │  ┌────────────────────┐  ┌────────────────────┐  ┌────────────────────────────┐    │ │
+│  │  │PromptInjectionService  │ ConditionalPrompt │  │ PhoneBookPromptFormatter │    │ │
+│  │  │ • Registry pattern │  │ Injections         │  │ • Employee directory     │    │ │
+│  │  │ • Marker insertion │  │ • Feature-based    │  │ • Department teams       │    │ │
+│  │  │ • Handler chain    │  │ • Industry-specific│  │ • AI agent transfers     │    │ │
+│  │  └────────────────────┘  └────────────────────┘  └────────────────────────────┘    │ │
+│  └─────────────────────────────────────────────────────────────────────────────────────┘ │
+│                                         │                                                 │
+│                                         ▼                                                 │
+│  ┌─────────────────────────────────────────────────────────────────────────────────────┐ │
+│  │                          PROMPT VALIDATION LAYER                                     │ │
+│  │  ┌────────────────────────────────────────┐  ┌───────────────────────────────────┐  │ │
+│  │  │    PromptConflictAnalyzerService       │  │   PromptManagementService         │  │ │
+│  │  │    (See Section 1.4.5)                 │  │   • Version control               │  │ │
+│  │  │    • AI-powered conflict detection     │  │   • CRUD operations               │  │ │
+│  │  │    • Pre-publish validation            │  │   • Template management           │  │ │
+│  │  └────────────────────────────────────────┘  └───────────────────────────────────┘  │ │
+│  └─────────────────────────────────────────────────────────────────────────────────────┘ │
+│                                         │                                                 │
+│                                         ▼                                                 │
+│  ┌─────────────────────────────────────────────────────────────────────────────────────┐ │
+│  │                          DELIVERY TO ULTRAVOX                                        │ │
+│  │  Final prompt with all injections → UltravoxService.createCall() → Live Voice Call   │ │
+│  └─────────────────────────────────────────────────────────────────────────────────────┘ │
+│                                                                                           │
+└─────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+#### 4.5.1 Core Prompt Generation Services
+
+| Service | File | Responsibility |
+|---------|------|----------------|
+| AdvancedReceptionistPromptGenerator | `agents/services/AdvancedReceptionistPromptGenerator.js` | Industry-specific receptionist prompt generation using Kyle/Vior template structure |
+| PromptBuilder | `campaigns/services/PromptBuilder.js` | Dynamic campaign prompt building with lead data and context injection |
+| DocumentCollectionPromptGenerator | `document-collection/services/ai-prompt-generator.js` | Prompts for document collection outbound calls |
+| WhisperPromptBuilder | `telephony/services/WhisperPromptBuilder.js` | Context briefing prompts for warm transfer whispers |
+
+---
+
+**AdvancedReceptionistPromptGenerator**
+
+Generates human-like receptionist prompts using proven patterns from the Kyle/Vior template structure. Creates industry-specific prompts that achieve near-human conversation quality.
+
+**Key Features:**
+- Industry-specific template system (mortgage, law firm, dispensary, healthcare, etc.)
+- Variable-based template customization with placeholder replacement
+- Voicemail behavior integration for seamless answering machine handling
+- Business Intelligence enhancement for personalized greetings
+- Progressive familiarity based on caller history
+
+**Industry Templates:**
+
+| Template | File | Industry |
+|----------|------|----------|
+| GeneralReceptionistTemplate | Built-in | Default for all industries |
+| MortgageReceptionistTemplate | Built-in | Mortgage/lending companies |
+| DispensaryReceptionistTemplate | `industry-templates/DispensaryReceptionistTemplate.js` | Cannabis dispensaries |
+| LawFirmReceptionistTemplate | `industry-templates/LawFirmReceptionistTemplate.js` | Legal services |
+
+**Template Structure:**
+
+```javascript
+generateReceptionistPrompt(organization_id, industry_type, configuration) {
+    // 1. Fetch organization context (name, hours, timezone)
+    // 2. Get industry-specific template
+    // 3. Generate core prompt sections:
+    //    - Identity & greeting
+    //    - Call handling milestones
+    //    - FAQ integration
+    //    - Transfer rules
+    //    - Voicemail behavior
+    // 4. Apply variable substitution
+    // 5. Return complete prompt
+}
+```
+
+---
+
+**PromptBuilder (Campaigns)**
+
+Builds dynamic prompts for outbound campaign AI agents with lead-specific data injection.
+
+**Key Features:**
+- Placeholder-based template system with 15+ variable patterns
+- Organization prompt caching (10-minute TTL)
+- Context-aware greeting selection (time of day, business hours)
+- FAQ section building from organization knowledge base
+- Compliance section injection for regulated industries
+
+**Placeholder Patterns:**
+
+| Placeholder | Source |
+|-------------|--------|
+| `{{RECEPTIONIST_NAME}}` | Agent configuration |
+| `{{BUSINESS_NAME}}` | Organization record |
+| `{{CURRENT_GREETING}}` | ContextAwarenessEngine |
+| `{{CURRENT_TIME}}` / `{{CURRENT_DATE}}` | Real-time calculation |
+| `{{IS_BUSINESS_HOURS}}` | Business hours check |
+| `{{FAQ_SECTION}}` | Organization FAQs |
+| `{{TRANSFER_RULES}}` | Phone book configuration |
+| `{{COMPLIANCE_SECTION}}` | Industry-specific compliance |
+| `{{LEAD_NAME}}` / `{{LEAD_COMPANY}}` | Lead data (outbound) |
+
+---
+
+**DocumentCollectionPromptGenerator**
+
+Specialized prompt generator for AI-powered document collection calls. Guides contacts through secure document submission with trust-building verification options.
+
+**Key Features:**
+- Multi-verification approach (phone, website, live transfer)
+- Rejection context handling for retry attempts
+- Memory context integration for personalization
+- Document-specific upload guidance
+
+**Document Types Supported:**
+- Driver's License, Insurance Card, Pay Stubs
+- W2 forms, Bank Statements
+- Any custom document type with configurable guidance
+
+---
+
+**WhisperPromptBuilder**
+
+Generates context briefing prompts for warm transfer scenarios. Prepares human representatives with caller context before connection.
+
+**Whisper Prompt Contents:**
+- Lead name and contact information
+- Transfer reason and trigger
+- Conversation summary with key points
+- Extracted identity information
+- Instructions for seamless handoff
+
+---
+
+#### 4.5.2 Prompt Injection System
+
+| Service | File | Responsibility |
+|---------|------|----------------|
+| PromptInjectionService | `shared/services/PromptInjectionService.js` | Central injection orchestration with registry pattern |
+| ConditionalPromptInjections | `agents/services/ConditionalPromptInjections.js` | Feature-based and industry-specific injections |
+| PhoneBookPromptFormatter | `telephony/services/PhoneBookPromptFormatter.js` | Directory and transfer rules formatting |
+
+---
+
+**PromptInjectionService**
+
+Central orchestration service that manages dynamic content injection into AI agent prompts. Uses a registry-based architecture where each agent type has specific injection handlers.
+
+**Architecture:**
+
+```javascript
+injectionRegistry = {
+    'receptionist': [
+        { name: 'conditional_sections', priority: 10, handler: injectConditionalSections },
+        { name: 'email_intake_collection', priority: 5, handler: injectEmailIntakeSection },
+        { name: 'phone_book_directory', priority: 1, handler: injectPhoneBookDirectory }
+    ],
+    'campaign': [...],  // Future: Campaign-specific injections
+    'document_collection': [...] // Future: Document-specific injections
+}
+```
+
+**Injection Process:**
+
+```
+Base Prompt (from PromptManagementService)
+     │
+     ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ PromptInjectionService.injectPrompt(prompt, agentType, config)  │
+├─────────────────────────────────────────────────────────────────┤
+│  1. Look up handlers from registry by agentType                 │
+│  2. Sort handlers by priority (higher = first)                  │
+│  3. Execute each handler in order                               │
+│  4. Insert injection markers for UI visualization               │
+│  5. Track metadata (source, timestamp, entry counts)            │
+└─────────────────────────────────────────────────────────────────┘
+     │
+     ▼
+Final Prompt with Injections → Ultravox
+```
+
+**Injection Markers:**
+
+The system inserts special delimiters for UI visualization and parsing:
+```
+<!-- INJECTION:phone_book_directory:START -->
+[Phone book content here]
+<!-- INJECTION:phone_book_directory:END -->
+```
+
+---
+
+**ConditionalPromptInjections**
+
+Dynamically generates prompt sections based on enabled features and organization configuration.
+
+**Universal Injections (Always Included):**
+
+| Section | Description |
+|---------|-------------|
+| `conversation_principles` | Professional tone, active listening, emotion mirroring |
+| `identity_check_protocol` | "Are you an AI?" handling without breaking character |
+| `tools_documentation` | Dynamic tool usage instructions based on enabled features |
+
+**Feature-Based Injections:**
+
+| Feature | Injection | Content |
+|---------|-----------|---------|
+| `transfers_enabled` | `transfer_protocol` | Step-by-step transfer instructions |
+| `transfers_enabled` | `name_confirmation_process` | Caller name verification before transfer |
+| `transfers_enabled` | `directory_resolution_rules` | How to match names to phone book entries |
+| `has_human_escalation` | `human_escalation_protocol` | When and how to escalate to humans |
+| `calendar_enabled` | `scheduling_instructions` | Calendar booking tool usage |
+
+**Industry-Specific Language Rules:**
+
+| Industry | Special Rules |
+|----------|---------------|
+| `marijuana_dispensary` | Avoid "drugs", "customers" → "patients", "products" → "medicine" |
+| `law_firm` | Disclaimer about not providing legal advice |
+| `healthcare` | HIPAA awareness, proper patient terminology |
+
+---
+
+**PhoneBookPromptFormatter**
+
+Transforms phone book database entries into natural language prompt sections that AI receptionists can understand and act upon.
+
+**Generated Sections:**
+
+| Section | Description |
+|---------|-------------|
+| `FULL FIRM DIRECTORY` | Employee listing with names, titles, extensions |
+| `DEPARTMENT TEAMS` | Grouped employees with transfer circumstances |
+| `AI AGENT TRANSFERS` | AI-to-AI handoff configurations |
+| `HUMAN HANDOFF` | Required human escalation paths (premium feature) |
+
+**Example Output:**
+
+```
+## FULL FIRM DIRECTORY
+
+### Employees You Can Transfer To:
+- **John Smith** (Sales Manager) - Extension 101
+  → Transfer when: "Caller asks about pricing or wants to speak with sales"
+  
+- **Jane Doe** (Support Lead) - Extension 102
+  → Transfer when: "Caller has technical issues or complaints"
+
+### AI Agents You Can Transfer To:
+- **Appointment Scheduler** - Handles all scheduling requests
+  → Transfer when: "Caller wants to book an appointment"
+
+### Human Escalation (Required):
+- **Manager On-Call** - For urgent issues requiring human judgment
+  → Transfer when: "Caller explicitly demands human, legal matters, complaints"
+```
+
+---
+
+#### 4.5.3 Prompt Management & Storage
+
+| Service | File | Responsibility |
+|---------|------|----------------|
+| PromptManagementService | `organizations/services/PromptManagementService.js` | CRUD operations for organization prompts |
+| PromptIntegrationService | `agents/services/PromptIntegrationService.js` | Auto-generation on org creation, Business Intelligence enhancement |
+
+---
+
+**PromptManagementService**
+
+Manages organization-scoped prompts in the `organization_prompts` table with caching and version control.
+
+**Core Methods:**
+
+| Method | Purpose |
+|--------|---------|
+| `createPrompt(promptData)` | Create new prompt with validation |
+| `getPrompt(orgId, promptName)` | Retrieve with 10-minute cache |
+| `updatePrompt(orgId, promptName, updates)` | Update and invalidate cache |
+| `deletePrompt(orgId, promptName)` | Soft delete with archive |
+| `listPrompts(orgId, filters)` | Paginated listing with search |
+| `duplicatePrompt(orgId, sourceName, newName)` | Clone prompt for A/B testing |
+
+**Database Schema:**
+
+```sql
+organization_prompts:
+    id UUID PRIMARY KEY,
+    organization_id UUID REFERENCES organizations(id),
+    prompt_name VARCHAR(100) NOT NULL,
+    prompt_content TEXT NOT NULL,
+    prompt_type VARCHAR(50), -- 'inbound', 'outbound', 'receptionist'
+    agent_type VARCHAR(50),  -- 'RECEPTIONIST', 'CAMPAIGN', 'CUSTOM'
+    template_variables JSONB,
+    is_active BOOLEAN DEFAULT true,
+    version INTEGER DEFAULT 1,
+    created_at TIMESTAMPTZ,
+    updated_at TIMESTAMPTZ,
+    UNIQUE(organization_id, prompt_name)
+```
+
+---
+
+**PromptIntegrationService**
+
+Orchestrates prompt generation during organization and agent lifecycle events.
+
+**Auto-Generation Triggers:**
+
+| Event | Action |
+|-------|--------|
+| Organization created | Generate industry-specific base prompt template |
+| Agent published | Apply Business Intelligence enhancement |
+| Industry changed | Regenerate with new industry template |
+
+**Business Intelligence Enhancement:**
+
+Uses AI to analyze organization context and enhance prompts:
+1. Fetch organization name, industry, website
+2. Generate personalized greeting variations
+3. Add industry-specific terminology
+4. Inject contextual business knowledge
+
+---
+
+#### 4.5.4 Specialized Prompt Services
+
+| Service | File | Responsibility |
+|---------|------|----------------|
+| MetaAIPromptGenerator | `analytics/services/meta-ai-prompt-generator.js` | Campaign-specific deal detection prompt generation |
+| PromptEngineerShiftService | `admin/services/PromptEngineerShiftService.js` | Engineer availability and shift management |
+| PromptEngineerWorkspaceService | `admin/services/PromptEngineerWorkspaceService.js` | PE work queue with SLA tracking |
+
+---
+
+**MetaAIPromptGenerator**
+
+A "meta-AI" system that generates campaign-specific deal detection prompts by analyzing campaign scripts. Ensures consistent deal detection across all campaign types.
+
+**Process:**
+
+```
+Campaign Script Analysis → AI extracts:
+    • Industry-specific interest signals
+    • Extraction fields (loan_type, property_size, etc.)
+    • Hot triggers ("ready to refinance", "my bill is too high")
+    
+Combined with Mandatory Baseline Rules:
+    • Voicemail/answering machine detection
+    • Pure rejection filtering
+    • Customer-initiated interest signals
+    
+Output: Custom deal detection prompt for transcript analysis
+```
+
+**Mandatory Baseline Rules:**
+
+| Category | Description |
+|----------|-------------|
+| **Auto-Disqualification** | Voicemail, pure rejection with zero engagement |
+| **Potential Deal Signals** | Customer asked questions, showed curiosity, agreed to next steps |
+| **Confidence Scoring** | 70-100 (strong), 50-69 (moderate), 40-49 (soft), <40 (minimal) |
+
+---
+
+**PromptEngineerShiftService**
+
+Manages prompt engineer availability for SLA-aware work assignment.
+
+**Features:**
+- Shift clock-in/clock-out tracking
+- Configurable working hours (default: 10 AM - 5 PM EST, Mon-Fri)
+- Snooze capability for temporary unavailability
+- On-shift engineer listing for work distribution
+
+**Core Methods:**
+
+| Method | Purpose |
+|--------|---------|
+| `getAllPromptEngineers()` | List all PEs with shift status |
+| `getOnShiftEngineers()` | Currently available engineers |
+| `startShift(userId)` | Clock in for work |
+| `endShift(userId)` | Clock out |
+| `snoozeNotifications(userId, minutes)` | Temporary snooze |
+
+---
+
+**PromptEngineerWorkspaceService**
+
+Provides the work queue and SLA tracking for prompt engineers. Powers the PE dashboard with prioritized work items.
+
+**SLA Thresholds:**
+
+| Age (Hours) | Status | Priority |
+|-------------|--------|----------|
+| 0-24 | Normal | Standard queue |
+| 24-48 | High Priority | Dashboard highlight |
+| 48-72 | Urgent | SMS alert to assigned PE |
+| 72+ | Breach | Escalation to supervisor |
+| 120+ | Critical Breach | Executive notification |
+
+**Work Queue Items:**
+- Pending agent configurations
+- Change requests from customers
+- Unread customer chat messages
+- Failed configuration issues
+
+---
+
+#### 4.5.5 Prompt Conflict Analyzer
+
+*(See Section 1.4.5 for full documentation)*
+
+The PromptConflictAnalyzerService validates agent prompts against system injections before publishing. Uses AI to detect:
+- Contradictory instructions
+- Redundant content
+- Tone mismatches
+- Overlapping scenario handling
+- Missing alignment opportunities
+
+**Integration Point:**
+
+```
+Agent Published → PromptConflictAnalyzer.analyzePromptConflicts()
+    │
+    ├── If CRITICAL conflicts → Block publish, show errors
+    ├── If WARNING conflicts → Allow with acknowledgment
+    └── If clean → Proceed to activation
+```
+
+---
+
+#### 4.5.6 Prompt Flow: Configuration to Ultravox
+
+**Complete Flow for Inbound Call:**
+
+```
+1. CALL RECEIVED
+   └── TwilioService receives incoming call webhook
+
+2. RECEPTIONIST LOOKUP
+   └── ReceptionistService.getConfig(phone_number)
+   └── Returns: receptionist_config with custom_prompt, organization_id
+
+3. BASE PROMPT RETRIEVAL
+   └── PromptManagementService.getPrompt(org_id, 'receptionist_base')
+   └── Returns: stored prompt template or default
+
+4. CALLER CONTEXT
+   └── ConversationMemoryService.getCallerMemories(phone)
+   └── Returns: previous interactions, preferences, familiarity level
+
+5. PROMPT INJECTION
+   └── PromptInjectionService.injectPrompt(basePrompt, 'receptionist', config)
+       ├── ConditionalPromptInjections (universal + feature-based)
+       ├── PhoneBookPromptFormatter (directory + transfers)
+       └── EmailIntakeSection (if enabled)
+
+6. CONTEXT AWARENESS
+   └── ContextAwarenessEngine.buildContext()
+       ├── Current time, date, day of week
+       ├── Business hours status
+       └── Special date handling (holidays)
+
+7. FINAL ASSEMBLY
+   └── Merge: base + injections + context + caller memory
+
+8. ULTRAVOX CALL CREATION
+   └── UltravoxService.createCall({
+           systemPrompt: finalPrompt,
+           tools: enabledTools,
+           voice: selectedVoice
+       })
+```
+
+**Complete Flow for Outbound Campaign Call:**
+
+```
+1. LEAD SELECTED
+   └── CampaignEngine selects next lead from queue
+
+2. CAMPAIGN PROMPT RETRIEVAL
+   └── PromptBuilder.build({ config, context, leadData })
+       ├── Fetch organization prompt template
+       ├── Replace placeholders with lead data
+       └── Inject compliance sections
+
+3. CONTEXT AWARENESS
+   └── ContextAwarenessEngine.buildContext()
+
+4. DEAL DETECTION PROMPT
+   └── MetaAIPromptGenerator (if not cached)
+       └── Generate campaign-specific detection rules
+
+5. ULTRAVOX CALL CREATION
+   └── UltravoxService.createCall(...)
+
+6. POST-CALL ANALYSIS
+   └── Use deal detection prompt to analyze transcript
+```
+
+---
+
+#### 4.5.7 Service Dependencies
+
+| Service | Dependencies |
+|---------|--------------|
+| AdvancedReceptionistPromptGenerator | Supabase, PhoneBookPromptFormatter, industry templates |
+| PromptInjectionService | ConditionalPromptInjections, PhoneBookPromptFormatter, EmailIntakeService |
+| PromptBuilder | Supabase, ContextAwarenessEngine |
+| PromptConflictAnalyzerService | OpenRouterService, ConditionalPromptInjections, PhoneBookPromptFormatter |
+| MetaAIPromptGenerator | OpenRouter API (Gemini Flash) |
+| PromptEngineerWorkspaceService | Supabase |
+| PromptEngineerShiftService | Supabase |
+
+---
+
+### 4.6 Domain-Driven Design Structure
 
 The backend follows Domain-Driven Design (DDD) principles with 26 distinct domains:
 
@@ -2779,7 +5007,7 @@ back-end/ClearVoice-Backend-Server/src/
 └── logger.js                # Winston logger config
 ```
 
-### 4.3 Complete Domain Responsibilities (All 26 Domains)
+### 4.7 Complete Domain Responsibilities (All 26 Domains)
 
 | Domain | Responsibility | Key Services |
 |--------|----------------|--------------|
@@ -2808,7 +5036,7 @@ back-end/ClearVoice-Backend-Server/src/
 | **texting** | SMS drip campaigns, AI journeys, bulk SMS, message templates, A2P 10DLC | TextingService, DripCampaignService, AIJourneyService, A2PRegistrationService |
 | **utilities** | Shared utilities, helper functions, common operations | UtilityService, ValidationHelpers |
 
-### 4.4 Middleware Pipeline
+### 4.8 Middleware Pipeline
 
 ```
 Request Flow:
@@ -2839,7 +5067,7 @@ Request Flow:
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-### 4.5 Background Job System
+### 4.9 Background Job System
 
 The platform runs several scheduled background jobs:
 
