@@ -1,7 +1,7 @@
 # lojiq AI - Technical Architecture Document
 
 **Version:** 1.0  
-**Last Updated:** January 29, 2026  
+**Last Updated:** January 29, 2026   
 **Classification:** Internal Engineering Documentation
 
 ---
