@@ -480,6 +480,50 @@ router.put('/:id', authenticateToken, async (req, res) => {
 });
 
 /**
+ * @route PATCH /api/telephony/receptionists/:id/config
+ * @desc Update individual receptionist config settings (e.g., context_memory_enabled)
+ * @access Protected - Requires authentication
+ */
+router.patch('/:id/config', authenticateToken, async (req, res) => {
+    try {
+        const { id } = req.params;
+        const updates = req.body;
+        
+        logInfo('receptionist-routes', 'Updating receptionist config', {
+            receptionistId: id,
+            updates: Object.keys(updates),
+            userId: req.user.id
+        });
+        
+        // First get the receptionist to check it exists
+        const getResult = await ReceptionistService.getReceptionist(id);
+        if (!getResult.success) {
+            return res.status(404).json({ error: 'Receptionist not found' });
+        }
+        
+        // Update the receptionist config
+        const result = await ReceptionistService.updateReceptionist(id, updates);
+        
+        if (!result.success) {
+            return res.status(400).json({ error: result.error });
+        }
+        
+        logInfo('receptionist-routes', 'Receptionist config updated successfully', {
+            receptionistId: id,
+            userId: req.user.id
+        });
+        
+        res.json({
+            success: true,
+            config: result.config
+        });
+    } catch (error) {
+        logError('Error updating receptionist config:', error);
+        res.status(500).json({ error: 'Failed to update receptionist config' });
+    }
+});
+
+/**
  * @route DELETE /api/telephony/receptionists/:id
  * @desc Delete a receptionist
  * @access Protected - Requires receptionist.delete permission
