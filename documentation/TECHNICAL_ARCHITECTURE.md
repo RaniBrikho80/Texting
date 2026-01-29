@@ -52,6 +52,8 @@
    - [4.15 Campaign Services (Core)](#415-campaign-services-core)
    - [4.16 Receptionist & Inbound Services](#416-receptionist--inbound-services)
    - [4.17 Call & Recording Services](#417-call--recording-services)
+   - [4.18 SMS Campaign Services](#418-sms-campaign-services)
+   - [4.19 User & Auth Services](#419-user--auth-services)
 5. [Database Structure](#5-database-structure)
 6. [Third-Party Integrations](#6-third-party-integrations)
 7. [Authentication & Security](#7-authentication--security)
@@ -8036,6 +8038,1362 @@ Data available in Call History UI
 | Bucket | Purpose | Access |
 |--------|---------|--------|
 | `call-recordings` | Audio file storage | Private (signed URLs) |
+
+---
+
+### 4.18 SMS Campaign Services
+
+**Purpose:** Comprehensive services for managing SMS campaigns, including scheduled bulk campaigns, drip sequences, SuperCharge voicemail follow-ups, message queue processing, and analytics. These services form the SMS automation layer with AI personalization, compliance checks, and multi-provider support.
+
+**Location:** `texting/services/`
+
+---
+
+#### 4.18.1 SMSAnalyticsService (SMS Analytics & Metrics)
+
+**File:** `texting/services/SMSAnalyticsService.js`
+
+**Purpose:** Centralized analytics service for SMS campaign performance, providing comprehensive metrics across scheduled campaigns, drip campaigns, and AI journeys with daily trends and response classification.
+
+**Core Components:**
+| Component | Responsibility |
+|-----------|----------------|
+| SMSAnalyticsService | Main analytics orchestrator with safe query handling |
+| getCampaignAnalytics | Aggregates all SMS metrics in parallel |
+| getSummaryMetrics | High-level KPIs across all campaign types |
+| getDailyTrends | Time-series message volume analysis |
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `getCampaignAnalytics(organizationId, options)` | Comprehensive analytics dashboard data |
+| `getSummaryMetrics(organizationId, options)` | KPIs: total campaigns, delivery rate, response rate, conversion rate |
+| `getCampaignMetrics(organizationId, options)` | Per-campaign performance with completion tracking |
+| `getDailyTrends(organizationId, options)` | Time-series data for charts (30-day default) |
+| `getResponseBreakdown(organizationId, options)` | Classification distribution: interested, not interested, stop, question |
+| `getTopPerformingCampaigns(organizationId, options)` | Ranked campaigns by sent count |
+| `getAIJourneyMetrics(organizationId, options)` | AI journey enrollment, conversion, and response rates |
+| `getHourlyHeatmap(organizationId, options)` | 7x24 heatmap for optimal send time analysis |
+
+**Analytics Output Structure:**
+
+```javascript
+{
+  summary: {
+    totalCampaigns, scheduledCampaigns, dripCampaigns, aiJourneys,
+    activeCampaigns, totalMessagesSent, totalMessagesReceived,
+    deliveryRate, responseRate, failureRate,
+    aiJourneyEnrollments, aiJourneyConversions, aiConversionRate
+  },
+  campaigns: [{ id, name, type, status, totalLeads, sent, failed, pending, deliveryRate }],
+  dailyTrends: [{ date, sent, received, delivered, failed }],
+  responseBreakdown: { interested, notInterested, stop, question, other, noResponse },
+  topPerformingCampaigns: [{ id, name, sent, completionRate, status }],
+  aiJourneyMetrics: {
+    totalJourneys, activeJourneys, totalEnrollments, activeEnrollments,
+    totalMessagesSent, totalResponses, totalConversions,
+    overallConversionRate, overallResponseRate,
+    enrollmentsByStatus: { active, completed, converted, stopped }
+  }
+}
+```
+
+**Safe Query Pattern:**
+- Graceful handling of missing tables (returns defaults)
+- Schema cache miss tolerance for dynamic deployments
+- Parallel query execution for performance
+
+---
+
+#### 4.18.2 SMSScheduledCampaignService (Scheduled Campaign Management)
+
+**File:** `texting/services/SMSScheduledCampaignService.js`
+
+**Purpose:** Full lifecycle management for scheduled bulk SMS campaigns with lead processing, rate limiting, AI personalization, and DNC compliance.
+
+**Core Components:**
+| Component | Responsibility |
+|-----------|----------------|
+| SMSScheduledCampaignService | Static service class for campaign CRUD |
+| MessagingProviderResolver | Multi-provider SMS delivery |
+| TextingBrainService | AI-powered message personalization |
+| DNCService | Do-Not-Call list compliance |
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `listCampaigns(organizationId)` | Get all scheduled campaigns for organization |
+| `getCampaign(id, organizationId)` | Single campaign details with security check |
+| `createCampaign(params)` | Create campaign with leads batch insertion |
+| `updateCampaign(id, organizationId, updates)` | Modify draft/scheduled campaigns |
+| `deleteCampaign(id, organizationId)` | Delete campaign and associated leads |
+| `startCampaign(id, organizationId)` | Transition to running state, begin processing |
+| `pauseCampaign(id, organizationId)` | Pause running campaign |
+| `processCampaignLeads(campaignId, organizationId)` | Batch process leads with rate limiting |
+| `getCampaignStats(id, organizationId)` | Real-time statistics with ETA |
+
+**Campaign Lifecycle:**
+
+```
+DRAFT → SCHEDULED → RUNNING → COMPLETED
+         ↓            ↓
+       (edit)      PAUSED
+```
+
+| Status | Description |
+|--------|-------------|
+| `draft` | Campaign created without start time |
+| `scheduled` | Start time set, awaiting execution |
+| `running` | Actively processing leads |
+| `paused` | Temporarily halted, can resume |
+| `completed` | All leads processed |
+
+**Lead Processing Flow:**
+
+1. **Batch Selection:**
+   - Fetches pending leads (batch size = min(send_rate_per_minute, 100))
+   - Checks campaign status before each lead (supports pause)
+
+2. **Per-Lead Processing:**
+   - DNC check via DNCService
+   - Template variable replacement: `{first_name}`, `{last_name}`, `{email}`
+   - Optional AI personalization via TextingBrainService
+   - Provider resolution for multi-carrier support
+
+3. **Rate Limiting:**
+   - Configurable `send_rate_per_minute` (default: 60)
+   - 60-second interval between batches
+   - Respects A2P throughput limits
+
+4. **Status Tracking:**
+   - Per-lead: `pending` → `sent` | `failed`
+   - Campaign counters: `leads_sent`, `leads_pending`, `leads_failed`
+   - Automatic `completed` transition when queue empty
+
+**Voice Campaign Integration:**
+| Method | Description |
+|--------|-------------|
+| `listVoiceCampaigns(organizationId)` | Get voice campaigns for lead import |
+| `getVoiceCampaignLeads(voiceCampaignId, organizationId)` | Extract leads with phone numbers |
+
+---
+
+#### 4.18.3 SuperChargeSMSService (Voicemail Follow-Up)
+
+**File:** `texting/services/SuperChargeSMSService.js`
+
+**Purpose:** Automatic AI-generated SMS follow-up when outbound calls reach voicemail. Integrates with Ultravox call completion webhooks to detect voicemail and trigger contextual text messages.
+
+**Core Components:**
+| Component | Responsibility |
+|-----------|----------------|
+| SuperChargeSMSService | Call outcome processing and SMS generation |
+| DNCService | Compliance check before sending |
+| MessageQueueService | Reliable message delivery via queue |
+| ConversationService | Conversation tracking for replies |
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `processCallOutcome(callData, transcript, summary, durationSeconds)` | Main entry point from webhook |
+| `deriveCallOutcome(transcript, summary, durationSeconds, metadata)` | AI-powered call classification |
+| `generateAISMS(params)` | Fully AI-generated follow-up message |
+| `generateTemplateBasedSMS(params)` | Template with AI personalization |
+
+**Call Outcome Detection:**
+
+| Outcome | Detection Criteria | SMS Trigger |
+|---------|-------------------|-------------|
+| `voicemail` | Transcript contains "voicemail", "leave a message", "at the beep" | ✅ Yes |
+| `no_answer` | Duration < 10 seconds | ❌ No |
+| `interested` | Keywords: "interested", "tell me more", "sounds good" | ❌ No |
+| `not_interested` | Keywords: "not interested", "don't call", "remove me" | ❌ No |
+| `completed` | Default for calls > 10 seconds without other signals | ❌ No |
+
+**SMS Generation Modes:**
+
+1. **AI-Generated (Primary):**
+   - Uses OpenRouter with `google/gemini-3-flash-preview`
+   - Temperature 0.9 for message variety
+   - Campaign-specific AI instructions from `sms_ai_instructions`
+   - Character limit: 160 (single SMS segment)
+
+2. **Template Variables:**
+   - `{{Random_Name}}` - Random human name injection
+   - `{{campaign_topic}}` - Campaign name substitution
+
+**Compliance Checks:**
+
+```
+Phone on DNC? → Skip
+A2P Registration Missing? → Skip
+A2P Not Approved? → Skip
+```
+
+**Message Queueing:**
+- Priority: 8 (high priority for immediate delivery)
+- Source: `supercharge_voicemail`
+- Includes `call_id` and `campaign_id` for tracking
+
+---
+
+#### 4.18.4 MessageQueueService (Queue Management)
+
+**File:** `texting/services/MessageQueueService.js`
+
+**Purpose:** Reliable SMS message queue with priority handling, rate limiting, retry logic, and distributed locking for multi-worker environments.
+
+**Core Components:**
+| Component | Responsibility |
+|-----------|----------------|
+| MessageQueueService | Queue management singleton |
+| TwilioMessagingService | Actual SMS delivery |
+| ConversationService | Message tracking and status updates |
+| DNCService | Pre-queue compliance validation |
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `enqueueMessage(organizationId, conversationId, messageBody, options)` | Add message to queue |
+| `processQueue(organizationId, batchSize)` | Process pending messages with rate limiting |
+| `getQueueStatus(organizationId)` | Queue statistics by status |
+| `cancelQueuedMessage(queueId)` | Cancel pending message |
+
+**Queue Entry Schema:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `organization_id` | UUID | Tenant isolation |
+| `conversation_id` | UUID | Associated conversation |
+| `message_id` | UUID | Reference to stored message |
+| `priority` | Integer | Higher = processed first (1-10) |
+| `earliest_send_at` | Timestamp | Scheduled delivery time |
+| `max_attempts` | Integer | Retry limit (default: 3) |
+| `status` | String | pending, processing, sent, failed, cancelled |
+| `locked_by` | String | Worker instance identifier |
+| `lock_expires_at` | Timestamp | Lock expiration for recovery |
+
+**Queue Processing Flow:**
+
+```
+1. Check A2P enabled + messaging service configured
+2. Lock batch with worker instance ID (5-minute timeout)
+3. For each message:
+   a. Verify message exists
+   b. Send via TwilioMessagingService
+   c. Update delivery status
+   d. Mark queue entry sent/failed
+4. Rate limit delay: (1000ms / throughput) * 1.1
+5. Unlock failed entries for retry
+```
+
+**Retry Strategy:**
+- Exponential backoff: `2^attempts` minutes
+- Max 3 attempts (configurable)
+- Failed entries marked with `last_error`
+- Status progression: `pending` → `processing` → `sent` | (retry → `pending`) | `failed`
+
+**Distributed Locking:**
+- Worker identifier: `worker-{pid}-{timestamp}`
+- Lock timeout: 5 minutes
+- Stale lock recovery: entries with expired locks are re-queued
+
+---
+
+#### 4.18.5 DripCampaignService (Drip Campaign Orchestration)
+
+**File:** `texting/services/DripCampaignService.js`
+
+**Purpose:** Multi-step SMS drip campaign management with enrollment tracking, conditional step execution, approval workflow, and AI-powered message personalization.
+
+**Core Components:**
+| Component | Responsibility |
+|-----------|----------------|
+| DripCampaignService | Campaign CRUD and enrollment orchestration |
+| TextingBrainService | AI message personalization |
+| A2P Registration | Messaging service SID resolution |
+
+**Key Methods:**
+
+| Method | Description |
+|--------|-------------|
+| `createDripCampaign(organizationId, campaignData, createdBy)` | Create campaign with steps |
+| `updateDripCampaign(campaignId, organizationId, updates)` | Modify paused/draft campaigns |
+| `approveDripCampaign(campaignId, organizationId, approvedBy)` | Transition to approved status |
+| `rejectDripCampaign(campaignId, organizationId, rejectedBy, reason)` | Reject with reason |
+| `activateDripCampaign(campaignId, organizationId, activatedBy)` | Start accepting enrollments |
+| `pauseDripCampaign(campaignId, organizationId, pausedBy)` | Temporarily halt all processing |
+| `enrollInDripCampaign(campaignId, organizationId, enrollmentData)` | Enroll phone numbers |
+| `getDripCampaign(campaignId, organizationId, includeSteps)` | Campaign details with stats |
+| `listDripCampaigns(organizationId, filters)` | Filtered campaign list |
+| `getEnrollments(campaignId, organizationId)` | Enrollment details |
+
+**Campaign Lifecycle:**
+
+```
+DRAFT → PENDING_APPROVAL → APPROVED → ACTIVE → COMPLETED
+              ↓                          ↓
+          REJECTED                    PAUSED
+```
+
+| Status | Editable | Can Enroll |
+|--------|----------|------------|
+| `draft` | ✅ Yes | ❌ No |
+| `pending_approval` | ❌ No | ❌ No |
+| `approved` | ❌ No | ✅ Yes (auto-activates) |
+| `active` | ❌ No | ✅ Yes |
+| `paused` | ✅ Yes | ❌ No |
+| `completed` | ❌ No | ❌ No |
+| `rejected` | ✅ Can resubmit | ❌ No |
+
+**Drip Step Configuration:**
+
+| Field | Description |
+|-------|-------------|
+| `step_number` | Execution order (1-10) |
+| `message_template` | SMS content with variables |
+| `delay_minutes` | Wait time before step (0 for first step) |
+| `condition_type` | Execution condition: `always`, `no_reply`, `replied` |
+| `condition_config` | Additional condition parameters |
+
+**Enrollment Flow:**
+
+1. **Validation:**
+   - Campaign must be `approved` or `active`
+   - At least one step required
+   - A2P registration must be complete
+
+2. **Per-Number Processing:**
+   - Skip if already enrolled (configurable)
+   - Create conversation if not exists
+   - Set `next_message_at` to now for immediate first step
+
+3. **Enrollment Status:**
+   - `active` - Receiving messages
+   - `paused` - Temporarily halted
+   - `completed` - Finished all steps
+   - `unsubscribed` - Opted out via STOP
+
+**Validation Rules:**
+- Maximum 10 steps per campaign
+- `messageTemplate` required for all steps
+- `delayMinutes` required for steps 2+
+- Unique campaign names per organization
+
+**Database Tables:**
+
+| Table | Purpose |
+|-------|---------|
+| `texting_drip_campaigns` | Campaign definitions |
+| `texting_drip_steps` | Step configurations |
+| `texting_drip_enrollments` | Per-number enrollment tracking |
+| `texting_conversations` | Conversation state |
+| `texting_a2p_registrations` | Messaging service configuration |
+
+---
+
+### 4.19 User & Auth Services
+
+**Purpose:** Comprehensive user management, authentication, and role-based access control (RBAC) for the multi-tenant platform. This service layer handles user lifecycle, session management, permission validation, and audit logging.
+
+**Location:** 
+- Auth domain: `src/domains/auth/services/`
+- Organizations domain: `src/domains/organizations/services/`
+- Admin domain: `src/domains/admin/services/`
+
+---
+
+#### 4.19.1 AuthService
+
+**File:** `src/domains/auth/services/AuthService.js`
+
+**Purpose:** Core authentication service handling user registration, sign-in, session management, and email verification via Supabase Auth.
+
+**Key Features:**
+| Feature | Description |
+|---------|-------------|
+| **Dual Client Architecture** | Service role client for backend ops, anon key client for public auth |
+| **Transaction-Safe Registration** | Atomic user creation with automatic rollback on failure |
+| **Orphan Cleanup** | Automatic cleanup of orphaned auth records before signup |
+| **Unverified User Support** | Allows limited access for unverified users with temporary tokens |
+| **Promo Code Tracking** | Captures promo codes and desired plans during signup |
+
+**Key Methods:**
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `signUp()` | `{email, password, full_name, username?, promo_code?, desired_plan?}` | Register new user with email verification |
+| `signIn()` | `{email, password}` | Authenticate user and return session tokens |
+| `checkExistingUser()` | `email` | Check for duplicate users in auth and public tables |
+| `cleanupOrphanedAuthUser()` | `email` | Remove orphaned auth.users records |
+| `createUserWithTransaction()` | `userData` | Atomic user creation with rollback support |
+| `resendVerificationEmail()` | `email` | Resend email verification link |
+| `resetPassword()` | `email` | Send password reset email |
+| `refreshSession()` | `refreshToken` | Refresh JWT session tokens |
+
+**Authentication Flow:**
+
+```
+1. User submits credentials
+         ↓
+2. Clean up orphaned auth records (if signup)
+         ↓
+3. Validate email format & password strength
+         ↓
+4. Check for existing user in both auth.users and public.users
+         ↓
+5. Create auth user via Supabase Auth
+         ↓
+6. Create public.users record (with UPSERT for race conditions)
+         ↓
+7. Return session with access_token & refresh_token
+         ↓
+   [On failure: Rollback auth user creation]
+```
+
+**Session Token Structure:**
+
+| Field | Description |
+|-------|-------------|
+| `access_token` | JWT for API authentication (1 hour expiry) |
+| `refresh_token` | Token for session refresh (7 days expiry) |
+| `expires_at` | Token expiration timestamp |
+| `user_role` | `verified` or `unverified` based on email confirmation |
+
+**Unverified User Handling:**
+- Users without email confirmation receive temporary tokens
+- Limited access with `needs_verification: true` flag
+- 24-hour temporary session expiry
+- Full access granted upon email verification
+
+---
+
+#### 4.19.2 UserService
+
+**File:** `src/domains/organizations/services/UserService.js`
+
+**Purpose:** Comprehensive user management with organization assignment, RBAC integration, and limit enforcement.
+
+**Key Features:**
+| Feature | Description |
+|---------|-------------|
+| **Organization Assignment** | Assign users to organizations with automatic role assignment |
+| **User Limit Enforcement** | Check organization user limits before adding members |
+| **Call Limit Tracking** | Monitor organization monthly call limits |
+| **Role Mapping** | Map system roles to RBAC organization roles |
+| **Rollback Support** | Automatic cleanup on partial creation failure |
+
+**Key Methods:**
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `createUserWithOrganizationAndRole()` | `userData, createdBy, skipUserLimit?` | Full user creation with org + role assignment |
+| `getOrCreateRole()` | `organizationId, roleSlug, createdBy` | Get existing role or create with retry logic |
+| `checkOrganizationCallLimit()` | `organizationId` | Check if org can make more calls this month |
+| `checkOrganizationUserLimit()` | `organizationId` | Check if org can add more users |
+
+**User Creation Flow:**
+
+```
+1. Validate required fields (email, password, full_name, system_role, organization_id)
+         ↓
+2. Check for existing user by email
+         ↓
+3. Create Supabase Auth user (auto-confirm for admin-created users)
+         ↓
+4. Create/upsert public.users record
+         ↓
+5. Verify organization exists and is active
+         ↓
+6. Check organization user limit (unless skipUserLimit=true)
+         ↓
+7. Assign RBAC role based on system_role mapping:
+   • master_admin/admin → organization_admin
+   • developer/beta_tester/user → organization_member
+         ↓
+8. Log audit event
+         ↓
+   [On failure: Rollback in reverse order]
+```
+
+**System Role Types:**
+
+| Role | Mapped RBAC Role | Description |
+|------|------------------|-------------|
+| `master_admin` | `organization_admin` | Full system access |
+| `admin` | `organization_admin` | Organization management |
+| `developer` | `organization_member` | Developer tools access |
+| `beta_tester` | `organization_member` | Beta features access |
+| `user` | `organization_member` | Standard user access |
+
+---
+
+#### 4.19.3 UserRolesService
+
+**File:** `src/domains/organizations/services/UserRolesService.js`
+
+**Purpose:** Manages the multi-role system allowing users to have multiple system roles simultaneously. Supports both the new `user_system_roles` table and legacy `users.system_role` column.
+
+**Valid System Roles:**
+
+| Role | Description |
+|------|-------------|
+| `user` | Standard user with basic access |
+| `beta_tester` | Access to beta features |
+| `developer` | Developer tools access |
+| `prompt_engineer` | Can engineer and approve AI agent prompts |
+| `support_agent` | Can handle support tickets and view staff support interface |
+| `client_portal_admin` | Can access and manage client success portal |
+| `admin` | Organization management and customer success access |
+| `master_admin` | Full system access including master admin panel |
+
+**Key Methods:**
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `getUserRoles()` | `userId` | Get all roles (combines new table + legacy column) |
+| `hasRole()` | `userId, roleName` | Check if user has specific role |
+| `hasAnyRole()` | `userId, roleNames[]` | Check if user has any of specified roles |
+| `assignRole()` | `userId, roleName, assignedBy, notes?` | Add role to user |
+| `removeRole()` | `userId, roleName, removedBy` | Remove role from user |
+| `setUserRoles()` | `userId, roleNames[], assignedBy, notes?` | Replace all roles |
+| `getUsersByRole()` | `roleName` | Get all users with a specific role |
+| `getAllUsers()` | - | Get all users with basic info |
+| `getValidRoles()` | - | Get list of all valid role definitions |
+
+**Role Data Structure:**
+
+```javascript
+{
+  role_name: 'prompt_engineer',
+  source: 'user_system_roles',     // or 'legacy_system_role'
+  assigned_at: '2026-01-15T...',
+  assigned_by: 'admin-user-id',
+  notes: 'Assigned for AI prompt work',
+  description: 'Can engineer and approve AI agent prompts'
+}
+```
+
+**Backward Compatibility:**
+- Queries both `user_system_roles` table (new) and `users.system_role` column (legacy)
+- Deduplicates roles from both sources
+- Legacy roles marked with `source: 'legacy_system_role'`
+
+---
+
+#### 4.19.4 PermissionService
+
+**File:** `src/domains/organizations/services/PermissionService.js`
+
+**Purpose:** Core permission validation service with caching, resource-level permissions, and ownership-based access control.
+
+**Key Features:**
+| Feature | Description |
+|---------|-------------|
+| **Permission Caching** | 5-minute cache to reduce database queries |
+| **Denial Log Cooldown** | 15-minute cooldown per user/org/permission to prevent log spam |
+| **Admin Role Bypass** | `law_firm_admin`, `organization_admin`, `org_admin` roles bypass all permission checks |
+| **Resource-Level Permissions** | Granular permissions on specific resources |
+| **Ownership-Based Access** | Different permissions for resource owners vs others |
+
+**Key Methods:**
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `hasPermission()` | `userId, organizationId, permissionName, context?` | Check single permission (cached) |
+| `hasPermissions()` | `userId, organizationId, permissionNames[], context?` | Check multiple permissions |
+| `hasAnyPermission()` | `userId, organizationId, permissionNames[], context?` | Check if user has any of permissions |
+| `hasAllPermissions()` | `userId, organizationId, permissionNames[], context?` | Check if user has all permissions |
+| `getUserPermissions()` | `userId, organizationId` | Get all effective permissions for user |
+| `getAllPermissions()` | `filters?` | Get all system permissions |
+| `getPermissionsByCategory()` | `category` | Get permissions in category |
+| `hasResourcePermission()` | `userId, orgId, permission, resourceType, resourceId, context?` | Resource-level check |
+| `hasOwnershipPermission()` | `userId, orgId, permission, resourceOwnerId, context?` | Ownership-based check |
+| `evaluatePermission()` | `userId, orgId, permission, context?` | Detailed permission evaluation with reasoning |
+| `createPermission()` | `permissionData, createdBy, requestInfo?` | Create new permission |
+
+**Permission Evaluation Flow:**
+
+```
+1. Check cache (5-min TTL)
+         ↓
+2. Check for admin role bypass (law_firm_admin, org_admin, organization_admin)
+         ↓ (if admin role found → GRANT)
+3. Call database function: check_user_permission()
+         ↓
+4. Cache result
+         ↓
+5. Log denials (with 15-min cooldown)
+         ↓
+6. Return boolean result
+```
+
+**Permission Structure:**
+
+| Field | Description |
+|-------|-------------|
+| `name` | Unique permission identifier (e.g., `users:create`) |
+| `display_name` | Human-readable name |
+| `category` | Permission grouping (e.g., `user_management`) |
+| `action` | CRUD action: `create`, `read`, `update`, `delete` |
+| `scope` | Permission scope: `organization`, `system` |
+| `is_active` | Whether permission is currently active |
+
+---
+
+#### 4.19.5 RBACService
+
+**File:** `src/domains/organizations/services/RBACService.js`
+
+**Purpose:** Comprehensive role-based access control for both system-level and organization-level permissions. Supports the multi-role system.
+
+**System Role Hierarchy (0-7, higher = more permissions):**
+
+| Level | Role | Key Permissions |
+|-------|------|-----------------|
+| 0 | `user` | `profile:read`, `profile:update`, `onboarding:access` |
+| 1 | `beta_tester` | + `beta_features:access` |
+| 2 | `developer` | + `developer_tools:access` |
+| 3 | `prompt_engineer` | + `prompt_engineering:access/manage`, `campaign_prompts:approve`, `receptionist_prompts:approve` |
+| 4 | `support_agent` | + `support:access/manage_tickets/view_all_tickets` |
+| 5 | `client_portal_admin` | + `customer_success:access`, `portal:manage_leads/view_analytics` |
+| 6 | `admin` | + `organization:create/view_all` |
+| 7 | `master_admin` | + All permissions including `system:full_access` |
+
+**Key Methods:**
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `hasSystemPermission()` | `userId, permission` | Check system-level permission (multi-role aware) |
+| `hasAnySystemPermission()` | `userId, permissions[]` | Check for any of specified permissions |
+| `getUserSystemPermissions()` | `userId` | Get all permissions from all assigned roles |
+| `canAccessCustomerSuccessPortal()` | `userId` | Check portal access |
+| `canManageOrganizations()` | `userId` | Check organization management access |
+| `canViewAllOrganizations()` | `userId` | Check view-all-orgs access |
+| `getUserRoleLevel()` | `userId` | Get highest role level (0-7) |
+| `hasRoleLevel()` | `userId, requiredLevel` | Check if user meets level requirement |
+| `hasOrganizationPermission()` | `userId, organizationId, permission` | Check org-specific permission |
+| `hasOrganizationAccess()` | `userId, organizationId` | Check if user can access org |
+| `getUserAccessProfile()` | `userId` | Get comprehensive access profile |
+| `createAuditLog()` | `orgId, userId, action, resourceType, resourceId?, details?, status?, errorMessage?` | Log RBAC audit event |
+| `logAuthEvent()` | `userId, action, details?` | Log authentication event |
+| `logSystemUserAction()` | `userId, action, resourceType, resourceId?, details?` | Log organization-less user action |
+
+**System Permissions by Role:**
+
+```javascript
+// Example: master_admin has all permissions
+master_admin: [
+  'profile:read', 'profile:update', 'onboarding:access',
+  'beta_features:access', 'developer_tools:access',
+  'customer_success:access', 'prompt_engineering:access',
+  'prompt_engineering:manage', 'campaign_prompts:approve',
+  'receptionist_prompts:approve', 'support:access',
+  'support:manage_tickets', 'support:view_all_tickets',
+  'organization:create', 'organization:view_all',
+  'organization:manage_all', 'system:manage_users',
+  'system:manage_billing', 'system:full_access'
+]
+```
+
+**Access Profile Structure:**
+
+```javascript
+{
+  user: { id, email, first_name, last_name, system_role, status },
+  system: {
+    role_level: 7,
+    permissions: ['profile:read', 'system:full_access', ...],
+    can_access_customer_success: true,
+    can_manage_organizations: true,
+    can_view_all_organizations: true
+  },
+  organizations: [
+    { organization_id, organization: {name, type}, role: {name, slug} }
+  ]
+}
+```
+
+---
+
+#### 4.19.6 AuditService
+
+**File:** `src/domains/organizations/services/AuditService.js`
+
+**Purpose:** Organization-level audit logging for DID operations, balance changes, permissions, and webhook events. Provides compliance reporting and data export.
+
+**Key Methods:**
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `createAuditLog()` | `orgId, userId, action, resourceType, resourceId?, details?, requestInfo?, status?, errorMessage?` | Create generic audit entry |
+| `logDIDSearch()` | `orgId, userId, filters, resultsCount, carrier, requestInfo?, status?, errorMessage?` | Log DID search |
+| `logDIDPurchase()` | `orgId, userId, phoneNumber, phoneNumberId, carrier, costs, requestInfo?, status?, errorMessage?` | Log DID purchase |
+| `logDIDRelease()` | `orgId, userId, phoneNumber, phoneNumberId, carrier, requestInfo?, status?, errorMessage?` | Log DID release |
+| `logDIDConfiguration()` | `orgId, userId, phoneNumber, phoneNumberId, oldConfig, newConfig, carrier, requestInfo?, status?, errorMessage?` | Log DID config change |
+| `logBalanceOperation()` | `orgId, userId, operation, amount, balanceBefore, balanceAfter, description, requestInfo?, status?, errorMessage?` | Log balance change |
+| `logPermissionOperation()` | `orgId, granterId, targetUserId, permissionType, operation, requestInfo?, status?, errorMessage?` | Log permission grant/revoke |
+| `logWebhookEvent()` | `orgId, carrier, eventType, eventId, payload, status?, errorMessage?` | Log webhook processing |
+| `getAuditLogs()` | `orgId, filters?, limit?, offset?` | Retrieve audit logs with pagination |
+| `getAuditStatistics()` | `orgId, startDate, endDate` | Get audit statistics |
+| `exportAuditLogs()` | `orgId, startDate, endDate, format?` | Export logs (JSON/CSV) |
+| `cleanupOldLogs()` | `retentionDays?` | Cleanup logs older than retention period (default: 365 days) |
+| `getUserActivitySummary()` | `orgId, userId, startDate, endDate` | Get user activity summary |
+
+**Audit Log Entry Structure:**
+
+```javascript
+{
+  id: 'uuid',
+  organization_id: 'org-uuid',
+  user_id: 'user-uuid',
+  action: 'purchase',
+  resource_type: 'did',
+  resource_id: 'phone-number-id',
+  details: {
+    phoneNumber: '+15551234567',
+    carrier: 'twilio',
+    costs: { setup: 1.00, monthly: 1.15 },
+    purchaseTimestamp: '2026-01-29T...'
+  },
+  ip_address: '192.168.1.1',
+  user_agent: 'Mozilla/5.0...',
+  api_endpoint: '/api/v1/dids/purchase',
+  status: 'success',
+  error_message: null,
+  created_at: '2026-01-29T...'
+}
+```
+
+**Audit Statistics Structure:**
+
+```javascript
+{
+  totalOperations: 456,
+  successfulOperations: 440,
+  failedOperations: 16,
+  operationsByAction: { search: 120, purchase: 50, release: 10 },
+  operationsByDay: { '2026-01-28': 45, '2026-01-29': 67 },
+  successRate: 96.49
+}
+```
+
+---
+
+#### 4.19.7 AuditLogService (Admin)
+
+**File:** `src/domains/admin/services/AuditLogService.js`
+
+**Purpose:** Admin-level audit logging for master admin actions including organization management, billing changes, and system configuration updates.
+
+**Key Methods:**
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `getAuditLogs()` | `{page?, limit?, actionType?, targetType?, userId?, startDate?, endDate?}` | Get paginated admin audit logs |
+| `getAuditLogById()` | `id` | Get single audit log entry |
+| `getSecurityEvents()` | `{page?, limit?, severity?}` | Get security events (failed logins, permission escalations) |
+| `getAdminActivitySummary()` | `dateRange` | Get admin activity summary with top admins |
+| `exportAuditLogs()` | `{startDate, endDate, format, requestedBy}` | Export admin audit logs |
+
+**Admin Audit Log Structure:**
+
+```javascript
+{
+  id: 'uuid',
+  admin_user_id: 'admin-uuid',
+  action_type: 'create_organization',
+  target_type: 'organization',
+  target_id: 'org-uuid',
+  changes: { name: 'New Healthcare Org', status: 'active' },
+  timestamp: '2026-01-29T...',
+  ip_address: '192.168.1.1',
+  users: { email: 'admin@lojiq.ai', full_name: 'Admin User' }
+}
+```
+
+**Security Event Types:**
+
+| Type | Severity | Description |
+|------|----------|-------------|
+| `failed_login` | Medium | Multiple failed login attempts from same IP |
+| `permission_escalation` | High | Unauthorized access attempt to admin functions |
+| `api_rate_limit` | Low | API rate limit exceeded |
+| `data_export` | Medium | Large data export initiated |
+
+**Admin Action Types:**
+
+| Action Type | Target Type | Description |
+|-------------|-------------|-------------|
+| `create_organization` | `organization` | New organization created |
+| `update_organization` | `organization` | Organization settings modified |
+| `approve_organization` | `organization` | Organization approved for service |
+| `suspend_organization` | `organization` | Organization suspended |
+| `update_billing` | `organization` | Billing plan/price changed |
+| `issue_refund` | `transaction` | Refund issued |
+| `system_config_update` | `system` | System configuration changed |
+| `export_audit_logs` | `audit_log` | Audit log export requested |
+
+---
+
+#### 4.19.8 Permission Model
+
+**Multi-Layer Permission Architecture:**
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    System-Level Permissions                      │
+│  (Managed by RBACService + UserRolesService)                    │
+│  • system:full_access, organization:manage_all, etc.            │
+└─────────────────────────────────────────────────────────────────┘
+                              ↓
+┌─────────────────────────────────────────────────────────────────┐
+│                  Organization-Level Permissions                  │
+│  (Managed by PermissionService + roles table)                   │
+│  • users:create, campaigns:manage, billing:view, etc.           │
+└─────────────────────────────────────────────────────────────────┘
+                              ↓
+┌─────────────────────────────────────────────────────────────────┐
+│                   Resource-Level Permissions                     │
+│  (Managed by PermissionService.hasResourcePermission)           │
+│  • Access to specific campaign, DID, or user record             │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+**Database Tables:**
+
+| Table | Purpose |
+|-------|---------|
+| `users` | User accounts with legacy `system_role` column |
+| `user_system_roles` | Multi-role assignments (new system) |
+| `roles` | Organization-level role definitions |
+| `user_roles` | User-to-organization-role assignments |
+| `permissions` | Available permission definitions |
+| `role_permissions` | Permissions assigned to roles |
+| `did_audit_logs` | Organization audit trail |
+| `admin_audit_log` | Master admin audit trail |
+
+---
+
+### 4.20 Legal & Onboarding Services
+
+**Purpose:** Comprehensive legal document management, compliance tracking, and specialized onboarding workflows for the platform. This service layer handles legal document versioning, user acceptance tracking, campaign acknowledgements, and industry-specific onboarding flows (with specialized support for law firms).
+
+**Location:**
+- Legal domain: `src/domains/legal/services/`
+- Onboarding domain: `src/domains/onboarding/services/`
+
+---
+
+#### 4.20.1 LegalDocumentService
+
+**File:** `src/domains/legal/services/LegalDocumentService.js`
+
+**Purpose:** Manages legal documents including Terms of Service, Privacy Policies, and Campaign Launch Disclaimers with version control, activation workflows, and user/campaign acceptance tracking.
+
+**Key Features:**
+| Feature | Description |
+|---------|-------------|
+| **Document Versioning** | Track multiple versions with supersession chain |
+| **Activation Workflow** | Draft → Active → Archived lifecycle with automatic archival of previous versions |
+| **User Acceptance Tracking** | Record when users accept legal documents with IP, user agent, and context |
+| **Campaign Acknowledgements** | Track legal acknowledgements for campaign launches |
+| **Compliance Auditing** | Full audit trail of document acceptances with timestamps |
+
+**Supported Document Types:**
+| Type | Description |
+|------|-------------|
+| `terms_of_service` | Platform terms and conditions |
+| `privacy_policy` | Data handling and privacy terms |
+| `campaign_launch_disclaimer` | Legal acknowledgement required before launching campaigns |
+| `acceptable_use_policy` | Platform usage guidelines |
+
+**Key Methods:**
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `getLatestActiveDocument()` | `documentType` | Fetch most recent active document by type |
+| `getDocumentById()` | `documentId` | Retrieve specific document by ID |
+| `getAllDocuments()` | `filters?` | List all documents with optional type/status filters |
+| `createDocument()` | `documentData, createdBy` | Create new document (starts as draft) |
+| `updateDocument()` | `documentId, updates` | Update document title, content, or status |
+| `activateDocument()` | `documentId` | Activate document and archive previous active version |
+| `hasUserAcceptedLatest()` | `userId, documentType` | Check if user has accepted latest version |
+| `recordUserAcceptance()` | `userId, documentId, acceptanceDetails` | Record user's acceptance of a document |
+| `getUserAcceptances()` | `userId` | Get all document acceptances for a user |
+| `hasCampaignAcknowledgement()` | `campaignId` | Check if campaign has required legal acknowledgement |
+| `recordCampaignAcknowledgement()` | `campaignId, userId, organizationId, details` | Record campaign launch acknowledgement |
+| `getCampaignAcknowledgements()` | `organizationId` | Get all campaign acknowledgements for organization |
+
+**Acceptance Details Tracked:**
+| Field | Description |
+|-------|-------------|
+| `accepted_ip` | IP address of acceptance |
+| `user_agent` | Browser/client user agent |
+| `acceptance_context` | Additional context JSON (e.g., signup flow, campaign details) |
+| `document_version` | Version of document at time of acceptance |
+
+**Database Tables:**
+| Table | Purpose |
+|-------|---------|
+| `legal_documents` | Document definitions with versions and content |
+| `user_legal_acceptances` | User acceptance records with audit data |
+| `campaign_launch_acknowledgements` | Campaign-specific legal acknowledgements |
+
+---
+
+#### 4.20.2 LegalOnboardingService
+
+**File:** `src/domains/onboarding/services/LegalOnboardingService.js`
+
+**Purpose:** Specialized onboarding service for law firms handling legal practice-specific workflows including practice area configuration, attorney credential tracking, compliance requirements, conflict checking, and court deadline management.
+
+**Key Features:**
+| Feature | Description |
+|---------|-------------|
+| **Legal Practice Data Collection** | Practice areas, bar admissions, jurisdictions |
+| **Attorney Verification** | Bar number validation and credential tracking |
+| **Malpractice Insurance** | Insurance requirements and expiration tracking |
+| **Conflict Checking System** | Initialize conflict checking configurations |
+| **Court Deadline Management** | Set up legal deadline tracking workflows |
+| **Client Intake Workflows** | Configure legal-specific client intake processes |
+| **Legal Phone Book** | Pre-configured phone book entries for courts, clerks, etc. |
+
+**Key Methods:**
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `createLegalOrganization()` | `userId, legalOrganizationData` | Create law firm with all legal configurations |
+| `createLegalBaseOrganization()` | `userId, organizationData` | Create base organization using core services |
+| `setupLegalConfigurations()` | `organizationId, userId, legalData` | Apply legal-specific configurations |
+| `configurePracticeAreas()` | `organizationId, practiceAreas, userId` | Set up practice area configurations |
+| `setupAttorneyCredentials()` | `organizationId, credentials, userId` | Store attorney bar admissions and credentials |
+| `initializeLegalCompliance()` | `organizationId, userId, requirements` | Initialize compliance tracking system |
+| `setupLegalPhoneBook()` | `organizationId, userId, customEntries` | Create legal-specific phone book entries |
+| `createLegalPhoneBookCategories()` | `organizationId, receptionistId, userId` | Set up court/clerk phone book categories |
+| `initializeConflictChecking()` | `organizationId, userId, config` | Configure conflict of interest checking |
+| `initializeDeadlineManagement()` | `organizationId, userId, config` | Set up court deadline tracking |
+| `setupLegalDocumentTemplates()` | `organizationId, templates, userId` | Configure legal document templates |
+| `setupClientIntakeWorkflows()` | `organizationId, intakeConfig, userId` | Configure client intake forms and flows |
+| `validateBarAdmission()` | `barAdmission` | Verify bar admission credentials |
+| `getLegalOnboardingStatus()` | `userId` | Get current legal onboarding progress |
+| `getLegalConfigurationStatus()` | `userId` | Check status of legal configurations |
+| `completeLegalOrganizationSetup()` | `userId, legalData, subscriptionId` | Finalize legal organization setup |
+
+**Legal Practice Data Structure:**
+| Field | Description |
+|-------|-------------|
+| `practice_areas` | Array of practice area slugs (e.g., `family_law`, `criminal_defense`) |
+| `primary_jurisdiction` | Primary state/jurisdiction of practice |
+| `additional_jurisdictions` | Other jurisdictions where firm is admitted |
+| `federal_court_admissions` | Federal court admissions (e.g., `9th_circuit`) |
+| `attorney_count` | Number of attorneys in firm |
+
+**Compliance Configuration:**
+| Feature | Description |
+|---------|-------------|
+| `malpractice_insurance` | Insurance carrier, policy number, coverage amount, expiration |
+| `trust_account_compliance` | IOLTA/trust account tracking requirements |
+| `continuing_education` | CLE requirements tracking |
+| `conflict_checking` | Conflict of interest checking rules |
+| `document_retention` | Legal document retention policies |
+
+---
+
+#### 4.20.3 LegalValidationService
+
+**File:** `src/domains/onboarding/services/LegalValidationService.js`
+
+**Purpose:** Comprehensive validation service for legal industry requirements including bar admission verification, malpractice insurance requirements, practice area legitimacy, and professional compliance validation.
+
+**Key Features:**
+| Feature | Description |
+|---------|-------------|
+| **Bar Admission Verification** | Validate bar numbers and jurisdiction codes |
+| **Malpractice Insurance Validation** | Check coverage amounts and expiration dates |
+| **Practice Area Validation** | Verify legitimate practice areas and specializations |
+| **Compliance Scoring** | Calculate overall compliance readiness score |
+| **Conflict Detection** | Check for practice area conflicts |
+| **Next Steps Generation** | Provide actionable next steps for compliance |
+
+**Key Methods:**
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `validateLawFirmOnboardingData()` | `legalData` | Comprehensive validation of all legal firm data |
+| `validateBaseOrganizationData()` | `orgData` | Validate basic organization requirements |
+| `validateLegalPracticeData()` | `practiceData` | Validate practice areas and jurisdictions |
+| `validateAttorneyCredentials()` | `credentials` | Validate all attorney credentials |
+| `validateSingleAttorneyCredential()` | `credential, index` | Validate individual attorney credential |
+| `validateComplianceRequirements()` | `complianceReqs` | Validate compliance configurations |
+| `validatePracticeAreas()` | `practiceAreas` | Check practice area legitimacy |
+| `validateMalpracticeInsurance()` | `insuranceData` | Validate insurance requirements |
+| `verifyBarAdmission()` | `barNumber, barState` | Verify bar admission with registry |
+| `getSpecializationRequirements()` | `practiceAreas` | Get requirements for specific practice areas |
+| `checkPracticeAreaConflicts()` | `practiceAreas` | Detect conflicting practice areas |
+| `validateTrustAccountRequirements()` | `trustAccountReqs` | Validate IOLTA/trust account setup |
+| `validateDocumentRetentionPolicies()` | `retentionPolicies` | Check document retention configurations |
+| `validateContinuingEducationRequirements()` | `educationReqs` | Validate CLE tracking setup |
+| `validateConflictCheckingRequirements()` | `conflictReqs` | Validate conflict checking configuration |
+| `calculateComplianceScore()` | `requirementsStatus` | Calculate 0-100 compliance score |
+| `generateNextSteps()` | `validationResult` | Generate actionable compliance steps |
+| `validateSetupReadiness()` | `legalData` | Check if ready to complete setup |
+
+**Validation Result Structure:**
+```javascript
+{
+  isValid: boolean,
+  errors: string[],
+  warnings: string[],
+  requirements_status: {
+    practice_data: { isValid, errors },
+    attorney_credentials: { isValid, errors },
+    compliance: { isValid, warnings }
+  },
+  compliance_score: number, // 0-100
+  next_steps: string[]
+}
+```
+
+**Valid Jurisdictions:**
+All 50 US states plus DC, Puerto Rico, Guam, Virgin Islands, and American Samoa (uses standard two-letter state codes).
+
+**Minimum Compliance Requirements:**
+| Requirement | Threshold |
+|-------------|-----------|
+| Malpractice Insurance | $100,000 minimum coverage |
+| Bar Admission | At least one valid bar admission |
+| Practice Areas | At least one defined practice area |
+
+---
+
+#### 4.20.4 OnboardingService
+
+**File:** `src/domains/onboarding/services/OnboardingService.js`
+
+**Purpose:** Core user onboarding service handling organization creation, user invitation flows, subscription selection, and orchestrating industry-specific onboarding through specialized services (like LegalOnboardingService for law firms).
+
+**Key Features:**
+| Feature | Description |
+|---------|-------------|
+| **Organization Creation** | Full workflow from user signup to organization setup |
+| **Subscription Integration** | Plan selection and Stripe subscription management |
+| **Industry Templates** | Apply industry-specific role configurations |
+| **Voicemail Provisioning** | Optional automated voicemail number provisioning |
+| **User Invitation Flows** | Join organization via invitation token |
+| **Join Requests** | Request to join existing organization |
+| **Business Intelligence** | Comprehensive customer profiling during onboarding |
+| **Legal Delegation** | Delegates to LegalOnboardingService for law firms |
+
+**Key Methods:**
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `createOrganization()` | `userId, organizationData, options` | Create basic organization with admin assignment |
+| `createComprehensiveOrganization()` | `userId, organizationData` | Enhanced creation with business intelligence |
+| `joinOrganizationByInvitation()` | `userId, invitationToken` | Join organization using invitation token |
+| `requestToJoinOrganization()` | `userId, organizationId, message` | Submit join request to organization |
+| `getAvailableSubscriptionPlans()` | `serviceType?` | List available subscription plans |
+| `selectSubscriptionPlan()` | `userId, planId, stripeSubscriptionId` | Associate subscription with user |
+| `getAvailableIndustryTemplates()` | - | List available industry templates |
+| `getUserOnboardingStatus()` | `userId` | Get current onboarding status and progress |
+| `skipOnboarding()` | `userId` | Skip optional onboarding steps |
+| `createSubscriptionAndInitiatePayment()` | `userId, planId` | Create subscription and get payment URL |
+| `completeOrganizationSetup()` | `userId, orgData, subscriptionId, userData` | Finalize organization setup |
+| `completeOnboardingFlow()` | `userId, planId, organizationData` | Complete full onboarding in one call |
+| `getUserOnboardingStatusEnhanced()` | `userId` | Get detailed onboarding status with progress |
+| `createLawFirmOrganization()` | `userId, legalOrgData` | Delegate to LegalOnboardingService |
+| `completeLawFirmOrganizationSetup()` | `userId, legalData, subscriptionId` | Complete law firm setup |
+| `getLawFirmOnboardingStatus()` | `userId` | Get law firm-specific onboarding status |
+
+**Onboarding Status Values:**
+| Status | Description |
+|--------|-------------|
+| `pending_email_verification` | Awaiting email verification |
+| `pending_plan_selection` | User needs to select subscription plan |
+| `pending_payment` | Payment required |
+| `pending_organization_creation` | Ready to create organization |
+| `pending_setup` | Organization created, additional setup needed |
+| `completed` | Onboarding fully complete |
+
+**Organization Creation Flow:**
+```
+1. Validate user exists and is active
+         ↓
+2. Verify active subscription exists
+         ↓
+3. Check user not already in organization
+         ↓
+4. Create organization with status 'pending_setup'
+         ↓
+5. Apply industry template (if specified)
+         ↓
+6. Assign user as organization admin
+         ↓
+7. Link subscriptions to organization
+         ↓
+8. Update user onboarding_status to 'completed'
+         ↓
+9. Send welcome email
+         ↓
+10. Log onboarding event
+         ↓
+[Optional: Provision voicemail number]
+```
+
+**Integration with LegalOnboardingService:**
+When `industry === 'law_firm'`, OnboardingService delegates to LegalOnboardingService for specialized legal workflows:
+- Legal practice data collection
+- Attorney credential verification
+- Compliance requirement setup
+- Conflict checking initialization
+- Court deadline management
+
+---
+
+### 4.21 Analytics & Business Intelligence Services
+
+The analytics domain provides comprehensive data aggregation, business intelligence metrics, and real-time activity tracking capabilities. These services power the analytics dashboards and reporting features across the platform.
+
+**Directory:** `src/domains/analytics/services/`
+
+---
+
+#### 4.21.1 OrganizationalAnalyticsService
+
+**File:** `src/domains/analytics/services/OrganizationalAnalyticsService.js`
+
+**Purpose:** Comprehensive dashboard analytics aggregation providing business intelligence metrics, call analytics, campaign performance, agent efficiency, cost analysis, and actionable recommendations for organizations.
+
+**Key Methods:**
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `getOrganizationAnalyticsDashboard()` | `organizationId, range` | Main dashboard aggregation with all metrics |
+| `getCallAnalytics()` | `organizationId, dateRange` | Comprehensive call data analysis |
+| `getCampaignPerformance()` | `organizationId, dateRange` | Campaign success and ROI metrics |
+| `getAgentEfficiency()` | `organizationId, dateRange` | AI agent performance analysis |
+| `getDIDUtilization()` | `organizationId, dateRange` | Phone number usage statistics |
+| `getBusinessImpact()` | `organizationId, dateRange` | Revenue and business outcome metrics |
+| `getCostAnalysis()` | `organizationId, dateRange` | Cost per call, per lead analysis |
+| `getAccountHealth()` | `organizationId` | Overall account health scoring |
+| `getTranscriptAnalytics()` | `organizationId, dateRange` | Call transcript sentiment analysis |
+| `generateRecommendations()` | `organizationId, metrics` | AI-powered optimization suggestions |
+| `fetchAllRecords()` | `query, batchSize` | Paginated fetching bypassing 1000-record limit |
+
+**Dashboard Response Structure:**
+```javascript
+{
+  overview: { /* high-level KPIs */ },
+  call_analytics: {
+    summary: { total_calls, answered_calls, success_rate, transfer_rate },
+    timing: { avg_duration_seconds, peak_hours, calls_by_day },
+    quality: { dispositions, quality_score, avg_campaign_confidence },
+    trends: { daily_trend, success_rate_trend, duration_trend }
+  },
+  campaign_performance: [ /* per-campaign metrics */ ],
+  agent_efficiency: [ /* per-agent performance */ ],
+  did_utilization: [ /* phone number usage */ ],
+  business_impact: { /* revenue metrics */ },
+  cost_analysis: { /* cost per call/lead */ },
+  account_health: { /* health score */ },
+  transcript_analytics: { /* sentiment analysis */ },
+  recommendations: [ /* optimization suggestions */ ],
+  generated_at: "ISO timestamp",
+  range: "7days|30days|3months|1year"
+}
+```
+
+**Time Range Options:**
+| Range | Period |
+|-------|--------|
+| `7days` | Last 7 days |
+| `30days` | Last 30 days |
+| `3months` | Last 3 months |
+| `1year` | Last 12 months |
+
+**Data Aggregation Patterns:**
+- Uses batch fetching with `.range()` to bypass Supabase 1000-record limit
+- Graceful error handling per analytics section (isolated failures)
+- Quality score calculation based on success rate, transfer rate, and duration
+- Trend calculation with daily/weekly granularity
+
+---
+
+#### 4.21.2 DailyActivityAnalyticsService
+
+**File:** `src/domains/analytics/services/DailyActivityAnalyticsService.js`
+
+**Purpose:** Provides daily activity analytics with adjustable measure types for customizable time-series reporting. Powers the daily activity charts with configurable metrics.
+
+**Key Methods:**
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `getDailyActivityAnalytics()` | `organizationId, options` | Get daily metrics with specified measure type |
+| `getAvailableMeasures()` | - | List available measure types for dropdown |
+| `validateAndParseDateRange()` | `startDate, endDate` | Parse and validate ISO date strings |
+| `getCallData()` | `organizationId, dateRange, agentId` | Fetch filtered call data |
+| `generateDailyAggregation()` | `calls, measure, dateRange` | Calculate daily metrics by measure |
+| `calculateSummaryMetrics()` | `calls, measure` | Overall period summary |
+| `getComparisonMetrics()` | `organizationId, dateRange, measure, agentId` | Compare vs previous period |
+
+**Available Measures:**
+| Measure Key | Label | Unit | Chart Type |
+|-------------|-------|------|------------|
+| `total_calls` | Total Calls | calls | line |
+| `answered_calls` | Answered Calls | calls | area |
+| `avg_duration` | Average Duration | seconds | line |
+| `success_rate` | Success Rate | percentage | line |
+| `disposition_breakdown` | Disposition Breakdown | calls | stacked_bar |
+| `response_time` | Response Time | seconds | line |
+
+**Response Structure:**
+```javascript
+{
+  success: true,
+  data: {
+    daily_data: [
+      { date: "2026-01-15", value: 45, calls_count: 45, label: "Total Calls" },
+      /* ... per-day entries */
+    ],
+    summary_metrics: {
+      total_calls, answered_calls, missed_calls, success_rate,
+      transfer_rate, avg_duration, /* measure-specific fields */
+    },
+    comparison_metrics: {
+      previous_period: { date_range, summary },
+      current_period: { date_range, summary },
+      changes: { total_calls: { absolute, percentage }, /* ... */ }
+    },
+    measure_type: "total_calls",
+    date_range: { start, end },
+    agent_filter: null | "agent_id"
+  }
+}
+```
+
+**Calculation Methods:**
+| Method | Description |
+|--------|-------------|
+| `getAnsweredCalls()` | Filter for human-answered, non-missed calls with duration > 0 |
+| `getSuccessfulCalls()` | Completed calls with duration > 30s answered by humans |
+| `calculateAverageDuration()` | Mean duration of calls with positive duration |
+| `calculateDailySuccessRate()` | Daily success percentage |
+| `calculateDispositionBreakdown()` | Count by disposition category |
+| `calculateAverageResponseTime()` | Mean time to answer using machine detection duration |
+| `calculateMedianDuration()` | Median call duration for period |
+
+---
+
+#### 4.21.3 RecentActivityService
+
+**File:** `src/domains/analytics/services/RecentActivityService.js`
+
+**Purpose:** Aggregates recent activities from multiple sources (calls, voicemails, transfers) into a unified activity feed for real-time dashboard updates.
+
+**Key Methods:**
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `getRecentActivity()` | `organizationId, options` | Get unified activity feed |
+| `getCallActivities()` | `organizationId, sinceDate, agentId` | Extract call-based activities |
+| `getVoicemailActivities()` | `organizationId, sinceDate, agentId` | Extract voicemail activities |
+| `getTransferActivities()` | `organizationId, sinceDate, agentId` | Extract transfer activities |
+| `enhanceActivities()` | `activities, organizationId` | Add context and formatting |
+
+**Activity Types:**
+| Type | Source | Description |
+|------|--------|-------------|
+| `call_answered` | calls table | Human-answered completed calls |
+| `call_transferred` | calls table | Calls with completed transfers |
+| `message_taken` | calls table | Incomplete calls with notes |
+| `inquiry_answered` | calls table | Campaign calls with outcomes |
+| `voicemail_received` | voicemails table | New voicemail recordings |
+| `voicemail_processed` | voicemails table | Transcribed voicemails |
+
+**Query Options:**
+| Option | Default | Description |
+|--------|---------|-------------|
+| `limit` | 10 | Maximum activities to return |
+| `agentId` | null | Filter by specific AI agent |
+| `hours` | 48 | Lookback period in hours |
+| `activityTypes` | null | Filter by activity types array |
+
+**Activity Object Structure:**
+```javascript
+{
+  id: "call-answered-uuid",
+  activity_type: "call_answered",
+  timestamp: "2026-01-29T10:30:00Z",
+  description: "Sarah Johnson called about pricing inquiry",
+  details: {
+    call_id, duration, disposition, purpose, contact_name
+  },
+  duration: 180,
+  contact_info: { name: "Sarah Johnson", phone_number: "+1 (555) 123-4567" },
+  icon: "phone",
+  status: "completed",
+  priority: "medium",
+  formatted_timestamp: "10:30 AM",
+  relative_time: "2 hours ago",
+  formatted_duration: "3m 0s",
+  agent_info: { /* associated AI agent */ }
+}
+```
+
+**Enhancement Features:**
+- Contact name extraction from leads or transcript analysis
+- Call purpose extraction from transcript
+- Transfer destination resolution
+- Agent information lookup by phone number
+- Campaign information linking
+- Priority determination based on activity context
+
+**Priority Logic:**
+| Condition | Priority |
+|-----------|----------|
+| Callback requested in message | high |
+| Campaign success pending | medium |
+| Voicemail received | medium |
+| Processed voicemail | low |
+
+---
+
+#### 4.21.4 CallTranscriptService
+
+**File:** `src/domains/analytics/services/CallTranscriptService.js`
+
+**Purpose:** Provides call transcript analysis, search, and summarization capabilities for the analytics dashboard.
+
+**Integration:** Used by OrganizationalAnalyticsService for transcript analytics aggregation.
+
+---
+
+#### 4.21.5 TranscriptAnalysisService
+
+**File:** `src/domains/analytics/services/TranscriptAnalysisService.js`
+
+**Purpose:** AI-powered transcript analysis for sentiment detection, key topic extraction, and conversation quality scoring.
+
+---
+
+#### 4.21.6 Analytics Routes
+
+**File:** `src/domains/analytics/routes/analytics.js`
+
+**Exposed Endpoints:**
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/analytics/dashboard` | GET | Full organizational dashboard |
+| `/analytics/daily-activity` | GET | Daily activity with configurable measures |
+| `/analytics/recent-activity` | GET | Recent activity feed |
+| `/analytics/measures` | GET | Available measure types |
+| `/analytics/transcripts/:callId` | GET | Individual call transcript |
 
 ---
 
