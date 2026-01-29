@@ -1277,8 +1277,8 @@ class ReceptionistService {
                     ai_agents (
                         agent_id,
                         agent_name,
-                        status,
-                        metadata
+                        agent_type,
+                        phone_number
                     )
                 `,
                 )
@@ -1314,8 +1314,8 @@ class ReceptionistService {
                     ai_agents (
                         agent_id,
                         agent_name,
-                        status,
-                        metadata
+                        agent_type,
+                        phone_number
                     )
                 `,
                 )
