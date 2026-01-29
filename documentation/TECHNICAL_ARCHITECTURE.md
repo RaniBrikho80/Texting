@@ -59,6 +59,7 @@
    - [4.22 Appointment & Scheduling Services](#422-appointment--scheduling-services)
    - [4.23 Miscellaneous Services](#423-miscellaneous-services)
    - [4.24 Additional Services](#424-additional-services)
+   - [4.25 Shared Infrastructure](#425-shared-infrastructure)
 5. [Database Structure](#5-database-structure)
 6. [Third-Party Integrations](#6-third-party-integrations)
 7. [Authentication & Security](#7-authentication--security)
