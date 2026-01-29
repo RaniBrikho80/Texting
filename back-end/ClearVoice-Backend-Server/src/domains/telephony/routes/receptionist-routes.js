@@ -724,6 +724,70 @@ router.delete('/:id/unassign-phone', authenticateToken, async (req, res) => {
 });
 
 /**
+ * @route PATCH /api/v1/telephony/receptionists/:id/change-phone-number
+ * @desc Change the phone number assigned to a receptionist
+ * @access Protected - Requires authentication and organization membership
+ */
+router.patch('/:id/change-phone-number', authenticateToken, async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { phoneNumberId } = req.body;
+        
+        // SECURITY: Use organization ID from validated header (set by auth middleware), not request body
+        // This prevents clients from claiming membership in organizations they don't belong to
+        const organizationId = req.headers['x-organization-id'];
+        
+        if (!organizationId) {
+            return res.status(400).json({ error: 'Organization context required (X-Organization-ID header)' });
+        }
+        
+        logInfo('receptionist-routes', 'Phone number change request received', {
+            receptionistId: id,
+            newPhoneNumberId: phoneNumberId,
+            organizationId,
+            userId: req.user.id
+        });
+        
+        if (!phoneNumberId) {
+            return res.status(400).json({ error: 'New phone number ID is required' });
+        }
+        
+        // Verify the receptionist exists
+        const getResult = await ReceptionistService.getReceptionist(id);
+        if (!getResult.success) {
+            return res.status(404).json({ error: 'Receptionist not found' });
+        }
+        
+        // Change the phone number (service validates org ownership from database)
+        const result = await ReceptionistService.changePhoneNumber(id, phoneNumberId, organizationId);
+        
+        if (!result.success) {
+            logWarn('receptionist-routes', 'Phone number change failed', {
+                receptionistId: id,
+                error: result.error
+            });
+            return res.status(400).json({ error: result.error });
+        }
+        
+        logInfo('receptionist-routes', 'Phone number changed successfully', {
+            receptionistId: id,
+            newPhoneNumber: result.phoneNumber,
+            userId: req.user.id
+        });
+        
+        res.json({
+            success: true,
+            message: result.message,
+            phoneNumber: result.phoneNumber,
+            phoneNumberId: result.phoneNumberId
+        });
+    } catch (error) {
+        logError('receptionist-routes', 'Error changing phone number:', error);
+        res.status(500).json({ error: 'Failed to change phone number' });
+    }
+});
+
+/**
  * @route POST /api/v1/telephony/receptionists/:id/approve
  * @desc User approves receptionist after testing
  * @access Protected - Requires organization:manage permission (organization admins)

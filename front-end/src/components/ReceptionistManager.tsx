@@ -120,6 +120,15 @@ export function ReceptionistManager() {
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const [showRequirementsModal, setShowRequirementsModal] = useState(false);
   
+  // Change Phone Number Modal State
+  const [changePhoneReceptionist, setChangePhoneReceptionist] = useState<ReceptionistConfig | null>(null);
+  const [showChangePhoneModal, setShowChangePhoneModal] = useState(false);
+  const [availablePhoneNumbers, setAvailablePhoneNumbers] = useState<{ id: string; phone_number: string; friendly_name?: string }[]>([]);
+  const [loadingPhoneNumbers, setLoadingPhoneNumbers] = useState(false);
+  const [selectedNewPhoneId, setSelectedNewPhoneId] = useState<string>('');
+  const [changingPhone, setChangingPhone] = useState(false);
+  const [changePhoneError, setChangePhoneError] = useState<string | null>(null);
+  
   // Balance Requirements Check
   const [requirementsCheck, setRequirementsCheck] = useState<{
     loading: boolean;
@@ -499,6 +508,100 @@ export function ReceptionistManager() {
     const minutes = Math.floor(seconds / 60);
     const remainingSeconds = seconds % 60;
     return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
+  };
+
+  // Fetch available phone numbers for changing
+  const fetchAvailablePhoneNumbers = async () => {
+    if (!organization?.id) return;
+    
+    setLoadingPhoneNumbers(true);
+    setChangePhoneError(null);
+    
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/telephony/receptionists/phone-numbers/available?organizationId=${organization.id}`,
+        {
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('jwt_token')}`,
+            'Content-Type': 'application/json',
+            'X-Organization-ID': organization.id
+          }
+        }
+      );
+      
+      if (!response.ok) {
+        throw new Error('Failed to fetch available phone numbers');
+      }
+      
+      const data = await response.json();
+      setAvailablePhoneNumbers(data.phoneNumbers || []);
+    } catch (err) {
+      console.error('Error fetching phone numbers:', err);
+      setChangePhoneError('Failed to load available phone numbers');
+    } finally {
+      setLoadingPhoneNumbers(false);
+    }
+  };
+
+  // Open change phone number modal
+  const handleOpenChangePhoneModal = (receptionist: ReceptionistConfig) => {
+    setChangePhoneReceptionist(receptionist);
+    setSelectedNewPhoneId('');
+    setChangePhoneError(null);
+    setShowChangePhoneModal(true);
+    fetchAvailablePhoneNumbers();
+  };
+
+  // Handle phone number change
+  const handleChangePhoneNumber = async () => {
+    if (!changePhoneReceptionist || !selectedNewPhoneId || !organization?.id) return;
+    
+    setChangingPhone(true);
+    setChangePhoneError(null);
+    
+    try {
+      // Get the receptionist config ID from the receptionist_config_summary
+      const receptionistConfigId = changePhoneReceptionist.receptionist_config_summary?.id;
+      
+      if (!receptionistConfigId) {
+        throw new Error('Receptionist configuration not found');
+      }
+      
+      const response = await fetch(
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/telephony/receptionists/${receptionistConfigId}/change-phone-number`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('jwt_token')}`,
+            'Content-Type': 'application/json',
+            'X-Organization-ID': organization.id
+          },
+          body: JSON.stringify({
+            phoneNumberId: selectedNewPhoneId,
+            organizationId: organization.id
+          })
+        }
+      );
+      
+      const data = await response.json();
+      
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to change phone number');
+      }
+      
+      // Refresh receptionists list to show updated phone number
+      await fetchReceptionists();
+      
+      // Close modal
+      setShowChangePhoneModal(false);
+      setChangePhoneReceptionist(null);
+      setSelectedNewPhoneId('');
+    } catch (err) {
+      console.error('Error changing phone number:', err);
+      setChangePhoneError(err instanceof Error ? err.message : 'Failed to change phone number');
+    } finally {
+      setChangingPhone(false);
+    }
   };
 
   if (loading) {
@@ -1160,6 +1263,19 @@ export function ReceptionistManager() {
                                   "+1 (800) 555-0123",
                               )}
                             </span>
+                            {/* Change Phone Number Button */}
+                            <motion.button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleOpenChangePhoneModal(receptionist);
+                              }}
+                              whileHover={{ scale: 1.1 }}
+                              whileTap={{ scale: 0.9 }}
+                              className="p-1 rounded-md hover:bg-white/10 text-gray-400 hover:text-cyan-400 transition-colors"
+                              title="Change phone number"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </motion.button>
                           </div>
 
                           {/* Performance indicator */}
@@ -1825,6 +1941,123 @@ export function ReceptionistManager() {
                     className="flex-1 px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-xl"
                   >
                     Go to Billing
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+
+        {/* Change Phone Number Modal */}
+        {showChangePhoneModal && changePhoneReceptionist && (
+          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl border border-slate-700 shadow-2xl w-full max-w-md overflow-hidden"
+            >
+              {/* Header */}
+              <div className="px-6 py-4 border-b border-slate-700 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-cyan-500/20 flex items-center justify-center">
+                    <Phone className="w-5 h-5 text-cyan-400" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-white">Change Phone Number</h3>
+                    <p className="text-sm text-slate-400">{changePhoneReceptionist.name}</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => {
+                    setShowChangePhoneModal(false);
+                    setChangePhoneReceptionist(null);
+                  }}
+                  className="p-2 rounded-lg hover:bg-slate-700 text-slate-400 hover:text-white transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Content */}
+              <div className="p-6">
+                {/* Current Number */}
+                <div className="mb-4">
+                  <label className="block text-sm font-medium text-slate-400 mb-1">Current Number</label>
+                  <div className="px-4 py-2.5 bg-slate-700/50 border border-slate-600 rounded-xl font-mono text-white">
+                    {formatPhoneNumber(changePhoneReceptionist.phone_number || '')}
+                  </div>
+                </div>
+
+                {/* New Number Selection */}
+                <div className="mb-6">
+                  <label className="block text-sm font-medium text-slate-400 mb-1">Select New Number</label>
+                  {loadingPhoneNumbers ? (
+                    <div className="flex items-center justify-center py-8">
+                      <Loader2 className="w-6 h-6 animate-spin text-cyan-400" />
+                    </div>
+                  ) : availablePhoneNumbers.length === 0 ? (
+                    <div className="px-4 py-6 bg-amber-500/10 border border-amber-500/30 rounded-xl text-center">
+                      <AlertCircle className="w-8 h-8 text-amber-400 mx-auto mb-2" />
+                      <p className="text-amber-200 font-medium">No Available Numbers</p>
+                      <p className="text-amber-200/70 text-sm mt-1">
+                        All phone numbers are currently assigned. Purchase more numbers to continue.
+                      </p>
+                    </div>
+                  ) : (
+                    <select
+                      value={selectedNewPhoneId}
+                      onChange={(e) => setSelectedNewPhoneId(e.target.value)}
+                      className="w-full px-4 py-2.5 bg-slate-700 border border-slate-600 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500"
+                    >
+                      <option value="">Select a phone number...</option>
+                      {availablePhoneNumbers.map((phone) => (
+                        <option key={phone.id} value={phone.id}>
+                          {formatPhoneNumber(phone.phone_number)}
+                          {phone.friendly_name ? ` - ${phone.friendly_name}` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+
+                {/* Error Message */}
+                {changePhoneError && (
+                  <div className="mb-4 px-4 py-3 bg-red-500/10 border border-red-500/30 rounded-xl flex items-center gap-3">
+                    <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0" />
+                    <p className="text-red-200 text-sm">{changePhoneError}</p>
+                  </div>
+                )}
+
+                {/* Action Buttons */}
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => {
+                      setShowChangePhoneModal(false);
+                      setChangePhoneReceptionist(null);
+                    }}
+                    className="flex-1 px-4 py-2.5 bg-slate-700 hover:bg-slate-600 text-white font-semibold rounded-xl transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleChangePhoneNumber}
+                    disabled={!selectedNewPhoneId || changingPhone}
+                    className="flex-1 px-4 py-2.5 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 
+                             disabled:from-slate-600 disabled:to-slate-600 disabled:cursor-not-allowed
+                             text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-2"
+                  >
+                    {changingPhone ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Changing...</span>
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 className="w-4 h-4" />
+                        <span>Change Number</span>
+                      </>
+                    )}
                   </button>
                 </div>
               </div>

@@ -1763,6 +1763,209 @@ class ReceptionistService {
     }
 
     /**
+     * Change the phone number assigned to a receptionist
+     * @param {string} receptionistId - Receptionist config ID
+     * @param {string} newPhoneNumberId - New phone number ID to assign
+     * @param {string} organizationId - Organization ID for validation (verified against DB)
+     * @returns {Promise<Object>} Result with updated receptionist data
+     */
+    async changePhoneNumber(receptionistId, newPhoneNumberId, organizationId) {
+        try {
+            logInfo("ReceptionistService", "Starting phone number change", {
+                receptionistId,
+                newPhoneNumberId,
+                organizationId,
+            });
+
+            // Get current receptionist config and agent info WITH organization validation
+            const { data: receptionistConfig, error: configError } = await this.supabase
+                .from("receptionist_configs")
+                .select("id, phone_number_id, agent_id, organization_id")
+                .eq("id", receptionistId)
+                .single();
+
+            if (configError || !receptionistConfig) {
+                logError("ReceptionistService", "Receptionist config not found", {
+                    receptionistId,
+                    error: configError,
+                });
+                return { success: false, error: "Receptionist not found" };
+            }
+
+            // SECURITY: Verify receptionist belongs to the claimed organization
+            if (receptionistConfig.organization_id !== organizationId) {
+                logWarn("ReceptionistService", "Organization mismatch - unauthorized access attempt", {
+                    receptionistId,
+                    claimedOrgId: organizationId,
+                    actualOrgId: receptionistConfig.organization_id,
+                });
+                return { success: false, error: "Unauthorized - receptionist does not belong to this organization" };
+            }
+
+            const oldPhoneNumberId = receptionistConfig.phone_number_id;
+            const agentId = receptionistConfig.agent_id;
+
+            // Validate the new phone number belongs to this organization
+            const { data: newPhoneData, error: phoneError } = await this.supabase
+                .from("phone_numbers")
+                .select("id, phone_number, organization_id, status")
+                .eq("id", newPhoneNumberId)
+                .eq("organization_id", organizationId)
+                .single();
+
+            if (phoneError || !newPhoneData) {
+                logError("ReceptionistService", "New phone number not found or doesn't belong to organization", {
+                    newPhoneNumberId,
+                    organizationId,
+                    error: phoneError,
+                });
+                return { success: false, error: "Phone number not found or doesn't belong to your organization" };
+            }
+
+            // Check if the new phone number is already assigned to another receptionist
+            const { data: existingAssignment } = await this.supabase
+                .from("receptionist_configs")
+                .select("id, agent_id")
+                .eq("phone_number_id", newPhoneNumberId)
+                .neq("id", receptionistId)
+                .maybeSingle();
+
+            if (existingAssignment) {
+                logWarn("ReceptionistService", "Phone number already assigned to another receptionist", {
+                    newPhoneNumberId,
+                    existingReceptionistId: existingAssignment.id,
+                });
+                return { success: false, error: "This phone number is already assigned to another receptionist" };
+            }
+
+            // Also check ai_agents table for the same phone number
+            const { data: existingAgentAssignment } = await this.supabase
+                .from("ai_agents")
+                .select("agent_id, agent_name")
+                .eq("organization_id", organizationId)
+                .eq("phone_number", newPhoneData.phone_number)
+                .neq("agent_id", agentId);
+
+            if (existingAgentAssignment && existingAgentAssignment.length > 0) {
+                logWarn("ReceptionistService", "Phone number already assigned to another agent", {
+                    phoneNumber: newPhoneData.phone_number,
+                    existingAgent: existingAgentAssignment[0],
+                });
+                return { success: false, error: "This phone number is already assigned to another agent" };
+            }
+
+            // === BEGIN ATOMIC SWAP SEQUENCE ===
+            // Order of operations designed for safe rollback:
+            // 1. Mark new phone as assigned (claim it first)
+            // 2. Update receptionist_configs
+            // 3. Update ai_agents
+            // 4. Release old phone (only after success)
+
+            // Step 1: Mark new phone number as assigned FIRST (claim it)
+            const { error: claimNewError } = await this.supabase
+                .from("phone_numbers")
+                .update({
+                    status: "assigned",
+                    metadata: {
+                        receptionist_id: receptionistId,
+                        agent_id: agentId,
+                        assigned_at: new Date().toISOString(),
+                    },
+                })
+                .eq("id", newPhoneNumberId);
+
+            if (claimNewError) {
+                logError("ReceptionistService", "Failed to claim new phone number", {
+                    newPhoneNumberId,
+                    error: claimNewError,
+                });
+                return { success: false, error: "Failed to claim new phone number" };
+            }
+
+            // Step 2: Update receptionist_configs with new phone_number_id
+            const { error: updateConfigError } = await this.supabase
+                .from("receptionist_configs")
+                .update({ phone_number_id: newPhoneNumberId })
+                .eq("id", receptionistId);
+
+            if (updateConfigError) {
+                logError("ReceptionistService", "Failed to update receptionist config", {
+                    receptionistId,
+                    error: updateConfigError,
+                });
+                // Rollback: release the new phone number we just claimed
+                await this.supabase
+                    .from("phone_numbers")
+                    .update({ status: "active", metadata: {} })
+                    .eq("id", newPhoneNumberId);
+                return { success: false, error: "Failed to update receptionist configuration" };
+            }
+
+            // Step 3: Update ai_agents phone_number field
+            const { error: updateAgentError } = await this.supabase
+                .from("ai_agents")
+                .update({ phone_number: newPhoneData.phone_number })
+                .eq("agent_id", agentId);
+
+            if (updateAgentError) {
+                logError("ReceptionistService", "Failed to update agent phone number", {
+                    agentId,
+                    error: updateAgentError,
+                });
+                // Rollback: restore receptionist_configs to old phone
+                await this.supabase
+                    .from("receptionist_configs")
+                    .update({ phone_number_id: oldPhoneNumberId })
+                    .eq("id", receptionistId);
+                // Rollback: release the new phone number
+                await this.supabase
+                    .from("phone_numbers")
+                    .update({ status: "active", metadata: {} })
+                    .eq("id", newPhoneNumberId);
+                return { success: false, error: "Failed to update agent phone number" };
+            }
+
+            // Step 4: NOW release old phone number (only after successful swap)
+            if (oldPhoneNumberId) {
+                const { error: releaseOldError } = await this.supabase
+                    .from("phone_numbers")
+                    .update({
+                        status: "active",
+                        metadata: {},
+                    })
+                    .eq("id", oldPhoneNumberId);
+
+                if (releaseOldError) {
+                    logWarn("ReceptionistService", "Failed to release old phone number (non-critical)", {
+                        oldPhoneNumberId,
+                        error: releaseOldError,
+                    });
+                    // Not critical - swap succeeded, old phone just has stale metadata
+                }
+            }
+
+            // === END ATOMIC SWAP SEQUENCE ===
+
+            logInfo("ReceptionistService", "Phone number changed successfully", {
+                receptionistId,
+                oldPhoneNumberId,
+                newPhoneNumberId,
+                newPhoneNumber: newPhoneData.phone_number,
+            });
+
+            return {
+                success: true,
+                message: "Phone number changed successfully",
+                phoneNumber: newPhoneData.phone_number,
+                phoneNumberId: newPhoneNumberId,
+            };
+        } catch (error) {
+            logError("ReceptionistService", "Error in changePhoneNumber", error);
+            return { success: false, error: error.message };
+        }
+    }
+
+    /**
      * Configure phone number webhook for receptionist
      */
     async configureReceptionistPhoneNumberWebhook(
