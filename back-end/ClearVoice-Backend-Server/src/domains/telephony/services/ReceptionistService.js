@@ -1889,7 +1889,11 @@ class ReceptionistService {
             if (claimNewError) {
                 logError("ReceptionistService", "Failed to claim new phone number", {
                     newPhoneNumberId,
-                    error: claimNewError,
+                    errorMessage: claimNewError.message,
+                    errorCode: claimNewError.code,
+                    errorDetails: claimNewError.details,
+                    errorHint: claimNewError.hint,
+                    fullError: JSON.stringify(claimNewError),
                 });
                 return { success: false, error: "Failed to claim new phone number" };
             }
