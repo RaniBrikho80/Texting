@@ -1873,11 +1873,12 @@ class ReceptionistService {
             // 3. Update ai_agents
             // 4. Release old phone (only after success)
 
-            // Step 1: Mark new phone number as assigned FIRST (claim it)
+            // Step 1: Mark new phone number as in-use FIRST (claim it)
+            // Note: status must be 'active' or 'in-use' per database constraint
             const { error: claimNewError } = await this.supabase
                 .from("phone_numbers")
                 .update({
-                    status: "assigned",
+                    status: "in-use",
                     metadata: {
                         receptionist_id: receptionistId,
                         agent_id: agentId,
